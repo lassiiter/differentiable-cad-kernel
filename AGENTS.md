@@ -54,9 +54,9 @@ and independent kernel validation. Share reproducers and verified fixes between 
   changing simulation exports.
 
 Start with the [roadmap](docs/solidgrad-layer-1-roadmap.md). Historical reproducers
-cover [full revolutions and pose](docs/results/revolved-solids.md),
-[rounded profile gradients](docs/results/occt_inner/geometry.md) and
-[controlled recovery](docs/results/occt_inner/README.md). Check the tested revision
+cover [full revolutions and pose](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/revolved-solids.md),
+[rounded profile gradients](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/occt_inner/geometry.md) and
+[controlled recovery](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/occt_inner/README.md). Check the tested revision
 before treating an old failure as current. Rebuild the Python extension for native
 changes and record which binary the tests loaded.
 
@@ -73,6 +73,23 @@ changes and record which binary the tests loaded.
 - Run one CUDA job at a time on the shared 8 GB RTX 2080 SUPER. Coordinate with
   other threads. Keep independent CPU tests running when useful.
 - Inspect status and diffs before editing. Preserve unrelated work. Keep
-  NVlabs/USDCraft PR branches untouched. Save commands, revisions, failures,
-  raw JSON and a readable Markdown report for empirical claims. Commit and push
+  NVlabs/USDCraft PR branches untouched. Follow the evidence policy below for empirical claims. Commit and push
   verified rounds on the authorized branch, scoped to the task.
+
+## Repository and evidence policy
+
+- Follow the [architecture milestone](KERNEL_GOAL.md#architecture-milestone)
+  and [current checkpoint](docs/architecture/kernel-continuation.md) for kernel work.
+- Minimize each defect to a permanent regression under the owning crate or
+  Python test area. Reuse a benchmark or validation driver before adding one.
+- Write intermediate logs, JSON, models and sweeps to ignored `target/review/`
+  or `artifacts/`. Keep small test inputs in a documented fixture directory.
+- Put selected reproducibility data in [solidgrad-benchmarks](https://github.com/lassiiter/solidgrad-benchmarks).
+  Record source and tool versions, commands, seeds, tolerances, SHA-256 hashes,
+  failures, skipped cases and denominators. Review data for privacy and licensing.
+  Verify the published revision before citing it. If publication is blocked,
+  retain local outputs and mark the evidence pending.
+- Summarize verified results in [docs/benchmarks](docs/benchmarks/README.md)
+  with immutable evidence links. Update the checkpoint in place. Keep historical
+  experiments separate from the build and the default regression suite.
+- Run `python scripts/check_repository.py` after staging changes.

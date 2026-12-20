@@ -25,7 +25,8 @@ Run `bash /workspace/check-cpu.sh` to check dependencies and run the Python
 suite. For Rust changes run `cargo test --release --locked` in SolidGrad and
 rebuild with `maturin develop --release --locked --uv` before testing Python.
 
-The renderer is present as source by default. Use
+The [research archive](../../validation/README.md) is optional and never
+fetched during ordinary setup. The renderer is present as source by default. Use
 `bash /workspace/setup.sh --with-renderer` to add the renderer, USDCraft,
 Blender 4.4.1 and their CPU dependencies. Run
 `bash /workspace/check-cpu.sh --with-renderer` to repeat both CPU suites.

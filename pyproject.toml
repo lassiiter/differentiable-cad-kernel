@@ -21,7 +21,7 @@ Issues = "https://github.com/lassiiter/solidgrad/issues"
 [project.optional-dependencies]
 sim = ["mujoco>=3.0", "usd-core>=24.0"]
 collision = ["coacd>=1.0"]
-test = ["pytest>=7"]
+test = ["pytest>=7", "cadquery>=2.6,<3"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

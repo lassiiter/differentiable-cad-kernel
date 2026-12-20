@@ -1,0 +1,89 @@
+# Kernel validation
+
+See the [development targets](../kernel-targets.md) and [latest checkpoint](../architecture/kernel-continuation.md).
+
+## Current assessment
+
+The best evidence so far is for editable mechanical parts with
+holes, planar faces and selected curved features. The kernel can
+differentiate a dimension, refit it from measurements and export
+the edited solid in these tested families. The [independent
+evaluation](../kernel-targets.md#independent-evaluation) still
+lacks a broad comparison with production kernels.
+
+| Area | Demonstrated | Main gap |
+| --- | --- | --- |
+| Solid modeling | [Mounting plates](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mounting-rims.md), [crossing bores](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-crossings.md) and [editable bicubic blocks](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bicubic-block.md) | General curved intersections, joined freeform patches and long mixed feature histories |
+| Differentiation | [Analytical polygon motion](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/prism-motion.md) and [continuous moments for blind and stepped holes](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stepped-cavities.md) | Local numerical probes, wrong tangential motion near trims and [unstable indexing](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-switches.md) |
+| Editing and export | [16 noiseless fits and 32 STEP reimports](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stepped-cavities.md#recovering-size-depth-and-position) with known pose and stem | Noisy or ambiguous observations, topology changes and persistent feature identity |
+| Cost | [CPU timings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stepped-cavities.md#cost-and-regressions) for capture and first derivatives | Large models, many parameters and matched external workloads. GPU integration checks remain open. |
+
+The [slot study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-incidence.md) fixes the radius velocity
+on all 41 original angles. [Native wall derivatives](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-seeding.md)
+remove the two local probes on each of the 16 development
+programs. [Shared cylindrical edges](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-phase.md) now follow
+the rotating arc. [Tangent cut rails](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-replay.md) preserve
+all 80 slot rotation slopes. [Stable cap indexing](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-indexing.md)
+restores the remaining 75 derivative pairs. The [slot reserve](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-indexing.md#reserved-slot-programs)
+passes all 160 pairs and 160 STEP imports. [Wall clearance](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-clearance.md)
+now passes all 16 gradients. Eight cases require double precision
+or a different display frame to preserve the narrow gap.
+The [half-disk study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/half-disk.md)
+now preserves accurate STEP trims even near the edge of the
+stock. [Stock edge velocities](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-motion.md) now follow the
+cut as it moves. [Narrow positive gaps](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/wall-clearance.md)
+pass in the half-disk sweep. [Shallow side cuts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/wall-crossings.md)
+now close in both windings on six original cases. Their
+intersection points move correctly. [Paired chords](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mesh-slopes.md)
+now preserve volume gradient signs on all 90 original mesh
+probes. [Short strips](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/short-strip-slopes.md) now pass all
+184 extended cases.
+[Continuous volume and first moments](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/trimmed-moments.md)
+now recover the solid derivatives for the closed cuts.
+[Cap splitting](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stock-trim.md) closes the remaining seven
+original openings. A broader sweep exposes nine more open
+meshes near the end of the chord. [Short line crossings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/partial-gaps.md)
+fix those nine. [Chord endpoint contact](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-endpoint.md)
+restores all 46 exact wall contacts across two sweeps.
+[Planar corners](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-motion.md) now keep both ends moving
+together on 46 previously incorrect cases. [Corner
+incidence](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/corner-incidence.md) recovers another 46 native
+derivatives. [Three-point welds](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/weld-corners.md) restore
+40 more on an expanded sweep. [Cap replay](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-replay.md)
+restored all 544 unedited captures. [Moving cylindrical
+fans](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cylinder-fans.md) correct 158 whole-mesh derivative
+failures. [Circular STEP
+trims](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/short-rims.md), [paired openings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/lower-arcs.md)
+and [cuts across sketch junctions](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-partitions.md)
+now pass both export paths and unedited replay for all
+654 development cuts. [Direct chord intersections](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-wall.md)
+recover the last 22 smooth motion failures. All 488 endpoint
+checks and all 288 whole-mesh checks now pass. [Shallow openings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/shallow-openings.md)
+restore all 188 supported moment Jacobians. [Thin stock](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/thin-stock.md)
+now survives all 80 inward edits in double precision. The [single-precision
+checks](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mesh-precision.md) preserve 98 usable meshes and flag 44
+collapses. The [fixed local frame](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/local-mesh.md) now preserves
+all 286 enclosed cuts in the expanded study. The caller must
+choose the origin and axes. Frozen replay can still refuse
+edits near a sketch junction. [Shallow junctions](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/junction-crossings.md)
+now preserve both endpoints in all 30 mirrored cuts. [Short retained arcs](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/retained-junctions.md)
+now build too. [STEP transfer](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/step-transfer.md) preserves six circular
+edges in all 232 single-junction cases. [Short trim export](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/step-notches.md)
+restores all 36 shifted vertices and keeps eight circles on
+all 88 opposing pairs in the tested reader. [Depth-dependent sampling](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/depth-slopes.md)
+recovers all 56 translation misses. All 900 tested openings
+meet the 1% slope gate in both directions. [Circular
+intersections](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/intersection-volumes.md) also pass for the tested
+placements with an intact closing edge. [Clipping the straight
+edge](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-intersections.md) now passes on the transverse cases.
+[Exact endpoint contacts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-contact.md) close on all 168 placements.
+Mesh derivatives at the event are ambiguous. [Fine edits](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/clip-clearance.md)
+now pass on 1,120 meshes. Checked STEP refuses 96 transfers
+below the reader's resolution. [Continuous moments](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/clip-moments.md)
+now support circular segment intersections at and near isolated
+contact. [Slot and tapered
+profiles](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-moments.md) now support distinct arc centers.
+Volume and centroid leave two parameter directions unresolved
+on symmetric slots. Continuous inertia derivatives remain open.
+
+See the [full historical study index](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/kernel-status.md) for earlier protocols and measurements.

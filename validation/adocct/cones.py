@@ -15,9 +15,9 @@ import torch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(
     0,
-    str(Path(os.environ.get("D", HERE.parent / "solidgrad")) / "tests"),
+    str(Path(os.environ.get("D", HERE.parents[1]))),
 )
-from test_shallow_cones import tilted_frustum
+from tests.differentiation.test_shallow_cones import tilted_frustum
 
 
 def cases():

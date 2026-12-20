@@ -30,3 +30,7 @@ __pycache__/
 .vscode/
 .idea/
 *.patch
+
+# Generated research outputs. Reviewed reports live in docs/benchmarks.
+/docs/results/
+/validation/occt_inner/

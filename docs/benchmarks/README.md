@@ -1,0 +1,16 @@
+# Benchmark summaries
+
+- [Coverage and limitations](kernel-status.md)
+- [Shallow cone motion](shallow-cones.md)
+- [Comparison with differentiated Open CASCADE](adocct.md)
+- [Reproduction steps](../../validation/README.md)
+
+The [previous results tree](https://github.com/lassiiter/solidgrad/tree/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results)
+preserves original links and commands. The [benchmark archive](https://github.com/lassiiter/solidgrad-benchmarks/tree/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714)
+contains the research files and [SHA-256 manifest](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714.sha256).
+The historical name `dcad` refers to SolidGrad at the tested revision.
+
+For new work, summarize the workload, baseline, numerical thresholds, results,
+cost, limitations and tested revision. Include the evidence commit and
+reproduction command. Retain failures and distinguish an archived replay from
+a fresh evaluation of the current kernel.

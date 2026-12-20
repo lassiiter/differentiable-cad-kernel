@@ -21,21 +21,50 @@ import torch
 from solidgrad.sim import mass_properties
 
 HERE = Path(__file__).resolve().parent
-D = Path(os.environ.get("D", HERE.parent / "solidgrad")).resolve()
-sys.path[:0] = [str(D / "scripts"), str(D / "tests")]
+D = Path(os.environ.get("D", HERE.parents[1])).resolve()
+sys.path.insert(0, str(D))
 import cadquery as cq
-import probe_obround_slots as slots
-from test_clip_moments import clipped
-from test_slot_moments import profile
-from validate_clip_moments import scaled
+from tests.geometry.test_clip_moments import clipped
+from tests.geometry.test_slot_moments import profile
+import solidgrad as dc
 
 torch.set_num_threads(1)
 torch.set_num_interop_threads(1)
 TOL = 1e-8
 
 
+RESULTS = Path(os.environ.get(
+    "SOLIDGRAD_RESULTS",
+    D.parent / "solidgrad-benchmarks/historical/0ddbd2714/docs/results",
+))
+
+
+def scaled(actual, expected):
+    a, b = np.asarray(actual), np.asarray(expected)
+    if a.shape != b.shape or not (np.isfinite(a).all() and np.isfinite(b).all()):
+        raise ValueError("Invalid comparison", a, b)
+    return np.max(abs(a - b) / np.maximum(1., abs(b)))
+
+
+def slot_plan(s, *, pose=False):
+    m = dc.Model()
+    r, length = [m.param(k, v) for k, v in zip(("radius", "span"), s["q"], strict=True)]
+    angle = m.param("angle", s["angle"]) if pose else s["angle"]
+    x = 10.+m.param("shift", s["shift"]) if pose else 10.
+    a = length/2.
+    path = m.sketch().move_to(-a, -r).line_to(a, -r)
+    if s["split"]:
+        path.arc_to(a+r, 0., center=(a, 0.))
+    path.arc_to(a, r, center=(a, 0.)).line_to(-a, r)
+    if s["split"]:
+        path.arc_to(-a-r, 0., center=(-a, 0.))
+    path.arc_to(-a, -r, center=(-a, 0.))
+    tool = path.extrude(12.).rotate(0., 0., angle).translate(x, 7.5, -1.)
+    return m.compile(m.cube(20., 15., 10.)-tool if s["cut"] else tool)
+
+
 def read(name, family="slot"):
-    with gzip.open(D / f"docs/results/{family}-moments/after/{name}.json.gz") as f:
+    with gzip.open(RESULTS / f"{family}-moments/after/{name}.json.gz") as f:
         return json.load(f)["rows"]
 
 
@@ -115,7 +144,7 @@ def program(c):
         if c["family"] == "posed135"
         else profile(**s)
         if c["family"] == "taper"
-        else slots.plan(s, pose=True)
+        else slot_plan(s, pose=True)
     )
     t = p.initial_theta(dtype=torch.float64)
     np.testing.assert_allclose(t.tolist(), c["theta"], atol=1e-14, rtol=1e-14)

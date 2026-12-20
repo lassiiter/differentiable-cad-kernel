@@ -1,7 +1,11 @@
 # Kernel development targets v1.136
 
+Run historical commands referencing the former flat scripts or results tree in the
+[isolated replay checkout](../validation/README.md). The [architecture milestone](../KERNEL_GOAL.md#architecture-milestone)
+takes priority over expanding these targets.
+
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
-[continuation record](results/kernel-continuation.md). These are proposed
+[continuation record](architecture/kernel-continuation.md). These are proposed
 engineering gates for the first development rounds. They do not establish
 overall parity. Expand the matrix before judging general-purpose coverage.
 The [v1 matrix](https://github.com/lassiiter/solidgrad/blob/73112fc6/docs/kernel-targets.md) remains available. [Version 1.1](https://github.com/lassiiter/solidgrad/blob/20604be8/docs/kernel-targets.md)
@@ -105,37 +109,37 @@ Version 1.56 records the first-order CPU PyTorch results and
 defines optimizer integration and rollback criteria.
 Version 1.57 records controlled recovery and specifies the
 combined evaluation before the reserved joined-opening run.
-Version 1.58 records the [integrated development run](results/joined-integrated.md)
+Version 1.58 records the [integrated development run](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-integrated.md)
 and separates ordinary replay errors from independent derivative checks.
-Version 1.59 records the [reserved overlaps](results/joined-reserved.md)
+Version 1.59 records the [reserved overlaps](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-reserved.md)
 and defines an explicit optional graph capture interface.
-Version 1.60 records [placement subsets](results/joined-api.md)
+Version 1.60 records [placement subsets](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-api.md)
 and sets the first solid volume gradient gate.
-Version 1.61 records [continuous volume](results/joined-volume.md)
+Version 1.61 records [continuous volume](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-volume.md)
 and a STEP trim failure on perpendicular cross-drills.
-Version 1.62 records [reconstructed cylinder trims](results/cross-drill.md)
+Version 1.62 records [reconstructed cylinder trims](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-drill.md)
 and defines the material-angle derivative gate.
-Version 1.63 records [transverse drill gradients](results/cross-motion.md),
+Version 1.63 records [transverse drill gradients](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-motion.md),
 including mixed and reserved motions, and defines the alignment gate.
-Version 1.64 records [cap crossing stability](results/cross-layout.md)
+Version 1.64 records [cap crossing stability](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-layout.md)
 and defines thin-wall construction and motion checks.
-Version 1.65 records [thin transverse drilling](results/cross-wall.md)
+Version 1.65 records [thin transverse drilling](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-wall.md)
 and tracks correspondence and finite-difference error separately.
-Version 1.66 records [material correspondence](results/cross-correspondence.md)
+Version 1.66 records [material correspondence](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-correspondence.md)
 and defines tests of mesh slope and diagonal selection across placements.
-Version 1.67 records [stable diagonal selection](results/cross-diagonals.md)
+Version 1.67 records [stable diagonal selection](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-diagonals.md)
 and defines the inclined through-drill protocol.
-Version 1.68 records [inclined through-drills](results/inclined-drill.md)
+Version 1.68 records [inclined through-drills](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/inclined-drill.md)
 and adds tests near both finite ends.
-Version 1.69 records [finite end clearance](results/finite-drill.md)
+Version 1.69 records [finite end clearance](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/finite-drill.md)
 and adds blind cuts on round stock.
-Version 1.70 records [blind drilling](results/blind-drill.md)
+Version 1.70 records [blind drilling](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-drill.md)
 and adds tests of floor clearance and contact.
-Version 1.71 records [floor clearance](results/blind-clearance.md)
+Version 1.71 records [floor clearance](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-clearance.md)
 and adds shallow-cut size and sampling checks.
-Version 1.72 records [shallow wall motion](results/shallow-motion.md)
+Version 1.72 records [shallow wall motion](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/shallow-motion.md)
 and adds separated two-drill histories.
-Version 1.73 records [paired drilling](results/parallel-drills.md)
+Version 1.73 records [paired drilling](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/parallel-drills.md)
 and adds order and trim checks after three and four operations.
 Version 1.74 tests the last cutter seam near a regular sample
 and records limits of motion on longer histories.
@@ -179,54 +183,54 @@ establish solid validity, shape fidelity or gradient correctness.
 
 | Area | Scope and first gate | Baseline or open work |
 | --- | --- | --- |
-| Boolean safety | Plane and ring torus, 36 crossings and 18 controls at 0.25×, 1× and 10×. No silently wrong result. Preserve every separated and contained control. | [First development round](results/torus-planes.md) |
-| Solid construction | Start with an axial half-space intersection of a ring torus. Require one valid solid after STEP import, a closed oriented mesh and two correct circular cap boundaries. Check volume within 1e-6 relative and center within 1e-5 mm times scale. | [Axial sections](results/axial-torus.md) compared with the circular segment formula and independent Open CASCADE construction. Expand to union, reverse subtraction, oblique sections and partial trims. |
-| Complementary cuts | Torus minus one axial box face in both tool orientations. Apply the solid limits above and require correct normals and bounds, partition volume error below 1e-6 and derivative −4πR√(r² − h²) along the outward tool normal. | [Subtraction results](results/torus-difference.md). Verify that local finite differences are unnecessary for the tool frame. Keep reverse subtraction separate. |
-| Near tangency | Test both operations on both retained arcs at ten gaps from 1 mm to zero. At 64 columns require mesh volume and height derivative errors below 1% for every accepted case. Count explicit refusals separately. | [Stress results](results/torus-difference.md#near-tangency) include the 2,048-row limit and a derivative step sweep. Expand beyond axial pose and test float32 consumers. |
-| Curved tools | Intersect an intact ring torus with a coaxial cylinder spanning the tube. Apply the solid gates, verify both rims and the cylindrical wall area to 1e-6 relative, and check dV/dC = 4πC√(r²−(C−R)²) at 64 columns to 1%. | [Coaxial study](results/coaxial-torus.md). Keep offset, oblique and short tools outside this domain. |
-| Coaxial bores | Subtract the spanning cylinder in either axis direction. Apply the curved tool gates with a negative radius derivative, inward normal error below 1e-6, and partition volume within 1e-6 relative after STEP reimport. | [Bore study](results/coaxial-difference.md). Check both contact limits and repeat the calibrated fit on decreasing volume. |
-| Derivatives | For smooth axial cuts with offset h, require dV/dh = 4πR√(r² − h²) for the retained lower portion. Compare material velocities and reverse products to fresh and frozen differences at two step sizes. Use the existing 1e-6 moving-frame discrepancy gate for unit-scale rigid probes. | Preserve all ten [moving revolutions](results/shallow-cones.md). Track [mesh convergence](results/axial-torus.md) separately from continuous derivative error. Reject stale captures at topology transitions. |
-| Export and simulation | Keep all 30 geometry cases and 42 derivative rows in the [revolution suite](results/kernel-status.md) within their existing limits. Validate edited and fitted STEP solids, plus consumer loading, mass and joint frames for affected simulation formats. | Extend to composed feature histories and assemblies. |
-| Spline conditioning | On regular degree (1,1) patches with independently scaled knot domains, require finite position, unit normal and normalized first and second partial errors below 1e-10 in all 42 development and 192 reserved probes. | [Parameter scale results](results/spline-scales.md) include separate repeated-knot and bicubic tests. Extend to general trimmed patches. |
-| Bicubic STEP exchange | Require a single valid solid, volume within 1e-6 relative and center within 1e-5 mm against independent integration. Test direct export, edits and re-export after SolidGrad import. | [Bicubic solids](results/spline-scales.md#step-exchange). Expand to faces with trims and multiple interior knots. |
-| Ruled loft safety | Reject interior section collapses on build and export. Preserve regular twists, positive signed volume and height sensitivity. Require 1e-6 relative STEP volume and 1% mesh and derivative accuracy on regular controls. | [Loft results](results/loft-sections.md). Extend beyond parallel pairs and check nonadjacent slabs. |
-| Loft derivatives | On 36 regular bilinear loft calls with moving top-section vertices, require absolute volume gradient discrepancy below 1e-6 at all three probe settings, with zero local probes. Compare analytical corner motion and normal projections to fresh and same-plan differences. | [Loft motion results](results/loft-motion.md) cover 36/36 smooth calls and 24/24 reserved shapes. Planar transitions and numerical refusals are separate. |
-| Freeform authoring | Construct a block under a bicubic Bézier graph from Python, with fixed planar boundary heights and four editable interior heights. Require the bicubic STEP gates after edits, mesh volume within 1% and analytical motion of each height. | [Public authoring](results/bicubic-block.md) passed all 16 independent confirmation shapes. Extend to rational control nets and joined surfaces. |
-| Trimmed spline motion | For through cuts in bicubic graph blocks, require zero local probes and gradient errors below 1% on all 12 clearance calls at 24 and 48 segments. Check both tool types, fresh and frozen motion, split normals and edited STEP. Preserve the existing geometric certification. | [Through-cut motion](results/roof-cuts.md) passed all 12 clearance calls and 16 reserved cuts. Track steep faces and small lateral gaps separately. |
-| Sliding normals | Preserve all through-cut checks. Compare the analytical reverse pass to forward mode on rational surfaces with moving knots, weights and control points. | [Sliding normal results](results/sliding-normals.md) exceeded the 3× target on both grids and both tools with all 16 confirmation cases passing. |
-| Outer edges on trimmed splines | Zero split normal disagreements and paired oriented edges at 24, 48 and 96 segments on 32 published cuts and 32 unseen cuts. Preserve motion, exact STEP and connectivity through small pose edits. | [Shared edge study](results/steep-cuts.md) improved from 22/32 to 32/32 and passed 32/32 independent cases. |
-| Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
-| Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
-| Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
-| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](results/bore-diagonals.md) resolved four recaptures. The [quality cost](results/bore-costs.md) passed 180/180 radius tests but changed 40/1,664 independent edit layouts. |
-| Three through bores | Keep all three walls, separate rims, 16 derivatives and edited STEP in each of six orders. | [Three bores](results/three-bores.md) completed 18 development and 48 reserved orders. A separate 192-edit screen found eight position discrepancies at the smallest gap despite stable indices. |
-| Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
-| Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
-| Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
-| Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
-| Joined cylindrical openings | Two shared generators, a single opening per cap, full analytic motion and stable replays in both tool orders. | [Stock motion](results/joined-stock.md) passes the 1,740 fine volume slopes. [Owned captures](results/joined-capture.md) match 13,688 directional fields and pass 232 edited STEP imports after parent release. [Program binding](results/joined-program.md) matches all 10,904 parameter fields on the serialized programs. [PyTorch](results/joined-torch.md) matches the Rust mixed gradients at 928 states. [Controlled fitting](results/joined-solver.md) recovers 96/96 development targets. [Reserved pairs](results/joined-reserved.md) pass 128 height fits and 3,776 directions. The [optional API](results/joined-api.md) supports all eight placement subsets. Coarse fillet bias, near-contact differences and general admission remain open. |
-| Blind drill sampling | Preserve indexed local depth and lateral edits, validate fresh and frozen derivatives and compare cost. | [Fixed entrance](results/blind-sampling.md) passes 304/304 planned pairs. A supplementary screen passes 71/72 inclined lateral pairs. [Local cap anchoring](results/inclined-tips.md) addresses the remaining cap partition switch. Rotating a circular stock seam remains sensitive. |
-| Transverse drilling histories | Require both orders, explicit separation, complete curved trims and independent motion for every cutter. | [Two bands](results/parallel-drills.md) pass 112 captures and 280 STEP imports. [Multi-band drilling](results/drill-frames.md) passes 128/128 static histories and 672/672 motion checks. [Intersecting drills](results/drill-crossings.md) pass 38 regular perpendicular orders and 1,064 motion checks. [Angled crossings](results/drill-angles.md) restore all 16 oblique orders. One sampled part still changes mesh layout under small edits. |
-| Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. [Parallel through-bores](results/bore-web.md) preserve 56 clear webs through 5,264 signed edits and refuse four tangencies and 56 unresolved crossings on verified stock. |
-| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
-| Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
-| Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
+| Boolean safety | Plane and ring torus, 36 crossings and 18 controls at 0.25×, 1× and 10×. No silently wrong result. Preserve every separated and contained control. | [First development round](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/torus-planes.md) |
+| Solid construction | Start with an axial half-space intersection of a ring torus. Require one valid solid after STEP import, a closed oriented mesh and two correct circular cap boundaries. Check volume within 1e-6 relative and center within 1e-5 mm times scale. | [Axial sections](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/axial-torus.md) compared with the circular segment formula and independent Open CASCADE construction. Expand to union, reverse subtraction, oblique sections and partial trims. |
+| Complementary cuts | Torus minus one axial box face in both tool orientations. Apply the solid limits above and require correct normals and bounds, partition volume error below 1e-6 and derivative −4πR√(r² − h²) along the outward tool normal. | [Subtraction results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/torus-difference.md). Verify that local finite differences are unnecessary for the tool frame. Keep reverse subtraction separate. |
+| Near tangency | Test both operations on both retained arcs at ten gaps from 1 mm to zero. At 64 columns require mesh volume and height derivative errors below 1% for every accepted case. Count explicit refusals separately. | [Stress results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/torus-difference.md#near-tangency) include the 2,048-row limit and a derivative step sweep. Expand beyond axial pose and test float32 consumers. |
+| Curved tools | Intersect an intact ring torus with a coaxial cylinder spanning the tube. Apply the solid gates, verify both rims and the cylindrical wall area to 1e-6 relative, and check dV/dC = 4πC√(r²−(C−R)²) at 64 columns to 1%. | [Coaxial study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/coaxial-torus.md). Keep offset, oblique and short tools outside this domain. |
+| Coaxial bores | Subtract the spanning cylinder in either axis direction. Apply the curved tool gates with a negative radius derivative, inward normal error below 1e-6, and partition volume within 1e-6 relative after STEP reimport. | [Bore study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/coaxial-difference.md). Check both contact limits and repeat the calibrated fit on decreasing volume. |
+| Derivatives | For smooth axial cuts with offset h, require dV/dh = 4πR√(r² − h²) for the retained lower portion. Compare material velocities and reverse products to fresh and frozen differences at two step sizes. Use the existing 1e-6 moving-frame discrepancy gate for unit-scale rigid probes. | Preserve all ten [moving revolutions](benchmarks/shallow-cones.md). Track [mesh convergence](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/axial-torus.md) separately from continuous derivative error. Reject stale captures at topology transitions. |
+| Export and simulation | Keep all 30 geometry cases and 42 derivative rows in the [revolution suite](benchmarks/kernel-status.md) within their existing limits. Validate edited and fitted STEP solids, plus consumer loading, mass and joint frames for affected simulation formats. | Extend to composed feature histories and assemblies. |
+| Spline conditioning | On regular degree (1,1) patches with independently scaled knot domains, require finite position, unit normal and normalized first and second partial errors below 1e-10 in all 42 development and 192 reserved probes. | [Parameter scale results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/spline-scales.md) include separate repeated-knot and bicubic tests. Extend to general trimmed patches. |
+| Bicubic STEP exchange | Require a single valid solid, volume within 1e-6 relative and center within 1e-5 mm against independent integration. Test direct export, edits and re-export after SolidGrad import. | [Bicubic solids](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/spline-scales.md#step-exchange). Expand to faces with trims and multiple interior knots. |
+| Ruled loft safety | Reject interior section collapses on build and export. Preserve regular twists, positive signed volume and height sensitivity. Require 1e-6 relative STEP volume and 1% mesh and derivative accuracy on regular controls. | [Loft results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/loft-sections.md). Extend beyond parallel pairs and check nonadjacent slabs. |
+| Loft derivatives | On 36 regular bilinear loft calls with moving top-section vertices, require absolute volume gradient discrepancy below 1e-6 at all three probe settings, with zero local probes. Compare analytical corner motion and normal projections to fresh and same-plan differences. | [Loft motion results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/loft-motion.md) cover 36/36 smooth calls and 24/24 reserved shapes. Planar transitions and numerical refusals are separate. |
+| Freeform authoring | Construct a block under a bicubic Bézier graph from Python, with fixed planar boundary heights and four editable interior heights. Require the bicubic STEP gates after edits, mesh volume within 1% and analytical motion of each height. | [Public authoring](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bicubic-block.md) passed all 16 independent confirmation shapes. Extend to rational control nets and joined surfaces. |
+| Trimmed spline motion | For through cuts in bicubic graph blocks, require zero local probes and gradient errors below 1% on all 12 clearance calls at 24 and 48 segments. Check both tool types, fresh and frozen motion, split normals and edited STEP. Preserve the existing geometric certification. | [Through-cut motion](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/roof-cuts.md) passed all 12 clearance calls and 16 reserved cuts. Track steep faces and small lateral gaps separately. |
+| Sliding normals | Preserve all through-cut checks. Compare the analytical reverse pass to forward mode on rational surfaces with moving knots, weights and control points. | [Sliding normal results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/sliding-normals.md) exceeded the 3× target on both grids and both tools with all 16 confirmation cases passing. |
+| Outer edges on trimmed splines | Zero split normal disagreements and paired oriented edges at 24, 48 and 96 segments on 32 published cuts and 32 unseen cuts. Preserve motion, exact STEP and connectivity through small pose edits. | [Shared edge study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/steep-cuts.md) improved from 22/32 to 32/32 and passed 32/32 independent cases. |
+| Lateral clearance | Retain stable indices, accurate shape and pose derivatives and valid edited STEP for accepted through cuts near a stock side. Preserve conservative refusals inside the certification margin. | [Clearance study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/roof-clearance.md) passed 22 development, 32 regression and 32 independent cuts and retained both required refusals. |
+| Replay near contact | Catch invalid reuse when the moving rim crosses a material band. Preserve derivatives inside each smooth regime. | [Replay study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/opening-replay.md) eliminated four inversions and passed 256 independent replay directions. Some wider stocks require recapture or differ from a fresh grid. |
+| Rotated f32 grids | Require positive projected roof triangles as well as closure and correct winding after storing coordinates in single precision. | [Rotated mesh study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/rotated-mesh.md) passed 56/56 published and 64/64 independent meshes. High aspect ratios remain a limitation. |
+| Repeated Boolean features | Add a second separated through cut while preserving the first trim, adjoints and STEP output. | [Two squares](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/paired-squares.md) passed all 38 ordered evaluations. [Mixed openings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mixed-openings.md) passed both orders and both spatial assignments on the development stocks. [Two circular openings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/two-bores.md) passed both orders on all development stocks. [Diagonal bores](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/diagonal-bores.md) passed all 42 angle cases and 32 independent orders. [Rim correspondence](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-correspondence.md) passed 312/312 local edits at 0.001 mm. [Clearance-aware diagonals](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-diagonals.md) resolved four recaptures. The [quality cost](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-costs.md) passed 180/180 radius tests but changed 40/1,664 independent edit layouts. |
+| Three through bores | Keep all three walls, separate rims, 16 derivatives and edited STEP in each of six orders. | [Three bores](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/three-bores.md) completed 18 development and 48 reserved orders. A separate 192-edit screen found eight position discrepancies at the smallest gap despite stable indices. |
+| Material coordinates between bores | Preserve a shared moving grid line, fresh and frozen velocities and reverse products on both walls. | [Moving divider](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/moving-divider.md) passed all 192 earlier and 384 planned randomized edits and 112 derivative checks. A separate confirmation passed 373/384. Vertex coordinates agree even on the 11 index changes. |
+| Thin web triangulation | Retain all 960 earlier edits, pass a 1,872-edit sweep and 384 fresh confirmations. Check layout, normals, independent volume and timing. | [Narrow webs](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/narrow-web.md) passed 960/960 and 1,872/1,872. [Fixed base strips](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/three-bore-base.md) resolve all ten base switches and retain 3,984/3,984 edits. The roof volume slope discretization cost remains. |
+| Staggered three-bore roofs | Handle a middle bore sharing grid cells with two others. Preserve the moving roof, base connectivity and material derivatives. | [Staggered roof study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/staggered-roofs.md) restores all 20 refused captures. All 128 captures, 1,152 edits and 1,344 motion checks passed across three samples. |
+| Bore arrays | Support well-spaced four- to twelve-tool histories with measured geometry, edits and cost. | [Bore arrays](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-arrays.md) pass 32 well-spaced histories up to 43 parameters. The [spacing repair](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/array-spacing.md) passes all 80 ordinary meshes. [Independent dividers](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/array-dividers.md) increase frozen coverage from 46/112 to 112/112. The [base study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/array-base.md) restores three further six-bore histories and passes all 13,696 signed edits over four groups. |
+| Joined cylindrical openings | Two shared generators, a single opening per cap, full analytic motion and stable replays in both tool orders. | [Stock motion](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-stock.md) passes the 1,740 fine volume slopes. [Owned captures](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-capture.md) match 13,688 directional fields and pass 232 edited STEP imports after parent release. [Program binding](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-program.md) matches all 10,904 parameter fields on the serialized programs. [PyTorch](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-torch.md) matches the Rust mixed gradients at 928 states. [Controlled fitting](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-solver.md) recovers 96/96 development targets. [Reserved pairs](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-reserved.md) pass 128 height fits and 3,776 directions. The [optional API](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-api.md) supports all eight placement subsets. Coarse fillet bias, near-contact differences and general admission remain open. |
+| Blind drill sampling | Preserve indexed local depth and lateral edits, validate fresh and frozen derivatives and compare cost. | [Fixed entrance](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-sampling.md) passes 304/304 planned pairs. A supplementary screen passes 71/72 inclined lateral pairs. [Local cap anchoring](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/inclined-tips.md) addresses the remaining cap partition switch. Rotating a circular stock seam remains sensitive. |
+| Transverse drilling histories | Require both orders, explicit separation, complete curved trims and independent motion for every cutter. | [Two bands](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/parallel-drills.md) pass 112 captures and 280 STEP imports. [Multi-band drilling](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-frames.md) passes 128/128 static histories and 672/672 motion checks. [Intersecting drills](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-crossings.md) pass 38 regular perpendicular orders and 1,064 motion checks. [Angled crossings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-angles.md) restore all 16 oblique orders. One sampled part still changes mesh layout under small edits. |
+| Edge treatments | Require compact planar bevels and tangent fillets, valid STEP, native size derivatives and agreement with reference mass properties. | [Selective box chamfers](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#selective-chamfers-with-native-derivatives) pass 150 STEP imports, 150 native gradient checks and 5,400 signed edits. [All-edge chamfers](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#all-edge-box-chamfers-with-native-motion) pass 200 imports, 200 native gradients, 7,200 edits and 152 refusal tests. [Whole-box fillets](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#whole-box-fillets-with-native-motion) pass 152 imports, 152 native gradient calls, 5,472 edits and 104 refusal cases. [Selected fillets](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#selective-box-fillets-with-native-motion) pass 150 imports, 150 native gradients, 5,400 edits and 85 refusal cases. [Drilled stock](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drilled-rounds.md) passes 96 imports, 96 native gradients and 3,456 edits with one hole. [Two independent bores](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/two-drilled-rounds.md) pass 132 imports, 132 native gradients and 6,336 edits. [Side blends](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blend-contact.md) pass 20 clear bores and 1,440 signed edits. Two contacts and 34 crossings are refused. [Parallel through-bores](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-web.md) preserve 56 clear webs through 5,264 signed edits and refuse four tangencies and 56 unresolved crossings on verified stock. |
+| Polygon extrusion | Preserve every cap and hole through edits, keep mesh layout stable and propagate plane motion analytically. | [Planar extrusion derivatives](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/prism-motion.md) pass 72/72 programs at all three probe sizes, 144 STEP imports and 3,096 signed edits. [Sliding vertices](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/prism-stations.md) pass all 147 cases after preserving material motion and avoiding cap slivers. |
+| Indexed loss | Reject incompatible trial meshes before evaluating an indexed loss and preserve full steps for stable controls. | [Layout guard](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-switches.md) protected 115 known and 384 independent proposals. Continuous fresh indexing and multi-step recovery remain open. |
+| Open shells | Select a unique planar face, retain the cavity and outward normals during edits, verify volume, centroid and derivatives. | [Open box shells](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/open-shell.md) completed 36/36 checks on each cohort with four local probe steps per capture. [Verified planar offsets](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/shell-planes.md) eliminate those probes and pass 24 moving poses. The independent finite-difference control misses nine corner velocities at 1e-8 mm. |
 | Modeling breadth | Record supported domains for extrusions, revolutions, curved Booleans, fillets, chamfers, offset shells, sweeps, lofts and freeform NURBS. Separate exact, sampled and unsupported paths. | Audit the Rust operation, Python entry point, derivative path and export for each family. The historical [fidelity matrix](boolean-fidelity-matrix.md) describes representation and cannot certify correctness. |
 | Robustness | Require zero silent invalid successes across deterministic stress cases and held-out edits. Include tangencies, coincident geometry, near-degeneracy, small features, thin walls, scale and pose changes. | Record first divergence, topology events and reproducible minimized examples. |
 | Cost | On fixed hardware and thread counts, measure build, tessellation, capture, replay and reverse time and peak memory. Use warm-ups and at least five repeated trials. Investigate median regressions above 10% on unchanged workloads before accepting them. | No performance parity claim. Establish budgets for parameter counts 1, 8, 32 and 128 and increasing feature depth. Compare only matched outputs. |
-| Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
-| Drilled exterior | Preserve the two drill trims and add a single planar or cylindrical strip on sharp stock. | [Exterior edges](results/drilled-edges.md) pass all 48 histories, 240 builds and 480 derivative checks. [Tangent chains](results/drilled-chain.md) pass 336 builds and 576 derivative pairs. |
-| Mixed finishes | Treat an outside edge and an opening on the same cap in both orders. | [48 histories](results/plate-finishes.md) pass 336 builds, 672 STEP checks and 576 derivative pairs. See the independent pattern checks below. |
-| Patterned plate finishing | Select any one of three openings and preserve the other two. | [60 histories](results/pattern-rims.md) pass 540 builds, 840 derivative pairs and 528 clearance and tie checks. At that revision a clear bore near a rounded corner could lose its feature history. |
-| Rounded plate openings | Keep the bounded corner intact when only its supporting cylinder intersects the drill. | [72 histories](results/corner-trims.md) pass 648 builds and 1,008 derivative pairs. At that revision three holes across the chord gave incorrect STEP volumes. |
-| Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
-| Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The initial [counterbore screen](results/mounting-rims.md#counterbores) found 16 refusals. |
-| Blind holes and counterbores | Integrate each cylindrical section between moving planes. Verify derivative and STEP fidelity on both cap sides and drill orders. | [Stepped cavities](results/stepped-cavities.md) pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 recovery runs. The two seeded cohorts are regression data. |
-| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The [cap repair](results/cap-indexing.md) brings the two-variable screen to 96/96 pairs and the four-variable screen to 160/160. [All 16](results/arc-seeding.md) now use native surface derivatives. All 80 [rotation slopes](results/slot-replay.md) now pass. All 16 [near-wall slots](results/slot-clearance.md) now pass with native gradients. Contact remains excluded. |
-| Half-disk through cuts | Preserve exact wall endpoints, circular trims, motion and volume under diameter edits. | [Endpoint repair](results/half-disk.md) passes 82/82 imports and 128/246 motion pairs. Stock edge subdivisions, close approaches and grid transitions remain open. |
-| Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
-| Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
-| Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
+| Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
+| Drilled exterior | Preserve the two drill trims and add a single planar or cylindrical strip on sharp stock. | [Exterior edges](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drilled-edges.md) pass all 48 histories, 240 builds and 480 derivative checks. [Tangent chains](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drilled-chain.md) pass 336 builds and 576 derivative pairs. |
+| Mixed finishes | Treat an outside edge and an opening on the same cap in both orders. | [48 histories](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/plate-finishes.md) pass 336 builds, 672 STEP checks and 576 derivative pairs. See the independent pattern checks below. |
+| Patterned plate finishing | Select any one of three openings and preserve the other two. | [60 histories](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/pattern-rims.md) pass 540 builds, 840 derivative pairs and 528 clearance and tie checks. At that revision a clear bore near a rounded corner could lose its feature history. |
+| Rounded plate openings | Keep the bounded corner intact when only its supporting cylinder intersects the drill. | [72 histories](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/corner-trims.md) pass 648 builds and 1,008 derivative pairs. At that revision three holes across the chord gave incorrect STEP volumes. |
+| Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
+| Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The initial [counterbore screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mounting-rims.md#counterbores) found 16 refusals. |
+| Blind holes and counterbores | Integrate each cylindrical section between moving planes. Verify derivative and STEP fidelity on both cap sides and drill orders. | [Stepped cavities](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stepped-cavities.md) pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 recovery runs. The two seeded cohorts are regression data. |
+| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-incidence.md) pass the 41-angle radius sweep. The [cap repair](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-indexing.md) brings the two-variable screen to 96/96 pairs and the four-variable screen to 160/160. [All 16](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-seeding.md) now use native surface derivatives. All 80 [rotation slopes](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-replay.md) now pass. All 16 [near-wall slots](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-clearance.md) now pass with native gradients. Contact remains excluded. |
+| Half-disk through cuts | Preserve exact wall endpoints, circular trims, motion and volume under diameter edits. | [Endpoint repair](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/half-disk.md) passes 82/82 imports and 128/246 motion pairs. Stock edge subdivisions, close approaches and grid transitions remain open. |
+| Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
+| Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
+| Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
 
 ## Independent evaluation
 
@@ -284,7 +288,7 @@ and split normal disagreements at 96 segments. Retain the original run.
 
 ### Through-cut motion protocol
 
-Keep the [clearance checks](results/bicubic-block/clearance.json) and
+Keep the [clearance checks](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/bicubic-block/clearance.json) and
 test 4 development and 16 independent cuts (seed 829347). Pair the
 same 8 reserved stock shapes with a square and a disk. Use a 12 × 10 mm
 block, height 6–10 mm, independent interior offsets ±2 mm, center
@@ -317,7 +321,7 @@ construction with STEP separately. Recheck the earlier 35 reports.
 
 ### Outer edges on trimmed spline faces
 
-Keep the [published 32 cuts](results/roof-cuts/boundary.json) and add
+Keep the [published 32 cuts](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/roof-cuts/boundary.json) and add
 a separate draw using the existing bicubic block generator with seed
 653117. Pair each of 16 new stock shapes with both tools centered in
 its footprint. Use radius or half-width 0.18 times the shorter side,
@@ -334,8 +338,8 @@ Separate refusals from wrong meshes. Keep the original stress evidence.
 
 ### Lateral clearance on a graph block
 
-Use the [edge probe](results/steep-cuts/edge-probe.json) and
-[mesh checks](results/steep-cuts/edge-mesh.json) as regression cases.
+Use the [edge probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/steep-cuts/edge-probe.json) and
+[mesh checks](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/steep-cuts/edge-mesh.json) as regression cases.
 Require all ten cuts with gaps at least 3e-5 mm to pass the through-cut
 motion protocol, including the 1% scaled shape gradient limit at 48,
 signatures and identical face indices under both difference steps at
@@ -361,7 +365,7 @@ from seed 364519, frozen in `6eebe6eb` before revising the interpolation.
 
 ### Frozen replay near a moving opening
 
-Keep the [16 transition trials](results/roof-clearance/transitions.json).
+Keep the [16 transition trials](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/roof-clearance/transitions.json).
 Fresh builds must stay closed and agree with all split normals. Preserve
 the solid signature. At 0.003 mm require replay and fresh positions and
 normals to agree within 1e-7 at both resolutions. Near the certification
@@ -383,13 +387,13 @@ matched local control at 0.003 mm with the same travel. Require all
 controls to replay. For all cases check both endpoints and reverse edits.
 Report coverage and safe refusals separately. Preserve the 86 accepted
 lateral cuts, two construction refusals, earlier 100 cuts, historical
-checks and costs. Keep the [second opening](results/roof-clearance.md#a-second-opening)
+checks and costs. Keep the [second opening](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/roof-clearance.md#a-second-opening)
 audit separate from replay safety.
 
 
 ### Rotated single-precision opening meshes
 
-Keep all [56 existing fixtures](results/opening-replay/ordinary.json).
+Keep all [56 existing fixtures](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/opening-replay/ordinary.json).
 The goal is zero nonpositive projected areas on either native f32 path
 for all roof triangles. Preserve outward winding and paired directed
 edges, zero nonmanifold edges, all shared boundary stations and face
@@ -416,7 +420,7 @@ Document rounding limits and any explicit refusals separately.
 
 ### Two separated square through cuts
 
-Use the [paired probe](results/rotated-mesh/paired.json) as a regression
+Use the [paired probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/rotated-mesh/paired.json) as a regression
 set. First support two square cuts in the flat and raised bicubic stocks.
 Keep the six single cuts and the four plain-block pairs. Record the
 remaining six graph cases involving circles separately, including
@@ -448,7 +452,7 @@ checks, the 49 historical reports and the full Rust and Python suites.
 
 ### A square and a circular opening
 
-Use the [18 published cases](results/paired-squares/paired.json) and
+Use the [18 published cases](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/paired-squares/paired.json) and
 the [two-square protocol](#two-separated-square-through-cuts).
 First support both orders of a square and a disk. Require the four
 mixed graph cases to pass, preserve both graph square pairs and all
@@ -477,7 +481,7 @@ regression.
 
 Follow the [mixed opening protocol](#a-square-and-a-circular-opening)
 with circular tools in both positions. Reproduce the two remaining
-failures in the [18-case probe](results/mixed-openings/paired.json)
+failures in the [18-case probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/mixed-openings/paired.json)
 on flat and raised roofs. Require both to pass. Preserve the other 16
 cases. Freeze the generator before implementation. Test both orders
 on the same three development stocks. Keep seed 391627 unseen until
@@ -493,7 +497,7 @@ seams, both trims on each cap, all shared samples and zero local
 probes or fallback parameters. Include thin, touching, overlapping,
 diagonally separated, vertical and blind cases. Require matching
 indices, valid orientation and agreement with a fresh build within
-1e-7 for both directions of the [zero-lift probe](results/mixed-openings/flat.json)
+1e-7 for both directions of the [zero-lift probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/mixed-openings/flat.json)
 on the new pairs. Retain the single-bore failures as open cases until
 their subdivision is consistent across zero lift. Check all published
 square and mixed orders, the rotated meshes, 49 historical reports
@@ -501,7 +505,7 @@ and full Rust and Python tests.
 
 ### Three separate circular openings
 
-Start from the [third-bore refusal](results/shell-planes/features.json)
+Start from the [third-bore refusal](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/shell-planes/features.json)
 in `scripts/probe_kernel_features.py`. Reproduce on the 12 × 10 × 8 mm
 stock at centers (3, 3), (6, 7), (9, 3) mm and radius 1.5 mm. Test
 all six tool orders with flat, raised [2, 2, 2, 2] and asymmetric
@@ -526,7 +530,7 @@ two-hole cases, including the existing narrow-clearance failures.
 
 ### Moving grid lines between bores
 
-Start with [the spacing replay screen](results/three-bores/replay.json).
+Start with [the spacing replay screen](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/three-bores/replay.json).
 On each of eight layouts, move the third bore’s X, Y and radius separately
 by ±5e-6 and ±1e-6 mm at 24 and 48 segments. Require 192/192 valid
 fresh meshes and replays with matching signatures and layouts. Keep
@@ -557,7 +561,7 @@ topology switches and multi-window interference outside this claim.
 
 ### Stable narrow web triangulation
 
-The [extra confirmation](results/moving-divider.md#independent-confirmation)
+The [extra confirmation](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/moving-divider.md#independent-confirmation)
 found 11 index switches on three Y-separated pairs at webs from
 3.19e-5 to 8.47e-5 mm. Retain all 960 edits from the moving-divider
 study, including the failures. Require 960/960 with the same
@@ -586,7 +590,7 @@ for 16 placements with the same distribution, both resolutions
 and all 384 signed edits. Report all discrepancies even if they
 leave volume deltas below the solid acceptance threshold.
 
-[Round 29](results/narrow-web.md) completed the previous edits
+[Round 29](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/narrow-web.md) completed the previous edits
 and the sweep. Seed 295817 is now regression data. Keep all 3,216
 edits. Eliminate the ten index changes on the planar base of stock
 15 without losing any passes or changing the roof checks. After
@@ -599,17 +603,17 @@ mesh volume and slope errors against independent integration.
 Aim to recover the earlier worst slope errors of 0.07212 and
 0.03135 mm² at 24 and 48 segments without sacrificing stability.
 
-[Round 33](results/three-bore-base.md) completes the 3,216 previous
+[Round 33](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/three-bore-base.md) completes the 3,216 previous
 edits and 768 more from seeds 839167 and 638021. Keep both samples,
-the [angular bisectors](results/three-bore-base/anchors.json),
-the [384 footprints](results/three-bore-base/strips.json) and
+the [angular bisectors](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/three-bore-base/anchors.json),
+the [384 footprints](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/three-bore-base/strips.json) and
 all 72 full optimizer proposals as regression data. Reject changes
 that move an index switch to a previously stable bisector. Keep
 the low resolution refusals in the denominator.
 
 ### Staggered three-bore roofs
 
-Use the [32 staggered stocks](results/three-bore-base/stagger.json).
+Use the [32 staggered stocks](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/three-bore-base/stagger.json).
 Require 64/64 valid fresh captures at 24 and 48 segments, up
 from 44. Preserve the paired ordinary meshes, positive orientation,
 384 shared stations per bore, the full outer edge and both sets
@@ -619,7 +623,7 @@ integrated geometry. Require no local probes or full fallbacks.
 Resolve the remaining two refused bisector pairs and keep all
 74 prior passes, including the f32 rounding checks.
 
-For both axes at every station 15 through 22 in the [generator](../scripts/probe_staggered_roofs.py)
+For both axes at every station 15 through 22 in the [generator](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_staggered_roofs.py)
 test edits about the central placement in X, Y and radius of
 the moving tool. Use both signs of 1e-6 and 5e-6 mm at both
 resolutions, giving 384 signed edits. Require stable layout,
@@ -627,14 +631,14 @@ mesh validity and discrepancies below 1e-7 in positions and
 split normals versus replay. Compare the three velocity fields
 and projected reverse and split normal gradients with fresh and
 frozen central differences to 1e-6 absolute. Include also the first
-bore and the fixed mixed direction from the [motion baseline](results/three-bore-base/stagger-motion.json),
+bore and the fixed mixed direction from the [motion baseline](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/three-bore-base/stagger-motion.json),
 for 448 total checks, up from 308. Keep guard rejection
 for invalid uses. Recheck the full narrow web matrix, all orders,
 the independent volume slopes and the cost checks above.
 
 Keep seed 517249 unused until a candidate commit. Generate 16
 new placements using Python random.Random, alternating axes
-starting at X. Use the [prior pair](../scripts/validate_divider.py)
+starting at X. Use the [prior pair](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_divider.py)
 with gap uniform in [0.002, 0.03] mm and zero shift. Increase
 the third center's transverse coordinate by a second independent
 draw uniform in [0.70, 1.15] mm. Run all 384 edits, both resolutions
@@ -650,9 +654,9 @@ edit and derivative protocol on 16 more placements with seed
 
 ### Arrays of through bores
 
-[The screen](results/staggered-roofs/arrays.json) retains two
+[The screen](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/staggered-roofs/arrays.json) retains two
 three-bore controls. All eight longer histories stop at the
-fourth tool. Start with the [same generator](../scripts/probe_bore_arrays.py).
+fourth tool. Start with the [same generator](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_bore_arrays.py).
 Require both three-bore controls and the 2×2, 3×2, 3×3 and 4×3
 arrays on the two stock shapes, with disjoint vertical cutters
 and room for separate grid windows. For the eight complete arrays
@@ -672,7 +676,7 @@ full fallbacks. Preserve layout and replay positions and normals
 to 1e-7 for both signs of a 5e-6 mm radius edit of the first and
 last applied bores. At 48 segments aim below 1% relative mesh
 volume error and below 1% maximum scaled volume gradient error
-using the [opening scales](../scripts/validate_paired_squares.py).
+using the [opening scales](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_paired_squares.py).
 Compare forward and reverse motion and normal projections with
 fresh and frozen differences at 5e-6 and 1e-6 on first, middle
 and last tools, lift and pose. Keep the 1e-6 absolute derivative
@@ -692,7 +696,7 @@ arrays and intersecting cylinders need separate experiments.
 
 ### Four-bore spacing and rim identity
 
-Check the [20 placements](results/bore-arrays/spacing.json)
+Check the [20 placements](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/bore-arrays/spacing.json)
 at both resolutions. Keep all 20 valid STEP imports, including the
 four at 0.00002 mm clearance. Require complete provenance, positive
 owner-normal agreement, 4 × (384 + n) shared roof vertices and
@@ -713,8 +717,8 @@ settings without losing pairing, orientation or analytic motion.
 
 ### Multiple close pairs on one roof
 
-The [two-pair study](results/array-spacing.md) and
-[three-pair screen](results/array-spacing/three-pairs.json) give
+The [two-pair study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/array-spacing.md) and
+[three-pair screen](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/array-spacing/three-pairs.json) give
 56 ordered solids. Require all 112 settings at 24 and 48 segments
 to capture, including the 66 previous refusals. Preserve positive
 orientation, closed directed edges, support identity and complete
@@ -735,7 +739,7 @@ Track unsupported capture, capture reuse failure, layout switches
 and fresh versus replayed coordinate differences separately.
 
 Reserve seed 285107 until committing the first candidate. Repeat
-the [six-tool screen](../scripts/probe_array_rows.py) in generator
+the [six-tool screen](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_array_rows.py) in generator
 order. Use Python random.Random, draw height in [7, 9] and four
 lifts in [−1, 1]. For each pair independently add a midpoint
 shift in [−0.03, 0.03] mm along the separation axis, draw radii
@@ -773,7 +777,7 @@ separately and report any unsupported probes.
 
 ### Selective planar chamfers
 
-The [box screen](results/box-blends.md) shows 1,536 STEP faces
+The [box screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md) shows 1,536 STEP faces
 per bevel and three failing derivative sample builds despite
 valid nominal solids. Start with a single straight edge or all
 four parallel edges of a rectangular prism. Use a constant
@@ -810,7 +814,7 @@ differences, and analytic volume derivative agreement to 1e-6
 scaled by max(1, |reference|). Account for selection changes.
 Record STEP size, capture, reverse and replay cost against the
 same six selective chamfer controls. Preserve the existing
-[box edge treatment](results/box-blends.md) results.
+[box edge treatment](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md) results.
 
 After committing a candidate repeat the 15 selections twice.
 Use Python random.Random(593821) in repetition order, then X,
@@ -823,7 +827,7 @@ Use the same gates and keep all results.
 
 ### All-edge box chamfers
 
-Use [this screen](results/box-blends.md#all-edge-chamfer-baseline)
+Use [this screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#all-edge-chamfer-baseline)
 for the triangular corner convention. Chamfer all 12 edges at
 one distance d. A box of side lengths x, y, z must have
 0 < 2d < min(x,y,z), independent of rigid placement. Preserve
@@ -835,7 +839,7 @@ The volume is xyz − 2d²(x+y+z) + 16d³/3. The center stays fixed.
 Check oriented closure, support planes and position in addition
 to volume. Preserve validation of general solids.
 
-Use the [18 valid and 12 invalid inputs](../scripts/probe_all_chamfers.py).
+Use the [18 valid and 12 invalid inputs](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_all_chamfers.py).
 Require all 36 nominal and edited STEP imports to pass against
 independent OCCT builds and the analytic construction. Refuse
 all collapses and overcuts on capture and export. Repeat through
@@ -866,7 +870,7 @@ radius and pose derivatives against that formula and STEP mass,
 center and dimensions against independent OCCT builds. Preserve
 the selective and all-edge chamfer cases.
 
-Start with the [radius screen](results/box-blends.md#whole-box-fillet-refinement).
+Start with the [radius screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#whole-box-fillet-refinement).
 Repeat the 18 valid and 12 invalid stocks in the all-edge
 chamfer test with r replacing d. Include both whole-body fillet
 and unqualified edge blend. Use both signs of 1e-6 and 5e-6 mm
@@ -896,7 +900,7 @@ resolutions, edited radii, pose and signed probes as the
 the 25 refusal cases with radius replacing setback. For one
 edge, r must stay below the smaller transverse side, and for
 all four, 2r must stay below it. Check both capture and STEP.
-Repeat the [selective fillet baseline](results/box-blends.md#selective-fillet-baseline)
+Repeat the [selective fillet baseline](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#selective-fillet-baseline)
 including its exact collapses. Keep the original blend screen,
 both chamfer families and whole-box fillets as controls.
 
@@ -925,7 +929,7 @@ Cut one through-bore along local Z, clear of all edge treatments,
 before placing the result rigidly. Use a 48-segment tool spanning
 z = −1 to height + 1 mm. Round one vertical edge at the local
 origin, the four vertical edges or all edges by r. Repeat the
-[nine drilled stocks](results/box-blends.md#drilling-after-rounding).
+[nine drilled stocks](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#drilling-after-rounding).
 Add a second pose with Rx = 23° and Rz = −31° followed by
 translation (2, −7, 4) mm to every case. Check pitch, yaw, the
 three sides, both radii and both bore coordinates. Hold placement
@@ -958,7 +962,7 @@ Probes that change topology or selection remain in the record.
 
 ### Two bores after rounding
 
-Repeat [the second cut](results/drilled-rounds.md#second-through-hole)
+Repeat [the second cut](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drilled-rounds.md#second-through-hole)
 with two independent bore radii and centers. For each of the three
 fillet selections use sides (12, 10, 8) mm, r in {0.25, 1.25, 2.5}
 mm, radii of 1 mm at (4, 5) and (8, 5) mm in this order and both
@@ -990,11 +994,11 @@ Keep all outcomes and identify loss of topology or correspondence.
 
 ### Bores meeting cylindrical blends
 
-Retain both [clearance sweeps](results/two-drilled-rounds.md#contact-with-a-side-blend)
+Retain both [clearance sweeps](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/two-drilled-rounds.md#contact-with-a-side-blend)
 on stock of size (12, W, 8) mm with W in {10, 16}, all edges
 rounded at r = 2.5 mm. Cut a bore of radius b = 1 along local
 Z at (r+b+g, W/2), spanning [−1, 9] mm. Use the 16 offsets g
-from [the probe](../scripts/probe_rounded_clearance.py).
+from [the probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_rounded_clearance.py).
 A positive gap means the cut clears the blend. At zero gap,
 report the contact separately. At negative gaps, the circular
 rim crosses a boundary between a flat cap and a cylinder.
@@ -1007,7 +1011,7 @@ claim support require one valid STEP solid, independent OCCT and
 quadrature volume agreement within 1e−8 relative, the correct
 incidence and trim support residuals below 1e−6 mm. For each edge
 sample both endpoints and 15 evenly spaced interior fractions.
-The two [straight chord failures](results/two-drilled-rounds/wide-edges.json)
+The two [straight chord failures](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/two-drilled-rounds/wide-edges.json)
 must never reappear. Apply the original two-resolution motion and
 1% fine slope tests to regular supported programs. Use steps no
 larger than one tenth of the gap magnitude, in addition to
@@ -1027,12 +1031,12 @@ nonintersection, tangency, true crossings and numerical uncertainty.
 
 ### Web between parallel through-bores
 
-Reproduce the [web sweep](results/blend-contact.md#web-between-two-bores)
+Reproduce the [web sweep](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blend-contact.md#web-between-two-bores)
 on (12, 10, 8) mm boxes. Use no fillet, one vertical fillet, four
 vertical fillets and all twelve edges, with radius 1.25 mm where
 applicable. Cut two local Z bores spanning [−1, 9] mm in sequence.
 Use radii 1 mm, centers (5, 5) and (7+g, 5), and all 13 values
-of g from [the probe](../scripts/probe_bore_web.py) on each stock.
+of g from [the probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_bore_web.py) on each stock.
 Distinguish positive clearance, exterior tangency and overlap.
 At zero gap the tangent holes meet along a nonmanifold line.
 Require an explicit failure before exact capture or export. For
@@ -1076,7 +1080,7 @@ including any further correspondence failures.
 Model a single connected opening with two analytic cylindrical
 walls and two shared generators on box stock. Start with the
 24 overlapping development cuts and the 32 overlaps from seeds
-821493 and 967213 in the [parallel bore study](results/bore-web.md).
+821493 and 967213 in the [parallel bore study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-web.md).
 Keep all 56 clear cases, four contact refusals and the previous
 drilling and side-blend controls. Start with the subset where
 both tools span the same two parallel cap planes, the disk
@@ -1161,8 +1165,8 @@ ahead of production mesh replay and solver integration.
 
 #### Joined cap correspondence
 
-Use the [paired edits](results/joined-bores/fresh.json) and the
-[localization](results/joined-bores/layout.json). Replay all
+Use the [paired edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/joined-bores/fresh.json) and the
+[localization](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/joined-bores/layout.json). Replay all
 2,688 signed edits at both 24 and 48 segments on the experimental
 path. Require identical triangle indices, vertex count and face
 tags on all 112 base programs and their edits. Preserve the
@@ -1193,7 +1197,7 @@ a separate layout count to decide cap correspondence.
 Keep independent fresh results visible. For a fixed stock,
 pose, resolution, tool order and operation history, retain
 the cap indices on new material stations in native code.
-Check the [phase edits](results/joined-caps/phase.json)
+Check the [phase edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/joined-caps/phase.json)
 at both resolutions. Require all 104 layout switches to
 accept the original indices with matching boundary, orientation
 and tags. Preserve the other 1,240 edits and all 4,224
@@ -1201,7 +1205,7 @@ development and confirmation endpoints. Require exact f32
 edge incidence, genus, positive face-wise cosines, volume
 and rail accuracy as in the cap correspondence protocol.
 
-Exercise all 352 [center line rotations](results/joined-caps/reuse.json).
+Exercise all 352 [center line rotations](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/joined-caps/reuse.json).
 Reject all 122 inversions before loss evaluation. Report
 coverage on the remaining 230. Enforce geometric checks on
 actual output coordinates. Rotation magnitude alone cannot
@@ -1215,7 +1219,7 @@ integrated seed 364877.
 
 #### Joined material motion on a retained mesh
 
-Extend the [guarded plan](results/joined-replay.md) with
+Extend the [guarded plan](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-replay.md) with
 double-precision positions and split normals at the moving
 slots of the actual indexed sample. For the six tool inputs
 at fixed stock and pose, pair every shared generator with one
@@ -1243,7 +1247,7 @@ gates. Keep seed 364877 unused for this local stage.
 
 #### Rigid motion of the retained joined mesh
 
-Extend the [six-input map](results/joined-gradients.md)
+Extend the [six-input map](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-gradients.md)
 with X then Z rotation in degrees and three translations
 in mm. Retain the originating program and settings. Treat
 an explicit placement edit as a parameter on that plan.
@@ -1271,7 +1275,7 @@ production integration.
 
 #### Joined stock motion
 
-Extend the [placed mesh](results/joined-placement.md) to XYZ
+Extend the [placed mesh](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-placement.md) to XYZ
 box lengths and a shared fillet radius where present. Keep
 the lower corner fixed in the local frame and the two tool
 centers independent of the box dimensions. Bind the original
@@ -1299,7 +1303,7 @@ checks, signed guards, public refusal and paired cost comparison.
 Keep 364877 untouched until integrated evaluation.
 
 
-The [stock study](results/joined-stock-screen.md) fixes a
+The [stock study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-stock-screen.md) fixes a
 combined edit to 12.375 × 9.75 × 8.125 mm with 1.275 mm
 rounds where present. Use it for native forward and reverse
 tests at the second setting. Include the 116 cases per
@@ -1312,7 +1316,7 @@ from derivative errors. Keep the 1% fine solid slope gate.
 
 #### Owned capture for joined openings
 
-Before public admission, connect the [native study](results/joined-stock.md)
+Before public admission, connect the [native study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-stock.md)
 to a capture that owns the data needed for backward and trial
 evaluation. Start with a typed Rust program adapter behind the
 study feature. Preserve the explicit stock, tool order, pose,
@@ -1347,10 +1351,10 @@ exchange paths have been tested together.
 
 #### Binding joined openings to the SolidGrad program
 
-Connect the [owned Rust interface](results/joined-capture.md)
+Connect the [owned Rust interface](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-capture.md)
 to the [SolidGrad program](../crates/solidgrad-core/src/program.rs)
 behind an opt-in feature. Use the real serialized operation
-graph generated by [the drilling fixtures](../scripts/probe_double_drilled_rounds.py).
+graph generated by [the drilling fixtures](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_double_drilled_rounds.py).
 Match reachable node references, stock and edge query, both
 tool constructions, full through depth and placement. Require
 one axial span in the initial adapter. Explicitly reject a
@@ -1380,7 +1384,7 @@ the fine slope gate, and the existing control cases. Reserve
 
 #### Joined openings through PyTorch
 
-Expose the [SolidGrad graph capture](results/joined-program.md)
+Expose the [SolidGrad graph capture](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-program.md)
 through an explicitly opt-in [Python extension](../crates/solidgrad-py/src/lib.rs).
 Use existing [PyTorch autograd](../python/solidgrad/autograd.py)
 where its buffer and metadata contracts can be met. Keep the
@@ -1411,7 +1415,7 @@ for the corresponding later evaluations.
 
 #### Joined openings in the optimizer
 
-Connect the [opt-in capture](results/joined-torch.md) to
+Connect the [opt-in capture](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-torch.md) to
 [TrustRegionAdam](../python/solidgrad/optim.py) without changing
 the default geometry backend. First reproduce the ordinary
 refusal and the incompatibility of independently captured
@@ -1446,7 +1450,7 @@ candidate after the development checks.
 
 Rehearse the [joined opening protocol](#a-joined-opening-from-two-overlapping-bores)
 on the existing development cases before releasing the
-reserved draw. Use the verified [solver](results/joined-solver.md)
+reserved draw. Use the verified [solver](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-solver.md)
 and opt-in Python extension. Combine existing checks in a
 resumable driver keyed by full inputs and code and binary
 revisions. Keep stock, drill order, settings, case counts,
@@ -1507,7 +1511,7 @@ Document supported graph structure, settings and derivative
 domain. Avoid exposing unsupported distance or simulation
 queries. Do not imply compatibility with arbitrary solids.
 
-The [reserved evaluation](results/joined-reserved.md) used
+The [reserved evaluation](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-reserved.md) used
 a mandatory X rotation, Z rotation and translation. Permit
 omitting any subset of those three in the same order.
 Omitted transforms are constant identities. Keep exact
@@ -1532,8 +1536,8 @@ cohort for future generalization claims.
 
 #### Continuous solid volume gradients
 
-The [whole-box fillet study](results/box-blends.md#whole-box-fillet-refinement)
-and both [joined cohorts](results/joined-reserved.md) show
+The [whole-box fillet study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/box-blends.md#whole-box-fillet-refinement)
+and both [joined cohorts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-reserved.md) show
 that accurate mesh motion can yield a biased volume slope.
 Separate a native continuous volume and its parameter gradient
 from the existing signed triangle volume. Keep the meaning of
@@ -1541,7 +1545,7 @@ the existing mesh measurements and the original slope failures.
 Prefer reusable stock and opening measures with explicit
 geometric validity over corrections fitted to a mesh setting.
 
-Start with the [accepted joined captures](results/joined-api.md)
+Start with the [accepted joined captures](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-api.md)
 on plain and rounded boxes. Include both orders, both settings,
 all active inputs, shared parameters and both initial and fitted
 heights. Compare all 232 development programs and the 64 prior
@@ -1586,7 +1590,7 @@ coverage. Flag any apparent success on wrong geometry.
 Record OCCT reference residuals separately. The old test of
 a decrease in mesh volume cannot establish the target.
 
-The [initial screen](results/joined-volume.md#perpendicular-drilling-screen)
+The [initial screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/joined-volume.md#perpendicular-drilling-screen)
 shows off-support LINE edges on all four intersecting STEP
 exports. Trace shared edges from intersection and splitting
 through STEP reconstruction. Distinguish coarse topology
@@ -1597,7 +1601,7 @@ and the two branches of the analytic intersection. Keep the
 original gates, separated control and prior trim controls.
 Do not fit a curve through arbitrary triples of mesh vertices.
 
-[Round 62](results/cross-drill.md) passes the original STEP cases
+[Round 62](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-drill.md) passes the original STEP cases
 and all 90 accepted imports across 34 programs. Preserve the
 signed offsets, reversed tools, spun seams, edited radii, two
 resolutions, shared edges and direct and handle exports. At 0.0001
@@ -1609,8 +1613,8 @@ separated coarse mesh misses visible.
 
 ### Material angle on transverse cylinder trims
 
-Start with the [34 programs](../scripts/validate_cross_drill.py)
-and [motion evidence](results/cross-drill/slope.json.gz) in v1.62.
+Start with the [34 programs](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_cross_drill.py)
+and [motion evidence](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/cross-drill/slope.json.gz) in v1.62.
 At each resolution require the same 30 accepted meshes, positive
 oriented area, closed incidence, zero local or full fallback probes
 and the 1% solid slope limit (absolute 0.01 mm² for zero).
@@ -1636,7 +1640,7 @@ edits at changes of sample count and all unrelated curves explicit.
 
 #### Combined drill motions
 
-Use [the combined driver](../scripts/validate_cross_motion.py).
+Use [the combined driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_cross_motion.py).
 At 24 and 48 segments, differentiate stock radius, tool radius,
 Y and Z offsets, tool spin, output X rotation and translation,
 plus the fixed mixed direction. Apply the same layout, replay,
@@ -1655,7 +1659,7 @@ difference, drill height 5 to 11 mm, seam spin 10° to 60°,
 pose −40° to 40° and translation −4 to 4 mm. Count every attempt.
 No tuning on this cohort. Retain any misses before further work.
 
-[Round 63](results/cross-motion.md) passes all 88 comparable cut
+[Round 63](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-motion.md) passes all 88 comparable cut
 stencils, 16 stationary stencils and 512 combined checks. The
 reserved set is now regression data. Sixteen aligned stencils
 still miss. Across the 16 distinct signed geometries involved,
@@ -1663,7 +1667,7 @@ two fresh builds refuse the operation.
 
 #### Cap alignment on a transverse drill
 
-Use the [aligned edits](../scripts/probe_cross_layout.py) at
+Use the [aligned edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_cross_layout.py) at
 Y = ±1.5 mm, tool directions ±X, starting radius 1.5 mm and
 central steps 5e−6 and 1e−6 mm. These small edits preserve the
 physical through-drill topology. Require correct fresh construction
@@ -1685,7 +1689,7 @@ independently. Keep the thin-wall cases and coarse separated
 failures visible. Recheck the combined development and reserved
 motions, STEP and the existing blend and parallel controls.
 
-[Round 64](results/cross-layout.md) passes all 16 aligned stencils
+[Round 64](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-layout.md) passes all 16 aligned stencils
 and all 48 STEP routes for the edited cases. Keep these and the
 rotated and scaled checks as regression data. The two derivative
 steps sample a local neighborhood. The mesh can still change at
@@ -1694,7 +1698,7 @@ other parameter values.
 #### Thin walls on a transverse drill
 
 Resolve the four refusals at |Y| = 3.4999 mm for radius 1.5 mm
-in the 5 mm stock. Start with the existing [programs](../scripts/validate_cross_drill.py).
+in the 5 mm stock. Start with the existing [programs](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_cross_drill.py).
 Keep both offset signs and both axial directions. Trace available cap
 stations between opposing patch extrema. For each of 0.01, 0.003,
 0.001, 0.0003 and 0.0001 mm radial clearance, check the original
@@ -1720,7 +1724,7 @@ blend and parallel controls and the four coarse separated misses.
 
 #### Correspondence on a thin transverse wall
 
-[Round 65](results/cross-wall.md) admits all four previously refused
+[Round 65](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-wall.md) admits all four previously refused
 0.0001 mm walls. The original 120 passing central stencils must
 remain green. Keep the 16 newly measurable stencils with their
 current 5e−6 and 1e−6 mm steps and 1e−6 absolute velocity and
@@ -1730,7 +1734,7 @@ singularity. Separate errors in the kernel, loss of layout and
 truncation in the comparison. A stable signature by itself does
 not establish correspondence.
 
-Use the [complete clearance sweep](../scripts/validate_cross_wall.py)
+Use the [complete clearance sweep](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_cross_wall.py)
 as development data. For all 60 positive walls, both resolutions
 and signed steps 5e−6, 1e−6, 5e−7 and 2.5e−7 mm, require closed
 positively oriented fresh and replayed meshes. Target no changes
@@ -1751,7 +1755,7 @@ Do not trade the existing derivative and STEP checks for this
 local measurement. Audit new placements before claiming coverage
 beyond the tested angles, offsets, radii and clearances.
 
-The [scale screen](../scripts/probe_cross_scale.py) with `--thin`
+The [scale screen](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_cross_scale.py) with `--thin`
 checks both directions and offsets after scaling by 0.25, 0.5,
 2 and 4. Preserve all 16 STEP passes and correct shared curves
 even when the refined arc spacing is below the coarse weld tolerance.
@@ -1761,10 +1765,10 @@ checks, scaling the probe steps with the part.
 
 #### Volume slope over thin-wall placements
 
-The [edit study](results/cross-correspondence.md) preserves all
+The [edit study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-correspondence.md) preserves all
 960 signed thin-wall edits and all 64 scaled edits. The corresponding
 mesh slope is still sensitive to the choice of partition and
-diagonals. Freeze the [128-case screen](../scripts/screen_cross_clearance.py)
+diagonals. Freeze the [128-case screen](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/screen_cross_clearance.py)
 with seed 930416 as development data. Keep the two outliers at
 indices 61 and 96. Require 128 valid, closed meshes, positive
 triangle area projected onto each corner normal, no more than 2%
@@ -1784,7 +1788,7 @@ grid and count every edit. Retain exact contact as unsupported until
 the intersection is certified. Track vertices, forward time, reverse
 time and retained export cost on the same four CPU programs.
 
-[Round 66](results/cross-correspondence.md#final-placement-results)
+[Round 66](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-correspondence.md#final-placement-results)
 passed 128/128 with the revised rule and 128/128 on a single
 confirmation run with seed 714283. Retain both sets as regressions.
 The scope is local to perpendicular through-drills. General offsets,
@@ -1793,7 +1797,7 @@ need separate evidence.
 
 #### Diagonal transitions in a refined strip
 
-The [new boundary cases](results/cross-correspondence.md#a-remaining-diagonal-switch)
+The [new boundary cases](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-correspondence.md#a-remaining-diagonal-switch)
 deliberately straddle the 6p decision in a refined cap. Use
 `validate_cross_correspondence.py --transitions` to reproduce
 12 nominal models with 96 signed edits. Keep the layout target
@@ -1815,7 +1819,7 @@ indices still counts as a switch even if a transfer is available.
 Do not remove stock triangles from the volume derivative. Report
 sample count, memory and cost alongside geometry and gradients.
 
-[Round 67](results/cross-diagonals.md) removed all 48 layout
+[Round 67](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-diagonals.md) removed all 48 layout
 changes at 6p. Keep all 96 edits, 12 extrapolated checks,
 the two resolutions of the 3.49 mm pure-spin test and the
 additional 128 placements with seed 821056 as regressions.
@@ -1824,8 +1828,8 @@ from the two trim seams.
 
 #### Inclined through-drills on round stock
 
-Use the [inclined baseline](results/cross-diagonals.md#inclined-drills)
-and [probe](../scripts/probe_oblique_drill.py). A 5 mm radius
+Use the [inclined baseline](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cross-diagonals.md#inclined-drills)
+and [probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_oblique_drill.py). A 5 mm radius
 cylinder spans z = 0 to 16 mm. A 1.5 mm radius, 20 mm long
 tool has midpoint (0, y, 8) mm, axis ±(cos β, 0, sin β),
 and y in {0, 0.35, −2.5} mm. Test β in {0°, ±5°, ±30°}.
@@ -1875,7 +1879,7 @@ the rim of the stock clear the intersection at these dimensions.
 
 
 For the first independent motion check use Python
-`random.Random(420681)` as in the [inclined driver](../scripts/validate_oblique_motion.py).
+`random.Random(420681)` as in the [inclined driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_oblique_motion.py).
 Freeze code before running all 16 draws at both resolutions.
 Vary stock radius 4.4–5.4 mm, drill radius 1.1–1.65 mm,
 offset magnitude 8–75% of the radius difference, height
@@ -1899,15 +1903,15 @@ including both mesh resolutions. Measure chord sag against
 each support within 0.001 mm and separately report spatial
 distance from the analytic angular midpoint. The first draw
 now serves as regression coverage. Also retain all 96 signed
-radius and offset edits across the [interior alignment](../scripts/probe_oblique_diagonal.py)
+radius and offset edits across the [interior alignment](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_oblique_diagonal.py)
 at 0° and ±30°, checking both orientations and signs of offset.
 
 #### Finite clearance on offset through-drills
 
-The [finite tool screen](results/inclined-drill.md#finite-clearance)
+The [finite tool screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/inclined-drill.md#finite-clearance)
 finds 16 valid cuts that OCCT builds and the independent
-radius bounds exclude. Start with [the generator](../scripts/probe_drill_span.py)
-and [its audit](../scripts/check_drill_span.py). Keep all eight
+radius bounds exclude. Start with [the generator](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_drill_span.py)
+and [its audit](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/check_drill_span.py). Keep all eight
 long-tool controls, recover the eight stock-limited and eight
 tool-limited cuts with 0.05 mm clearance. Reject the 16 negative
 clearance controls from the complete-ring construction. Check
@@ -1965,15 +1969,15 @@ corner normals and matching STEP. Require the tested contacts,
 negative margins and 10⁻⁹ and 10⁻¹⁰ mm gaps to stay out of the
 complete-ring path.
 
-The [round 69 results](results/finite-drill.md) cover the
+The [round 69 results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/finite-drill.md) cover the
 clearance bound, near-cap mesh repair, independent end
 motion and clipped controls. Seeds 678259 and 684903 now
 belong to the regression set.
 
 #### Blind drills on round stock
 
-Start with the [36 blind cuts](results/finite-drill.md#blind-drill-baseline)
-and [measured motion failures](results/finite-drill.md#perpendicular-blind-motion).
+Start with the [36 blind cuts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/finite-drill.md#blind-drill-baseline)
+and [measured motion failures](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/finite-drill.md#perpendicular-blind-motion).
 The terminal disk sits strictly inside the stock, and
 the entrance end clears it. Require one complete opening
 and one circular floor for either cutting direction.
@@ -2001,7 +2005,7 @@ partial arcs from any complete-ring route.
 3. Use the [inclined motion gates](#inclined-through-drills-on-round-stock)
    on stock and tool radii, lateral offset, height, spin,
    pose, tilt, axial floor station and entrance distance.
-   Include the three [baseline directions](../scripts/probe_blind_motion.py),
+   Include the three [baseline directions](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_blind_motion.py),
    mixed motion, replay and adjoint checks. Test both
    fixed-angle rim motion and the moving disk independently.
    Require zero end motion for a clear entrance. Compare
@@ -2014,7 +2018,7 @@ partial arcs from any complete-ring route.
    Keep all earlier failed runs. Report stability, CPU
    latency and peak memory separately from coverage.
 
-Run [the motion protocol](../scripts/validate_blind_motion.py)
+Run [the motion protocol](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_blind_motion.py)
 on all 36 fixed cuts with 19° spin, 13° X rotation and −2 mm
 X translation. Test both axial parameterizations at both
 resolutions. Keep the unposed spin-zero baseline and tiny tilt
@@ -2035,13 +2039,13 @@ offset sign every two and tilt sign every four. Apply an
 additional 37° Z rotation after translation. Use both
 parameterizations with identical checks. Keep failures.
 
-The [round 70 results](results/blind-drill.md) cover the
+The [round 70 results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-drill.md) cover the
 single-opening construction, material floor, centered edits
 and inclined motion. Keep seed 705341 as regression data.
 
 #### Blind floor clearance and contact
 
-Start with [the 120-case depth screen](results/blind-drill.md#depth-limits)
+Start with [the 120-case depth screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-drill.md#depth-limits)
 at `4ce9ab0d`. The first safety priority is to prevent the
 general perpendicular route from returning off-support STEP
 edges at contact. Preserve every verified positive case.
@@ -2088,13 +2092,13 @@ case, offset every two, tilt every four and depth every
 eight. Rotate the result a further 37° around Z. Keep both
 parameterizations, both resolutions and all failures.
 
-The [round 71 measurements](results/blind-clearance.md)
+The [round 71 measurements](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-clearance.md)
 include the guarded disk bound and sampling experiments.
 Keep seed 719023 for regression.
 
 #### Shallow penetration and sampling changes
 
-Start with the [96-case size screen](results/blind-clearance.md#wider-shallow-cuts-and-changes-of-layout)
+Start with the [96-case size screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-clearance.md#wider-shallow-cuts-and-changes-of-layout)
 at `fc31f33b`. These are development cases. Preserve the
 nine misses and the 16 threshold pairs as distinct problems.
 
@@ -2129,7 +2133,7 @@ nine misses and the 16 threshold pairs as distinct problems.
    Retain the size-screen seed 479105 as development data.
 
 
-Use the [shallow motion driver](../scripts/validate_shallow_motion.py)
+Use the [shallow motion driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_shallow_motion.py)
 with seed 721946 after the nine development inputs. For
 16 zero-based indices draw uniformly using Python
 `random.Random` in this order. Use stock radii 4–7 mm,
@@ -2147,7 +2151,7 @@ all exceptions, refusals and threshold crossings.
 
 #### Local sampling stability for blind cuts
 
-Return to the [48 threshold pairs](results/shallow-motion.md#sampling-thresholds-remain).
+Return to the [48 threshold pairs](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/shallow-motion.md#sampling-thresholds-remain).
 Use `scripts/probe_shallow_alignment.py` and `scripts/probe_floor_sampling.py`.
 Record the current counts, position and normal replay, median and
 worst capture time, peak RSS, vertex counts, mesh volume jump and
@@ -2179,7 +2183,7 @@ two original step sizes and both axis parameterizations. Alternate
 entrance sign starting positive. Keep the sample unseen until
 a candidate has passed the original depth and lateral pairs.
 
-[Round 88](results/blind-sampling.md) passes 48 original,
+[Round 88](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-sampling.md) passes 48 original,
 96 scaled, 96 neighbouring and 64 reserved pairs with the
 explicit `blind_drill` operation. Ordinary subtraction still
 changes layout on all 48 original pairs. Seed 882527 is now
@@ -2187,7 +2191,7 @@ regression data. The extended inclined screen passed 71/72.
 
 #### Inclined tip correspondence
 
-Retain all [round 88 checks](results/blind-sampling.md#reproduction)
+Retain all [round 88 checks](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/blind-sampling.md#reproduction)
 and both lateral groups in `scripts/probe_blind_sampling.py`.
 Reproduce index 10 of `lateral` at the archived revision.
 Compare an explicit reference interval for the cap partition
@@ -2207,7 +2211,7 @@ generator, replacing the seed with 893009 and the count with
 draws unseen until the development screen passes. Treat
 882611 as development data.
 
-[Round 89](results/inclined-tips.md) fixes both the original
+[Round 89](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/inclined-tips.md) fixes both the original
 inclined switch and two stale replays beyond the local interval.
 The margin screen preserves all 96 inside edits. All 49 layout
 changes outside the interval reject the earlier plan.
@@ -2216,7 +2220,7 @@ pairs passed. Seed 893009 is now regression data.
 
 #### Circular stock rotation invariance
 
-Start from the [two rotation probes](results/inclined-tips.md#moving-the-grid).
+Start from the [two rotation probes](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/inclined-tips.md#moving-the-grid).
 Generate the same 48 cuts with `scripts/validate_inclined_tips.py`.
 Rotating only circular stock about its own axis should preserve
 the physical solid. Rotating the cutter by the opposite angle
@@ -2246,7 +2250,7 @@ alternating lower and upper. Draw the rotation uniformly in
 [−30,30] degrees from a separate Random(903117) stream.
 Use both policies and the same geometry and STEP gates.
 
-[Round 90](results/stock-rotation.md) passes 1,056 fixed-dimension
+[Round 90](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stock-rotation.md) passes 1,056 fixed-dimension
 builds, 768 STEP imports and 96 simultaneous lateral and rotation
 pairs. All 48 reserved rotation pairs and 96 STEP imports pass.
 Both seeds are now regression data. The projected cutter controls
@@ -2256,7 +2260,7 @@ does not cover arbitrary trimmed stock.
 
 ### Two separated transverse drills
 
-Use the [round 72 baseline](results/shallow-motion.md#two-separated-drills)
+Use the [round 72 baseline](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/shallow-motion.md#two-separated-drills)
 at `822f5628`. Hold the stock and both tools fixed while
 reversing construction order. The eight single cuts must
 continue to work individually. Separate validity of the
@@ -2264,7 +2268,7 @@ analytic solid, quality of the mesh, local motion and the
 stability of edits.
 
 1. Recover all eight refused parallel histories in
-   [the 32-case driver](../scripts/probe_separated_drills.py).
+   [the 32-case driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_separated_drills.py).
    Keep the sixteen paired successes at 37° and 90°.
    Cover both drilling orders and all combinations of
    through cuts and blind floors. Require positive
@@ -2304,7 +2308,7 @@ each interval about the closest axial station by
 Require more than 0.00001 mm clearance at that plane.
 Keep same-half cuts, overlap, tangency, crossing and
 smaller clearances visible as separate controls. The
-[paired motion driver](../scripts/validate_separated_motion.py)
+[paired motion driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_separated_motion.py)
 tests the 24 fixed orders at 24 and 48 segments. Probe
 20 individual directions and one mixed direction at both
 step sizes. Verify each rim and floor and the derivative
@@ -2340,7 +2344,7 @@ both resolutions and all gates above.
 ### Three and four separated transverse drills
 
 Keep [the two-drill gates](#two-separated-transverse-drills)
-and resolve [the order-dependent failures](results/parallel-drills.md#what-a-third-and-fourth-cut-revealed).
+and resolve [the order-dependent failures](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/parallel-drills.md#what-a-third-and-fourth-cut-revealed).
 Retain all 128 orders and every direct and retained
 export. Do not reorder the model to satisfy a test.
 Start with rows 80–83 and 104–107 from
@@ -2355,7 +2359,7 @@ At orders 80 and 104, offset the fourth cutter seam from
 its fourth regular station by 0 and ±0.00001, 0.0001, 0.0005,
 0.001, 0.0014, 0.0016, 0.002 and 0.005 mm of cutter arc.
 Preserve exact coincidence as a separate control. Use the
-[order driver](../scripts/validate_drill_order.py). After the
+[order driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_drill_order.py). After the
 protocol commit draw twelve sets with Python `random.Random(741253)`.
 Alternate through and mixed histories starting with through.
 In level order multiply each radius by a uniform factor
@@ -2367,13 +2371,13 @@ first three spin angles from 5–75°. Test both 0123 and
 2013 at both resolutions. Keep every failure. Count
 reciprocal STEP and continuous motion separately.
 
-[Round 74](results/drill-order.md) recovered all twelve exports,
+[Round 74](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-order.md) recovered all twelve exports,
 including the near-seam controls and the new draw. Keep seed
 741253 as regression data. Of 336 directional probes only the
 64 end-station checks passed. Reuse all eight states from
-[the motion screen](../scripts/probe_four_drill_motion.py) and
+[the motion screen](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_four_drill_motion.py) and
 require 336/336, including mixed derivatives. Retain the
-[seam normal](../scripts/probe_drill_spin_normals.py) as a
+[seam normal](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_drill_spin_normals.py) as a
 separate material check. Require all 32 native rates and
 compatible fresh differences within 10⁻⁶ of π/180 per
 degree, with all layout changes reported.
@@ -2421,12 +2425,12 @@ steps. Target 336/336 motion checks, 672/672 signed edits,
 16/16 direct and retained imports and the static gates
 above. Retain all misses. This is a development sample.
 
-[Round 75](results/drill-frames.md) passes the above
+[Round 75](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-frames.md) passes the above
 criteria. Keep seed 752164 as regression data.
 
 ### Intersecting transverse drills
 
-Use [the crossing screen](../scripts/probe_drill_crossings.py)
+Use [the crossing screen](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_drill_crossings.py)
 on a bar of radius 5 and length 16 mm. Subtract through
 cutters of radii 1.25 and 1 mm along X and Y in both
 orders at heights 8±d/2. Preserve the eight static passes
@@ -2472,13 +2476,13 @@ agreement below 10⁻⁷, derivatives and adjoint errors below
 separately. Sample STEP curves on both supports including the
 mutual trim. Report CPU costs separately from these gates.
 
-[Round 76](results/drill-crossings.md) meets these regular gates for
+[Round 76](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-crossings.md) meets these regular gates for
 14 original and 24 additional perpendicular orders. The four
 contact orders refuse. Seed 762164 is now regression data.
 
 ### Nonperpendicular intersecting drills
 
-Start from the [angle screen](results/drill-crossings.md#angle-boundary).
+Start from the [angle screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-crossings.md#angle-boundary).
 Use both orders at 60°, 89.999°, 90.001° and 120°, with the
 same radii and d = 0.24, 1 and 2.26 mm. Preserve all eight
 separated controls and recover the sixteen regular overlapping
@@ -2513,14 +2517,14 @@ below 0.001 mm³/degree, including at the stationary angle
 and on separated controls. Keep scalar volume bias separate
 from same-plan and fresh mesh differentiation.
 
-[Round 77](results/drill-angles.md) passes 138 STEP imports,
+[Round 77](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-angles.md) passes 138 STEP imports,
 960/960 development and 504/512 independent directional
 checks with two rows. It restores all 16 refused orders.
 The motion gate stays open. Seed 772091 is now regression data.
 
 ### Stock strip connectivity during angular edits
 
-Reproduce with [the diagonal trace](../scripts/trace_drill_diagonals.py).
+Reproduce with [the diagonal trace](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/trace_drill_diagonals.py).
 The final independent pair changes four diagonals on the
 negative radius and mixed edits of size 5×10⁻⁶ in both
 orders and both tessellation settings. Keep the original
@@ -2552,14 +2556,14 @@ mixed direction. Compare all fresh triangles and replayed
 positions at each step. Report gains and regressions even
 if the original case passes.
 
-[Round 78](results/drill-stations.md) restores all eight
+[Round 78](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-stations.md) restores all eight
 edits and passes all 183 angle slopes at the default setting.
 Both the previous and reserved samples pass 512/512 directional
 checks. Both are now regression data.
 
 ### Global clearance of circular helical sweeps
 
-The [twelve-case baseline](results/drill-stations.md#helical-sweeps-can-intersect-themselves)
+The [twelve-case baseline](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-stations.md#helical-sweeps-can-intersect-themselves)
 exports eight self-intersecting solids, all accepted by the
 ordinary OCCT validity check. Require a typed failure before
 capture and before STEP export on those eight. Retain all
@@ -2575,8 +2579,8 @@ volume error under 10⁻⁶ against πr² times centerline length.
 At 48 circle segments require positive oriented mesh volume
 and relative errors below 1% on volume and its radius, rise
 and turn derivatives for the four regular clear programs.
-Keep existing [survey](results/occt_inner/helix/README.md)
-and [gradient](../tests/test_gradcheck.py) programs as controls.
+Keep existing [survey](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/occt_inner/helix/README.md)
+and [gradient](../tests/differentiation/test_gradcheck.py) programs as controls.
 For tested smooth directions compare direct differentiation
 against fresh and frozen central differences with steps 10⁻⁵
 and 5 × 10⁻⁶. Use 10⁻⁶ absolute error per velocity component
@@ -2594,14 +2598,14 @@ bit 2 is set. Use the same independent plane witnesses and
 STEP gates. Keep near-contact pairs and any refused controls
 visible. Assess retained-handle replay separately.
 
-[Round 79](results/helix-clearance.md) rejects all 14
+[Round 79](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/helix-clearance.md) rejects all 14
 self-intersecting sweeps and preserves all ten clear imports.
 Seed 791483 is now regression data. At 48 segments only 20/48
 central pairs have stable layouts. Seven slopes miss.
 
 ### Helical sweep cap stability and volume derivatives
 
-Use the [motion driver](../scripts/probe_helix_motion.py).
+Use the [motion driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_helix_motion.py).
 At 48 circle segments retain the same four clear controls,
 directions and steps. Require 96/96 layouts, all 48 fresh
 and frozen central pairs, closed oriented meshes, unchanged
@@ -2616,20 +2620,20 @@ as the previous sample, selecting only odd zero-based indices.
 Run after committing a candidate. Preserve failures in the
 denominator.
 
-[Round 80](results/helix-layout.md) passes 96/96 original
+[Round 80](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/helix-layout.md) passes 96/96 original
 and 144/144 reserved edits. All 40 nonzero volume derivatives
 pass at 48 segments. Seed 801483 is now regression data.
 CPU forward and reverse costs rose 27% and 25%.
 
 ### Operation survey beyond the original dimensions
 
-Include BicubicBlock in the [public node survey](../validation/occt_inner/operations.py).
+Include BicubicBlock in the [public node survey](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/validation/occt_inner/operations.py).
 Use a 12 × 10 × 10 mm block with interior offsets (2, −1, 0.5, 1.5)
 and vary the first control height. Check the reference roof
 volume of 1222.5 mm³ and its derivative of 7.5 mm². Preserve
 all previous operation examples and cutoffs.
 
-Run the [variation driver](../validation/occt_inner/operation_sample.py)
+Run the [variation driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/validation/occt_inner/operation_sample.py)
 after committing the candidate. In ascending lexical order
 of the 28 operation names, use Python Random(807024) to draw
 two uniform multipliers per example, first [0.81, 0.93], then
@@ -2640,13 +2644,13 @@ steps 10⁻⁴ and 5 × 10⁻⁵. Retain all failures. This measures
 neighboring scalar values on the same designs. It is separate
 from a held-out evaluation on new designs or feature histories.
 
-[Round 80](results/helix-layout.md#operation-survey) passed
+[Round 80](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/helix-layout.md#operation-survey) passed
 all 28 examples and 56 variations. Seed 807024 is now public
 regression data.
 
 ### Circular edge selection after a through bore
 
-Start with the [ten plate cases](results/helix-layout.md#finishing-a-bore-after-drilling).
+Start with the [ten plate cases](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/helix-layout.md#finishing-a-bore-after-drilling).
 A query on the circular rim must never select a more distant
 straight edge. Require zero silent wrong results in capture
 and direct STEP. Report explicit refusals separately. Keep
@@ -2668,7 +2672,7 @@ frozen differences at 10⁻⁵ and 5 × 10⁻⁶, with 10⁻⁶ scaled
 error, stable layout and native seeding. Freeze an additional
 sample before tuning the construction.
 
-[Round 81](results/bore-rims.md) removes eight wrong-edge
+[Round 81](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-rims.md) removes eight wrong-edge
 results across 16 finishes. All 16 finishes now explicitly
 refuse. Keep the original eight and the eight training cases
 from seed 811303 as the development gate. Require both plain
@@ -2679,7 +2683,7 @@ faceting and two exterior refusals visible as open gaps.
 ### Exact through-bore finishing
 
 Before tuning the construction, reserve all eight cases
-from [displaced](../scripts/probe_bore_rims.py) at
+from [displaced](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_bore_rims.py) at
 `e4046bd5` with Python 3.12 seed 821097. Do not inspect
 them until the candidate passes the development gate.
 Cross plain and rounded plates, top and bottom rims, chamfer
@@ -2698,7 +2702,7 @@ of an ambiguous bore versus outside edge tie, an oversized
 finish reaching the other cap and one reaching the stock
 perimeter or another bore.
 
-[Round 82](results/bore-finishing.md) passed all 16
+[Round 82](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-finishing.md) passed all 16
 development and eight reserved cases including the four edits
 per case. The 240 direct and retained imports met the profile,
 volume and centroid gates. All 144 directional pairs passed.
@@ -2707,7 +2711,7 @@ a finish can lose the verified sampling policy.
 
 ### Independent through bores and operation order
 
-[Current histories](results/bore-finishing.md#two-separated-through-bores)
+[Current histories](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-finishing.md#two-separated-through-bores)
 use two parallel through cuts A and B and one finish F on A.
 Keep all twelve programs including the two misses and eight
 refusals. Require the same result for ABF, BAF and AFB on
@@ -2746,7 +2750,7 @@ BAF and AFB for each set with the same gates as above.
 Leave this draw untouched until the candidate passes all
 development histories. Add an equal-radius tie control.
 
-[Round 83](results/bore-orders.md) passed all twelve original
+[Round 83](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-orders.md) passed all twelve original
 and twelve reserved histories. The 168 builds, 336 imports,
 192 derivative pairs and 96 density checks passed. At the
 original plate dimensions 48 positive webs passed from 10⁻⁷
@@ -2755,7 +2759,7 @@ refused. Keep seed 836927 as regression data.
 
 ### Continuous volume and first moments for recovery
 
-The [three-parameter fit](results/bore-orders.md#recovering-dimensions-from-mass-properties)
+The [three-parameter fit](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-orders.md#recovering-dimensions-from-mass-properties)
 knows the plate geometry, hole centers, treatment and placement.
 Its only measurements are volume and first moments along X
 and Z. It fits both drill radii and the finish dimension.
@@ -2808,7 +2812,7 @@ dimensions, the +0.05 mm finish edit and both exports.
 Report derivative results separately from the fit. Never
 use reference dimensions to choose a step or stopping rule.
 
-[Round 84](results/plate-moments.md) passes all 16 plates
+[Round 84](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/plate-moments.md) passes all 16 plates
 at both resolutions, 64 STEP reimports and 256 derivative
 checks. Keep seed 841073 as regression data. The general
 mesh objective still has discretization bias.
@@ -2854,7 +2858,7 @@ By [4,10], both radii [1.1,1.9], then both sizes [0.25,0.8], X
 rotation [10,55] degrees and Y translation [−6,6] mm. Keep these
 cases unseen until a candidate passes the initial nominal geometries.
 
-[Round 85](results/paired-finishes.md) passes the 48 initial
+[Round 85](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/paired-finishes.md) passes the 48 initial
 and 16 reserved histories with 1,152 STEP imports, 896
 derivative pairs and 168 web checks. Keep seed 851963 for
 regression tests. Changing either selected end requires
@@ -2862,7 +2866,7 @@ a fresh capture.
 
 ### Exterior edges after drilling
 
-Reproduce the [four controls](results/paired-finishes.md#limits-and-next-priority)
+Reproduce the [four controls](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/paired-finishes.md#limits-and-next-priority)
 with `python scripts/probe_bore_rims.py target/exterior.json --outside`.
 Classify faceted replacements separately even if OCCT
 reports a valid solid. For the 20 × 15 × 10 plate with a
@@ -2905,7 +2909,7 @@ same checks as above. Reject a finish extending to or beyond
 the hole on either cap and leave a positive web. Check switch
 detection with equal counts on different edges.
 
-[Round 86](results/drilled-edges.md) passes all 32 sharp cases
+[Round 86](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drilled-edges.md) passes all 32 sharp cases
 and all 16 reserved cases with 480 STEP imports, 480 directional
 pairs and 112 web checks. Seed 862193 is regression data.
 Two rounded-stock controls return an explicit refusal.
@@ -2948,7 +2952,7 @@ Probe the corner limit separately at remaining radii 0.1,
 0.01, 0.001, 10⁻⁵, 10⁻⁷, 0 and −0.01 mm. Report any
 additional exclusions and keep those cases in the denominator.
 
-[Round 87](results/drilled-chain.md) passes all 48 histories,
+[Round 87](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drilled-chain.md) passes all 48 histories,
 336 builds, 672 STEP imports, 576 derivative pairs, 112 clearance
 checks and 28 corner-limit decisions. The retained angular
 stations also pass eight extra yaw programs on sharp and rounded
@@ -2957,7 +2961,7 @@ arbitrary edge networks and gradients at collapse remain open.
 
 ### Combining an outside finish and a bore rim
 
-The [16-case screen](results/stock-rotation.md#combining-plate-finishes)
+The [16-case screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stock-rotation.md#combining-plate-finishes)
 finds twelve construction refusals and four missing continuous
 mass evaluations. Treat independence of disjoint operations as a
 modeling requirement. Keep feature history and selectors intact.
@@ -2994,14 +2998,14 @@ local frame. Keep the picks fixed across edits. Only evaluate after
 the development screen passes. Report costs and failures by order.
 
 
-The [round 91 study](results/plate-finishes.md) covers disjoint finishes
+The [round 91 study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/plate-finishes.md) covers disjoint finishes
 and both ordering choices. Seed 913007 is now regression data. Retain the
 straight and curved web checks, independent cutter spin, recapture
 across angular splits and explicit handling of interference and ties.
 
 ### Selecting a rim in a three-hole pattern
 
-Reproduce the [twelve refusals](results/plate-finishes.md#three-hole-pattern)
+Reproduce the [twelve refusals](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/plate-finishes.md#three-hole-pattern)
 with `scripts/probe_pattern_rims.py`. On 20 × 15 × 10 stock, optionally
 with 1.5 mm vertical rounds, drill three through holes in sequence.
 Use centers (5,5), (15,5) and (10,10) and radii 1.5, 1.25 and 1 mm.
@@ -3036,10 +3040,10 @@ through edits. Open only after the development cases pass. Report
 workload, latency, memory and every failure.
 
 
-The [round 92 results](results/pattern-rims.md) cover all 48 initial and
+The [round 92 results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/pattern-rims.md) cover all 48 initial and
 12 reserved histories. Use seed 923021 only for regression. Keep the
 528 clearance and selection decisions and the untouched cutter checks.
-The [mounting plate screen](results/pattern-rims.md#regular-hole-patterns)
+The [mounting plate screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/pattern-rims.md#regular-hole-patterns)
 found two limits. First address a failure that already affects a single
 drill on rounded stock. Then extend the current two-treatment history.
 
@@ -3049,7 +3053,7 @@ Reproduce with `scripts/probe_pattern_certification.py` and its
 `--threshold` switch. Use 12 × 12 × 10 mm stock with rounded vertical
 edges, corner radius R = 1.5. Drill a through cylinder of radius
 r = 1.25 centered at (d,d) from Z = −1 to 11. At d = 3, even before
-the edge treatment, the [STEP import](results/pattern-rims/cert.json.gz)
+the edge treatment, the [STEP import](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/pattern-rims/cert.json.gz)
 has seven cylindrical faces instead of five. A valid solid of the
 right volume can still lose its certified feature history. Recover
 one unbroken cylindrical wall per tool, intact corner quarters and
@@ -3084,11 +3088,11 @@ ray instead of d. Vary R independently at fixed bore center. Keep
 the programs unseen until development passes.
 
 
-The [round 93 study](results/corner-trims.md) passes all 47 initial
+The [round 93 study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/corner-trims.md) passes all 47 initial
 controls and the full geometry and motion screen, including seed
-932119. The [contact probe](results/corner-trims/contact2.json.gz)
+932119. The [contact probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/corner-trims/contact2.json.gz)
 finds three clear holes refused near the physical arc. The separate
-[chord probe](results/corner-trims/chord.json.gz) exposes a more
+[chord probe](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/corner-trims/chord.json.gz) exposes a more
 serious error in three other placements.
 
 ### A drill inside the arc and across its chord
@@ -3131,7 +3135,7 @@ and Y when index mask 2 is set. Keep the cases unopened until
 the development gates pass.
 
 
-The [round 94 results](results/arc-clearance.md) cover 36 planned
+The [round 94 results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-clearance.md) cover 36 planned
 cases, 18 extra angles and all 16 reserved programs. Seed 943103
 is regression data. All 27 chord placements pass. The new requirement
 for recapture prevents 15 invalid replays. Separately, after expanding
@@ -3141,7 +3145,7 @@ No stable near-contact step size is established.
 
 ### Multiple independent finished openings
 
-The [48 mounting plates](results/arc-clearance/final/reg/mount.json.gz)
+The [48 mounting plates](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/arc-clearance/final/reg/mount.json.gz)
 exercise four, six and eight through holes on a 6 mm pitch with
 sharp or vertically rounded stock. At v1.94 all 24 requests for three
 treatments or more failed. This is a common mechanical feature pattern.
@@ -3185,7 +3189,7 @@ report their correspondence changes. Recheck the latter separately.
 
 ### Stepped cylindrical cavities
 
-The [counterbore pilot](results/mounting-rims.md#counterbores) builds
+The [counterbore pilot](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mounting-rims.md#counterbores) builds
 the expected solid but lacks continuous moments. Extend
 `plate_moments` from a constant-radius through wall to verified
 parallel cylindrical segments between planar supports. Retain the
@@ -3265,7 +3269,7 @@ from the seeded cavity checks.
 
 ### Native motion of line and arc extrusions
 
-The [obround screen](results/stepped-cavities.md#lines-and-arcs)
+The [obround screen](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stepped-cavities.md#lines-and-arcs)
 combines a frequent mechanical feature with two distinct derivative
 failures. A correct volume gradient can coexist with a wrong local
 velocity. Work on the general line and circular arc extrusion path
@@ -3310,11 +3314,11 @@ Do not change the mesh just to hide a derivative discrepancy.
    the same order as the screen, keep the two construction flags
    and draw r in [0.9, 2.1], L in [4, 7], θ in [−55, 55] and
    u in [−1, 1] independently and uniformly per program in that
-   order. Open after development passes. See the [Round 128 outcome](results/cap-indexing.md#reserved-slot-programs).
+   order. Open after development passes. See the [Round 128 outcome](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-indexing.md#reserved-slot-programs).
 
 #### Slot regressions after the incidence repair
 
-Keep the [four-parameter measurements](results/slot-incidence.md#four-parameter-baseline)
+Keep the [four-parameter measurements](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-incidence.md#four-parameter-baseline)
 and the fixed two-variable screen. Recheck all 42 fine radius
 probes and the 40 closer cases in `scripts/validate_slot_incidence.py`.
 Require no new refusals or wrong velocities. Keep the four existing
@@ -3323,7 +3327,7 @@ stations on split arcs as well as the eight line junctions.
 Compare mesh volume differences against both the analytical zero
 and autograd. The original criteria and unopened seed still apply.
 
-Keep the [80 edited measurements](results/arc-seeding.md#edited-solids)
+Keep the [80 edited measurements](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-seeding.md#edited-solids)
 and both construction variants. Check the motion of the common
 generator of two consecutive arcs on one cylinder before checking
 the interpolated samples. Verify the exact pose invariants and
@@ -3331,14 +3335,14 @@ keep all 16 programs free of local and full numerical probes.
 
 #### Shared generators and half-disk cuts
 
-Keep the [split arc motion results](results/arc-phase.md) as
+Keep the [split arc motion results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-phase.md) as
 regression data. All 85 pairs retaining indices must still pass.
 Keep the 75 remaining failures visible, including the 12 with
 measured derivative errors. Require all nine shared endpoint
 tests and all 24 tilted cases to retain their accuracy.
 
-Preserve the [half-disk repair](results/half-disk.md) for the
-[cut volume error](results/arc-phase.md#half-disk-cuts). Use
+Preserve the [half-disk repair](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/half-disk.md) for the
+[cut volume error](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-phase.md#half-disk-cuts). Use
 `scripts/probe_arc_phase.py` on all nine programs. Require one
 valid solid in all 18 STEP imports, relative volume error below
 10⁻⁶, centroid error below 10⁻⁵ mm and a total cylindrical sweep
@@ -3352,10 +3356,10 @@ general support. Preserve the original thresholds and reserve.
 
 #### Winding and close approaches
 
-Retain all [41 half-disk cases](results/half-disk.md#geometry),
+Retain all [41 half-disk cases](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/half-disk.md#geometry),
 including both windings, the exact 82 STEP comparisons and all
 246 motion pairs. Keep the thresholds in `scripts/probe_bore_finish.py`.
-Preserve all 188 passing [motion pairs](results/wall-clearance.md),
+Preserve all 188 passing [motion pairs](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/wall-clearance.md),
 the 60 analytical stock edge rates, all four rotation and
 translation tests and all previously passing slot controls.
 Keep the current 33 of 41 angular volume errors visible.
@@ -3363,7 +3367,7 @@ A layout change is still a failed pair.
 
 Recheck both windings at stock clearances 0.0005, 0.00015,
 0.0001, 0.00008, 0.00005, 0.00002 and 0.00001 mm with the
-[clearance diagnostic](results/half-disk.md#small-clearances).
+[clearance diagnostic](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/half-disk.md#small-clearances).
 Require no spurious contact constraint, no missed true contact,
 and endpoint error below 10⁻⁸ mm and velocity error below 10⁻⁶
 on valid positive gaps. Test the zero and negative boundary
@@ -3378,7 +3382,7 @@ a layout change. Keep the reserve closed.
 
 #### Wall crossings
 
-Use both windings of the [contact study](results/wall-clearance.md#contact-and-crossing).
+Use both windings of the [contact study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/wall-clearance.md#contact-and-crossing).
 Retain the two tangencies, the 12 crossings and all 14 positive
 clearances. At tangency require an explicit diagnostic for
 the singular case. Do not report the derivative of an invalid
@@ -3397,9 +3401,9 @@ pairs and historical slot checks. Keep the reserve closed.
 
 #### Trimmed arc volume
 
-Preserve the [wall crossing results](results/wall-crossings.md)
-and [seven recoveries](results/stock-trim.md) in both windings.
-[Round 131](results/intersection-volumes.md) resolves the five
+Preserve the [wall crossing results](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/wall-crossings.md)
+and [seven recoveries](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stock-trim.md) in both windings.
+[Round 131](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/intersection-volumes.md) resolves the five
 volume failures. Keep all 30 original Boolean programs, including
 the two disconnected ends of the enclosed reverse subtraction.
 Require valid imports on direct and retained export with the
@@ -3417,14 +3421,14 @@ refusals separately.
 
 ##### Intersections across the closing edge
 
-[Round 132](results/chord-intersections.md) resolves the
-[60 wall and chord crossings](results/intersection-volumes.md#when-the-wall-meets-the-chord).
+[Round 132](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-intersections.md) resolves the
+[60 wall and chord crossings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/intersection-volumes.md#when-the-wall-meets-the-chord).
 Keep 156 placements, 156 edited solids and 108 clearance cases
 passing the import, closure and derivative gates above. Also
 keep the 10⁻⁸ mm line and circle length, endpoint and shared
 vertex checks. Preserve all 1,872 bounded perturbations and
 156 topology change refusals. Keep separate the [external OCCT
-rebuilds](results/chord-intersections.md#independent-open-cascade-reconstruction).
+rebuilds](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-intersections.md#independent-open-cascade-reconstruction).
 At original scale OCCT 7.9.3 omitted the clipping face in 40 of
 108 clearance cases. At 1,000 times that scale all 108 passed.
 These are measured development cases and only cover transverse
@@ -3432,7 +3436,7 @@ clips on rectangular stock.
 
 ##### Arc endpoint contact
 
-[Round 133](results/arc-contact.md) resolves the original
+[Round 133](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-contact.md) resolves the original
 28 placements. Preserve all 168 exact contacts, including both
 windings, mirrors and operand orders, three scales and offset
 chords. Require closed oriented meshes at 48 and 128 requested
@@ -3447,7 +3451,7 @@ and the position and normal replay refusals.
 
 ##### Small edits around contact
 
-[Round 134](results/clip-clearance.md) closes all 280 original
+[Round 134](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/clip-clearance.md) closes all 280 original
 edits and passes both slopes. Keep the 1,120 expanded meshes,
 distinct cap stations, 10⁻⁸ scaled velocity and pullback gates,
 560 bounded derivative checks within 10⁻⁴ and explicit diagnostic
@@ -3468,8 +3472,8 @@ successful STEP transfer.
 
 ##### Continuous intersection moments
 
-[Round 135](results/clip-moments.md) resolves all [1,288 previous
-refusals](results/clip-clearance.md#continuous-moments). Preserve
+[Round 135](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/clip-moments.md) resolves all [1,288 previous
+refusals](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/clip-clearance.md#continuous-moments). Preserve
 the 96 posed 4 × 8 Jacobians and 144 noiseless fits starting at
 contact. Keep the 10⁻⁸ mm parameter error target and both STEP
 paths with one valid reimport, relative volume within 10⁻⁸ and
@@ -3495,8 +3499,8 @@ refusal outside verified geometry and provenance.
 
 ##### Continuous slot moments
 
-[Round 136](results/slot-moments.md) resolves the
-[112 measured refusals](results/clip-moments/after/slots135.json.gz)
+[Round 136](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-moments.md) resolves the
+[112 measured refusals](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/clip-moments/after/slots135.json.gz)
 and passes 96 tapered profiles plus 96 confirmation programs.
 Keep all 304 models, the 56 wall cases, the 20 permanent tests
 and the previous arc studies.
@@ -3519,12 +3523,12 @@ penetrations still fail during construction.
 
 ##### Continuous centroidal inertia
 
-The [208 symmetric slots](results/slot-moments.md#observability-and-inertia)
+The [208 symmetric slots](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-moments.md#observability-and-inertia)
 have a rank-two Jacobian for volume and first moments, rising to
 four with inertia. Implement a separate continuous measurement for
 supported extrusions and through cuts. Preserve the public four
 outputs of `plate_moments` and the simulation mesh API. Start with
-the [unit-density analytical tensors](results/slot-moments/after/inertia136.json.gz).
+the [unit-density analytical tensors](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/slot-moments/after/inertia136.json.gz).
 Use centroidal world components xx, yy, zz, xy, xz, yz, with
 negative mixed second moments off the diagonal. Require values,
 6 × 4 Jacobians and reverse contractions within 10⁻⁸ scaled by
@@ -3545,7 +3549,7 @@ ambiguity independently of solver success.
 
 ##### Signed mesh volume
 
-Use the [chord study](results/wall-crossings.md#chord-error)
+Use the [chord study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/wall-crossings.md#chord-error)
 to distinguish the signed triangle volume from the solid
 integral. Check both radius and center rates. Keep the 1%
 radius slope gate for the mesh, including small overlaps.
@@ -3569,11 +3573,11 @@ coverage.
 
 #### Stock trim closure
 
-Preserve the [91 supported cuts](results/trimmed-moments.md),
+Preserve the [91 supported cuts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/trimmed-moments.md),
 including all 182 STEP files, the independent solid and
 eight-parameter checks, all three fresh steps, the 220 controls
 and the six negative cases. Extend the same continuous gates
-to all seven [valid but refused openings](results/trimmed-moments.md#coverage).
+to all seven [valid but refused openings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/trimmed-moments.md#coverage).
 Require closed oriented meshes and paired boundary edges,
 one valid solid on both STEP paths, relative volume error
 below 10⁻⁶ and centroid distance below 10⁻⁵ mm. Require both
@@ -3591,7 +3595,7 @@ Keep the slot reserve separate from development.
 
 #### Partial gaps at cut endpoints
 
-Keep the [recovered cuts](results/stock-trim.md) and the
+Keep the [recovered cuts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/stock-trim.md) and the
 160 accepted continuous Jacobians, with scaled error below
 10⁻⁶ against the high-precision reference. Preserve all 320
 associated STEP reimports and 30 other Boolean programs.
@@ -3608,7 +3612,7 @@ above. Retain the previous near-wall and slot studies.
 
 #### Chord endpoint contact
 
-In [the 54-case transition study](results/partial-gaps.md#when-the-chord-endpoint-reaches-the-wall)
+In [the 54-case transition study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/partial-gaps.md#when-the-chord-endpoint-reaches-the-wall)
 require all 54 cuts to produce one closed oriented solid.
 Repair the three open meshes and six negative STEP volumes
 first. Refuse unsafe results while unsupported. Compare both
@@ -3627,11 +3631,11 @@ targets and reserve policy visible until resolved.
 
 #### Motion near the chord
 
-Keep the [46 exact contacts](results/chord-endpoint.md#coverage),
+Keep the [46 exact contacts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-endpoint.md#coverage),
 including both windings and all signed STEP checks. Preserve
 the 175 continuous Jacobians and 350 associated STEP imports.
 Track both endpoints on both caps to within 10⁻⁸ mm. Use the
-[48 smooth cases](results/chord-endpoint.md#remaining-motion-failures)
+[48 smooth cases](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-endpoint.md#remaining-motion-failures)
 to test both radius and center motion. Require native forward
 and reverse errors below 10⁻⁷, fresh and frozen differences
 below 10⁻⁶ at all three recorded steps, and fresh continuous
@@ -3646,7 +3650,7 @@ Preserve prior gap, tangent, mesh slope and cost controls.
 
 #### Nearby surface constraints
 
-Preserve the [173 smooth passes](results/chord-motion.md#motion-checks)
+Preserve the [173 smooth passes](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-motion.md#motion-checks)
 and recover all 13 velocity refusals and 14 build refusals.
 Use the prior motion thresholds and require all 200 to
 pass. First address the four velocity failures in the
@@ -3658,17 +3662,17 @@ straddle the incidence tolerance and reject ambiguous
 matches. Preserve the 46 exact contacts and report the 60
 failed one-sided edits. Require the same STEP thresholds
 on all new cuts. Recover both exports on rows 6, 7, 8 and
-10 in [the cap study](results/chord-motion.md#short-spans-in-step),
+10 in [the cap study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-motion.md#short-spans-in-step),
 checking both the cap areas and boundary types. Retain all
 previous controls, performance thresholds and reserve policy.
 
 #### Three-point welds
 
-Use the [296 smooth cuts](results/corner-incidence.md#sweep-across-the-incidence-tolerance).
+Use the [296 smooth cuts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/corner-incidence.md#sweep-across-the-incidence-tolerance).
 Preserve all 262 native derivatives and 255 complete passes.
 Require all 296 to pass the preceding motion and STEP limits.
 First restore both cap endpoints within 10⁻⁸ mm on the
-15 new cuts with a [misplaced upper vertex](results/corner-incidence.md#where-geometry-still-fails).
+15 new cuts with a [misplaced upper vertex](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/corner-incidence.md#where-geometry-still-fails).
 Check both windings, additional scales and neighboring offsets.
 Require correct solid moments and slopes, both directions of
 vertex motion and stable frozen matches. Test the 170 normal
@@ -3683,7 +3687,7 @@ as separate targets until resolved.
 
 #### Unedited cap replay
 
-Use the [448 valid captures](results/weld-corners.md#unedited-replay).
+Use the [448 valid captures](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/weld-corners.md#unedited-replay).
 At the original parameters require all positions and all split
 normals to match within 10⁻⁸ in Euclidean norm (mm for positions).
 Recover the eight failures at −33°, including the 96 edits
@@ -3699,7 +3703,7 @@ misses and three earlier motion refusals separately.
 
 #### Small cylindrical fans
 
-On the [114 affected programs](results/cap-replay.md#moving-the-center-of-a-triangle-fan)
+On the [114 affected programs](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-replay.md#moving-the-center-of-a-triangle-fan)
 require the center to follow the projected boundary mean
 when the fan covers a cylindrical strip with a regular rim.
 Test positions and split normals against the f64 construction
@@ -3718,15 +3722,15 @@ to pass before declaring these groups complete.
 
 #### Circular trim fidelity
 
-Preserve the [277 passing whole meshes](results/cylinder-fans.md)
+Preserve the [277 passing whole meshes](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cylinder-fans.md)
 and all 640 unedited captures. Require valid single solids,
 relative volume error below 10⁻⁶ and centroid error below
 10⁻⁵ mm on both STEP paths for all 640. On circular edges
 shared by a cap and a perpendicular cylindrical wall,
 require the correct circle, endpoints and sweep even for
 one to three short edges. Check both ends of the 32 small
-[cutoff parts](results/cylinder-fans.md#short-arcs-in-step)
-and the six [station cases](results/chord-motion.md#short-spans-in-step).
+[cutoff parts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cylinder-fans.md#short-arcs-in-step)
+and the six [station cases](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-motion.md#short-spans-in-step).
 Include straight segments on purpose, sparse polygons,
 reversed trims and independently generated nearby scales.
 Do not infer curvature from two endpoints or a small
@@ -3735,7 +3739,7 @@ Jacobians, derivative and cost checks.
 
 #### Lower arc at a stock opening
 
-On the [24 negative offsets](results/short-rims.md#where-the-arc-is-already-missing)
+On the [24 negative offsets](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/short-rims.md#where-the-arc-is-already-missing)
 keep both distinct endpoints of the second arc at both
 heights. Require a valid closed solid for both windings,
 distinct indices, endpoint and arc length errors below
@@ -3751,13 +3755,13 @@ passes, full moment and mesh results, the 86 split rim
 checks and straight polygon controls. Record the cost of
 any new construction or repair.
 
-[Round 114](results/lower-arcs.md) passes all 24 original
+[Round 114](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/lower-arcs.md) passes all 24 original
 and 32 randomized gaps in this family. The full sweep has
 651/654 successful captures and 463/488 passing smooth edits.
 
 #### Crossings on different sketch arcs
 
-Recover [extra rows 21, 27 and 87](results/lower-arcs.md#broader-checks-and-open-issues)
+Recover [extra rows 21, 27 and 87](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/lower-arcs.md#broader-checks-and-open-issues)
 without losing the 651 accepted solids. Require 654/654 closed,
 oriented meshes and single valid STEP solids through both paths
 with relative volume error below 10⁻⁶ and centroid distance below
@@ -3773,7 +3777,7 @@ and any rejected topology transition. Preserve the 70 contact
 safeguards, 182 full Jacobians, 56 eight-parameter checks and 277
 stable whole meshes. Compare runtime and ordinary mesh closure.
 
-[Round 115](results/arc-partitions.md) passes all 654 captures,
+[Round 115](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-partitions.md) passes all 654 captures,
 both STEP paths and 840 one-sided contact edits. It also passes
 1,248 small edits on 104 smooth cases including four- and five-arc
 profiles. The six exact partition inputs retain 26 signature
@@ -3781,7 +3785,7 @@ changes and four additional layout changes across 72 edits.
 
 #### When the chord crosses the stock wall
 
-Start with the [22 positive offsets](results/arc-partitions.md#remaining-layout-changes)
+Start with the [22 positive offsets](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/arc-partitions.md#remaining-layout-changes)
 where the diameter crosses the wall. Recover 488/488 smooth
 endpoint comparisons, including all three step sizes in both
 directions for radius and center, and all 288 whole-mesh cases.
@@ -3799,18 +3803,18 @@ the 70 exact chord safeguards and 840 one-sided fresh edits,
 182 moment Jacobians and the two preceding arc studies.
 Record runtime and memory alongside geometry and motion.
 
-[Round 116](results/chord-wall.md) passes all 488 smooth
+[Round 116](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-wall.md) passes all 488 smooth
 endpoint comparisons, 288 whole meshes and both export paths
 on all 654 base cases. The 70 contact safeguards remain active.
 All 560 parameter columns in 70 new and repeated probes pass.
 
 #### Near-tangent circular stock openings
 
-Recover [six transverse cuts](results/chord-wall.md#near-tangent-failures)
+Recover [six transverse cuts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/chord-wall.md#near-tangent-failures)
 at 5 × 10⁻⁷ mm penetration. Require all 84 overlaps in the
 extended sweep and all 188 supported moment inputs out of
 200 to pass. Require 48/48 positive penetrations in the
-[clearance sweep](results/chord-wall/after/tangent.json.gz)
+[clearance sweep](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/chord-wall/after/tangent.json.gz)
 and preserve all six tangent refusals in that sweep. Keep the eight exact tangencies and four
 insufficient-depth controls as explicit refusals. Preserve
 the previous 182 Jacobians and both STEP paths. Check full
@@ -3834,7 +3838,7 @@ exact contact checks. Measure CPU time and peak memory.
 Keep the separate mesh volume slope, slot, intersection and
 general curved Boolean targets open.
 
-[Round 117](results/shallow-openings.md) passes all 84
+[Round 117](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/shallow-openings.md) passes all 84
 overlaps in the extended study, all 188 supported moment
 Jacobians and all 48 penetrations in the clearance sweep.
 On the 80-case study including random placements, both
@@ -3843,7 +3847,7 @@ The two smallest-step normal misses remain recorded.
 
 #### Thin stock between a circular cut and the exterior
 
-Start with the [80 matched inward edits](results/shallow-openings.md#earlier-studies-and-remaining-failures).
+Start with the [80 matched inward edits](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/shallow-openings.md#earlier-studies-and-remaining-failures).
 Require 80 closed oriented meshes, including the 28 open
 results and one refusal, with no triangle bridging the gap.
 An unsafe case must refuse before exposing an invalid mesh.
@@ -3866,7 +3870,7 @@ misses. Keep the 80 transverse cuts, 188 Jacobians, 654 chord
 cases and the exact contact safeguards. Measure runtime and
 memory. Keep the held-out seed sealed.
 
-[Round 118](results/thin-stock.md) closes all 80 double-precision
+[Round 118](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/thin-stock.md) closes all 80 double-precision
 meshes, recovers 15 STEP pairs and 31 placed moment Jacobians and
 passes all 640 whole-mesh columns. Across 142 enclosed cuts, 28
 of 3,408 signed edits change layout near sketch junctions. All
@@ -3875,7 +3879,7 @@ refuse fresh construction.
 
 #### Precision loss on thin walls
 
-Start with the [142 enclosed cuts](results/thin-stock.md#precision-limits).
+Start with the [142 enclosed cuts](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/thin-stock.md#precision-limits).
 Keep all 98 usable float32 meshes. For the 44 collapsed gaps, require
 a faithful representation or explicit diagnostic before exposing
 unusable geometry. Report usable, refused and silently invalid
@@ -3894,13 +3898,13 @@ Vary translation and wall distance independently, including
 negative coordinates, offsets close to a power of two, both
 windings and reordered axes. Record false alarms, latency and
 peak memory on unaffected geometry. Probe neighboring ordinary
-parts as controls. For the [30 mirrored openings](results/thin-stock.md#neighboring-cases),
+parts as controls. For the [30 mirrored openings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/thin-stock.md#neighboring-cases),
 separately recover valid double-precision solids wherever two
 transverse crossings are well separated from the sketch junction.
 Check signed separation along the arc and preserve true contact
 refusals. Keep the development and held-out sets separate.
 
-[Round 119](results/mesh-precision.md) keeps the 98 usable
+[Round 119](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mesh-precision.md) keeps the 98 usable
 float32 outputs and detects all 44 collapses. On the expanded
 366-part screen there are 278 usable results and 88 refusals
 with double parameters. The checked Rust APIs also catch
@@ -3910,7 +3914,7 @@ mirrored junction cuts remain open.
 
 #### Explicit local mesh coordinates
 
-Reproduce the [coordinate-frame experiment](results/mesh-precision.md#coordinate-frames)
+Reproduce the [coordinate-frame experiment](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mesh-precision.md#coordinate-frames)
 through an opt-in differentiable interface. Keep world output
 as the default. Use a declared, fixed right-handed orthonormal
 frame in double precision, including its origin and units.
@@ -3935,7 +3939,7 @@ of clearance that require a refusal. Keep moving-frame derivatives
 and automated frame selection separate. Preserve the STEP, STL
 and contact controls and keep held-out inputs sealed.
 
-[Round 120](results/local-mesh.md) passes the fixed-frame base
+[Round 120](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/local-mesh.md) passes the fixed-frame base
 checks on all 414 parts. The largest relative wall gap error is
 2.78 × 10⁻⁷. All 3,660 edited meshes build. Forty frozen edits
 refuse and 30 fresh layouts change. Keep these counts separate
@@ -3944,7 +3948,7 @@ the aligned clearance checks. Float32 differences remain unreliable.
 
 #### Shallow crossings near sketch junctions
 
-Mirror the last 30 [thin stock inputs](results/thin-stock/after/thin.json.gz)
+Mirror the last 30 [thin stock inputs](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/thin-stock/after/thin.json.gz)
 across zero clearance by negating the gap. Keep both windings,
 all three scales and five angles. Distinguish the separation
 along the arc from the radial gap to the stock. Require 30 valid
@@ -3963,7 +3967,7 @@ base cases, 188 supported moment Jacobians, 80 transverse cuts
 and 286 enclosed cases including the 48 new placements. Probe
 both sides of any new decision boundary. Keep the slot reserve separate from development.
 
-[Round 121](results/junction-crossings.md) recovers all 30 mirrored
+[Round 121](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/junction-crossings.md) recovers all 30 mirrored
 cuts and 32 randomized cuts. All 124 STEP reimports pass. The 240
 whole-mesh columns pass in both modes with the smaller tilt probe.
 Ten larger probes exceed the node correspondence limit. The
@@ -3971,7 +3975,7 @@ remaining near-junction boundary cases are tracked below.
 
 #### Short retained arcs at shallow openings
 
-Use the [boundary sweep](results/junction-crossings/after/boundary.json.gz).
+Use the [boundary sweep](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/junction-crossings/after/boundary.json.gz).
 At both ends of the notch, require the 24 internal stations **on
 the retained side** at 1.01 nm and 5 nm along the arc to
 build and preserve the short rail. Require one valid solid, closed
@@ -3986,7 +3990,7 @@ Preserve all 24 discarded-side successes, refuse ambiguous
 contacts within the weld margin and reject cross-partition
 replay. Rerun the previous development controls. Keep the slot reserve separate from development.
 
-[Round 122](results/retained-junctions.md) restores all 24 short
+[Round 122](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/retained-junctions.md) restores all 24 short
 rails and 24 randomized cuts. All 144 mesh evaluations and
 288 resolved derivative columns per mode pass. All 96 imported
 solids meet validity, trim position and mass checks. The
@@ -3995,7 +3999,7 @@ on every solid. Keep curve identity open.
 
 #### Preserving circular edges on STEP import
 
-Use the [short-rail STEP study](results/retained-junctions.md#step-curve-identity)
+Use the [short-rail STEP study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/retained-junctions.md#step-curve-identity)
 as the baseline. Require six circular edges per part on both
 direct and retained import for the 48 parts. Check both
 orientations, closure, interval coverage and the original
@@ -4007,13 +4011,13 @@ if warranted. Preserve both adjacent planar and cylindrical
 surfaces and use the same default independent reader. Recheck
 the 654 earlier cuts and 62 discarded-junction cases. Keep
 development experiments separate from independent evaluations.
-Seed 973417 was opened in [Round 128](results/cap-indexing.md#reserved-slot-programs)
+Seed 973417 was opened in [Round 128](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-indexing.md#reserved-slot-programs)
 and is now regression data.
 
-[Round 123](results/step-transfer.md) preserves all six circles
-on all 96 original imports. [Round 129](results/slot-clearance.md#boundary-and-regression-checks)
+[Round 123](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/step-transfer.md) preserves all six circles
+on all 96 original imports. [Round 129](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-clearance.md#boundary-and-regression-checks)
 still found 36 shifted vertices and 18 paired failures.
-[Round 130](results/step-notches.md) brings all 232 single
+[Round 130](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/step-notches.md) brings all 232 single
 openings within 10⁻⁸ mm on curve endpoints and shared vertices.
 Preserve all eight circles on the original 24 pairs and the
 additional 64 placements on both export paths. Keep the analytic
@@ -4026,7 +4030,7 @@ other readers and general trims remain open.
 
 #### Mesh gradients at shallow openings
 
-Use the [90 resolution probes](results/step-transfer.md#mesh-volume-gradients)
+Use the [90 resolution probes](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/step-transfer.md#mesh-volume-gradients)
 for five overlaps, two windings and nine segment requests.
 Require closed oriented meshes and signed volume derivatives
 within 1% of the solid for both radius and center translation
@@ -4041,7 +4045,7 @@ of sketch traversal, prior continuous moment and STEP results.
 Report actual station counts, vertex cost, runtime and memory.
 Keep the slot reserve separate from development.
 
-[Round 124](results/mesh-slopes.md) meets both slope gates
+[Round 124](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mesh-slopes.md) meets both slope gates
 on 90/90 inputs with no wrong signs. All 540 derivative
 checks per mode agree with measured mesh motion at 10⁻⁴.
 Median vertex count rose from 417 to 561. Preserve these
@@ -4050,7 +4054,7 @@ results and track the two new requests for recapture on the
 
 #### Volume gradients on narrow cylinder strips
 
-Keep all [184 extended cases](results/mesh-slopes.md#generalization-and-remaining-errors).
+Keep all [184 extended cases](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mesh-slopes.md#generalization-and-remaining-errors).
 Among the 38 cases with a one-interval crossing strip, 0/38
 translation and 12/38 radius slopes meet 1%. There are 26
 incorrect translation signs. Require both slopes within 1%
@@ -4064,7 +4068,7 @@ the 90 original results, 288 whole-mesh checks and historical
 STEP and moment controls. Track additional recaptures and
 cost separately. Keep the held-out evaluation sealed.
 
-[Round 125](results/short-strip-slopes.md) restores all 38
+[Round 125](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/short-strip-slopes.md) restores all 38
 misses. Both slopes pass on 184/184, the original 90 requests
 and 80 further development cuts. Preserve the 48 boundary
 edits and the larger-step derivative misses. Six boundary
@@ -4072,7 +4076,7 @@ probes beyond the shallow domain still miss translation.
 
 #### Error from sampling deeper cuts
 
-On the [360-case depth sweep](results/short-strip-slopes.md#depth-sweep)
+On the [360-case depth sweep](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/short-strip-slopes.md#depth-sweep)
 all 360 radius derivatives and 304 translation derivatives
 are within 1%. The worst translation error is 11.92%. Require
 both slopes within 1% for every case, including the six misses
@@ -4086,7 +4090,7 @@ keep the timing and memory comparison. Continue tracking the
 cost of increased sampling on the 90 original cases.
 Keep the held-out evaluation sealed.
 
-The [depth study](results/depth-slopes.md) now meets this gate.
+The [depth study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/depth-slopes.md) now meets this gate.
 Keep all 480 fixed-split and 420 variable-split cases within
 1% for both derivatives, all 96 boundary results and the
 three-step motion comparisons. Use the same STEP and moment
@@ -4094,7 +4098,7 @@ thresholds, signed edits and timing controls.
 
 #### Rigid motion of obround slots
 
-The [round 126 controls](results/depth-slopes.md#regression-checks-and-priorities)
+The [round 126 controls](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/depth-slopes.md#regression-checks-and-priorities)
 reproduce the 85/160 pairs and 13 angular volume misses. First
 resolve the 12 angle and mixed errors on cuts 9, 12 and 13.
 Require maximum error below 10⁻⁶ for each measured derivative,
@@ -4109,7 +4113,7 @@ memory. Keep all 16 programs on native seeds and the held-out
 seed closed until the [full gate](#native-motion-of-line-and-arc-extrusions)
 passes.
 
-The [tangent profile construction](results/slot-replay.md)
+The [tangent profile construction](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-replay.md)
 now passes all 12 measured derivative comparisons and all
 80 rotation and shift slopes. Both the native and numerical
 seed paths agree with all 64 one-sided angle probes. Preserve
@@ -4119,7 +4123,7 @@ refused below a clearance of 10⁻⁶ mm.
 
 #### Planar cap indexing under edits
 
-The [signed triangle inventory](results/slot-replay.md#remaining-cap-changes)
+The [signed triangle inventory](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-replay.md#remaining-cap-changes)
 finds 100 standalone and 32 cut edits changing connectivity.
 Every removed triangle is on a cap. Require stable triangulation
 for each of the 59 failing tool pairs, then the 16 cut pairs.
@@ -4134,7 +4138,7 @@ display precision and STEP. Recheck the [depth gate](#error-from-sampling-deeper
 and the [native slot gate](#native-motion-of-line-and-arc-extrusions)
 before opening the reserve.
 
-The [cap indexing study](results/cap-indexing.md) passes
+The [cap indexing study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/cap-indexing.md) passes
 160/160 four-variable and 96/96 two-variable slot pairs plus
 240/240 rounded profile pairs. Keep these and the f32 and f64
 quality records. Across the newly measured support switch,
@@ -4148,7 +4152,7 @@ evaluation separate.
 
 #### Slot clearance at a lateral wall
 
-Start with the [16 clearance records](results/cap-indexing/after/clearance.json.gz).
+Start with the [16 clearance records](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/cap-indexing/after/clearance.json.gz).
 For through slots with nominal span 6 mm and angle zero, set
 u = 7 − r − g in mm. Use both splits and radii 1 and 2 mm.
 At baseline, all eight gradients at g = 0.5 or 0.8 × 10⁻⁶ mm were refused.
@@ -4181,7 +4185,7 @@ contact or infer a derivative through tangency.
    depth, tilt and polygon tests and compare time and memory.
    Record every refusal.
 
-[Round 129](results/slot-clearance.md) restores all eight gradients.
+[Round 129](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-clearance.md) restores all eight gradients.
 Retain the 16 base cases, 160 derivative pairs, 48 signed edits,
 32 STEP imports and separate display checks. Of 132 additional
 boundary probes, 72 accept and 60 refuse. Keep explicit errors
@@ -4190,8 +4194,8 @@ layout switches around the cap support rule remain open.
 
 ### Polygon extrusion and cap closure
 
-Use the [24 development programs](results/polygon-extrusion-baseline.md)
-and the [generator](../scripts/validate_polygon_extrusion.py).
+Use the [24 development programs](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/polygon-extrusion-baseline.md)
+and the [generator](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_polygon_extrusion.py).
 The initial failure was open mesh edges at the two aligned holes.
 Separate three gates so a repair can be verified independently.
 
@@ -4230,12 +4234,12 @@ Time capture, replay, forward and reverse on matching programs,
 using three processes with one initial and five warm calls per
 stage. Include peak RSS and investigate changes above 10%.
 
-[Round 30](results/polygon-caps.md) passes the closure and
+[Round 30](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/polygon-caps.md) passes the closure and
 correspondence gates on both sets. Treat seed 921463 as regression
 data. Keep all 48 programs, both signed step sizes, the 648 scaled
 controls, the 13 modeled features, 39 feature probes and previous
 opening reports. Measure split normals independently of positions
-using [the prism corner check](../scripts/validate_prism_directions.py).
+using [the prism corner check](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_prism_directions.py).
 Require maximum corner and split normal error below 1e-9 in the base
 configuration, directional velocity and separate position and normal
 pullback errors below 1e-6 at each probe setting, position adjoint
@@ -4252,7 +4256,7 @@ program. Compare runtime on identical inputs with the cap checkpoint.
 For the public one-parameter L section require the known volume
 derivative 612 mm² within 1e-6 without probes at all three settings.
 
-[Round 31](results/prism-motion.md) passes these gates on all
+[Round 31](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/prism-motion.md) passes these gates on all
 three cohorts. Seed 134259 is now regression data. Arc profiles,
 extrusions without retained build history and weakly constrained
 corner motion need separate treatment.
@@ -4264,8 +4268,8 @@ planes stay fixed. Nearly parallel walls can also lose a direction
 in the intersection solve. Validate the motion of the actual sketch
 point independently of the incident planes and the adjoint.
 
-- Require all 11 [offsets](results/prism-motion/slide.json) and
-  72 [variants](results/prism-motion/stations.json) to retain the
+- Require all 11 [offsets](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/prism-motion/slide.json) and
+  72 [variants](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/prism-motion/stations.json) to retain the
   same mesh layout under both signs of 1e-5 and 5e-6 mm. Check
   position velocity and projected reverse error below 1e-6
   against the explicit moving station and both fresh and frozen
@@ -4286,7 +4290,7 @@ point independently of the incident planes and the adjoint.
   Keep the 72 original line programs and scaled controls as
   regressions, including STEP, timing, probes and both CPU suites.
 
-[Round 32](results/prism-stations.md) passes all original offsets,
+[Round 32](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/prism-stations.md) passes all original offsets,
 profiles and both new samples. Seed 683729 exposed a layout
 failure after the derivative change. Keep the successful repair
 on this sample and on seed 462113, reserved before the cap edit,
@@ -4299,7 +4303,7 @@ and Boolean combinations remains open.
 
 ### Diagonal bore separation
 
-Use [the angle sweep](results/two-bores/angles.json) to resolve all
+Use [the angle sweep](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/two-bores/angles.json) to resolve all
 eight refusals while retaining the 34 successes. With the two
 centers separated by a Euclidean distance greater than the sum of
 radii plus the certification margin, overlapping bounding rectangles
@@ -4332,8 +4336,8 @@ and full Rust and Python suites.
 
 ### Correspondence at small feature separations
 
-Use [the unequal-radius motion test](results/diagonal-bores/unequal-motion.json)
-and [all individual edits](results/diagonal-bores/unequal-replay.json)
+Use [the unequal-radius motion test](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/diagonal-bores/unequal-motion.json)
+and [all individual edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/diagonal-bores/unequal-replay.json)
 as regressions. Require all six motion cases to pass the existing
 two-step 13-parameter checks. On all 312 signed edits require
 closed, oriented fresh and replayed meshes, matching topology,
@@ -4370,8 +4374,8 @@ and deeper Boolean histories independently.
 
 ### Stability near a change of diagonal
 
-The [reserved study](results/bore-correspondence.md) fell short on
-stock 10 in both orders. The [four affected edits](results/bore-correspondence/failures.json)
+The [reserved study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-correspondence.md) fell short on
+stock 10 in both orders. The [four affected edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/bore-correspondence/failures.json)
 compressed the web enough to invert the frozen triangles. Preserve
 the orientation guard. Test whether a common diagonal with greater
 projected area exists at both endpoints. Require the full
@@ -4379,7 +4383,7 @@ projected area exists at both endpoints. Require the full
 on the six original and 32 published ordered inputs, including
 1,976 signed edits. Keep these as regression cases.
 
-Include the [cost ties](results/bore-correspondence/transitions.json).
+Include the [cost ties](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/bore-correspondence/transitions.json).
 Require all 12 pure rotation cases to keep the layout and meet the
 replay limits in both directions. Retain valid, oriented meshes
 for all 12 radius transitions and measure layout and volume changes
@@ -4394,7 +4398,7 @@ published motion failures pass.
 
 ### Single-bore wall rows through flat stock
 
-Make the [single-bore transition](results/mixed-openings.md#edits-on-a-flat-roof)
+Make the [single-bore transition](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mixed-openings.md#edits-on-a-flat-roof)
 pass all six existing cases. Preserve every requested wall row through
 zero lift. Check at one, two and four height segments, with 24 and 48
 circle segments. For each intermediate ring verify alignment with
@@ -4410,7 +4414,7 @@ coordinates uniform in [4, 8] and [3.5, 6.5] mm, radius uniform in
 [0.9, 2.1] mm and both rotations uniform in [−55°, 55°]. Vary one
 control by ±1e-5 mm, cycling through the four controls. At 24 segments
 check all ten parameter directions at both step sizes with two height
-segments. Use the [single-cut](results/roof-cuts.md) volume, gradient,
+segments. Use the [single-cut](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/roof-cuts.md) volume, gradient,
 motion and STEP limits, including the edited tool. Measure row count,
 triangle count, capture, replay, derivative and memory costs. Quantify
 changes to historical meshes, keeping the previous evidence intact.
@@ -4422,7 +4426,7 @@ deeper feature histories and multi-parameter recovery remain open.
 
 ### Discrete costs during a smooth edit
 
-The [clearance study](results/bore-diagonals.md) retains the
+The [clearance study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-diagonals.md) retains the
 orientation guard and addresses the earlier inverted triangles.
 Keep the diagonal motion gate open until the stock 4 radius changes
 also preserve the layout. Use the observed radius boundary as a
@@ -4444,10 +4448,10 @@ the generator before changing the code and reserve seed 627841
 for another 16 stocks under the same protocol. Treat seeds 516293
 and 934817 as regressions.
 
-The [single-bore study](results/bore-rows.md) passed all 24 published
+The [single-bore study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-rows.md) passed all 24 published
 and 144 independent checks, including two and four height segments.
 Retain those cases and both signs of every control edit. Compare
-with the new [historical reports](results/bore-rows/regressions.json)
+with the new [historical reports](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/bore-rows/regressions.json)
 where the intentional wall subdivision changed mesh counts.
 
 Next test both cutting orders and the exact half steps 132.5/64
@@ -4469,7 +4473,7 @@ stencils separately.
 
 ### Fresh tessellation and local motion
 
-The [radius study](results/bore-costs.md) closed the two observed
+The [radius study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bore-costs.md) closed the two observed
 rounding boundaries. Keep every radius, orientation and clearance
 check. Seed 627841 is now public. Require all 102 ordered tests,
 including the 40 mismatches on stock 7, to pass the existing
@@ -4495,7 +4499,7 @@ quality crossings for clearance, area and local objective value.
 
 ### Open box shells
 
-Exercise all six outward faces twice using the [shell validator](../scripts/validate_shell_faces.py)
+Exercise all six outward faces twice using the [shell validator](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_shell_faces.py)
 on 12 development configurations and 12 new ones from seed 683971.
 The latter vary each dimension from 10 to 40 mm, thickness from
 0.5 to 2 mm, X rotation within ±70° and Z rotation within ±90°.
@@ -4512,7 +4516,7 @@ outer box minus the offset cavity. Require relative errors below
 relative volume error below 1e-6 and centroid error below 1e-5 mm.
 Require position and normal motion errors below 1e-6 against fresh
 and frozen central differences at 1e-5 and 5e-6 mm. On scoped
-names require [192 signed edits](../scripts/probe_shell_replay.py)
+names require [192 signed edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/probe_shell_replay.py)
 per cohort with stable signatures and both index arrays. Require
 valid meshes, position errors below 1e-7 mm and corner velocity
 and normal errors below 1e-7. Record seed probes and fallbacks
@@ -4532,7 +4536,7 @@ A fixed world normal is unsuitable for selecting a rotating face.
 
 Use the 12 development boxes, then 12 new configurations with Python
 `random.Random(952613)` after a candidate commit. Draw the same six
-uniform values per case as [the original generator](../scripts/validate_shell_faces.py)
+uniform values per case as [the original generator](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_shell_faces.py)
 followed by three independent coordinates uniform in [−20, 20] mm.
 Cycle all six faces twice. Require all nine position and split-normal
 derivatives, forward where available and reverse, to agree with
@@ -4542,7 +4546,7 @@ Require stable layouts, outward normals, the prior STEP and volume
 gates, and no probes or full fallbacks. Include at least one unsupported
 or ambiguous case to check the limits of analytical propagation.
 Compare median reverse and velocity times at the same settings as the
-[open shell study](results/open-shell.md). Target lower median reverse
+[open shell study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/open-shell.md). Target lower median reverse
 time for all three selectors. Investigate any capture slowdown above 10%.
 
 ### Optimizing losses that depend on mesh indices
@@ -4558,7 +4562,7 @@ hashing or copying the arrays into Python. A layout match does not
 authorize reusing a handle at another parameter vector or establish
 material station identity.
 
-Run [one Adam step](../scripts/validate_mesh_guard.py) for every
+Run [one Adam step](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/scripts/validate_mesh_guard.py) for every
 one of the 115 observed changes with and without the guard. Repeat
 on 384 proposals generated from seeds 804625 and 804626, held until
 the implementation commit. Use a single indexed vertex coordinate,

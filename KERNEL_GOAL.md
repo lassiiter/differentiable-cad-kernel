@@ -40,8 +40,8 @@ renderer work out of this effort. Follow the single-photo evaluation rules in
 ## 2. Start or resume a session
 
 1. Read this file, applicable repository instructions, the [Layer 1 roadmap](docs/solidgrad-layer-1-roadmap.md),
-   [kernel status](docs/results/kernel-status.md) and the
-   [development checkpoint](docs/results/kernel-continuation.md). Resume the
+   [kernel status](docs/benchmarks/kernel-status.md) and the
+   [development checkpoint](docs/architecture/kernel-continuation.md). Resume the
    first unfinished architecture step before selecting a feature from the backlog.
    Inspect Git status, diffs, branch history and remote revisions.
    Preserve unrelated edits. Look for a newer checkpoint on the development
@@ -64,10 +64,10 @@ renderer work out of this effort. Follow the single-photo evaluation rules in
 cargo test --release --locked --no-fail-fast
 python -m pytest -q -rs tests
 mkdir -p target/review
-python scripts/validate_revolved_solids.py target/review/revolved.json
+python validation/occt/validate_revolved_solids.py target/review/revolved.json
 ```
 
-Use the [shallow cone report](docs/results/shallow-cones.md) as a starting
+Use the [shallow cone report](docs/benchmarks/shallow-cones.md) as a starting
 regression case. The fix and validation landed by `d0cfbb49`. Recheck historical
 failures on the revision under test. Preserve prior reports and write fresh
 outputs separately. Classify missing prerequisites, skipped tests and reference
@@ -97,7 +97,7 @@ analysis with a reproducer or evidence for each confirmed weakness.
 
 ## 4. Build a permanent, reproducible benchmark suite
 
-Extend existing tests and [Open CASCADE validation](validation/occt_inner)
+Extend existing tests and [Open CASCADE validation](validation/occt)
 where possible. Include analytical cases, deterministic randomized and
 property-based tests, adversarial geometry, minimized reproducers and real
 mechanical parts and assemblies. Separate development examples from held-out
@@ -212,7 +212,7 @@ remain differentiable even when individual vertices have no unique velocity.
   scale, numerical precision, correspondence and topology status. Sweep step
   sizes and inspect convergence. A frozen plan can hide a wrong solid derivative.
 - Test equivalent construction orders for quantities that should be invariant,
-  as in the [adOCCT comparison](docs/results/adocct.md). Check gradients even
+  as in the [adOCCT comparison](docs/benchmarks/adocct.md). Check gradients even
   when both solids and their measured values agree.
 - Restrict capture reuse to compatible programs, parameters and evaluation
   settings. Detect lost correspondence and topology changes. Give the solver
@@ -269,7 +269,7 @@ Use the following sequence and record evidence at each step.
 
 ### When to resume feature expansion
 
-Resume expansion once the [development checkpoint](docs/results/kernel-continuation.md)
+Resume expansion once the [development checkpoint](docs/architecture/kernel-continuation.md)
 links to a verified implementation, permanent tests and a reproducible report
 showing all of the following.
 
@@ -367,10 +367,16 @@ intermediate milestone.
 Maintain the capability matrix, architecture decisions, prioritized roadmap,
 benchmark methodology, historical trends, known limitations, research
 references and failure reproducers in the repository. Extend existing
-documentation where practical. Save commands, revisions, raw JSON and a
-readable Markdown report under [docs/results](docs/results) for empirical claims.
+documentation where practical. Follow the [evidence policy](AGENTS.md#repository-and-evidence-policy).
+Keep a minimal regression with each fix. Reuse the drivers in
+[benchmarks](benchmarks/README.md) and [validation](validation/README.md).
+Write raw runs to ignored `target/review/` or `artifacts/`. Publish significant
+evidence and its reproducibility manifest in
+[solidgrad-benchmarks](https://github.com/lassiiter/solidgrad-benchmarks).
+Link the verified commit and checksums from concise [benchmark summaries](docs/benchmarks/README.md).
+Consolidate superseded reports and update the checkpoint in place.
 
-Keep a concise continuation record in `docs/results/kernel-continuation.md`.
+Keep a concise continuation record in `docs/architecture/kernel-continuation.md`.
 Track which architecture checks have passed and which remain open.
 Record the branch, last verified code revision, active milestone, acceptance
 criteria, test commands, evidence paths, unresolved failures, outstanding GPU

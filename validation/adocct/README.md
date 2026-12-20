@@ -7,7 +7,9 @@ SolidGrad models and sends the same dimensions to a C++ port using adOCCT's acti
 
 ## Build and run
 
-Start in the SolidGrad checkout with the release extension and CPU validation
+First obtain the [pinned benchmark archive](../README.md) as a sibling checkout.
+Set `SOLIDGRAD_RESULTS` to its absolute `historical/0ddbd2714/docs/results` path
+if it lives elsewhere. Start in the SolidGrad checkout with the release extension and CPU validation
 dependencies active. On the Cloud machine use `source /workspace/activate.sh`.
 The separate build needs Git, uv, a C++17 compiler, internet access for the
 pinned public sources and tools, and several GB of scratch space. The build
@@ -17,9 +19,7 @@ Copy the harness outside the checkout to keep generated files out of Git.
 ```bash
 export D="$PWD"
 export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python -m pytest -q tests/test_slot_moments.py tests/test_clip_moments.py tests/test_shallow_cones.py
-PYTHONPATH=tests python scripts/validate_slot_moments.py docs/results/slot-moments
-PYTHONPATH=tests python scripts/validate_clip_moments.py docs/results/clip-moments
+python -m pytest -q tests/geometry/test_slot_moments.py tests/geometry/test_clip_moments.py tests/differentiation/test_shallow_cones.py
 work=$(mktemp -d)
 cp validation/adocct/*.{py,sh,cpp,md} "$work/"
 cd "$work"
@@ -38,7 +38,8 @@ To replay saved evidence without building adOCCT, run the following in the
 SolidGrad checkout with the same CPU dependencies.
 
 ```bash
-D="$PWD" python validation/adocct/report.py docs/results/adocct/{run,fresh,cones,after}.jsonl.gz
+results=${SOLIDGRAD_RESULTS:-"$PWD/../solidgrad-benchmarks/historical/0ddbd2714/docs/results"}
+D="$PWD" python validation/adocct/report.py "$results"/adocct/{run,fresh,cones,after}.jsonl.gz
 ```
 
 ## What each check covers
@@ -60,7 +61,7 @@ D="$PWD" python validation/adocct/report.py docs/results/adocct/{run,fresh,cones
 - `fresh.py` checks central differences from new builds at both displacements
   for 36 predetermined cases. The actual perturbations are recorded in each
   row. These are diagnostic and never replace a missing native gradient.
-- `cones.py` uses the same six inputs as `tests/test_shallow_cones.py`.
+- `cones.py` uses the same six inputs as `tests/differentiation/test_shallow_cones.py`.
   Both sides sample 63 interior angular stations at three heights. It checks
   positions, normals, their tilt derivatives and gradients of the six means.
   SolidGrad uses matched mesh corners, its velocity API, centered replay of normals

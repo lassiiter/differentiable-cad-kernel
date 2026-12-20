@@ -504,3 +504,41 @@ fn projected_normals_transpose_weight_pole_and_knot_motion() {
         );
     }
 }
+
+// From the adaptive roof study. Re-solve for the vertical line on every
+// rebuild, since keeping (u, v) fixed follows a different point.
+#[test]
+fn rational_roof_height_at_fixed_xy() {
+    for multi in [false, true] {
+        let intersect = |body: &BRepSolid| {
+            let surface = body.geometry.surfaces[1].as_ref();
+            let mut uv = Point2::new(2. / 12., 2. / 10.);
+            for _ in 0..24 {
+                let p = surface.evaluate(uv);
+                let (dx, dy) = (2. - p.x, 2. - p.y);
+                if dx.abs().max(dy.abs()) < 1e-13 {
+                    return p;
+                }
+                let (du, dv) = (surface.d_du(uv), surface.d_dv(uv));
+                let det = du.x * dv.y - dv.x * du.y;
+                assert!(det > 0.);
+                uv.x += (dx * dv.y - dy * dv.x) / det;
+                uv.y += (dy * du.x - dx * du.y) / det;
+            }
+            panic!("vertical intersection did not converge");
+        };
+        let body = build(multi, 0., 1.);
+        let seeds = motion(multi, 1.);
+        let row = solidgrad_diff::constraint_row(
+            body.geometry.surfaces[1].as_ref(),
+            seeds.velocity.get(1),
+            &intersect(&body),
+        )
+        .unwrap();
+        let rate = row.rhs / row.gradient.z;
+        let height = |t| intersect(&build(multi, t, 1.)).z;
+        let h = 1e-5;
+        let fd = (height(h) - height(-h)) / (2. * h);
+        assert!((rate - fd).abs() < 1e-7, "multi={multi}: {rate} vs {fd}");
+    }
+}

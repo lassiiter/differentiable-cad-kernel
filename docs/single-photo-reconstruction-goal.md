@@ -7,7 +7,7 @@ Use the renderer’s [decision record](https://github.com/lassiiter/inverse-diff
 ## Original goal
 
 > Work autonomously through the reconstruction mission in
-> `differentiable-cad-kernel/docs/single-photo-reconstruction-goal.md`.
+> `solidgrad/docs/single-photo-reconstruction-goal.md`.
 > Read that file in full and both repositories' root AGENTS.md files. Resume
 > from the latest verified checkpoint or begin with the missing-handle experiment.
 > Implement, test, measure, document and push each verified round. Continue
@@ -41,7 +41,7 @@ complete comparison supports switching.
 
 - Work primarily in the sibling `inverse-differentiable-renderer` repository.
   The starting branch is `codex/v4-protocol-layer1-eval`. The kernel repository
-  is `differentiable-cad-kernel` on `main`. Inspect status, diffs, remotes and
+  is `solidgrad` on `main`. Inspect status, diffs, remotes and
   recent commits in both before editing. Preserve unrelated changes. Leave
   NVlabs/USDCraft PR branches untouched.
 - **The existing kernel-completeness thread owns SolidGrad internals**, including

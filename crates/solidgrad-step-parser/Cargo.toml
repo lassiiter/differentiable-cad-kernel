@@ -5,7 +5,7 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Fast STEP (ISO 10303-21) file parser"
 readme = "README.md"
-repository = "https://github.com/lassiiter/differentiable-cad-kernel"
+repository = "https://github.com/lassiiter/solidgrad"
 keywords = ["step", "cad", "iso-10303", "parser", "brep"]
 categories = ["parser-implementations", "science"]
 

@@ -2,7 +2,7 @@
 
 Round 74 fixed the twelve wrong exports in the
 [longer drilling study](parallel-drills.md#what-a-third-and-fourth-cut-revealed).
-The [native change](https://github.com/lassiiter/differentiable-cad-kernel/commit/ff6d1e49)
+The [native change](https://github.com/lassiiter/solidgrad/commit/ff6d1e49)
 preserves points at the cutter seam. **64 of 128 histories now
 pass the static gates**, up from 52. The other 64 refuse an
 exact result. Moving an earlier hole remains unreliable even

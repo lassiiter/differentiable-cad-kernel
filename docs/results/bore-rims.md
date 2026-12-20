@@ -88,7 +88,7 @@ for each command.
 
 ```bash
 source /workspace/activate.sh
-cd /workspace/differentiable-cad-kernel
+cd /workspace/solidgrad
 export RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 maturin develop --release --locked --uv
 t=target/check-rims

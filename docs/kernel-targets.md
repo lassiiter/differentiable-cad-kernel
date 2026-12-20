@@ -4,7 +4,7 @@ Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
 engineering gates for the first development rounds. They do not establish
 overall parity. Expand the matrix before judging general-purpose coverage.
-The [v1 matrix](https://github.com/lassiiter/differentiable-cad-kernel/blob/73112fc6/docs/kernel-targets.md) remains available. [Version 1.1](https://github.com/lassiiter/differentiable-cad-kernel/blob/20604be8/docs/kernel-targets.md)
+The [v1 matrix](https://github.com/lassiiter/solidgrad/blob/73112fc6/docs/kernel-targets.md) remains available. [Version 1.1](https://github.com/lassiiter/solidgrad/blob/20604be8/docs/kernel-targets.md)
 added complementary trims and near-tangency checks. Version 1.2 adds the
 coaxial cylinder intersection and a calibrated inverse problem. Version 1.3
 adds coaxial bores and checks their volume partition. Version 1.4 adds a

@@ -9,9 +9,9 @@ root="$PWD"
 export CARGO_HOME="$root/.cargo" RUSTUP_HOME="$root/.rustup" UV_CACHE_DIR="$root/.uv-cache"
 export PATH="$CARGO_HOME/bin:$PATH"
 checkout_project() {
-    local repo=$1 revision=$2 ref=$3 remote=${4:-$1}
+    local repo=$1 revision=$2 ref=$3
     if [[ ! -e "$repo" ]]; then
-        git clone --depth 1 --branch "$ref" "https://github.com/lassiiter/$remote.git" "$repo"
+        git clone --depth 1 --branch "$ref" "https://github.com/lassiiter/$repo.git" "$repo"
         if [[ $revision != "$ref" && $(git -C "$repo" rev-parse HEAD) != "$revision" ]]; then
             git -C "$repo" fetch --depth 1 origin "$revision"
             git -C "$repo" switch --detach "$revision"
@@ -26,7 +26,7 @@ checkout_project() {
 if [[ ! -e solidgrad && -d differentiable-cad-kernel/.git ]]; then
     ln -s differentiable-cad-kernel solidgrad
 fi
-checkout_project solidgrad main main differentiable-cad-kernel
+checkout_project solidgrad main main
 if [[ ! -f solidgrad/python/solidgrad/__init__.py ]]; then
     echo "Existing checkout predates SolidGrad. Update it before running setup." >&2
     exit 1

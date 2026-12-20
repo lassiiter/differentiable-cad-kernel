@@ -181,7 +181,7 @@ kernel performance remain unverified.
 
 ```bash
 source /workspace/activate.sh
-cd /workspace/differentiable-cad-kernel
+cd /workspace/solidgrad
 export RAYON_NUM_THREADS=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 root=$PWD
 tmp=$(mktemp -d)

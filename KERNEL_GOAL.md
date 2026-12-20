@@ -25,7 +25,7 @@ Validate each claimed use against its actual requirements.
 - Preserve geometry, units, placement, feature intent and physical properties
   through supported exports. Verify the result in independent consumers.
 
-Work primarily in [lassiiter/differentiable-cad-kernel](https://github.com/lassiiter/differentiable-cad-kernel).
+Work primarily in [lassiiter/solidgrad](https://github.com/lassiiter/solidgrad).
 Use [inverse-differentiable-renderer](https://github.com/lassiiter/inverse-differentiable-renderer)
 as a downstream integration target. Its `CadAssembly` is a separate implementation.
 Identify the CAD backend and gradient method in each experiment. Keep unrelated

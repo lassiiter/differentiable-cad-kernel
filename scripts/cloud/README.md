@@ -1,8 +1,10 @@
 # SolidGrad CPU development environment
 
 Use a fresh x86-64 Linux workspace with Bash, Git, curl, tar, xz, a C toolchain
-and uv. Both repositories must be accessible to Git. From a SolidGrad checkout,
-copy the setup files to the workspace root and run the installer.
+and uv. Grant Git read access to [lassiiter/solidgrad](https://github.com/lassiiter/solidgrad)
+and [lassiiter/inverse-differentiable-renderer](https://github.com/lassiiter/inverse-differentiable-renderer).
+From a SolidGrad checkout, copy the setup files to the workspace root and
+run the installer.
 
 ```bash
 cp -n scripts/cloud/*.sh scripts/cloud/requirements-*.txt /workspace/

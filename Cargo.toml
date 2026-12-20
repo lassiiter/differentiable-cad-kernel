@@ -52,7 +52,7 @@ edition = "2021"
 # Kept exactly as upstream declares it for the kernel crates (upstream's
 # repository-level LICENSE file is Apache-2.0; see NOTICE).
 license = "MIT"
-repository = "https://github.com/lassiiter/differentiable-cad-kernel"
+repository = "https://github.com/lassiiter/solidgrad"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

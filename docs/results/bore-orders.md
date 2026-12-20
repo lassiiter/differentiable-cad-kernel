@@ -129,7 +129,7 @@ with this report.
 
 ```bash
 source /workspace/activate.sh
-cd /workspace/differentiable-cad-kernel
+cd /workspace/solidgrad
 export RAYON_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 t=target/check-orders
 mkdir -p "$t/single"

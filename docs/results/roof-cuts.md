@@ -162,7 +162,7 @@ Raw measurements are available for the original runs
 [3](roof-cuts/after-3.json). Square reverse times at 24 segments went
 from 9.75–10.22 to 153.16–161.42 ms. At 48, circle reverse times
 were 3902–4104 and 3890–3994 ms. Inspection of
-[normal evaluation at the tested revision](https://github.com/lassiiter/differentiable-cad-kernel/blob/6275a6d6/crates/vcad-kernel-diff/src/normals.rs)
+[normal evaluation at the tested revision](https://github.com/lassiiter/solidgrad/blob/6275a6d6/crates/vcad-kernel-diff/src/normals.rs)
 shows that each sliding sample repeats the spline projection for
 each control coordinate in reverse. The square previously skipped
 this work with incorrect fixed coordinates. Capture and replay also

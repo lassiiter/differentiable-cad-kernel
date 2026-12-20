@@ -10,6 +10,8 @@ from statistics import median
 import tempfile
 from time import perf_counter_ns
 
+import torch
+
 from check_bore_study import require
 from check_separated_motion import read
 from localize_slot_velocity import localize

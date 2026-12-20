@@ -21,14 +21,20 @@ fn chord_crossing_uses_only_the_active_side_of_the_circle() {
 
 #[test]
 fn shallow_gap_retains_both_generators_in_the_display_mesh() {
-    check_profile(21., 3, None, true);
+    check_profile(21., 3, None, Some(-5e-7));
+}
+
+#[test]
+fn thin_stock_keeps_both_inner_loops_and_the_closest_generator() {
+    check_profile(21., 3, None, Some(5e-7));
+    check_profile(73., 2, None, Some(5e-7));
 }
 
 fn check_opening(degrees: f64, expected_walls: usize, chord: Option<bool>) {
-    check_profile(degrees, expected_walls, chord, false);
+    check_profile(degrees, expected_walls, chord, None);
 }
 
-fn check_profile(degrees: f64, expected_walls: usize, chord: Option<bool>, shallow: bool) {
+fn check_profile(degrees: f64, expected_walls: usize, chord: Option<bool>, clearance: Option<f64>) {
     use vcad_kernel::{
         vcad_kernel_math::{Point2, Point3},
         vcad_kernel_sketch::{SketchProfile, SketchSegment::*},
@@ -64,8 +70,8 @@ fn check_profile(degrees: f64, expected_walls: usize, chord: Option<bool>, shall
 
         let alpha = degrees.to_radians();
         for left in [false, true] {
-            let d = if shallow {
-                radius - 5e-7
+            let d = if let Some(gap) = clearance {
+                radius + gap
             } else {
                 radius * alpha.cos() + if chord.is_some() { -5e-6 } else { 5e-6 }
             };
@@ -80,7 +86,7 @@ fn check_profile(degrees: f64, expected_walls: usize, chord: Option<bool>, shall
                 .rotate(0., 0., if left { 180. + turn } else { turn })
                 .translate(x, 2.565, -0.5);
             let stock = Solid::cube(6., 5., 5.);
-            if shallow && !left {
+            if clearance.is_some_and(|gap| gap < 0.) && !left {
                 // Losing one rail's provenance forces the general path.
                 // A cap that spans the narrow gap must still be rejected.
                 use vcad_kernel::vcad_kernel_booleans::{
@@ -162,7 +168,24 @@ fn check_profile(degrees: f64, expected_walls: usize, chord: Option<bool>, shall
             assert!(directed
                 .iter()
                 .all(|&(a, b)| a != b && directed.contains(&(b, a))));
-            if chord.is_none() {
+            if d > radius {
+                let caps: Vec<_> = t
+                    .faces
+                    .values()
+                    .filter(|f| !f.inner_loops.is_empty())
+                    .collect();
+                assert_eq!(caps.len(), 2);
+                for cap in caps {
+                    assert_eq!(cap.inner_loops.len(), 1);
+                    assert_eq!(t.loop_len(cap.outer_loop), 4);
+                    assert!(t.loop_len(cap.inner_loops[0]) >= 4);
+                }
+                for z in [0., 5.] {
+                    let q = Point3::new(x + sign * radius, 2.565, z);
+                    assert!(t.vertices.values().any(|v| (v.point - q).norm() < 1e-9));
+                    crossings.push(q);
+                }
+            } else if chord.is_none() {
                 for z in [0., 5.] {
                     let beta = (d / radius).acos();
                     for angle in [alpha, beta, -beta] {

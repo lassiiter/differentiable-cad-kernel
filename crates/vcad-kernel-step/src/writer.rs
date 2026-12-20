@@ -6,6 +6,7 @@ mod planar;
 mod rim;
 mod seam;
 mod short_rim;
+mod sketch;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -133,7 +134,8 @@ fn write_bodies(
     let mut next_id = 1;
     let mut solid_ids: Vec<u64> = Vec::new();
     for (solid, name, _) in solids {
-        let mut writer = StepWriter::with_start_id(solid, next_id);
+        let joined = sketch::original_arc(solid);
+        let mut writer = StepWriter::with_start_id(joined.as_ref().unwrap_or(solid), next_id);
         writer.check_incidence = check_incidence;
         solid_ids.push(writer.write_entities(name)?);
         next_id = writer.next_id;

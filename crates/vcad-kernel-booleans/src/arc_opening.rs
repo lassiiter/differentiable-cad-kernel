@@ -1,4 +1,4 @@
-//! A through extrusion of a circular segment crossing one side of a box.
+//! A through extrusion of a circular segment near one side of a box.
 //! Retain the circular pieces on each side of the opening, including
 //! their sketch supports, before any classification probe or gap repair.
 
@@ -26,6 +26,15 @@ struct Arc {
 enum Crossing {
     Arc(usize),
     Chord(Point3),
+}
+
+enum Opening {
+    Enclosed,
+    Notch {
+        lower: Crossing,
+        upper: Crossing,
+        beta: f64,
+    },
 }
 
 struct Section {
@@ -199,7 +208,15 @@ pub(super) fn apply(
     for &id in &faces {
         let x = *plane(id)?.normal_dir.as_ref();
         let d = (plane(id)?.origin - c.center).dot(x);
-        if x.dot(z).abs() > 1e-12 || d <= CLEAR || r - d <= TANGENCY {
+        // Use the same angular neighborhood on the clear side of the
+        // wall as for narrow transverse openings. Keep tangency separate.
+        let gap = d - r;
+        let limit = PI / 16.;
+        if x.dot(z).abs() > 1e-12
+            || d <= CLEAR
+            || gap.abs() <= TANGENCY
+            || gap > r * (1. - (limit / 2.).cos())
+        {
             continue;
         }
         let y = z.cross(x);
@@ -221,6 +238,19 @@ pub(super) fn apply(
             high,
         };
         let (line, arcs) = section.tool(tool)?;
+        let side = |n: Vec3| {
+            faces
+                .iter()
+                .copied()
+                .find(|&i| plane(i).is_some_and(|p| (*p.normal_dir.as_ref() - n).norm() < 1e-12))
+        };
+        let walls = [side(-y)?, id, side(y)?, side(-x)?, side(-z)?, side(z)?];
+        // The entire supporting disk and its closing chord are
+        // strictly inside all four lateral planes. Keep the two
+        // contours separate even below the ordinary weld tolerance.
+        if gap > TANGENCY {
+            return section.build(stock, tool, walls, line, &arcs, Opening::Enclosed, segments);
+        }
         // Weld clearance applies to distinct intersection points. Even
         // a very shallow overlap can leave a wide gap between them.
         // Factor the difference of squares before rounding d/r near one.
@@ -228,7 +258,6 @@ pub(super) fn apply(
         if half_width <= CLEAR {
             return None;
         }
-        let limit = PI / 16.;
         let shallow = half_width.atan2(d);
         let narrow_mouth = 2. * shallow <= limit;
         let beta = if narrow_mouth {
@@ -271,21 +300,13 @@ pub(super) fn apply(
             (true, false) if (end - beta).abs() <= limit => (Crossing::Arc(owner(-beta)?), chord()),
             _ => return None,
         };
-        let side = |n: Vec3| {
-            faces
-                .iter()
-                .copied()
-                .find(|&i| plane(i).is_some_and(|p| (*p.normal_dir.as_ref() - n).norm() < 1e-12))
-        };
-        let walls = [side(-y)?, id, side(y)?, side(-x)?, side(-z)?, side(z)?];
         return section.build(
             stock,
             tool,
             walls,
             line,
             &arcs,
-            [lower, upper],
-            beta,
+            Opening::Notch { lower, upper, beta },
             segments,
         );
     }
@@ -301,8 +322,7 @@ impl Section {
         walls: [usize; 6],
         line: usize,
         arcs: &[Arc],
-        [lower, upper]: [Crossing; 2],
-        beta: f64,
+        opening: Opening,
         segments: u32,
     ) -> Option<BRepSolid> {
         let [bottom, right, top, left, base, lid] = walls;
@@ -343,74 +363,102 @@ impl Section {
             *ids.entry(i)
                 .or_insert_with(|| geometry.add_surface(tool.geometry.surfaces[i].clone()))
         };
-        let from = match lower {
-            Crossing::Arc(lo) => {
-                for (i, a) in arcs.iter().enumerate().take(lo + 1).rev() {
-                    path.push(arc(
-                        surface(a.surface),
-                        if i == lo { -beta } else { a.end },
-                        a.start,
-                    ));
+        let mut hole = Vec::new();
+        if let Opening::Notch { lower, upper, beta } = opening {
+            let from = match lower {
+                Crossing::Arc(lo) => {
+                    for (i, a) in arcs.iter().enumerate().take(lo + 1).rev() {
+                        path.push(arc(
+                            surface(a.surface),
+                            if i == lo { -beta } else { a.end },
+                            a.start,
+                        ));
+                    }
+                    self.circle(arcs[0].start)
                 }
-                self.circle(arcs[0].start)
-            }
-            Crossing::Chord(p) => p,
-        };
-        path.push((surface(line), vec![from]));
-        let to = match upper {
-            Crossing::Arc(hi) => {
-                for (i, a) in arcs.iter().enumerate().skip(hi).rev() {
-                    path.push(arc(
-                        surface(a.surface),
-                        a.end,
-                        if i == hi { beta } else { a.start },
-                    ));
+                Crossing::Chord(p) => p,
+            };
+            path.push((surface(line), vec![from]));
+            let to = match upper {
+                Crossing::Arc(hi) => {
+                    for (i, a) in arcs.iter().enumerate().skip(hi).rev() {
+                        path.push(arc(
+                            surface(a.surface),
+                            a.end,
+                            if i == hi { beta } else { a.start },
+                        ));
+                    }
+                    self.circle(beta)
                 }
-                self.circle(beta)
+                Crossing::Chord(p) => p,
+            };
+            path.push((right, vec![to]));
+        } else {
+            hole.push((surface(line), vec![self.circle(arcs[0].start)]));
+            for a in arcs.iter().rev() {
+                // A uniform rail may skip the wall-facing extremum.
+                // Share that generator between the two retained strips,
+                // unless a sketch endpoint already occupies its station.
+                let id = surface(a.surface);
+                if a.start * self.radius < -CLEAR && a.end * self.radius > CLEAR {
+                    hole.push(arc(id, a.end, 0.));
+                    hole.push(arc(id, 0., a.start));
+                } else {
+                    hole.push(arc(id, a.end, a.start));
+                }
             }
-            Crossing::Chord(p) => p,
-        };
+        }
         path.extend([
-            (right, vec![to]),
             (top, vec![self.point(w, d)]),
             (left, vec![self.point(u, d)]),
         ]);
         let mut t = Topology::new();
-        let mut rails = Vec::new();
-        let mut rings = [Vec::new(), Vec::new()];
-        for (_, points) in &path {
-            let mut strip = Vec::new();
-            for &p in points {
-                let pair = [t.add_vertex(p), t.add_vertex(p + self.z * (end - h))];
-                for j in 0..2 {
-                    rings[j].push(pair[j]);
-                }
-                strip.push(pair);
+        let mut loops = Vec::new();
+        let mut inner = None;
+        for (index, contour) in [path, hole].into_iter().enumerate() {
+            if contour.is_empty() {
+                continue;
             }
-            rails.push(strip);
-        }
-        rings[0].reverse();
-        let mut loops = vec![
-            (base, rings[0].clone(), None),
-            (lid, rings[1].clone(), None),
-        ];
-        for (j, (s, _)) in path.iter().enumerate() {
-            let mut rail = rails[j].clone();
-            rail.push(rails[(j + 1) % path.len()][0]);
-            let ring = rail
-                .iter()
-                .map(|p| p[0])
-                .chain(rail.iter().rev().map(|p| p[1]))
-                .collect();
-            let steps = geometry.surfaces[*s]
-                .as_any()
-                .is::<CylinderSurface>()
-                .then_some(rail.len() - 1);
-            loops.push((*s, ring, steps));
+            let mut rails = Vec::new();
+            let mut rings = [Vec::new(), Vec::new()];
+            for (_, points) in &contour {
+                let mut strip = Vec::new();
+                for &p in points {
+                    let pair = [t.add_vertex(p), t.add_vertex(p + self.z * (end - h))];
+                    for j in 0..2 {
+                        rings[j].push(pair[j]);
+                    }
+                    strip.push(pair);
+                }
+                rails.push(strip);
+            }
+            rings[0].reverse();
+
+            if index == 0 {
+                let [bottom_ring, top_ring] = rings;
+                loops.push((base, bottom_ring, None));
+                loops.push((lid, top_ring, None));
+            } else {
+                inner = Some(rings);
+            }
+            for (j, (s, _)) in contour.iter().enumerate() {
+                let mut rail = rails[j].clone();
+                rail.push(rails[(j + 1) % contour.len()][0]);
+                let ring = rail
+                    .iter()
+                    .map(|p| p[0])
+                    .chain(rail.iter().rev().map(|p| p[1]))
+                    .collect();
+                let steps = geometry.surfaces[*s]
+                    .as_any()
+                    .is::<CylinderSurface>()
+                    .then_some(rail.len() - 1);
+                loops.push((*s, ring, steps));
+            }
         }
         let mut edges = HashMap::<(VertexId, VertexId), _>::new();
         let mut faces = Vec::new();
-        for (s, ring, steps) in loops {
+        let mut wire = |t: &mut Topology, ring: &[VertexId]| {
             let mut path = Vec::new();
             for (&a, &b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
                 let he = t.add_half_edge(a);
@@ -421,7 +469,10 @@ impl Section {
                     return None;
                 }
             }
-            let l = t.add_loop(&path);
+            Some(t.add_loop(&path))
+        };
+        for (s, ring, steps) in loops {
+            let l = wire(&mut t, &ring)?;
             let orientation = if s < stock.geometry.surfaces.len() {
                 Orientation::Forward
             } else {
@@ -430,6 +481,12 @@ impl Section {
             let f = t.add_face(l, s, orientation);
             t.faces[f].sketch_arc_steps = steps;
             faces.push(f);
+        }
+        if let Some(rings) = inner {
+            for (i, ring) in rings.iter().enumerate() {
+                let l = wire(&mut t, ring)?;
+                t.add_inner_loop(faces[i], l);
+            }
         }
         if !edges.is_empty() {
             return None;

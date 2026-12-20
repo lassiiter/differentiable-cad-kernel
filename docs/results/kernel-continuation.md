@@ -3,40 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.124 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.125 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 124](mesh-slopes.md) uses `68f291d4a` for paired chords
-and `ad736495e` for verification. See the
-[manifest](mesh-slopes/manifest.json) and
-[commands](mesh-slopes.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_mesh_slopes.py docs/results/mesh-slopes`.
-Both signed volume slopes pass on 90/90 original requests and
-146/184 extended cases. Median vertices rose from 417 to 561.
-Two new randomized edits request recapture. Rust passed 1,224
-with four ignored. Python passed 871 with 18 skipped, plus two
-recapture tests added during the run. Joined passed 25. GPU
-and held-out comparisons remain unverified.
+[Round 125](short-strip-slopes.md) uses `76a204286` for paired
+columns and `387d682b0` for verification. See the
+[manifest](short-strip-slopes/manifest.json) and
+[commands](short-strip-slopes.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_short_strip_slopes.py docs/results/short-strip-slopes`.
+All 90 original and 184 extended cases, plus 80 further cuts,
+pass both mesh slope checks. Preserve four larger-step misses
+per mode in the randomized edits. Rust passed 1,224 with four
+ignored. Python passed 885 with 18 skipped, plus four recapture
+tests added during the run. Joined passed 25. GPU and held-out
+comparisons remain unverified.
 
 ## Next milestone
 
-1. [Short cylinder strips](../kernel-targets.md#volume-gradients-on-narrow-cylinder-strips)
-   still give 26 wrong signs on 38 translation misses. Start
-   with [these inputs](mesh-slopes/after/neighbors.json.gz)
-   and [driver](mesh-slopes/neighbors.py.gz). Select rows with
-   `span` at most π/16. Keep both chord and arc crossings.
-   Inspect `tessellate_small_arc_fan` and the single-interval
-   rails in `arc_opening.rs`. Check cap angles and the pyramid
-   above the chord rectangle before and after subdivision.
-   Preserve the short surviving junctions and the analytic
-   surface derivatives. Check velocities, normals and signed
-   volume with three fresh and frozen difference steps. Keep
-   the sampling boundary regression, the 654 captures and
-   the 188 continuous Jacobians. Track cost at equal density.
+1. [Deeper cut sampling](../kernel-targets.md#error-from-sampling-deeper-cuts)
+   misses 56 of 360 translation slopes, all above π/32 incidence.
+   Reproduce the [sweep](short-strip-slopes/after/depth.json.gz)
+   with [depth.py](short-strip-slopes/depth.py.gz). Start with
+   β = 0.1 rad at 48 segments. Measure bias by strip including
+   projected fan centers. Test a geometric error bound for
+   deciding when to subdivide. Preserve the fan motion tests,
+   avoid sub-tolerance stations and guard frozen reuse when
+   sampling changes. Keep all six misses in the separate
+   [boundary study](short-strip-slopes/after/bands.json.gz).
+   Check three fresh and frozen steps, continuous moments,
+   STEP and cost. The held-out seed stays sealed.
    STEP transfer still has [36 shifted vertices and 18 competing
    junction failures](step-transfer.md).
    Five of ten intersection STEP volumes miss. Slot motion

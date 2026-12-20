@@ -1,4 +1,4 @@
-# Kernel development targets v1.124
+# Kernel development targets v1.125
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3917,6 +3917,28 @@ test for stale sampling after crossing a bin boundary. Preserve
 the 90 original results, 288 whole-mesh checks and historical
 STEP and moment controls. Track additional recaptures and
 cost separately. Keep the held-out evaluation sealed.
+
+[Round 125](results/short-strip-slopes.md) restores all 38
+misses. Both slopes pass on 184/184, the original 90 requests
+and 80 further development cuts. Preserve the 48 boundary
+edits and the larger-step derivative misses. Six boundary
+probes beyond the shallow domain still miss translation.
+
+#### Error from sampling deeper cuts
+
+On the [360-case depth sweep](results/short-strip-slopes.md#depth-sweep)
+all 360 radius derivatives and 304 translation derivatives
+are within 1%. The worst translation error is 11.92%. Require
+both slopes within 1% for every case, including the six misses
+on the shallow boundary. Keep all signs, placements and winding
+variants. Check several resolutions and both sides of any new
+sampling transition. Use the measured chord and fan errors to
+predict when refinement is needed. Preserve resolved tiny
+junctions, 288 whole-mesh controls, 654 captures and 188 moment
+Jacobians. Verify solid and mesh derivatives independently and
+keep the timing and memory comparison. Continue tracking the
+cost of increased sampling on the 90 original cases.
+Keep the held-out evaluation sealed.
 
 ### Polygon extrusion and cap closure
 

@@ -75,7 +75,7 @@ def reference(s, q):
     return body.rotate((0., 0., 0.), (0., 0., 1.), yaw).translate((shift, 0., 0.))
 
 
-def motion(row, p):
+def motion(row, p, *, target=target, reference=reference, names=NAMES, mix=MIX):
     s = row["spec"]
     t = p.initial_theta(dtype=torch.float64)
     expected, rates = target(s, t.tolist())
@@ -87,9 +87,9 @@ def motion(row, p):
         e["native"] = h.plate_moments()
         e["reference"] = describe(reference(s, x.tolist()), target(s, x.tolist())[0])
 
-    probe(row, p, t, expected, rates, NAMES, MIX, endpoint=endpoint)
+    probe(row, p, t, expected, rates, names, mix, endpoint=endpoint)
     for test in row["probes"]:
-        d = t.new_tensor(MIX) if test["name"] == "mixed" else torch.eye(len(t), dtype=t.dtype)[NAMES.index(test["name"])]
+        d = t.new_tensor(mix) if test["name"] == "mixed" else torch.eye(len(t), dtype=t.dtype)[names.index(test["name"])]
         test["slope"] = float(grad@d)/1000.
         if all("reference" in e for e in test["ends"]):
             test["mass_errors"] = list(mass_errors(test))
@@ -115,7 +115,7 @@ def profile(shape, s, q, expected):
     return info
 
 
-def edit(row, p, factors, path):
+def edit(row, p, factors, path, *, target=target, reference=reference, profile=profile):
     s = row["spec"]
     t = (p.initial_theta(dtype=torch.float64).detach()*torch.tensor([*factors, 1., 1.], dtype=torch.float64)).requires_grad_()
     q = t.tolist()

@@ -50,7 +50,7 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
             corners.push((cylinder(i)?, rate(i)));
         }
     }
-    if planes.len() != 6 || !matches!(corners.len(), 0 | 4) || walls().count() > 2 {
+    if planes.len() != 6 || !matches!(corners.len(), 0 | 4) {
         return None;
     }
     let x = planes

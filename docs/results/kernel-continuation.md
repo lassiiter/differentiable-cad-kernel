@@ -3,42 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.109 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.110 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 109](corner-incidence.md), code `83ea327d6`. See the
-[manifest](corner-incidence/manifest.json) and [commands](corner-incidence.md#reproduction).
-Excluding nonincident cylinders at resolved planar corners
-restored 46 native derivatives. 255/296 smooth cuts pass
-the full check, 262 have correct native motion, 14 refuse
-capture and 20 refuse motion. All 70 exact contacts reject
-a mesh derivative and retain the solid volume slopes.
-Rust passed 1,207 with four ignored and the separate
-second-order test. Python passed 741 with 18 skipped,
-the optional build 24 joined tests and the OCCT void check
-passed.
+[Round 110](weld-corners.md), code `a0ba7a8d1`. See the
+[manifest](weld-corners/manifest.json) and [commands](weld-corners.md#reproduction).
+Preserving three-plane corners during boundary repair restored
+40 native derivatives and fixed 16 STEP volume misses on
+each path. 375/392 smooth cuts have correct motion and
+349 pass all checks. 70 exact contacts still reject a mesh
+derivative. Rust passed 1,209 with four ignored. Python
+passed 744 with 18 skipped. The optional build passed 24
+joined tests and OCCT passed the separate void check.
 
 ## Next milestone
 
-1. Address [three-point welds](../kernel-targets.md#three-point-welds).
-   Reproduce `threshold.py` row 16 from the latest archive,
-   `weldCorners.log.gz` and the `cluster.py` diagnostic.
-   In `vcad-kernel-booleans/src/repair.rs`, inspect
-   `weld_boundary_vertices` and `preserve_rim_junctions`.
-   The last helper skips targets with multiple sources.
-   After the snap the lower group merges into vertex 1
-   while the upper group discards the true corner 68 for
-   67. Look for two short, unpaired cap and chord edges
-   meeting at the correct stock-wall intersection. Check
-   the 15 new displaced corners, original 10, 28 and 42,
-   and keep other clusters and exact contacts safe.
-   Preserve all 175 verified Jacobians and 350 STEP checks.
-   Eight new cases join the four [short-span export
-   failures](chord-motion.md#short-spans-in-step).
+1. Fix [unedited replay](../kernel-targets.md#unedited-cap-replay)
+   on `more.py` rows 30–35 and 58–59. Start with `self.py`,
+   `neighborsWeld.log.gz` and the [edge trace](weld-corners.md#unedited-replay).
+   Inspect `planar_junctions`, capture deduplication and
+   `resolve_vertex` in `vcad-kernel-tessellate/src/frozen.rs`.
+   The [matcher trace](weld-corners/frozenWeld.log.gz) shows
+   an exact match and a second candidate on a short
+   cap edge. Check both choices of anchor. Preserve
+   ambiguity rejection in the close square, layout switches
+   and lost edges. Run the 448 unedited pairs, 392 smooth
+   inputs, 70 exact contacts, 266 normal checks, 175 full
+   Jacobians and STEP checks. Original rows 6, 24 and 42
+   still refuse motion. The four [short-span export
+   failures](chord-motion.md#short-spans-in-step) persist.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion
@@ -74,6 +71,9 @@ passed.
    checks.
 
 ## Earlier results
+
+- [Round 109](corner-incidence.md) restored 46 derivatives
+  by excluding nonincident cylinders at planar corners.
 
 - [Round 108](chord-motion.md) recovered 46 mesh rates
   by keeping the true corner over an edge subdivision.

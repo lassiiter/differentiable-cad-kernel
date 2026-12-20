@@ -1,4 +1,4 @@
-# Kernel development targets v1.109
+# Kernel development targets v1.110
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3541,6 +3541,22 @@ studies, the 175 full Jacobians and previous cost checks.
 Retain the 14 build failures, five earlier velocity failures,
 seven incomplete layout comparisons and all 12 STEP misses
 as separate targets until resolved.
+
+#### Unedited cap replay
+
+Use the [448 valid captures](results/weld-corners.md#unedited-replay).
+At the original parameters require all positions and all split
+normals to match within 10⁻⁸ in Euclidean norm (mm for positions).
+Recover the eight failures at −33°, including the 96 edits
+with stable layout and all 32 frozen normal probes. Add nearby
+angles, scales and short edges in both windings. Retain prior
+rejections of ambiguous vertices, disconnected supports and
+changes of edge connectivity. Preserve the 375 native and 349
+complete passes and aim for all 392 smooth cuts under the
+existing thresholds. Keep the 266 normal pullbacks, 70
+contact safeguards, all verified solid Jacobians, STEP checks
+and paired cost measurements. Track the four station volume
+misses and three earlier motion refusals separately.
 
 ### Polygon extrusion and cap closure
 

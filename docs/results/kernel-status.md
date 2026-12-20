@@ -41,8 +41,10 @@ restores all 46 exact wall contacts across two sweeps.
 [Planar corners](chord-motion.md) now keep both ends moving
 together on 46 previously incorrect cases. [Corner
 incidence](corner-incidence.md) recovers another 46 native
-derivatives. Close trims can still move a cap vertex during
-welding or export a straight edge for an arc.
+derivatives. [Three-point welds](weld-corners.md) restore
+40 more on an expanded sweep. Eight captures still refuse
+replay at their original parameters and four exports use
+straight spans for short arcs.
 
 ## Results by study
 
@@ -51,6 +53,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Boundary welds](weld-corners.md) recover 40 native derivatives. 349/392 smooth cuts pass full motion checks. Four STEP volume misses and eight unedited replay refusals remain.
 - [Corner incidence](corner-incidence.md) passes full motion checks on 255/296 smooth cuts. All 70 exact contacts retain the continuous volume slopes. Twelve STEP volume misses remain across the two newest studies.
 - [Corner motion](chord-motion.md) passes 173/200 smooth cuts. Fourteen fail construction and 13 refuse velocity. A new 72-cut study finds four STEP volume misses.
 - [Chord endpoints](chord-endpoint.md) restore 37 cuts, including 14 inverted solids. All 175 full Jacobians pass. At nonzero offsets 28/48 original cuts pass the complete motion check.

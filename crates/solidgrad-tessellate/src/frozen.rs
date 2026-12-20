@@ -30,6 +30,7 @@
 //! not by slotmap key, so correspondence survives rebuilding the model from
 //! scratch as long as the construction code takes the same branches.
 
+mod bore_seam;
 mod drill_rows;
 
 use std::collections::HashMap;
@@ -1091,6 +1092,7 @@ pub struct FrozenPlan {
     pub line_prism: bool,
     axial_grid: Option<crate::axial_grid::Grid>,
     vertex_pairs: HashMap<u32, VertexPair>,
+    bore_ends: Vec<bore_seam::End>,
     /// Signature of the capture-time B-rep; enforced on every evaluation.
     pub signature: TopologySignature,
     /// Per-node recompute recipes.
@@ -2704,6 +2706,7 @@ fn capture_plan_inner(
             line_prism: false,
             axial_grid: Some(grid),
             vertex_pairs: HashMap::new(),
+            bore_ends: Vec::new(),
             bore_stations: Vec::new(),
             split_arc_layout: None,
             drill_stations: None,
@@ -3374,6 +3377,9 @@ fn capture_plan_inner(
         line_prism: false,
         axial_grid: None,
         vertex_pairs,
+        bore_ends: bore_seam::layout(brep, &ci).ok_or(FrozenError::UnsupportedFace {
+            reason: "independent bore seam has no paired cap endpoints",
+        })?,
         bore_stations: stations.unwrap_or_default(),
         split_arc_layout: split_arc_layout(brep, &ci),
         drill_dividers: drill_dividers(brep, &ci),
@@ -3489,6 +3495,11 @@ fn evaluate_plan_impl(
         }
     }
     check_drill_stations(plan, brep, &ci)?;
+    if bore_seam::layout(brep, &ci).as_ref() != Some(&plan.bore_ends) {
+        return Err(FrozenError::UnsupportedFace {
+            reason: "bore seam or grid ownership changed, recapture the mesh",
+        });
+    }
     if plan.split_arc_layout != split_arc_layout(brep, &ci) {
         return Err(FrozenError::UnsupportedFace {
             reason: "split arc rail layout changed, recapture the mesh",
@@ -3746,7 +3757,9 @@ fn evaluate_plan_impl(
             }
             NodeRecipe::TopoVertex { vertex } => {
                 let corner = plan.vertex_pairs.get(&vertex);
-                let (best, second_d2) = resolve_vertex(&anchor, corner.map(|pair| pair.split));
+                let partner = plan.bore_ends.iter().find_map(|end| end.partner(vertex));
+                let skip = corner.map(|pair| pair.split).or(partner);
+                let (best, second_d2) = resolve_vertex(&anchor, skip);
                 let (q, d2) = match best {
                     Some(hit) => hit,
                     // Nothing within tolerance: the perturbation moved the
@@ -3775,6 +3788,17 @@ fn evaluate_plan_impl(
                         || topo.vertices[ci.vertices[vertex as usize]].point != q
                         || second_d2.is_finite()
                         || (topo.vertices[ci.vertices[pair.split as usize]].point - anchor)
+                            .norm_squared() <= d2
+                    {
+                        return Err(FrozenError::CorrespondenceLost { node: i, distance: d2.sqrt() });
+                    }
+                } else if let Some(neighbor) = partner {
+                    // The two vertices both survive. Their cap, seam and
+                    // ordering were checked above. Require a unique nearest
+                    // hit in the original slot and reject any third candidate.
+                    if topo.vertices[ci.vertices[vertex as usize]].point != q
+                        || second_d2.is_finite()
+                        || (topo.vertices[ci.vertices[neighbor as usize]].point - anchor)
                             .norm_squared() <= d2
                     {
                         return Err(FrozenError::CorrespondenceLost { node: i, distance: d2.sqrt() });

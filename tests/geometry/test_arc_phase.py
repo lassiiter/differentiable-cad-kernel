@@ -48,3 +48,36 @@ def test_shared_arc_endpoint_follows_rotation(depth, cut, split):
     weights = torch.cos(torch.arange(xyz.numel(), dtype=q.dtype)).reshape_as(xyz)
     gradient, = torch.autograd.grad((v[positions]*weights).sum(), q)
     torch.testing.assert_close(gradient[0], (expected*weights).sum(), atol=1e-8, rtol=0.)
+
+
+def bore_at_spin(radians):
+    m = dc.Model()
+    spin = m.param("spin", math.degrees(radians))
+    tool = m.cylinder(2., 8.).rotate(0., 0., spin).translate(5., 5., -1.)
+    p = m.compile(m.cube(10., 10., 6.) - tool)
+    return p.capture([math.degrees(radians)], circle_segments=24)
+
+
+@pytest.mark.parametrize("spin", [-1e-5, -5.5e-7, 5.5e-7, 1e-5])
+def test_near_grid_seam_replays_both_points(spin):
+    cap = bore_at_spin(spin)
+    assert abs(cap.plate_moments_jacobian()[0][0]) < 1e-10
+
+    def vectors(raw):
+        return torch.frombuffer(bytearray(raw), dtype=torch.float64).reshape(-1, 3)
+
+    speed = vectors(cap.forward_velocities_bytes(0))
+    assert float(speed.norm(dim=1).max()) == pytest.approx(2. * math.pi / 180., abs=1e-9)
+    for h in [1e-7, 1e-6]:
+        plus, minus = (vectors(cap.evaluate_frozen_f64_bytes([math.degrees(spin) + sign * h]))
+                       for sign in [1, -1])
+        torch.testing.assert_close((plus - minus) / (2. * h), speed, atol=1e-7, rtol=0.)
+
+
+@pytest.mark.parametrize("start,end", [(0., 1e-7), (-1e-7, 0.), (-1e-5, 1e-5)])
+def test_same_count_bore_seam_events_require_recapture(start, end):
+    cap = bore_at_spin(start)
+    assert cap.num_vertices == bore_at_spin(end).num_vertices
+    for replay in (cap.evaluate_frozen_f64_bytes, cap.evaluate_frozen_normals_f64_bytes):
+        with pytest.raises(dc.DiffError, match="bore seam or grid ownership changed"):
+            replay([math.degrees(end)])

@@ -52,6 +52,13 @@ mp["mass"].backward()                           # d(mass)/d(r_bot, r_top, height
 dc.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
 ```
 
+## Fit a blind hole in a round bar
+
+For local floor or sideways edits of a single transverse hole,
+[use `stock.blind_drill(tool)`](docs/results/blind-sampling.md#example).
+It spends more time sampling the opening to keep nearby meshes aligned.
+Check layout before reusing a mesh. For general subtraction use `stock - tool`.
+
 ## Measure a drilled plate
 
 Use [program.plate_moments(theta)](docs/results/plate-moments.md#using-the-feature)

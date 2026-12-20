@@ -3,35 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.87 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.88 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 87](drilled-chain.md), protocol `27da7e55`, native
-`f2de5be8`, angular motion `723346e2`, checks `a6277f56`.
-Finishing one straight edge of a vertically rounded drilled
-plate follows the closed cap perimeter. All 48 histories passed
-336 builds, 672 STEP imports, 576 derivative pairs and 140
-boundary decisions. Seed 872431 is regression data. Eight
-additional yaw programs pass after preserving the bore phases.
-[Commands](drilled-chain.md#reproduction) and
-[manifest](drilled-chain/manifest.json) include the CPU tests.
-Rust passed 1196 with four ignored. Python passed 569 with
-13 optional joined checks and five GPU checks skipped.
+[Round 88](blind-sampling.md), protocol at `0b4b4223`, first
+candidate `6bfa6ad1`, final native `5331177e`, tests and
+checker `d6ad1183`. The explicit `stock.blind_drill(tool)`
+retains layout, position and split-normal replay for all 304
+planned local pairs, 96 size tests and 84 STEP checks.
+Ordinary subtraction remains adaptive. Both seeds 882527 and
+882611 are regression data. The additional inclined screen
+passes 71/72 pairs. [Commands](blind-sampling.md#reproduction)
+and [manifest](blind-sampling/manifest.json) include 1196 Rust
+passes, four ignored, 576 Python passes and 18 skips. The final
+focused run passed 34 tests including an extra disjoint cutter.
 
 ## Next milestone
 
-1. [Local sampling stability for blind cuts](../kernel-targets.md#local-sampling-stability-for-blind-cuts).
-   Reproduce the [32 depth and 16 lateral switches](shallow-motion.md#sampling-thresholds-remain).
-   Peak depth volume jump was 0.022635 mm³. Inspect
-   `vcad-kernel-booleans/src/pipeline/transverse.rs`, especially
-   the half-radius test and `refine_opening`. Compare a fixed
-   sampling schedule for local edits against adaptive rebuilding.
-   Keep stale-plan rejection, the 96 passing slopes and the
-   sharp and rounded cap tests. Reserve seed 882527 as specified.
+1. [Inclined tip correspondence](../kernel-targets.md#inclined-tip-correspondence).
+   Reproduce `python scripts/probe_blind_sampling.py /tmp/tips.json lateral`.
+   In case 10 a 5 × 10⁻⁵ mm offset crosses a cap station,
+   adding two vertices. The signature rejects reuse. Trace
+   `split_wall` in `pipeline/transverse.rs` and the bracketing
+   nodes in `cyl_band.rs::split_patch_impl`. Compare carrying
+   a bounded reference interval with moving material stations.
+   Retain all original checks, both smaller steps, both tip
+   neighbourhoods and the guard against stale replay. Keep
+   seed 893009 unseen until the development screen passes.
 2. For plates, combining exterior and rim treatments, deeper
    histories and general trimmed integration remain open.
    Check noisy recovery separately. Keep the extra yaw probes
@@ -60,6 +62,18 @@ Rust passed 1196 with four ignored. Python passed 569 with
    checks.
 
 ## Earlier results
+
+- [Round 87](drilled-chain.md), protocol `27da7e55`, native
+  `f2de5be8`, angular motion `723346e2`, checks `a6277f56`.
+  Finishing one straight edge of a vertically rounded drilled
+  plate follows the closed cap perimeter. All 48 histories passed
+  336 builds, 672 STEP imports, 576 derivative pairs and 140
+  boundary decisions. Seed 872431 is regression data. Eight
+  additional yaw programs pass after preserving the bore phases.
+  [Commands](drilled-chain.md#reproduction) and
+  [manifest](drilled-chain/manifest.json) include the CPU tests.
+  Rust passed 1196 with four ignored. Python passed 569 with
+  13 optional joined checks and five GPU checks skipped.
 
 - [Round 86](drilled-edges.md), protocol `6ac64346`, native
   `85d28eee`, driver `dc5fb52e`, timing `43fdc705`. Exterior

@@ -20,6 +20,12 @@ crossings remain open. Rust passed 1,230 with four ignored.
 Python passed 1,103 with 18 skipped. The optional run passed
 113. GPU and production kernel parity remain unverified.
 
+The [adOCCT comparison](adocct.md) at `122a57748` confirmed all 400
+dcad first-moment and gradient cases. adOCCT matched 200/208 continuous
+inertia cases and built all eight wall-crossing solids. Four of those
+crossings passed the volume gradient check. Preserve both construction
+orders when repeating the comparison. The benchmark is optional.
+
 ## Next milestone
 
 1. [Continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).

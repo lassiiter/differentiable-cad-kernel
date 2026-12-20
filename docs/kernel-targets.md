@@ -1,4 +1,4 @@
-# Kernel development targets v1.122
+# Kernel development targets v1.123
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3869,6 +3869,31 @@ if warranted. Preserve both adjacent planar and cylindrical
 surfaces and use the same default independent reader. Recheck
 the 654 earlier cuts and 62 discarded-junction cases. Keep
 development experiments separate from held-out seed 973417.
+
+[Round 123](results/step-transfer.md) preserves all six circles
+on all 96 original imports. Retain the 232 single-junction
+cases and the separate 24 competing pairs. Require all 232 to
+pass the same 10⁻⁸ mm check for shared vertices as well as
+curve endpoints. Currently 36 vertices exceed the tolerance
+when counted by part. Require eight circles on all 24 paired
+cases. Only six pass. Keep default reader settings unchanged.
+
+#### Mesh gradients at shallow openings
+
+Use the [90 resolution probes](results/step-transfer.md#mesh-volume-gradients)
+for five overlaps, two windings and nine segment requests.
+Require closed oriented meshes and signed volume derivatives
+within 1% of the solid for both radius and center translation
+on all 90. Require zero sign errors. Current counts are 58
+and 18 within tolerance, with 40 wrong translation signs.
+Keep the same objective in the forward and backward passes.
+Measure chord bias and compare mesh velocities, normals and
+volume derivatives with fresh and frozen differences at three
+steps. Track layout changes and refusals separately. Recheck
+small gaps, tangencies, neighboring placements, both directions
+of sketch traversal, prior continuous moment and STEP results.
+Report actual station counts, vertex cost, runtime and memory.
+Keep seed 973417 sealed.
 
 ### Polygon extrusion and cap closure
 

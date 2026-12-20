@@ -60,8 +60,11 @@ all 286 enclosed cuts in the expanded study. The caller must
 choose the origin and axes. Frozen replay can still refuse
 edits near a sketch junction. [Shallow junctions](junction-crossings.md)
 now preserve both endpoints in all 30 mirrored cuts. [Short retained arcs](retained-junctions.md)
-now build too. A tiny circular edge can still become a line on
-STEP import.
+now build too. [STEP transfer](step-transfer.md) preserves six circular
+edges in all 232 single-junction cases. Shared vertices still
+shift beyond tolerance in 36 cases. Opposing short arcs can
+still lose their curve type. Of 90 shallow openings, 40 give
+the wrong translation gradient sign for mesh volume.
 
 ## Results by study
 
@@ -70,6 +73,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [STEP transfer](step-transfer.md) recovers six circles on all 96 original reimports. All 90 mesh probes close, but only 18 meet the translation slope target.
 - [Retained junctions](retained-junctions.md) restore 48 cuts and pass all 288 resolved position and normal derivative checks per mode. All 96 STEP reimports are valid but each loses one circular edge type.
 - [Shallow junctions](junction-crossings.md) recover 62 failed cuts and pass all 124 STEP imports. A boundary sweep recovers another 24 cuts and isolates 24 short retained arcs that still fail.
 - [Local meshes](local-mesh.md) preserve all 414 float32 results with double inputs. All 1,242 gradient transports agree with independent rotations. Forty of 3,660 edited replays refuse.

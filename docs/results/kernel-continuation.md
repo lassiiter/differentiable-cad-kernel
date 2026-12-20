@@ -3,38 +3,40 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.122 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.123 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 122](retained-junctions.md) uses `4351061e2` for geometry
-and `ecc8474e7` for verification. See the
-[manifest](retained-junctions/manifest.json) and
-[commands](retained-junctions.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_retained_junctions.py docs/results/retained-junctions`.
-The 24 surviving stations and 24 random cases pass across
-three requested segment counts. All 288 columns pass per mode
-using 5% increments in the square root of penetration. Keep
-the layout changes and smaller-step misses. Rust passed 1,223
-with four ignored. Python passed 855 with 18 skipped. Joined
-passed 25. GPU validation remains outstanding.
+[Round 123](step-transfer.md) uses `898147116` for STEP
+and `df258ac01` for verification. See the
+[manifest](step-transfer/manifest.json) and
+[commands](step-transfer.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_step_transfer.py docs/results/step-transfer`.
+Equivalent plane axes and face senses preserve six circles on
+96/96 original reimports and 232/232 single-junction parts.
+Keep the 36 shifted vertices and 18 competing junction failures
+open. Rust passed 1,223 with four ignored. Python passed 859
+with 18 skipped. Joined passed 25. GPU remains unverified.
 
 ## Next milestone
 
-1. [Preserve short circular edges on STEP import](../kernel-targets.md#preserving-circular-edges-on-step-import).
-   All 96 default OpenCASCADE reimports are valid, but each has
-   five circles and a line across its cylindrical cap rims.
-   Start from the [raw file](retained-junctions/test.step.gz)
-   and [two cap spans](retained-junctions/after/raw.json.gz).
-   The direct and retained payloads each have six circular
-   edges. Trace when the sixth becomes a line. Probe the length
-   and angle thresholds, then compare explicit parameter curves
-   against the same default reader. Preserve all earlier controls.
-   The [mesh
-   slope](wall-crossings.md#chord-error) target stays open.
+1. [Mesh volume gradients](../kernel-targets.md#mesh-gradients-at-shallow-openings)
+   can point a fit in the wrong direction. Reproduce the
+   [90 probes](step-transfer/after/resolution.json.gz) with
+   [this driver](step-transfer/resolution.py.gz). All meshes
+   close. Radius passes 58/90, translation 18/90 and 40
+   translation signs are wrong. Start with −10⁻⁵ mm at 48
+   segments. Use the [chord derivative](wall-crossings.md#chord-error)
+   to isolate sampling bias in `arc_opening.rs`. Test keeping
+   interior angles fixed relative to the cutter and refining
+   near moving ends. Check native replay, normal and position
+   velocities and signed volume against fresh and frozen
+   differences and independent solid integrals. Preserve the
+   continuous objective and avoid changing the derivative
+   without changing the corresponding mesh. Measure cost.
    Five of ten intersection STEP volumes miss. Slot motion
    stays at 85/160 with 13 angular volume failures in 80
    edited meshes. Keep seed 973417 unopened until the full

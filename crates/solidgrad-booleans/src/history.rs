@@ -3,13 +3,15 @@
 //! as persistent selections or as proof that a derivative exists.
 
 mod rim;
+mod wall;
 pub use rim::{Rim, Station, StationKind};
+use wall::WallCopies;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use solidgrad_primitives::BRepSolid;
-use solidgrad_topo::{FaceId, Topology};
+use solidgrad_topo::{FaceId, HalfEdgeId, Topology};
 
 use crate::api::{boolean_op_with_ssi_mode, BooleanError, BooleanOp, BooleanReport, BooleanResult};
 use crate::ssi::SsiMode;
@@ -67,6 +69,7 @@ pub struct Fragment {
 pub struct ThroughCutHistory {
     fragments: Vec<Fragment>,
     rims: [Rim; 2],
+    walls: WallCopies,
 }
 
 impl ThroughCutHistory {
@@ -78,6 +81,15 @@ impl ThroughCutHistory {
     /// Includes all discarded tool caps, outer tool bands and stock disks.
     pub fn fragments(&self) -> &[Fragment] {
         &self.fragments
+    }
+
+    /// Follow an edge of an intact bore from this operation's stock into
+    /// its output. The caller owns the graph link to the preceding build.
+    pub fn copied_wall_edge(&self, stock: FaceRef, edge: HalfEdgeId) -> Option<HalfEdgeId> {
+        if stock.space != Space::Stock || stock.build != self.rims[0].wall.build {
+            return None;
+        }
+        self.walls.get(stock, edge)
     }
 
     /// Look up a retained output. Reject keys from other executions or stages.
@@ -121,6 +133,7 @@ pub fn difference_exact(
         stock: Parts::new(&stock.topology),
         tool: Parts::new(&tool.topology),
     };
+    draft.stock.walls = WallCopies::track(&stock.topology);
     let (result, report) = boolean_op_with_ssi_mode(
         stock,
         tool,
@@ -158,6 +171,7 @@ pub(crate) struct Parts {
     ambiguous: bool,
     sewn: bool,
     pub(crate) cuts: rim::Cuts,
+    walls: WallCopies,
 }
 
 impl Parts {
@@ -168,6 +182,7 @@ impl Parts {
             ambiguous: false,
             sewn: false,
             cuts: rim::Cuts::default(),
+            walls: WallCopies::default(),
         }
     }
 
@@ -181,6 +196,11 @@ impl Parts {
                 self.ambiguous = true;
             }
         }
+    }
+
+    pub(crate) fn copy_edges(&mut self, edges: &HashMap<HalfEdgeId, HalfEdgeId>) {
+        self.cuts.copy_grid(edges);
+        self.walls.copy(edges);
     }
 
     pub(crate) fn copy(
@@ -250,6 +270,7 @@ impl Draft {
             .map_err(|_| IncompleteLineage)?;
         let face = |space, key| FaceRef { build, space, key };
         let mut fragments = Vec::with_capacity(self.stock.roots.len() + self.tool.roots.len());
+        let walls = std::mem::take(&mut self.stock.walls);
         let cuts = std::mem::take(&mut self.stock.cuts);
         let bands = std::mem::take(&mut self.tool.cuts);
         // At a flush tool end only one band split may be present. Report
@@ -313,6 +334,13 @@ impl Draft {
         let rims = cuts
             .verify(bands, &fragments, output, &cylinder, [lo, hi])
             .ok_or(AmbiguousRim)?;
-        Ok(ThroughCutHistory { fragments, rims })
+        walls
+            .verify(&stock.topology, t, &fragments)
+            .ok_or(AmbiguousRim)?;
+        Ok(ThroughCutHistory {
+            fragments,
+            rims,
+            walls,
+        })
     }
 }

@@ -127,7 +127,52 @@ fn run(
     })
 }
 
+// Compare like-for-like builds retaining all intermediates. Resolving
+// the rims is a separate query, with the history still live.
+fn shared_history() -> Result<(), CoreError> {
+    let program = Program::from_json(include_str!("../tests/fixtures/shared_tool.json"))?;
+    let theta = [1.5, 4.];
+    for i in 0..5 {
+        trace::take();
+        let base = LIVE.load(Relaxed);
+        PEAK.store(base, Relaxed);
+        let plain = program.build_all_solids(&theta)?;
+        let ordinary = Phase::finish(base);
+        drop(plain);
+        let after_plain = LIVE.load(Relaxed);
+        PEAK.store(after_plain, Relaxed);
+        let graph = program.build_with_history(&theta)?;
+        let recorded = Phase::finish(after_plain);
+        let rims = graph.rims(program.spec().output).expect("shared-tool rims");
+        let resolved = Phase::finish(after_plain);
+        let stations: usize = rims.iter().map(|r| r.stations.len()).sum();
+        assert_eq!(rims.len(), 4);
+        drop(rims);
+        drop(graph);
+        let end = LIVE.load(Relaxed);
+        assert_eq!(ordinary.work, recorded.work);
+        assert_eq!(recorded.work.full_builds, 1);
+        assert_eq!(recorded.work.built_nodes, 6);
+        assert_eq!(resolved.work, trace::Work::default());
+        if i >= 2 {
+            println!(
+                "{}",
+                serde_json::json!({
+                    "ordinary": ordinary, "recorded": recorded, "resolved": resolved,
+                    "stations": stations,
+                    "ordinary_after_drop": after_plain as isize - base as isize,
+                    "recorded_after_drop": end as isize - after_plain as isize,
+                })
+            );
+        }
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::args().nth(1).as_deref() == Some("--shared-history") {
+        return Ok(shared_history()?);
+    }
     let input: Input = serde_json::from_reader(std::io::stdin().lock())?;
     let program = Arc::new(Program::from_spec(input.spec)?);
     let mut mesh = vec![0.0; program.num_params()];

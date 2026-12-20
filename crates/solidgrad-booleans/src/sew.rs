@@ -943,7 +943,7 @@ fn copy_faces_recorded(
     }
 
     if let Some(parts) = history {
-        parts.cuts.copy_grid(&he_map);
+        parts.copy_edges(&he_map);
     }
     face_map
 }

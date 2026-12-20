@@ -52,6 +52,7 @@ pub use sweep_rotate::{DEFAULT_COVER_MM, DEFAULT_SAG_MM, MAX_SWEEP_SAMPLES};
 pub mod provenance;
 pub use provenance::{DegradeEvent, LossKind, SolidFidelity};
 
+use solidgrad_booleans::history::{difference_exact, HistoryError, ThroughCutHistory};
 use solidgrad_booleans::{boolean_op_reported, boolean_op_reported_exact, BooleanResult};
 pub use solidgrad_booleans::{BooleanError, BooleanOp, BooleanReport, DegradeReason, Fidelity};
 use solidgrad_math::{Point3, Transform, Vec3};
@@ -667,6 +668,23 @@ impl Solid {
         op: BooleanOp,
     ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
         self.try_boolean_reported_impl(other, op, boolean_op_reported_exact)
+    }
+
+    /// As for an exact reported difference, with a separate ancestry result
+    /// on success. Naming, segment resolution and the loss ledger are shared.
+    pub fn try_difference_recorded_exact(
+        &self,
+        other: &Solid,
+        record: impl FnOnce(Result<ThroughCutHistory, HistoryError>),
+    ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
+        let mut history = Err(HistoryError::UnsupportedCut);
+        let value = self.try_boolean_reported_impl(other, BooleanOp::Difference, |a, b, _, n| {
+            let cut = difference_exact(a, b, n)?;
+            history = cut.history;
+            Ok((cut.result, cut.report))
+        })?;
+        record(history);
+        Ok(value)
     }
 
     /// Drill a single blind transverse hole, keeping the entrance

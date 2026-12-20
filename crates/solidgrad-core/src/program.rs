@@ -1,4 +1,6 @@
 pub(crate) mod bicubic;
+pub mod history;
+use history::{CutRecords, RecordedBuild};
 
 use std::collections::BTreeSet;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -857,7 +859,7 @@ impl Program {
             }
         }
         catch_unwind(AssertUnwindSafe(|| {
-            let solids = self.build_solids_inner(theta, None, &active, limit).ok()?;
+            let solids = self.build_solids_inner(theta, None, &active, limit, None).ok()?;
             let stock = detect_simple_cylinder(solids[a].as_brep()?)?.0;
             let tool = detect_simple_cylinder(solids[b].as_brep()?)?.0;
             solidgrad_geom::TransverseGuide::new(&stock, &tool)
@@ -898,6 +900,26 @@ impl Program {
 
     /// Build all intermediate solids and the final output `Solid` at `theta`.
     pub fn build_all_solids(&self, theta: &[f64]) -> Result<Vec<Solid>, CoreError> {
+        self.build_full(theta, None)
+    }
+
+    /// Evaluate the same DAG once, keeping operation-local through-cut records.
+    /// Each evaluation has a fresh scope, even for identical parameters.
+    pub fn build_with_history(&self, theta: &[f64]) -> Result<RecordedBuild<'_>, CoreError> {
+        let mut cuts = CutRecords::new();
+        let solids = self.build_full(theta, Some(&mut cuts))?;
+        Ok(RecordedBuild {
+            program: self,
+            solids,
+            cuts,
+        })
+    }
+
+    fn build_full(
+        &self,
+        theta: &[f64],
+        cuts: Option<&mut CutRecords>,
+    ) -> Result<Vec<Solid>, CoreError> {
         #[cfg(feature = "architecture-trace")]
         crate::trace::FULL_BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if theta.len() != self.spec.num_params {
@@ -907,7 +929,7 @@ impl Program {
             });
         }
         let result = catch_unwind(AssertUnwindSafe(|| {
-            self.build_solids_inner(theta, None, &self.reachable, self.spec.nodes.len())
+            self.build_solids_inner(theta, None, &self.reachable, self.spec.nodes.len(), cuts)
         }));
         match result {
             Ok(res) => res,
@@ -963,6 +985,7 @@ impl Program {
                 Some((changed_param, base_solids)),
                 &active,
                 target_node + 1,
+                None,
             )
         }));
         let solids = match result {
@@ -1028,6 +1051,7 @@ impl Program {
         cache: Option<(usize, &[Solid])>,
         active: &[bool],
         limit: usize,
+        mut cuts: Option<&mut CutRecords>,
     ) -> Result<Vec<Solid>, CoreError> {
         let mut solids: Vec<Solid> = Vec::with_capacity(limit);
 
@@ -1273,7 +1297,15 @@ impl Program {
                     part
                 }
                 NodeOp::Difference { a, b } => {
-                    run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Difference)?
+                    let op = BooleanOp::Difference;
+                    if let Some(records) = cuts.as_deref_mut() {
+                        let value = solids[*a].try_difference_recorded_exact(&solids[*b], |history| {
+                            records.insert(i, history);
+                        });
+                        check_boolean(i, op, value)?
+                    } else {
+                        run_boolean(i, &solids[*a], &solids[*b], op)?
+                    }
                 }
                 NodeOp::Intersection { a, b } => {
                     run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Intersection)?
@@ -1616,8 +1648,15 @@ fn run_boolean(
     b: &Solid,
     op: BooleanOp,
 ) -> Result<Solid, CoreError> {
-    let (res, degraded) = a
-        .try_boolean_reported_exact(b, op)
+    check_boolean(node_idx, op, a.try_boolean_reported_exact(b, op))
+}
+
+fn check_boolean(
+    node_idx: usize,
+    op: BooleanOp,
+    value: Result<(Solid, Option<solidgrad::DegradeEvent>), solidgrad::BooleanError>,
+) -> Result<Solid, CoreError> {
+    let (res, degraded) = value
         .map_err(|e| CoreError::CadBuild(format!("node {node_idx} boolean {op:?}: {e}")))?;
     if let Some(ev) = degraded {
         return Err(CoreError::DegradedToMesh(format!(

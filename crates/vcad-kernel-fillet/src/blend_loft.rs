@@ -405,8 +405,8 @@ pub fn loft_blend_edge_keyed(
 pub enum EdgeQuery {
     /// Every plane-plane manifold edge.
     All,
-    /// The single edge whose nearest endpoint is closest to `point`; that
-    /// endpoint becomes the blend's start.
+    /// The closest bounded edge. Its nearer endpoint starts the blend.
+    /// The planar loft declines if a curved edge could be as close.
     Near {
         /// Selection point.
         point: Point3,
@@ -448,6 +448,10 @@ pub struct ResolvedEdge {
 /// downstream sequential application is reproducible. For `All` and
 /// `Direction`, the start endpoint is the lexicographically smaller one.
 pub fn resolve_edge_query(brep: &BRepSolid, query: &EdgeQuery) -> Vec<ResolvedEdge> {
+    resolve_checked(brep, query).unwrap_or_default()
+}
+
+fn resolve_checked(brep: &BRepSolid, query: &EdgeQuery) -> Result<Vec<ResolvedEdge>, &'static str> {
     let edges = extract_edges(brep);
     let topo = &brep.topology;
     let planar = |e: &crate::topology::EdgeInfo| {
@@ -456,49 +460,24 @@ pub fn resolve_edge_query(brep: &BRepSolid, query: &EdgeQuery) -> Vec<ResolvedEd
         })
     };
 
-    match query {
-        EdgeQuery::Near { point } => {
-            let mut best: Option<(ResolvedEdge, f64)> = None;
-            for e in edges.iter().filter(|e| planar(e)) {
-                let d_start = (topo.vertices[e.v_start].point - *point).norm();
-                let d_end = (topo.vertices[e.v_end].point - *point).norm();
-                let (d, flip) = if d_start <= d_end {
-                    (d_start, false)
-                } else {
-                    (d_end, true)
-                };
-                let better = match &best {
-                    None => true,
-                    Some((_, bd)) => d < *bd,
-                };
-                if better {
-                    best = Some((
-                        ResolvedEdge {
-                            edge_id: e.edge_id,
-                            flip,
-                        },
-                        d,
-                    ));
-                }
-            }
-            best.map(|(r, _)| vec![r]).unwrap_or_default()
-        }
+    Ok(match query {
+        EdgeQuery::Near { point } => return crate::near::planar_near(brep, &edges, *point),
         EdgeQuery::Endpoints { a, b } => {
             let (qa, qb) = (crate::topology::quantize(*a), crate::topology::quantize(*b));
             for e in edges.iter().filter(|e| planar(e)) {
                 let qs = crate::topology::quantize(topo.vertices[e.v_start].point);
                 let qe = crate::topology::quantize(topo.vertices[e.v_end].point);
                 if qs == qa && qe == qb {
-                    return vec![ResolvedEdge {
+                    return Ok(vec![ResolvedEdge {
                         edge_id: e.edge_id,
                         flip: false,
-                    }];
+                    }]);
                 }
                 if qs == qb && qe == qa {
-                    return vec![ResolvedEdge {
+                    return Ok(vec![ResolvedEdge {
                         edge_id: e.edge_id,
                         flip: true,
-                    }];
+                    }]);
                 }
             }
             Vec::new()
@@ -508,7 +487,7 @@ pub fn resolve_edge_query(brep: &BRepSolid, query: &EdgeQuery) -> Vec<ResolvedEd
                 EdgeQuery::Direction { axis, tol_deg } => {
                     let n = axis.norm();
                     if n < 1e-12 {
-                        return Vec::new();
+                        return Ok(Vec::new());
                     }
                     Some((*axis / n, tol_deg.clamp(0.0, 90.0).to_radians().cos()))
                 }
@@ -542,10 +521,10 @@ pub fn resolve_edge_query(brep: &BRepSolid, query: &EdgeQuery) -> Vec<ResolvedEd
             out.sort_by_key(|x| x.0);
             out.into_iter().map(|(_, r)| r).collect()
         }
-    }
+    })
 }
 
-/// Find the plane-plane manifold edge whose nearest endpoint is closest to
+/// Find the plane-plane manifold edge whose bounded segment is closest to
 /// `near`, returning `(edge_id, flip)` — `flip` is true when the *end*
 /// vertex is the closer one, i.e. the caller's "start" section should
 /// apply at `v_end`. (Convenience wrapper over [`resolve_edge_query`].)
@@ -589,14 +568,17 @@ pub fn apply_edge_blend(
     (result.unwrap_or_else(|_| brep.clone()), outcome)
 }
 
-/// Like [`apply_edge_blend`], retaining geometric refusals on a box
-/// blend so callers can distinguish collapse from an empty selection.
+/// Like [`apply_edge_blend`], retaining refusals for ambiguous or unsupported
+/// near selections and collapsed box blends.
 pub fn apply_edge_blend_checked(
     brep: &BRepSolid,
     query: &EdgeQuery,
     keys: &[BlendKey],
 ) -> (Result<BRepSolid, &'static str>, BlendOutcome) {
-    let resolved = resolve_edge_query(brep, query);
+    let resolved = match resolve_checked(brep, query) {
+        Ok(edges) => edges,
+        Err(reason) => return (Err(reason), BlendOutcome::default()),
+    };
     let mut outcome = BlendOutcome {
         matched: resolved.len(),
         ..Default::default()

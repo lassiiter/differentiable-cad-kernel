@@ -16,6 +16,7 @@ mod closest_point;
 mod fillet_curved;
 mod fillet_planar;
 mod fillet_subset;
+mod near;
 mod revolved;
 mod rolling_ball;
 mod topology;

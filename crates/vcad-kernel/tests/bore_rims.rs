@@ -1,0 +1,97 @@
+use vcad_kernel::vcad_kernel_fillet::{BlendKey, BlendSection, EdgeQuery};
+use vcad_kernel::vcad_kernel_math::{Point3, Vec3};
+use vcad_kernel::Solid;
+
+fn drilled(rounded: bool) -> Solid {
+    let mut stock = Solid::cube(20., 15., 10.);
+    if rounded {
+        stock = stock
+            .edge_blend(
+                &EdgeQuery::Direction {
+                    axis: Vec3::z(),
+                    tol_deg: 1.,
+                },
+                &[BlendKey {
+                    t: 0.,
+                    section: BlendSection {
+                        size: 1.5,
+                        shape: 1.,
+                    },
+                }],
+            )
+            .unwrap();
+    }
+    stock.difference(&Solid::cylinder(2., 12., 0).translate(8., 7., -1.))
+}
+
+#[test]
+fn nearest_planar_segment_must_beat_the_bounded_arcs() {
+    use vcad_kernel::vcad_kernel_fillet::find_edge_near;
+    for rounded in [false, true] {
+        let plate = drilled(rounded);
+        let b = plate.as_brep().unwrap();
+        for z in [0., 10.] {
+            // Downward rays meet the y=0 edge and the bore at equal
+            // distance when rho - 2 = 7 - rho*cos(angle). Include rays
+            // between samples, where a chord would lose to the flat.
+            for angle in [0., std::f64::consts::PI / 100., -0.237, 0.532] {
+                let rho = 9. / (1. + angle.cos());
+                for delta in [-1e-6, 0., 1e-6] {
+                    let p = Point3::new(
+                        8. + (rho + delta) * angle.sin(),
+                        7. - (rho + delta) * angle.cos(),
+                        z + 0.12,
+                    );
+                    let selected = find_edge_near(b, p);
+                    if delta <= 0. {
+                        assert!(selected.is_none(), "{rounded} {z} {angle} {delta}");
+                    } else {
+                        let (id, _) = selected.unwrap();
+                        let t = &b.topology;
+                        let he = t.edges[id].half_edge;
+                        for v in [t.half_edges[he].origin, t.half_edge_dest(he)] {
+                            let q = t.vertices[v].point;
+                            assert!((q.z - z).abs() < 1e-10 && q.y.abs() < 1e-10);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_rounded_corner_ends_at_its_tangency_points() {
+    use vcad_kernel::vcad_kernel_fillet::find_edge_near;
+    let plate = drilled(true);
+    let b = plate.as_brep().unwrap();
+    // The unused continuation of the quarter arc passes through (3,1.5).
+    // Its nearest physical edge is the straight segment along y=0.
+    assert!(find_edge_near(b, Point3::new(3., 1.5, 10.)).is_some());
+    let q = 1.5 - 1.5 / 2f64.sqrt();
+    assert!(find_edge_near(b, Point3::new(q, q, 10.)).is_none());
+    assert!(find_edge_near(b, Point3::new(1.5, 0., 5.)).is_none());
+}
+
+#[test]
+fn checked_blend_does_not_fall_back_to_the_outside_edge() {
+    for rounded in [false, true] {
+        let plate = drilled(rounded);
+        for shape in [0., 1.] {
+            let (out, report) = plate.edge_blend_reported(
+                &EdgeQuery::Near {
+                    point: Point3::new(10., 7., 10.),
+                },
+                &[BlendKey {
+                    t: 0.,
+                    section: BlendSection { size: 1., shape },
+                }],
+            );
+            assert!(
+                matches!(out, Err(vcad_kernel::BlendError::DoesNotFit(message))
+                    if message.contains("curved boundary"))
+            );
+            assert_eq!(report.applied, 0);
+        }
+    }
+}

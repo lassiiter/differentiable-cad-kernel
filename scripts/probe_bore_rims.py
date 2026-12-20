@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import json
 import math
+import random
 from pathlib import Path
 import tempfile
 
@@ -23,15 +24,32 @@ def cases():
                 yield dict(rounded=rounded, treatment=treatment, size=size)
 
 
+def displaced(seed):
+    """One full factorial with independently displaced drills and off-rim picks."""
+    rng = random.Random(seed)
+    for rounded in (False, True):
+        for treatment in ("chamfer", "fillet"):
+            for cap in (0., 10.):
+                x, y = rng.uniform(6., 14.), rng.uniform(5., 10.)
+                r, size = rng.uniform(1.25, 2.5), rng.uniform(.2, 1.1)
+                angle = rng.uniform(0., math.tau)
+                radial = r + rng.uniform(-.15, .15)
+                near = [x + radial*math.cos(angle), y + radial*math.sin(angle),
+                        cap + rng.uniform(-.15, .15)]
+                yield dict(rounded=rounded, treatment=treatment, size=size,
+                           center=[x, y], radius=r, cap=cap, near=near)
+
+
 def reference(row):
-    r, c = 2., row["size"]
+    r, c = row.get("radius", 2.), row["size"]
+    x, y = row.get("center", (8., 7.))
     stock = cq.Workplane("XY").box(20., 15., 10., centered=False)
     if row["rounded"]:
         stock = stock.edges("|Z").fillet(1.5)
-    bore = cq.Solid.makeCylinder(r, 12., (8., 7., -1.))
+    bore = cq.Solid.makeCylinder(r, 12., (x, y, -1.))
     part = stock.val().cut(bore)
     rim = [e for e in part.Edges() if e.geomType() == "CIRCLE"
-           and abs(e.Length()-math.tau*r) < 1e-8 and abs(e.Center().z-10.) < 1e-8]
+           and abs(e.Length()-math.tau*r) < 1e-8 and abs(e.Center().z-row.get("cap", 10.)) < 1e-8]
     if len(rim) != 1:
         raise ValueError(len(rim))
     base = 3000.-math.pi*r*r*10.-(4.-math.pi)*1.5**2*10.*row["rounded"]
@@ -55,15 +73,16 @@ def describe(shape, target):
 
 def model(row):
     m = dc.Model()
-    r = m.param("drill", 2.)
+    r = m.param("drill", row.get("radius", 2.))
+    x, y = row.get("center", (8., 7.))
     stock = m.cube(20., 15., 10.)
     if row["rounded"]:
         stock = stock.fillet_edges(1.5, direction=(0., 0., 1.))
-    part = stock-m.cylinder(r, 12.).translate(8., 7., -1.)
+    part = stock-m.cylinder(r, 12.).translate(x, y, -1.)
     if row["treatment"] != "plain":
         size = m.param("finish", row["size"])
         apply = part.fillet_edges if row["treatment"] == "fillet" else part.chamfer_edges
-        part = apply(size, near=(10., 7., 10.))
+        part = apply(size, near=row.get("near", (10., 7., 10.)))
     return m.compile(part)
 
 
@@ -95,10 +114,12 @@ def run(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--seed", type=int, help="Run displaced drills instead of the original controls")
     args = parser.parse_args()
+    rows = cases() if args.seed is None else displaced(args.seed)
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as tmp:
-        for i, row in enumerate(cases()):
+        for i, row in enumerate(rows):
             try:
                 run(row, Path(tmp)/f"case{i}.step")
             except Exception as exc:

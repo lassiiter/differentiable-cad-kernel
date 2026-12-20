@@ -273,6 +273,12 @@ class SolidRef:
         - `named=(face_a, face_b)`: edge between two persistent named faces,
         - none: all edges.
 
+        For `near`, point to the interior of the intended edge. A curved
+        boundary as close as the nearest planar edge can cause a build
+        error if that boundary is unsupported (for example a drilled plate
+        rim). The planar blend also declines when it cannot establish
+        distances to other curved boundaries.
+
         Uses exact analytic cylinder blends (`fillet_plane_chain_edges`) for pure
         selective plane-plane fillets/miter chains, and falls back to `Solid::edge_blend`
         for chamfers, drilled faces with holes, and circular revolved rims.

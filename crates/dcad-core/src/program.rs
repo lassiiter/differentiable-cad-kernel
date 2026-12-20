@@ -1339,18 +1339,7 @@ impl Program {
                         EdgeQuerySpec::Near { point } => {
                             let p_arr = eval_vec3(point, theta)?;
                             let pt = Point3::new(p_arr[0], p_arr[1], p_arr[2]);
-                            // Resolve by true point-to-segment distance across manifold
-                            // plane-plane edges (avoids endpoint-distance ties at corners
-                            // when callers pass an edge midpoint), falling back to
-                            // `EdgeQuery::Near` for curved/revolved circular rims.
-                            if let Some((a, b)) = target_solid
-                                .as_brep()
-                                .and_then(|brep| closest_planar_edge_endpoints(brep, pt))
-                            {
-                                EdgeQuery::Endpoints { a, b }
-                            } else {
-                                EdgeQuery::Near { point: pt }
-                            }
+                            EdgeQuery::Near { point: pt }
                         }
                         EdgeQuerySpec::Direction { axis, tol_deg } => {
                             let a = eval_vec3(axis, theta)?;
@@ -1577,51 +1566,4 @@ fn run_boolean(
         )));
     }
     Ok(res)
-}
-
-/// Find the endpoints `(start, end)` of the manifold plane-plane edge whose line
-/// segment is closest to `pt` (ordering `start` closer to `pt` than `end`).
-fn closest_planar_edge_endpoints(brep: &BRepSolid, pt: Point3) -> Option<(Point3, Point3)> {
-    use vcad_kernel_geom::SurfaceKind;
-
-    let topo = &brep.topology;
-    let mut best: Option<(f64, Point3, Point3)> = None;
-    for (_, edge) in &topo.edges {
-        let he1 = &topo.half_edges[edge.half_edge];
-        let Some(twin_id) = he1.twin else { continue };
-        let he2 = &topo.half_edges[twin_id];
-        let (Some(lp1), Some(lp2)) = (he1.loop_id, he2.loop_id) else {
-            continue;
-        };
-        let (Some(f1), Some(f2)) = (topo.loops[lp1].face, topo.loops[lp2].face) else {
-            continue;
-        };
-        if f1 == f2 {
-            continue;
-        }
-        let s1 = brep.geometry.surfaces[topo.faces[f1].surface_index].surface_type();
-        let s2 = brep.geometry.surfaces[topo.faces[f2].surface_index].surface_type();
-        if s1 != SurfaceKind::Plane || s2 != SurfaceKind::Plane {
-            continue;
-        }
-        let a = topo.vertices[he1.origin].point;
-        let b = topo.vertices[he2.origin].point;
-        let ab = b - a;
-        let len2 = ab.norm_squared();
-        if len2 < 1e-18 {
-            continue;
-        }
-        let t = ((pt - a).dot(ab) / len2).clamp(0.0, 1.0);
-        let closest = a + ab * t;
-        let dist = (pt - closest).norm();
-        if best.is_none_or(|(bd, _, _)| dist < bd) {
-            let (s, e) = if (pt - a).norm() <= (pt - b).norm() {
-                (a, b)
-            } else {
-                (b, a)
-            };
-            best = Some((dist, s, e));
-        }
-    }
-    best.map(|(_, s, e)| (s, e))
 }

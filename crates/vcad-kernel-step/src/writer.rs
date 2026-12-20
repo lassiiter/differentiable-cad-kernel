@@ -5,6 +5,7 @@ mod parameter;
 mod planar;
 mod rim;
 mod seam;
+mod short_rim;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -400,6 +401,8 @@ struct StepWriter<'a> {
     /// faces ends at such a vertex, so orphan runs are split there: both
     /// sides of a twinless boundary then cut it at the same vertices.
     junctions: std::collections::HashSet<VertexId>,
+    /// Adjacent faces keyed by the unordered endpoints of orphan edges.
+    orphan_faces: short_rim::OrphanFaces,
     /// Whether the edge being emitted may be shared through `curve_cache`.
     /// Off for edges whose two sides are already twinned half-edges: those
     /// are complete, and sharing them could only over-use them.
@@ -445,6 +448,7 @@ impl<'a> StepWriter<'a> {
             chain_step: Vec::new(),
             curve_cache: HashMap::new(),
             junctions: Default::default(),
+            orphan_faces: Default::default(),
             share_curves: true,
         }
     }
@@ -472,7 +476,7 @@ impl<'a> StepWriter<'a> {
         // Reconstruct analytic edges (chord chains → lines, arcs or splines) up front so
         // write_edges/write_loops can consult the plan.
         self.plan = plan_edge_merges(self.solid)?;
-        self.junctions = junction_vertices(self.solid);
+        self.junctions = junction_vertices(self.solid, &mut self.orphan_faces);
         self.seams = self.distant_seams();
         // Write all geometry and topology
         self.write_points()?;
@@ -857,8 +861,16 @@ impl<'a> StepWriter<'a> {
     fn transverse_rim(&self, edge: EdgeId) -> Option<(Point3, f64, Dir3)> {
         let topo = &self.solid.topology;
         let (a, b) = topo.edge_faces(edge);
+        let he = topo.edges[edge].half_edge;
+        let p = topo.vertices[topo.half_edges[he].origin].point;
+        let q = topo.vertices[topo.half_edge_dest(he)].point;
+        self.cap_arc((a?, b?), p, q)
+    }
+
+    fn cap_arc(&self, (a, b): (FaceId, FaceId), p: Point3, q: Point3) -> Option<(Point3, f64, Dir3)> {
+        let topo = &self.solid.topology;
         let surface = |f: FaceId| &self.solid.geometry.surfaces[topo.faces[f].surface_index];
-        let (a, b) = (surface(a?), surface(b?));
+        let (a, b) = (surface(a), surface(b));
         let (cap, band) = if a.surface_type() == SurfaceKind::Plane {
             (a, b)
         } else {
@@ -872,9 +884,6 @@ impl<'a> StepWriter<'a> {
         if r <= tol || axis.cross(*plane.normal_dir.as_ref()).norm() * r > tol {
             return None;
         }
-        let he = topo.edges[edge].half_edge;
-        let p = topo.vertices[topo.half_edges[he].origin].point;
-        let q = topo.vertices[topo.half_edge_dest(he)].point;
         let center = cyl.center + axis * (p - cyl.center).dot(axis);
         let u = p - center;
         let v = q - center;
@@ -2056,6 +2065,11 @@ impl<'a> StepWriter<'a> {
         vids: &[VertexId],
         points: &[Point3],
     ) -> Vec<(u64, bool)> {
+        if let Some((center, radius, normal)) = self.short_rim(vids, points) {
+            let sv = self.vertex_map[&vids[0]];
+            let ev = self.vertex_map[vids.last().unwrap()];
+            return vec![self.write_arc_edge_curve(sv, ev, points[0], center, radius, normal)];
+        }
         if hes.len() >= 3 && vids.first() == vids.last() {
             // The run leaves a vertex and comes back to it (a full circle
             // anchored at a seam): fit it as closed. As an open chain the
@@ -2257,7 +2271,10 @@ impl<'a> StepWriter<'a> {
 /// those at the end of a real (non-orphan) edge, such as a cylinder's seam.
 /// Interior chord vertices of a twinless boundary touch only orphan
 /// half-edges of its two faces, so both sides cut it at the same vertices.
-fn junction_vertices(solid: &BRepSolid) -> std::collections::HashSet<VertexId> {
+fn junction_vertices(
+    solid: &BRepSolid,
+    orphan_faces: &mut short_rim::OrphanFaces,
+) -> std::collections::HashSet<VertexId> {
     let topo = &solid.topology;
     let mut faces: HashMap<VertexId, Vec<FaceId>> = HashMap::new();
     let mut out = std::collections::HashSet::new();
@@ -2268,6 +2285,8 @@ fn junction_vertices(solid: &BRepSolid) -> std::collections::HashSet<VertexId> {
         if he.edge.is_some() {
             out.insert(he.origin);
             out.insert(topo.half_edge_dest(he_id));
+        } else if let Some(next) = he.next {
+            orphan_faces.insert(he.origin, topo.half_edges[next].origin, face);
         }
         let fs = faces.entry(he.origin).or_default();
         if !fs.contains(&face) {

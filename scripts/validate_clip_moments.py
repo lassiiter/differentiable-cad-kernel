@@ -97,6 +97,26 @@ def check(root):
         if key != "fd":
             require(max(values) < 1e-8, key)
 
+    fits = rows(root/"after", "recover135")
+    require(len(fits) == 144 and Counter(r["side"] for r in fits) == {-1: 72, 1: 72}, len(fits))
+    for i, r in enumerate(fits):
+        s = r["spec"]
+        initial = np.array([1.7, 10.3])*s["k"]+[0., s["depth"]]
+        require(scaled(r["steps"][0]["t"], initial) < 1e-14, i)
+        require(scaled(r["truth"], initial+r["side"]*s["k"]*np.array([.012, .02])) < 1e-14, i)
+        target = np.array(r["target"])
+        require(r["fit"] == r["steps"][-1]["t"] and len(r["steps"]) <= 10, i)
+        require(scaled(r["steps"][-1]["y"], [target[0], target[1]/target[0]]) < 1e-10, i)
+        step = r["step"]
+        require(r["same"] and step["valid"] and step["solids"] == 1, i)
+        require(r["centroid"] < 1e-8 and step["error"] < 1e-8, i)
+    offsets = [np.linalg.norm(np.subtract(r["fit"], r["truth"])) for r in fits]
+    require(max(offsets) < 1e-8, "recovery")
+    summary("parameter error in mm", offsets)
+    summary("fit STEP relative volume", [r["step"]["error"] for r in fits])
+    summary("fit STEP centroid in mm", [r["centroid"] for r in fits])
+    print("evaluations per fit", Counter(len(r["steps"]) for r in fits))
+
     previous = PRIOR/"verified-controls/after"
     moments(root/"controls", previous=previous, expected=188)
     for key in ("extended", "endpoint", "integrals", "edges", "precise"):

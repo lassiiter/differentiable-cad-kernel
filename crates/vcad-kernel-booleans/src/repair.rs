@@ -13,7 +13,8 @@ use vcad_kernel_topo::{HalfEdgeId, Topology};
 
 /// Repair common topology issues in-place.
 pub fn repair_topology(topo: &mut Topology, tolerance: f64) {
-    repair_topology_impl(topo, tolerance, true)
+    repair_topology_fine(topo, tolerance);
+    repair_boundary_gaps(topo, tolerance);
 }
 
 /// Repair without the coarse seam-snap round. Used before classification,
@@ -21,15 +22,17 @@ pub fn repair_topology(topo: &mut Topology, tolerance: f64) {
 /// unpaired-only guard is vacuous there and snapping through the vertices
 /// of tangent-but-distinct features fuses them.
 pub fn repair_topology_fine(topo: &mut Topology, tolerance: f64) {
-    repair_topology_impl(topo, tolerance, false)
-}
-
-fn repair_topology_impl(topo: &mut Topology, tolerance: f64, coarse: bool) {
     collapse_degenerate_half_edges(topo, tolerance);
     cleanup_loop_spikes(topo, tolerance);
     collapse_degenerate_half_edges(topo, tolerance);
     split_edges_at_interior_vertices(topo, tolerance);
     pair_half_edges(topo, tolerance);
+}
+
+/// Second pass for unmatched boundaries after fine repair. A reversed
+/// tool can have an exactly matching opening that needs reorientation
+/// before these edges can be distinguished from genuine gaps.
+pub(crate) fn repair_boundary_gaps(topo: &mut Topology, tolerance: f64) {
     // Coarse split-only round: split-curve discretization can leave one
     // face's seam vertex up to chord-sag off its neighbor's edge (a
     // line×polyline crossing on the cap vs the line×circle point on the
@@ -42,7 +45,7 @@ fn repair_topology_impl(topo: &mut Topology, tolerance: f64, coarse: bool) {
     // (which distort by at most the vertex-to-edge distance). Keep it just
     // above the grazing chord-vs-circle offset at SAG=1e-3 grids.
     const SEAM_WELD_TOL: f64 = 1.5e-3;
-    if coarse && tolerance < SEAM_SNAP_TOL && std::env::var("VCAD_NO_WELD").is_err() {
+    if tolerance < SEAM_SNAP_TOL && std::env::var("VCAD_NO_WELD").is_err() {
         split_edges_at_interior_vertices_boundary(topo, SEAM_SNAP_TOL);
         pair_half_edges(topo, tolerance);
         // Endpoint-vs-endpoint mismatches (e.g. the wall splitter's exact

@@ -137,15 +137,7 @@ fn pair_free_planar_rims(t: &mut Topology, geom: &GeometryStore) {
 fn pair_cut_rims(t: &mut Topology, geom: &GeometryStore) {
     use std::collections::HashSet;
     use vcad_kernel_geom::CylinderSurface;
-    let mut uses = HashMap::new();
-    for (h, e) in &t.half_edges {
-        if e.loop_id.is_some() && e.next.is_some() {
-            let (u, v) = (e.origin, t.half_edge_dest(h));
-            uses.entry((u.min(v), u.max(v)))
-                .or_insert_with(Vec::new)
-                .push(h);
-        }
-    }
+    let uses = edge_uses(t);
     let mut edits = Vec::new();
     // For a polygon the axial sides belong to neighboring faces. Collect
     // the complete rings before reversing any wall, so no existing twin
@@ -575,6 +567,49 @@ pub(crate) enum RimRepair {
     TransverseDrill,
 }
 
+fn edge_uses(t: &Topology) -> HashMap<(VertexId, VertexId), Vec<HalfEdgeId>> {
+    let mut uses = HashMap::new();
+    for (h, e) in &t.half_edges {
+        if e.loop_id.is_some() && e.next.is_some() {
+            let (u, v) = (e.origin, t.half_edge_dest(h));
+            uses.entry((u.min(v), u.max(v)))
+                .or_insert_with(Vec::new)
+                .push(h);
+        }
+    }
+    uses
+}
+
+// When drilling an already partitioned cylinder, the general splitter
+// can leave two identical curves with the *same* winding. Coarse
+// welding would merge distinct material stations near the tool seam.
+// Require a cylinder on every open use and equal counts on each side.
+// pair_side_opening validates the entire reversed component and its
+// unique mates before editing, so a mismatch leaves gap repair intact.
+fn close_cylinder_opening(t: &mut Topology, geom: &GeometryStore) -> bool {
+    let mut forward = 0;
+    let mut reversed = 0;
+    for edge in t.half_edges.values().filter(|e| e.twin.is_none()) {
+        let Some(id) = edge.loop_id.and_then(|l| t.loops[l].face) else {
+            return false;
+        };
+        let face = &t.faces[id];
+        if geom.surfaces[face.surface_index].surface_type() != SurfaceKind::Cylinder {
+            return false;
+        }
+        match face.orientation {
+            Orientation::Forward => forward += 1,
+            Orientation::Reversed => reversed += 1,
+        }
+    }
+    if forward == 0 || forward != reversed {
+        return false;
+    }
+    let uses = edge_uses(t);
+    pair_side_opening(t, geom, &uses);
+    t.half_edges.values().all(|e| e.twin.is_some())
+}
+
 pub(crate) fn sew_split_faces(
     a: &BRepSolid,
     faces_a: &[FaceId],
@@ -673,7 +708,7 @@ pub(crate) fn sew_split_faces(
     // Merge vertices within tolerance
     merge_nearby_vertices(&mut topo, tolerance);
 
-    // Repair topology issues after merges
+    let mut paired = false;
     if matches!(repair_mode, RimRepair::TransverseDrill) {
         // Both sides use identical intersection samples. The reversed
         // drill still traverses each rim in the same direction as
@@ -688,9 +723,13 @@ pub(crate) fn sew_split_faces(
             repair::repair_topology(&mut topo, tolerance);
         }
     } else {
-        repair::repair_topology(&mut topo, tolerance);
+        repair::repair_topology_fine(&mut topo, tolerance);
+        paired = reverse_b && close_cylinder_opening(&mut topo, &geom);
+        if !paired {
+            repair::repair_boundary_gaps(&mut topo, tolerance);
+        }
     }
-    if reverse_b {
+    if reverse_b && !paired {
         pair_cut_rims(&mut topo, &geom);
     }
     pair_free_planar_rims(&mut topo, &geom);

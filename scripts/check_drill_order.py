@@ -15,16 +15,18 @@ from probe_separated_drills import analytical, features, histories, reference, v
 from validate_drill_order import cohort, SEED
 
 
-def check_cases(data, mode, n, baseline):
-    require(data["mode"] == mode and data["segments"] == n, mode)
-    require(data["seed"] == (SEED if mode == "draw" else None), mode)
+def check_cases(data, mode, n, baseline, *, parallel=False, sample=None):
+    if sample is None:
+        require(data["mode"] == mode and data["segments"] == n, mode)
+        require(data["seed"] == (SEED if mode == "draw" else None), mode)
+        sample = cohort(mode)
     counts, slopes, volumes, support, meshes = Counter(), [], [], [], []
-    for j, (spec, row) in enumerate(zip(cohort(mode), data["rows"], strict=True)):
+    for j, (spec, row) in enumerate(zip(sample, data["rows"], strict=True)):
         key = mode, n, j
         require(row["segments"] == n and spec.items() <= row.items(), key)
         ref = reference(spec)
         require(row["target"] == ref and row["occt"]["ok"], key)
-        if mode == "orders" and spec["angle"] == 0.:
+        if not parallel and mode == "orders" and spec["angle"] == 0.:
             for route in ("direct", "capture"):
                 require("degraded" in row[route]["refusal"] and "step" not in row[route], key)
             counts["refused"] += 1
@@ -56,18 +58,19 @@ def check_cases(data, mode, n, baseline):
         distribution(k, values)
 
 
-def motion(data, ids):
-    specs = list(histories())
+def motion(data, ids, *, specs=None, resolutions=(24, 48)):
+    if specs is None:
+        specs = list(histories())
     counts = Counter()
     signed = Counter()
     errors = []
     results = {}
-    for row, (j, n) in zip(data["rows"], product(ids, (24, 48)), strict=True):
+    for row, (j, n) in zip(data["rows"], product(ids, resolutions), strict=True):
         spec = specs[j]
         key = j, n
         require(key == (row["id"], row["segments"]) and row["order"] == spec["order"], key)
         require(row["target"] == reference(spec) and valid(row["mesh"]) and analytical(row["seeding"]), key)
-        params = {i: (r, y, z, 19., end) for i, r, y, z, end, _ in features(spec)}
+        params = {i: (r, y, z, spec["spins"][i] if "spins" in spec else 19., end) for i, r, y, z, end, _ in features(spec)}
         require(row["x"] == [v for i in range(4) for v in params[i]] and row["sign"] == spec["angle"], key)
         require(set(row["rates"]) == set(NAMES) and abs(row["mesh"]["signed_mm3"]/row["target"]["volume"]-1.) < .01, key)
         for i, rate in row["target"]["rates"].items():
@@ -122,14 +125,14 @@ def spin_normals(before, after):
               "native matches", sum(abs(r["analytical"]-r["target"]) < 1e-6 for r in rows))
 
 
-def costs(data):
+def costs(data, *, parallel=False):
     specs = list(histories())
     keys = list(product([32, 80, 81, 82, 83, 104, 105, 106, 107], range(1, 5)))
     for records, repeats in [(data["first"], [None]), (data["rows"], range(5))]:
         for row, (rep, (j, length)) in zip(records, product(repeats, keys), strict=True):
             require((row.get("repeat"), row["index"], row["length"]) == (rep, j, length), row)
             require(row["order"] == specs[j]["order"][:length], row)
-            if j == 32 and length > 1:
+            if not parallel and j == 32 and length > 1:
                 require("degraded" in row["reason"] and row["refusal_ms"] > 0., row)
             else:
                 require(min(row["size"], row["replay_bytes"], row["vertices"]) > 0, row)

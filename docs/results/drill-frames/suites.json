@@ -1,0 +1,78 @@
+{
+  "extension_path": "/workspace/differentiable-cad-kernel/python/dcad/_dcad.abi3.so",
+  "extension": "616d434c6ad7e1770e05f149b7f2bb7c95a052dfe9ee7ce13137f88775c0efc4",
+  "candidate": "867bc6ca3c42513e4a74dc25725a9029e580fda1",
+  "protocol": "b5444cc236b7d73c4b6b212d00b4b0924ea3ca77",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_max": "400000 100000",
+  "rayon_threads": 2,
+  "openblas_threads": 1,
+  "openmp_threads": 1,
+  "python": "3.12.14",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "packages": {
+    "torch": "2.16.0+cpu",
+    "cadquery": "2.8.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "maturin": "1.16.0"
+  },
+  "prior": {
+    "b8a6979c725cbc5f72094b61bd758006366e1928": "98e227586be6c45343d9f946cf651d9571aad952d0fbec34b0c641e37078f95e"
+  },
+  "revision_note": "Each run records the checkout HEAD separately from the loaded extension. The release extension was built from the native working tree before committing 867bc6ca. Subsequent changes within the native commit only touch tests. Use the drivers from this report commit for both builds.",
+  "focused": "11 passed in 6.63s",
+  "rust_suite": {
+    "passed": 1184,
+    "ignored": [
+      "test tests::diag_porkchop_boundary_edges ... ignored",
+      "test tests::diag_porkchop_fillet_trace ... ignored",
+      "test occt_void_reference_files ... ignored, requires CadQuery STEP fixtures and DCAD_OCCT_VOID_REFERENCE",
+      "test flywheel_hits_target_inertia_with_less_mass ... ignored, perf canary \u2014 250 L-BFGS iterations, each rebuilding the flywheel through 5 booleans: ~13 min locally at opt-level 2 and far longer on a 4-core runner, which would put the Rust job near its 75-min cap. It PASSES; this is a runtime trade, not a known failure. CI never actually reached it before (the job always bailed at an earlier red binary), so gating it here loses no coverage CI had. Run manually: cargo test -p vcad-kernel-diff --release --test m3_flywheel_optimize -- --ignored"
+    ]
+  },
+  "python_suite": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_volume.py:12: requires the joined-bore-study extension",
+    "SKIPPED [8] tests/test_joined_api.py:37: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:72: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:104: joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "441 passed, 18 skipped in 75.73s (0:01:15)"
+  ],
+  "files": {
+    "bands.log.gz": "6ded31578798019c53c7b0af3fc55e6455528d86f04b22e1fc60eae26859d42c",
+    "crossings.json.gz": "72f4d3db11cfccc7da39f2ba5cbd39c93c495dd7bcdc8b79817dd5d536805012",
+    "crossings.log.gz": "57ab5dcaf84bd0cb352adf893941fcb54f38934bdc987331975ac44e2728bf6a",
+    "draw24.json.gz": "b61e6b9dbd28bbc49e1840f04387a5327bd029b9893499e379239a9eaa1600e5",
+    "draw48.json.gz": "d7d068bb239ae39fbb21ac31cc7a154e0f3affa52c5ae55c0b5690acf51c9995",
+    "focused.log.gz": "c86c1fc7c49c3e537ada72743938337de04cd9caf3d446eefb7c9523620afafd",
+    "four.json.gz": "276ac76d3870fae6e6bc50dd3e5390061587751ce5a97c63610e3a34bb93d197",
+    "limits.json.gz": "cddcd3fd87eabd94d10fa3fd1fdf17fee22f746decb042e474a436c5d058ac7f",
+    "normals.json.gz": "2899b8272cef5ff2af024c5e669e03cbaf5068f2bcf5a530f486d641508efd69",
+    "old-crossings.json.gz": "fe87cba449f551c08b991ce2d8c02e47cd0979333efc657f9a9dde5454e5ab00",
+    "old-paired.json.gz": "e3b1c4e4c7c2e8059e3a6c2491f9f59c89b75288109c17f4d4cdca4ca8174409",
+    "old-prefix.json.gz": "dd13cff35cbcbfd822a7e24061c6b0d0daf66729f78fbcea1fd45f5dc7799783",
+    "orders24.json.gz": "c1f00000e1c82c2d72d17650bb2394d4cfda7c93a4d1a91765b01b2e43fb078f",
+    "orders48.json.gz": "b87ad9e56568f22534d76be8ee394b1a1ef6db0b12f6cd59220913a375e4e406",
+    "owners.json.gz": "17149191bf5973b92098aaff243a9eb231e7eccf17a0bdce54e72c0bd9869c02",
+    "paired.json.gz": "7efcf311bb96e7cdfa8a2afa1253bbabdf1325dd319d1680d33dac2d9997e3f8",
+    "pairs.json.gz": "7e7464fdbab213922f827275f0be849dca7815c7716c4909e9abc7e72bd3cce0",
+    "prefix.json.gz": "f921f885a86f815673a71d1336871a1a61b03de7da4441cd2a79ea1c23b8a16d",
+    "python.log.gz": "d4118563b6cc7581cca139af5af9588c7d036185b5020a6be251386460cdb8e6",
+    "repeat.json.gz": "2ab14543fd05bc2a96ba51fdf8ed3d0de526770b7374d87625d9014e6dc7646b",
+    "rust.log.gz": "08db3340407bee390073a24c92e8c62797ced652e98d35ecadf85a0bc3842559",
+    "sample24.json.gz": "7a9b3b45ad2be5d13b5d70ce14fe9923fa88d6da6e6b70045675a734ce99bcdc",
+    "sample48.json.gz": "15e9417b9500b610b5fa0fbb21bdab32c0a508b32869293d0889b32d6f63eb42",
+    "supports.json.gz": "145c8f4c5b8f5c8067ecd3bf7dae9377bedf4812ff836b973525e91ee6b86545",
+    "sweep24.json.gz": "c57516cb53322cc3baf1b71f042a822bf1b92ef71e77b1d1e53612706170f591",
+    "sweep48.json.gz": "d13a06b6c14ee2572ea262f974c24001dbc6ecdfccaf8dcdcf1bd8b5aabd82e1",
+    "time.json.gz": "60d30830d5192f910f91520a3f0a6b01ab19e755d6e395684925a643ee3e2dc4",
+    "unit.log.gz": "04e8bcc58c3be05e585f6779ab36a9465df033f8907d09e1e4afe3236da642a5"
+  }
+}

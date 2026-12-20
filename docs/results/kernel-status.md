@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [drill order study](drill-order.md) recovers the twelve incorrect STEP exports. All 64 angled histories pass at both settings, 64 parallel histories still refuse and only 64/336 motion probes pass.
+The [multi-band study](drill-frames.md) passes all 128 separated drilling histories at both settings and all 672 four-hole motion checks. Six regular crossing orders remain unsupported.
+The [drill order study](drill-order.md) recovers the twelve incorrect STEP exports. At that revision all 64 angled histories passed, 64 parallel histories refused and only 64/336 motion probes passed.
 The [paired drilling study](parallel-drills.md) restores eight parallel histories and verifies 4,704 directions and 280 STEP imports. At that revision longer histories had twelve inaccurate exports and 64 refusals out of 128.
 The [shallow stock study](shallow-motion.md) passes 96 radius derivatives, recovers 23 refused edits and passes 250 STEP imports and 2,200 directional checks. Sampling changes still require a rebuild. A [two-drill screen](shallow-motion.md#two-separated-drills) found eight refused parallel histories while all 16 angled pairs passed static checks.
 The [blind floor clearance study](blind-clearance.md) restored 32 refused interiors. All 72 positive cases pass. Contacts and clipped disks receive explicit refusals. The 88 posed inputs pass 880 STEP imports and 7,744 directional checks. At that revision nine of 96 radius slopes exceed 1% error and all 16 pairs across a sampling threshold change layout.

@@ -22,13 +22,17 @@ def inspect(shape, x):
         c, s = trig(tilt)
         a, b = trig(angle)
         expected.append((r, -1., np.array([-b*y, a*y, z]), np.array([a*c, b*c, s])))
+    return cylinder_errors(shape, expected)
+
+
+def cylinder_errors(shape, expected):
     records = []
     for face in shape.Faces():
         if face.geomType() != "CYLINDER":
             continue
         cylinder = face._geomAdaptor().Cylinder()
         r = cylinder.Radius()
-        i = min(range(3), key=lambda j: abs(expected[j][0]-r))
+        i = min(range(len(expected)), key=lambda j: abs(expected[j][0]-r))
         radius, sign, center, axis = expected[i]
         origin = np.array(cylinder.Location().Coord())
         direction = np.array(cylinder.Axis().Direction().Coord())

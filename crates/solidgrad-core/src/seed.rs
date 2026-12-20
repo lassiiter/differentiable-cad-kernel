@@ -565,6 +565,8 @@ fn align_stock_spin(brep: &BRepSolid, pair: [usize; 2], out: &mut [SurfDeriv]) -
 /// Check exact geometric identity between a Boolean output surface and a parent
 /// operand surface (`solidgrad-booleans::sew` clones surfaces verbatim).
 fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
+    #[cfg(feature = "architecture-trace")]
+    crate::trace::SURFACE_COMPARISONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let kind = a.surface_type();
     if kind != b.surface_type() {
         return false;
@@ -871,6 +873,8 @@ fn synthesize_param_analytical(
         if !program.is_reachable(i) || !program.node_depends_on(i, k) {
             continue;
         }
+        #[cfg(feature = "architecture-trace")]
+        crate::trace::SEED_NODES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let Some(brep) = base_solids[i].as_brep() else {
             return Err(CoreError::DegradedToMesh(format!(
                 "node {i} has no B-rep payload"
@@ -2032,6 +2036,8 @@ fn synthesize_param_analytical(
         let derivs = match computed {
             Some(d) => d,
             None => {
+                #[cfg(feature = "architecture-trace")]
+                crate::trace::LOCAL_PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 stats.local_probe_steps += 1;
                 local_node_probe(program, theta, base_solids, prepared_cache, i, k, probe_h)?
             }

@@ -1377,6 +1377,7 @@ fn apply_splits_to_solid(
                 queue.push_back((curve, entry, exit, true));
             }
         }
+        debug_bool!("split {solid_name} {face_id:?} -> {current_faces:?}");
     }
 }
 

@@ -43,3 +43,43 @@ sample builds a fresh capture. Build, capture and mesh backward are native
 timers in milliseconds. The second backward reuses the capture. The moment
 Jacobian uses wall time around the Python binding. Compare distributions
 on like hardware. These times exclude model authoring and process startup.
+
+## Native work and memory
+
+Use the same checkout for the release Python extension and Rust executable.
+The optional `architecture-trace` feature counts work in the actual program,
+seed propagation and mesh contraction. Run the face trace separately so
+debug output and allocations stay out of memory measurements.
+
+```bash
+mkdir -p target/review
+export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+cargo test --locked --release -p solidgrad-core --features architecture-trace --test trace_work
+cargo build --locked --release -p solidgrad-core -p solidgrad-booleans \
+  --features solidgrad-core/architecture-trace,solidgrad-booleans/debug-boolean \
+  --example architecture_trace
+python -m benchmarks.gradients.native_trace target/release/examples/architecture_trace \
+  --faces 2> target/review/faces.txt
+cargo build --locked --release -p solidgrad-core --features architecture-trace \
+  --example architecture_trace
+python -m benchmarks.gradients.native_trace target/release/examples/architecture_trace \
+  > target/review/native.json
+```
+
+The [driver](gradients/native_trace.py) sends each program and loss weights
+to a separate [process](../crates/solidgrad-core/examples/architecture_trace.rs).
+It checks mesh and moment derivatives against the release extension. It also
+checks a regular prism that should trigger a local probe pair. Process-wide
+counters include all workers. Only read them between completed phases.
+`seed_nodes` counts active (node, parameter) evaluations, `surface_comparisons`
+counts calls to `surfaces_identical` and `checked_rows` counts individual
+dependent residuals evaluated by `contract_checked`.
+
+After two warm-ups the executable records three samples. Each sample starts
+before a fresh capture. Phase peaks and live bytes are relative to that
+same starting point. They include the retained solids, tessellation and
+cached seedings. Caller-owned result vectors are dropped before each live
+reading. The executable tracks requested Rust heap bytes, excluding the
+already loaded program, weights, allocator overhead, native stacks and
+Python. Check the residual after dropping the capture. Measure elapsed
+time separately with the ordinary release extension.

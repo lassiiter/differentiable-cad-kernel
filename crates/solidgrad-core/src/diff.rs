@@ -374,6 +374,8 @@ impl Capture {
         k: usize,
         probe_h: f64,
     ) -> Result<ParamSeeding, CoreError> {
+        #[cfg(feature = "architecture-trace")]
+        crate::trace::OUTPUT_PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let (lo, hi, probe_h) = solidgrad_diff::probe_interval(self.theta[k], probe_h)
             .map_err(|e| CoreError::from_diff(e, format!("synthesize_seeding param[{k}]")))?;
         let mut theta_plus = self.theta.clone();
@@ -555,6 +557,8 @@ impl Capture {
         let t_con = Instant::now();
         let mut grad_theta = vec![0.0_f64; self.theta.len()];
         for (k, seeding) in &seedings {
+            #[cfg(feature = "architecture-trace")]
+            crate::trace::CONTRACTIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             grad_theta[*k] = cots
                 .contract_checked(seeding)
                 .map_err(|e| CoreError::from_diff(e, format!("contract_checked param[{k}]")))?;
@@ -598,6 +602,8 @@ impl Capture {
         }
         let mut rows = vec![[0.; 4]; self.theta.len()];
         for (k, seed) in seeds {
+            #[cfg(feature = "architecture-trace")]
+            crate::trace::MOMENT_COLUMNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             rows[k] = crate::seed::plate::moments(&self.canonical, Some(&seed), self.trimmed_plate)?.map(|x| x.dual);
         }
         Ok(rows)

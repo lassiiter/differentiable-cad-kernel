@@ -898,6 +898,8 @@ impl Program {
 
     /// Build all intermediate solids and the final output `Solid` at `theta`.
     pub fn build_all_solids(&self, theta: &[f64]) -> Result<Vec<Solid>, CoreError> {
+        #[cfg(feature = "architecture-trace")]
+        crate::trace::FULL_BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         if theta.len() != self.spec.num_params {
             return Err(CoreError::ParamCountMismatch {
                 expected: self.spec.num_params,
@@ -1040,6 +1042,8 @@ impl Program {
                     continue;
                 }
             }
+            #[cfg(feature = "architecture-trace")]
+            crate::trace::BUILT_NODES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let solid = match node {
                 NodeOp::BicubicBlock { sx, sy, sz, offsets } => {
                     let size = [sx.eval(theta)?, sy.eval(theta)?, sz.eval(theta)?];

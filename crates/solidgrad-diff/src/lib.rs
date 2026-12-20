@@ -33,6 +33,8 @@ use solidgrad_math::Vec3;
 use solidgrad_tessellate::frozen::FrozenError;
 
 mod adjoint;
+#[cfg(feature = "architecture-trace")]
+pub use adjoint::take_checked_rows;
 mod contract;
 mod fd;
 mod gauss_newton;

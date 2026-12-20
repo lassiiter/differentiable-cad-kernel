@@ -25,8 +25,13 @@ solidgrad-tessellate = { workspace = true }
 solidgrad-topo = { workspace = true }
 
 [features]
+architecture-trace = ["solidgrad-diff/architecture-trace"]
 joined-bore-study = ["solidgrad/joined-bore-study"]
 
 [[example]]
 name = "joined_program"
 required-features = ["joined-bore-study"]
+
+[[example]]
+name = "architecture_trace"
+required-features = ["architecture-trace"]

@@ -10,6 +10,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+architecture-trace = []
+
 [dependencies]
 tang = { workspace = true }
 tang-optim = { workspace = true }

@@ -502,6 +502,11 @@ fn boolean_op_with_ssi_mode(
             brep.topology.partial_turn = crate::sector::rebind(solid_a, brep)
                 .or_else(|| crate::sector::clipped(solid_a, brep));
         }
+        #[cfg(feature = "debug-boolean")]
+        for (id, face) in &brep.topology.faces {
+            eprintln!("final {id:?} surface={} orientation={:?} holes={}",
+                face.surface_index, face.orientation, face.inner_loops.len());
+        }
         Ok((result, report))
     })
 }

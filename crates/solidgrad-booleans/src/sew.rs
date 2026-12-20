@@ -610,6 +610,21 @@ fn close_cylinder_opening(t: &mut Topology, geom: &GeometryStore) -> bool {
     t.half_edges.values().all(|e| e.twin.is_some())
 }
 
+#[cfg(feature = "debug-boolean")]
+fn trace_copies(
+    operand: &str,
+    reversed: bool,
+    copies: &HashMap<FaceId, FaceId>,
+    topo: &Topology,
+) {
+    let mut entries: Vec<_> = copies.iter().collect();
+    entries.sort_unstable_by_key(|(src, _)| **src);
+    for (src, dst) in entries {
+        let surface = topo.faces[*dst].surface_index;
+        eprintln!("copy {operand} {src:?} -> {dst:?} surface={surface} reversed={reversed}");
+    }
+}
+
 pub(crate) fn sew_split_faces(
     a: &BRepSolid,
     faces_a: &[FaceId],
@@ -624,6 +639,8 @@ pub(crate) fn sew_split_faces(
 
     // Copy faces from A
     let _a_face_map = copy_faces(a, faces_a, false, &mut topo, &mut geom);
+    #[cfg(feature = "debug-boolean")]
+    trace_copies("A", false, &_a_face_map, &topo);
 
     // For difference operations, B faces that are coplanar with A faces should NOT
     // be reversed. These are typically end caps (like cylinder caps) that lie on
@@ -699,10 +716,16 @@ pub(crate) fn sew_split_faces(
 
         // Copy B faces: coplanar ones without reversal, others with reversal
         let _b_face_map_no_rev = copy_faces(b, &b_faces_no_reverse, false, &mut topo, &mut geom);
+        #[cfg(feature = "debug-boolean")]
+        trace_copies("B", false, &_b_face_map_no_rev, &topo);
         let _b_face_map_rev = copy_faces(b, &b_faces_reverse, true, &mut topo, &mut geom);
+        #[cfg(feature = "debug-boolean")]
+        trace_copies("B", true, &_b_face_map_rev, &topo);
     } else {
         // No reversal needed - copy all B faces normally
         let _b_face_map = copy_faces(b, faces_b, false, &mut topo, &mut geom);
+        #[cfg(feature = "debug-boolean")]
+        trace_copies("B", false, &_b_face_map, &topo);
     }
 
     // Merge vertices within tolerance

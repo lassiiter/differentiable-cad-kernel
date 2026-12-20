@@ -36,6 +36,16 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+#[cfg(feature = "architecture-trace")]
+static CHECKED_ROWS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Dependent residuals actually evaluated across all workers since the last read.
+/// Only sample between phases in a dedicated benchmark process.
+#[cfg(feature = "architecture-trace")]
+pub fn take_checked_rows() -> usize {
+    CHECKED_ROWS.swap(0, std::sync::atomic::Ordering::Relaxed)
+}
+
 use solidgrad_math::{Point3, Vec3};
 use solidgrad_primitives::BRepSolid;
 use solidgrad_tessellate::frozen::{refine_boundary_point, FrozenError, FrozenPlan, NodeRecipe};
@@ -286,6 +296,8 @@ impl MeshCotangents {
     /// (matching forward [`crate::solve_vertex_velocity`] consistency checks).
     pub fn contract_checked(&self, seeding: &ParamSeeding) -> Result<f64, DiffError> {
         for check in &self.consistency_checks {
+            #[cfg(feature = "architecture-trace")]
+            CHECKED_ROWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let (residual, scale) = contract_map(check, seeding);
             let tol = CONSISTENCY_TOL * (1.0 + scale);
             if residual.abs() > tol {

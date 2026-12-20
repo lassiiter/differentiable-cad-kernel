@@ -1,3 +1,5 @@
+#[cfg(feature = "architecture-trace")]
+pub mod trace;
 pub mod diff;
 #[cfg(feature = "joined-bore-study")]
 pub mod joined;

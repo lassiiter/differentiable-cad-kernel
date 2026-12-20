@@ -7,6 +7,7 @@ use vcad_kernel_tessellate::{
 #[test]
 fn replay_rechecks_cap_support_on_a_short_edge() {
     use vcad_kernel::{
+        vcad_kernel_booleans::{boolean_op, BooleanOp, BooleanResult},
         vcad_kernel_math::{Point2, Point3},
         vcad_kernel_sketch::{SketchProfile, SketchSegment::*},
         Solid,
@@ -46,21 +47,42 @@ fn replay_rechecks_cap_support_on_a_short_edge() {
             .unwrap()
             .rotate(0., 0., -33.)
             .translate(cx, cy, -k);
-        let part = Solid::cube(12. * k, 10. * k, 10. * k)
-            .try_difference(&tool)
-            .unwrap();
-        let mut b = part.as_brep().unwrap().clone();
+        let stock = Solid::cube(12. * k, 10. * k, 10. * k);
+        let part = stock.try_difference(&tool).unwrap();
+        let paired = part.as_brep().unwrap();
+        let corner = Point3::new(cx - radius * angle.cos(), cy + radius * angle.sin(), 0.);
+        assert!(paired.topology.split_arc_opening);
+        assert!(paired
+            .topology
+            .vertices
+            .values()
+            .all(|v| !(0.0007..0.0008).contains(&(v.point - corner).norm())));
+
+        // Without original sketch rails the general Boolean still
+        // produces the short cap subdivision. Exercise its matcher.
+        let mut unmarked = tool.as_brep().unwrap().clone();
+        for f in unmarked.topology.faces.values_mut() {
+            f.sketch_arc_steps = None;
+        }
+        let BooleanResult::BRep(mut b) = boolean_op(
+            stock.as_brep().unwrap(),
+            &unmarked,
+            BooleanOp::Difference,
+            32,
+        )
+        .unwrap();
+        assert!(!b.topology.split_arc_opening);
         let params = TessellationParams {
             circle_segments: 48,
             ..Default::default()
         };
+        evaluate_plan(paired, &capture_plan(paired, &params).unwrap()).unwrap();
         let plan = capture_plan(&b, &params).unwrap();
         evaluate_plan(&b, &plan).unwrap();
 
         // Keep the connectivity and distance within the match tolerance.
         // Moving the neighboring partition off its plane must invalidate
         // the evidence that allowed the matcher to skip it.
-        let corner = Point3::new(cx - radius * angle.cos(), cy + radius * angle.sin(), 0.);
         let t = &mut b.topology;
         let mut close = t
             .solid_faces(b.solid_id)

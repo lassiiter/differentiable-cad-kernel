@@ -1,4 +1,4 @@
-# Kernel development targets v1.130
+# Kernel development targets v1.131
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3398,21 +3398,41 @@ pairs and historical slot checks. Keep the reserve closed.
 #### Trimmed arc volume
 
 Preserve the [wall crossing results](results/wall-crossings.md)
-for both windings, including 11 valid openings, 42 nearby
-placements and the 30 other Boolean programs. Keep all seven
-refusals visible. Repair the missed cap splits and recover
-both STEP paths before replacing each refusal with a valid
-result. Require all 30 additional direct STEP files to meet
-10⁻⁶ relative volume error and validate centroids separately.
-[Round 130](results/step-notches/controls/after/ops.json.gz)
-reproduces five intersection volume misses in the original
-winding. Separate reader integration error from boundary error
-by comparing the two windings, analytic moments and independent
-integration on the same imported solid. Require both direct and
-retained exports to pass the existing reader at unchanged
-settings. Keep centroid errors below 10⁻⁵ mm. Extend the checks
-to rotations, translations, changes of scale and small edits.
-Preserve all 654 earlier cuts and the short circular trims.
+and [seven recoveries](results/stock-trim.md) in both windings.
+[Round 131](results/intersection-volumes.md) resolves the five
+volume failures. Keep all 30 original Boolean programs, including
+the two disconnected ends of the enclosed reverse subtraction.
+Require valid imports on direct and retained export with the
+expected solid and surface counts, relative volume error below
+10⁻⁶ and centroid error below 10⁻⁵ mm. Retain 86 semicircular
+intersections, 86 edited exports and 118 offset chords. Keep the
+654 earlier cuts, 188 moment Jacobians and short STEP trims.
+Preserve the 1% radius and nonzero translation targets, 10⁻⁸
+absolute limit at zero translation rate and 10⁻⁸ position,
+split normal and scaled velocity and pullback limits on the
+258 station checks. Require fresh and frozen mesh derivatives
+to agree with autograd within 10⁻⁴ scaled by max(1, |rate|) on
+the 1,032 bounded perturbations. Track the ten larger-step
+refusals separately.
+
+##### Intersections across the closing edge
+
+Use the [60 wall and chord crossings](results/intersection-volumes.md#when-the-wall-meets-the-chord).
+The stock plane meets the arc at one end and the diameter at
+the other. Both operand orders and both windings must produce
+closed oriented meshes and pass the same STEP gates. Preserve
+one shortened chord, the station where it meets the stock and
+the correct circular intervals. Require the same derivative
+limits on every supported placement. The baseline has 24 open meshes that still return gradients.
+Both export paths refuse those shapes. Six additional solids
+fail the measurement checks.
+Only eight of 36 measured translation rates pass. Exercise
+independent captures even when direct export fails. Extend
+the checks with offset chords, small edits, rotations, changes
+of scale and multiple resolutions. Preserve contact refusals
+and reject invalid reuse.
+
+##### Signed mesh volume
 
 Use the [chord study](results/wall-crossings.md#chord-error)
 to distinguish the signed triangle volume from the solid

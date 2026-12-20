@@ -3,37 +3,43 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.130 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.131 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 130](step-notches.md) uses `bd836073a` for STEP shell
-order and precision and `1bde6152c` for validation. See the
-[manifest](step-notches/manifest.json) and [commands](step-notches.md#reproduction).
-Run `PYTHONPATH=tests python scripts/validate_step_notches.py docs/results/step-notches`.
-All 232 single openings meet the vertex tolerance and all 88
-pairs keep eight circles on both paths. Preserve the 654 earlier
-cuts, 188 moment Jacobians and original rail checks. Rust passed
-1,230 with four ignored. Python passed 929 with 18 skipped.
-Joined passed 25. Other STEP readers, GPU checks and broader
-independent comparisons remain open.
+[Round 131](intersection-volumes.md) uses `5e9c770ab` for
+circular intersections, `0ff0a66bb` for paired mesh sampling
+and `9a845793a` for validation. See the [manifest](intersection-volumes/manifest.json)
+and [commands](intersection-volumes.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_arc_intersections.py docs/results/intersection-volumes`.
+All 30 original operations pass. Preserve the 86 semicircles,
+118 offset chords, 258 station checks, 1,032 bounded edits,
+ten large-step refusals and 654 earlier cuts. Rust passed
+1,230 with four ignored. Python passed 949 with 18 skipped.
+Joined passed 25. GPU and independent parity remain open.
 
 ## Next milestone
 
-1. [Intersection volumes](../kernel-targets.md#trimmed-arc-volume).
-   Extract [ops.py](thin-stock/ops.py.gz) and run it with a JSON
-   output path and `PYTHONPATH=tests:scripts`. Compare the
-   [30 prior rows](step-notches/controls/after/ops.json.gz).
-   The five original-winding overlaps miss by up to 1.455 × 10⁻⁴
-   relative error while the reversed sketch passes. Start with
-   the positive 0.00005 mm gap. Inspect the analytic surfaces,
-   cap intervals and integration on the imported shape. Keep
-   the original volume gate and check centroids independently
-   on both export paths. Preserve union, reverse subtraction and
-   the seven [earlier refusals](wall-crossings.md).
+1. [Wall meeting the chord](../kernel-targets.md#intersections-across-the-closing-edge).
+   Extract `chord.py.gz`, `uncoupled.py.gz` and `screen.py.gz` from
+   `docs/results/intersection-volumes` into the same folder.
+   Run `PYTHONPATH=tests:scripts python path/to/chord.py chord.json`.
+   Compare [all 60 cases](intersection-volumes/final/chord.json.gz).
+   Start with a centered diameter and 0.00001 mm penetration.
+   The [intersection builder](../../crates/vcad-kernel-booleans/src/arc_opening.rs)
+   declines `Crossing::Chord`. Also check the `angle <= 0`
+   exclusion in `Section::tool` when a diameter starts at or
+   above the wall normal. Select the turn containing the actual
+   crossing. Reuse the signed chord intersection to shorten
+   the contour. Check the radius and translation rates
+   from the clipped wedge. Run `uncoupled.py` with an output
+   path beside `chord.json` for [separate mesh checks](intersection-volumes/final/uncoupled.json.gz).
+   All 24 refused exports have open meshes that still allow
+   backward. Repair them or refuse before returning gradients.
+   Six more volumes miss and only eight translation rates pass.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -64,6 +70,9 @@ independent comparisons remain open.
 
 ## Earlier results
 
+- [Round 130](step-notches.md) restores all 232 single openings
+  and all 88 pairs in the default reader. Preserve both export
+  paths and all original control records.
 - [Round 129](slot-clearance.md) restores 16 gap gradients.
   Keep 160 pairs, 32 STEP imports, 48 clearance edits and 132
   contact controls. Eight f32 conversions require higher precision

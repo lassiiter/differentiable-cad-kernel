@@ -199,15 +199,15 @@ def run(row, path, turned=False):
     probe_directions(row, t, (v, f, m, a), meta, sample, NAMES, mix, motion, seams=1)
 
 
-if __name__ == "__main__":
+def main(inputs, seed):
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--reverse", action="store_true")
     parser.add_argument("--reserved", action="store_true")
     args = parser.parse_args()
-    data = dict(**header(), cadquery=cq.__version__, seed=SEED if args.reserved else None, rows=[])
+    data = dict(**header(), cadquery=cq.__version__, seed=seed if args.reserved else None, rows=[])
     with tempfile.TemporaryDirectory() as work:
-        for i, (x, sign) in enumerate(configurations(args.reserved)):
+        for i, (x, sign) in enumerate(inputs(args.reserved)):
             for n in (24, 48):
                 row = dict(id=i, x=x, sign=sign, segments=n, reverse=args.reverse, ok=False)
                 try:
@@ -220,3 +220,7 @@ if __name__ == "__main__":
                 tmp.replace(args.output)
                 print(i, n, row["ok"], row.get("error", ""), dict(Counter(
                     q["name"] for q in row.get("probes", []) if not q["ok"])), flush=True)
+
+
+if __name__ == "__main__":
+    main(configurations, SEED)

@@ -1483,6 +1483,7 @@ pub(crate) fn brep_boolean(
         _ => None,
     };
     let walls = cut.as_ref().map(transverse::Drill::pair);
+    let shallow = cut.as_ref().is_some_and(|c| c.shallow);
     let floor = cut.as_ref().and_then(|c| c.floor);
     if std::env::var("VCAD_NO_FREEZE").is_err() {
         transverse::freeze_stock(&mut a, cut.as_ref(), segments);
@@ -1596,7 +1597,7 @@ pub(crate) fn brep_boolean(
                 surf_a.as_any()
                     .downcast_ref()
                     .zip(surf_b.as_any().downcast_ref())
-                    .and_then(|(stock, drill)| ssi::crossing_cylinders(stock, drill))
+                    .and_then(|(stock, drill)| ssi::crossing_rings(stock, drill, shallow))
             } else {
                 None
             };

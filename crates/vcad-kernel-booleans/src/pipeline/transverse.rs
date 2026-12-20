@@ -26,6 +26,7 @@ pub(super) struct Drill {
     drill: FaceId,
     lateral: Vec3,
     half_gap: f64,
+    pub(super) shallow: bool,
 }
 
 // An axial span bounds the entire cylinder only for planar caps
@@ -98,7 +99,18 @@ pub(super) fn classify(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<De
     };
     let side = frame.y;
     let offset = frame.offset;
+    // For a shallow pocket the removed volume rate is a small
+    // difference of two large rates. Resolve the curved opening
+    // more finely when the projected depth at the tool axis is
+    // less than half a tool radius, independent of axis orientation.
+    let shallow = floor.is_some_and(|f| {
+        let half_chord = ((stock.radius - offset) * (stock.radius + offset)).sqrt();
+        let station = (f.center - frame.origin).dot(frame.x);
+        let depth = half_chord + if f.positive_rim { -station } else { station };
+        depth < 0.5 * tool.radius
+    });
     Some(Decision::Complete(Drill {
+        shallow,
         floor,
         wall,
         drill,

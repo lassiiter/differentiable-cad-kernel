@@ -71,9 +71,9 @@ def export(record, x, sign, label):
             and disk["center_mm"] < 1e-6, label)
 
 
-def motion(data, reverse, reserved):
-    require(data["seed"] == (SEED if reserved else None), "seed")
-    inputs = product(enumerate(configurations(reserved)), (24, 48))
+def motion(data, reverse, reserved, cohort=configurations, seed=SEED):
+    require(data["seed"] == (seed if reserved else None), "seed")
+    inputs = product(enumerate(cohort(reserved)), (24, 48))
     steps, errors, tilt = [], [], []
     for ((i, (x, sign)), n), row in zip(inputs, data["rows"], strict=True):
         label = (reserved, reverse, i, n)

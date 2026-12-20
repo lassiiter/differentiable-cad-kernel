@@ -1,4 +1,4 @@
-# Kernel development targets v1.70
+# Kernel development targets v1.71
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -2022,6 +2022,20 @@ Keep the full disk requirement for a single-opening hole.
    nearby stock cap. Predeclare an independent cohort
    after the fixed cases. Record every refused positive,
    every partial build and any gate misses separately.
+
+For the fixed cases use the same motion protocol, pose and
+spin as round 70. For a fresh test, draw 16 cases with Python
+`random.Random(719023)`. Use uniform draws in the following
+order. Stock radius 4.6–5.4, cutter radius 1.2–1.6, offset
+magnitude 0.05–0.40 times the difference of radii, height
+6.5–9.5, spin 7–68°, pose −51° to 51°, translation −4 to 4,
+tilt magnitude 14–30°, gap 0.003–0.09 and entrance 9–12.
+Lengths are mm. Subtract the gap from the first contact
+depth computed by independent angular minimization.
+Start all signs positive and alternate direction every
+case, offset every two, tilt every four and depth every
+eight. Rotate the result a further 37° around Z. Keep both
+parameterizations, both resolutions and all failures.
 
 ### Polygon extrusion and cap closure
 

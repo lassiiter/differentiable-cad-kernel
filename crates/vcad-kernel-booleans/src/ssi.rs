@@ -1001,6 +1001,14 @@ pub(crate) fn crossing_cylinders(
     a: &CylinderSurface,
     b: &CylinderSurface,
 ) -> Option<IntersectionCurve> {
+    crossing_rings(a, b, false)
+}
+
+pub(crate) fn crossing_rings(
+    a: &CylinderSurface,
+    b: &CylinderSurface,
+    shallow: bool,
+) -> Option<IntersectionCurve> {
     let (big, small) = if a.radius > b.radius { (a, b) } else { (b, a) };
     let (rr, r) = (big.radius, small.radius);
     let frame = vcad_kernel_geom::DrillFrame::new(big, small)?;
@@ -1009,7 +1017,7 @@ pub(crate) fn crossing_cylinders(
     // seam on both analytic branches. Otherwise splitting the profile at
     // u=0 interpolates an axial coordinate between neighbouring samples,
     // leaving the seam vertices on the drill but off the stock.
-    let n = ellipse_samples(r).next_multiple_of(4);
+    let n = ellipse_samples(r).next_multiple_of(4) * if shallow { 3 } else { 1 };
     let step = std::f64::consts::TAU / n as f64;
     let seam = small.ref_dir.as_ref().dot(frame.y)
         .atan2(small.ref_dir.as_ref().dot(frame.meridian))

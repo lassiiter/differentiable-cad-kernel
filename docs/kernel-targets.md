@@ -1,4 +1,4 @@
-# Kernel development targets v1.81
+# Kernel development targets v1.82
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -149,6 +149,7 @@ for stock strip connectivity and continuous slopes. Version 1.79
 records finite helix clearance and the cap layout and slope gates.
 Version 1.80 adds a wider operation survey and helical grid checks.
 Version 1.81 verifies bounded edge selection and reserves a bore finishing sample.
+Version 1.82 verifies the single-bore finish and adds separated drilling histories.
 
 ## What counts as success
 
@@ -2556,6 +2557,39 @@ of the reserved cases. Separately require explicit rejection
 of an ambiguous bore versus outside edge tie, an oversized
 finish reaching the other cap and one reaching the stock
 perimeter or another bore.
+
+[Round 82](results/bore-finishing.md) passed all 16
+development and eight reserved cases including the four edits
+per case. The 240 direct and retained imports met the profile,
+volume and centroid gates. All 144 directional pairs passed.
+Keep seed 821097 as regression data. A second operation after
+a finish can lose the verified sampling policy.
+
+### Independent through bores and operation order
+
+[Current histories](results/bore-finishing.md#two-separated-through-bores)
+use two parallel through cuts A and B and one finish F on A.
+Keep all twelve programs including the two misses and eight
+refusals. Require the same result for ABF, BAF and AFB on
+plain and rounded plates with a safe positive web. Expand to
+a finish on B, both caps, permutations of both radii, drilling
+direction and rigid placement. Detect a contact or overlap of
+the expanded radius with the neighboring cylinder. Refuse a
+pick tied between holes. Test small positive gaps at the
+declared precision boundary. Preserve unsupported cases as
+refusals if a safe construction is unavailable.
+
+Require the single-bore geometry, closure, STEP and derivative
+gates for all twelve programs. Verify two original cylinder
+radii, only the intended transition, both unaffected rims of B
+and no unexpected extra trims or walls. Check derivatives of
+both radii and the finish dimension, fresh and frozen. Include
+the unit direction (2,−1,2)/3 in (A,B,F) dimension order.
+Check nominal and separate ±2% edits with the other dimensions
+held constant. Test mesh densities 24, 48, 128 and 256 for
+closure, with derivative accuracy at 48. Track seeding,
+rebuild overhead and any additional samples. Freeze any
+additional evaluation sample before tuning.
 
 ### Polygon extrusion and cap closure
 

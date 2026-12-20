@@ -3,36 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.81 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.82 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 81](bore-rims.md), native `e4046bd5`, protocol
-`62e36048`. The shared nearest-edge calculation removes
-eight wrong operations. All 16 bore finishes refuse.
-Exterior blends after drilling remain faceted on sharp
-stock and refuse on rounded stock. See the
-[reproduction](bore-rims.md#reproduction) and
-[manifest](bore-rims/manifest.json). Rust passed 1,194
-with four ignored, Python 516 with 18 optional skips.
+[Round 82](bore-finishing.md), native `cd9cf765`, driver
+`57c971bb`. A single intact through bore now supports
+analytic chamfers and fillets on either cap. All 120
+builds, 240 STEP imports, 144 derivative pairs and 32
+density checks passed. Use seeds 811303 and 821097 as
+regressions. [Commands](bore-finishing.md#reproduction)
+and [manifest](bore-finishing/manifest.json) include the
+failed prototypes, limitations and CPU checks.
 
 ## Next milestone
 
-1. [Exact through-bore finishing](../kernel-targets.md#exact-through-bore-finishing).
-   Start with `python scripts/check_bore_rims.py docs/results/bore-rims`.
-   Develop on the original eight finishes and seed 811303. Keep
-   821097 unseen until the full candidate passes. Investigate
-   `rounded_bore::rebind` in booleans for evidence of intact
-   straight through cuts. Reuse bounded selection in the fillet
-   crate, retain the chosen cap and wall identity, check clearance
-   and add a conical chamfer before tackling the toroidal fillet.
-   Keep ties and unsupported picks safe. Verify both STEP paths,
-   stable mesh motion and native EdgeBlend seeding in dcad-core.
-   Update the refusal regressions to prove the intended geometry
-   when a finish becomes supported. Preserve the historical audit.
+1. [Independent holes and operation order](../kernel-targets.md#independent-through-bores-and-operation-order).
+   Reproduce `python scripts/probe_bore_history.py target/history.json`.
+   Only four of twelve histories build, and two of those miss
+   the fillet slope by 1.0285%. Check whether the second Boolean
+   clears the transition evidence and drops the 16-interval floor.
+   Capture the intact cap, transition and wall after a separated cut
+   only after verifying their trims. Generalize single-hole selection
+   to compare all rims with the perimeter and one another. Keep
+   the tie, contact and stale replay refusals. Verify all three
+   dimensions, both STEP paths and the earlier single-hole gates.
+   Exterior finishes on drilled stock still facet or refuse.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -65,6 +64,14 @@ with four ignored, Python 516 with 18 optional skips.
 
 ## Earlier results
 
+- [Round 81](bore-rims.md), native `e4046bd5`, protocol
+  `62e36048`. The shared nearest-edge calculation removes
+  eight wrong operations. All 16 bore finishes refuse.
+  Exterior blends after drilling remain faceted on sharp
+  stock and refuse on rounded stock. See the
+  [reproduction](bore-rims.md#reproduction) and
+  [manifest](bore-rims/manifest.json). Rust passed 1,194
+  with four ignored, Python 516 with 18 optional skips.
 - [Round 80](helix-layout.md), native `dc5a54b2`, survey
   `ac63051a`. The 240 edits and 120 helix derivative pairs
   pass, as do the 28 operation examples and 56 variations.

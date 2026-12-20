@@ -3,33 +3,36 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.80 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.81 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 80](helix-layout.md), native `dc5a54b2`, survey
-`ac63051a`. The 240 edits and 120 helix derivative pairs
-pass, as do the 28 operation examples and 56 variations.
-Keep seeds 801483 and 807024 as regression data. The denser
-helix raises forward and reverse cost by 27% and 25%.
-See [commands](helix-layout.md#checks-and-reproduction)
-and [manifest](helix-layout/manifest.json).
+[Round 81](bore-rims.md), native `e4046bd5`, protocol
+`62e36048`. The shared nearest-edge calculation removes
+eight wrong operations. All 16 bore finishes refuse.
+Exterior blends after drilling remain faceted on sharp
+stock and refuse on rounded stock. See the
+[reproduction](bore-rims.md#reproduction) and
+[manifest](bore-rims/manifest.json). Rust passed 1,194
+with four ignored, Python 516 with 18 optional skips.
 
 ## Next milestone
 
-1. [Circular edge selection](../kernel-targets.md#circular-edge-selection-after-a-through-bore).
-   Reproduce via `python scripts/probe_bore_rims.py target/rims.json`.
-   Four plain plates finish the wrong edge. Four rounded
-   plates refuse. Inspect `closest_planar_edge_endpoints`
-   in dcad-core and `resolve_edge_query` in vcad-kernel-fillet.
-   Prove which edge is closest on bounded curves and ensure
-   seeding uses the same selection. If the requested blend
-   is unsupported, explicitly refuse before attempting
-   construction on another edge. Retain the exact analytic
-   chamfer and fillet targets for the full modeling fix.
+1. [Exact through-bore finishing](../kernel-targets.md#exact-through-bore-finishing).
+   Start with `python scripts/check_bore_rims.py docs/results/bore-rims`.
+   Develop on the original eight finishes and seed 811303. Keep
+   821097 unseen until the full candidate passes. Investigate
+   `rounded_bore::rebind` in booleans for evidence of intact
+   straight through cuts. Reuse bounded selection in the fillet
+   crate, retain the chosen cap and wall identity, check clearance
+   and add a conical chamfer before tackling the toroidal fillet.
+   Keep ties and unsupported picks safe. Verify both STEP paths,
+   stable mesh motion and native EdgeBlend seeding in dcad-core.
+   Update the refusal regressions to prove the intended geometry
+   when a finish becomes supported. Preserve the historical audit.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -62,6 +65,13 @@ and [manifest](helix-layout/manifest.json).
 
 ## Earlier results
 
+- [Round 80](helix-layout.md), native `dc5a54b2`, survey
+  `ac63051a`. The 240 edits and 120 helix derivative pairs
+  pass, as do the 28 operation examples and 56 variations.
+  Keep seeds 801483 and 807024 as regression data. The denser
+  helix raises forward and reverse cost by 27% and 25%.
+  See [commands](helix-layout.md#checks-and-reproduction)
+  and [manifest](helix-layout/manifest.json).
 - [Round 79](helix-clearance.md), native `9d8ca4b0`, protocol
   `84ab74e7`. All 14 unsafe sweeps refuse capture and export.
   All ten clear STEP imports pass OCCT self-intersection and

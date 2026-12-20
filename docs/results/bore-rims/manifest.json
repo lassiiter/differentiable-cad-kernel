@@ -1,0 +1,28 @@
+{
+  "prior": "33b48bed488d5a111fe582460b9214880b031066",
+  "candidate": "e4046bd54a56533d75870e7fb2c0120a5e9cfbfb",
+  "driver": "62e36048ad4a696dbb117ad94d4a62c4338bd7b5",
+  "extension": "e6c1fd49697a11f7d43ee0784f964ab54e2e170abf614df27ce2bff7c6ba8735",
+  "prior_extension": "6a6679f6760a6767e85b1dfa7cb4fca085829ae6fef1d8cc9eec4a48672f527a",
+  "rayon_threads": 2,
+  "openblas_threads": 1,
+  "openmp_threads": 1,
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_max": "400000 100000",
+  "note": "The JSON revision identifies the common driver. Extension hashes distinguish the two builds. Rust and focused tests ran on the native working tree of e4046bd5. The Python suite includes 13 joined feature skips and five GPU skips.",
+  "rust_tests": 1194,
+  "ignored": 4,
+  "python_tests": "516 passed, 18 skipped in 70.87s (0:01:10)",
+  "files": {
+    "baseline.json.gz": "68c2ff61622bb983f5b09918870c1996b560f716d53949239f2c6ae36fe7e0e8",
+    "guard.json.gz": "584547620650dc3c8ee7426e7af628a4980481b438e7b2476db906d467d140c7",
+    "old-draw.json.gz": "f67878352258edccb0c5c4c9b7816c2bc4242652877f04d9d546bbe86981f239",
+    "draw.json.gz": "95ffcdd4932722a6ddec558002996d897820b38cf5c66f649657bf5a2a2f5d58",
+    "old-outer.json.gz": "44455e2e6a850ea440be5fdeeae2fde57814b1745acd3dbbdac0acfdc32507a1",
+    "outer.json.gz": "a4d193198fa9305e220410c6ee3d6650d4aa96ec26c6a6f7b06af372639e1313",
+    "selection.log.gz": "185de844868e653825c806eea530f3a46b2f62523904afb0a9b9af591088b74a",
+    "python.log.gz": "4382c53574b5d9bd9d2732a777d77e809b7d031b3f773cb26809114b7b9d9f27",
+    "rust.log.gz": "56425325484dc4ecc2b2541b20233074b8368507315852439039126cb04b6e74",
+    "finalcheck.log.gz": "09ab258fcf737d7de1d4f536d6192cd3cb84b9b1bc2f8ed0de3432064a1a0241"
+  }
+}

@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [helix layout study](helix-layout.md) passes 240 signed edits, all 40 nonzero volume slopes, and 84 operation survey checks. Finishing a circular rim after drilling produces four wrong solids and four refusals.
+The [bore rim study](bore-rims.md) removes eight silent wrong-edge finishes. All 16 bore finishes now explicitly refuse. Analytic construction and native derivatives remain open.
+The [helix layout study](helix-layout.md) passes 240 signed edits, all 40 nonzero volume slopes, and 84 operation survey checks. At that revision finishing a circular rim after drilling produced four wrong solids and four refusals.
 The [helix clearance study](helix-clearance.md) rejects 14 intersecting tubes and retains ten clean STEP solids. The cap layouts and seven continuous slopes still miss their targets.
 The [station study](drill-stations.md) restores all eight changing layouts, passes all 183 default angular slopes and passes both 512-direction samples. The [helix screen](drill-stations.md#helical-sweeps-can-intersect-themselves) identifies eight self-intersecting STEP solids that passed ordinary validity checks.
 The [angled drill study](drill-angles.md) restores 16 overlapping orders and passes 138 STEP imports. All 960 development directions pass. At that revision eight of 512 independent checks encountered a fresh mesh switch at the default height resolution.

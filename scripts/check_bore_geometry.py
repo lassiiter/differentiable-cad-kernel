@@ -22,7 +22,9 @@ def geometry(shape, target, spec):
     sign = 1. if cap else -1.
     z = cap - sign*c
     kind = "CONE" if spec["treatment"] == "chamfer" else "TORUS"
-    band, = [f for f in shape.Faces() if f.geomType() == kind]
+    band, = [f for f in shape.Faces() if f.geomType() == kind
+             and math.dist((f._geomAdaptor().Apex() if kind == "CONE" else
+                            f._geomAdaptor().Location()).Coord()[:2], (x, y)) < 1e-7]
     wall, = [f for f in shape.Faces() if f.geomType() == "CYLINDER"
              and math.dist(f._geomAdaptor().Location().Coord()[:2], (x, y)) < 1e-7]
     g = band._geomAdaptor()

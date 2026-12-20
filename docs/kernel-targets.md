@@ -2708,6 +2708,15 @@ Retain single-finish and contact regressions. Reserve a
 fresh sample before tuning. Opposing ends of one bore
 and exterior blends remain separate tasks.
 
+Reserve 16 additional histories before implementation. Use Python
+3.12 Random(851963) in product order of sharp then rounded, A and
+B each chamfer then fillet, and B upper then lower. Choose the
+history at zero-based index rounded + (same finish types) from the
+order above. For each draw uniform Ax [4,7], Ay [4,10], Bx [13,16],
+By [4,10], both radii [1.1,1.9], then both sizes [0.25,0.8], X
+rotation [10,55] degrees and Y translation [−6,6] mm. Keep these
+cases unseen until a candidate passes the initial nominal geometries.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

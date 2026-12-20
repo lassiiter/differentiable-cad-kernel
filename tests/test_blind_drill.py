@@ -223,16 +223,24 @@ def local_drill():
     return model.compile(stock.blind_drill(tool))
 
 
-@pytest.mark.parametrize("lateral", [False, True])
-def test_blind_drill_local_sampling(lateral):
+@pytest.mark.parametrize("station, h, slope", [
+    (None, 5e-6, -math.pi*1.5**2),
+    # Lateral rates from integration of the stock chord over the tool disk.
+    (10.5, 5e-6, .1897824767116746),
+    (11.5, 5e-5, .4543847532884),
+])
+def test_blind_drill_local_sampling(station, h, slope):
     p = local_drill()
     pitch = math.tau/math.ceil(math.pi/math.acos(1.-.001/5.))
-    y = 5.*math.sin(10.5*pitch)*math.cos(.5*pitch)-1.5-10.*pitch
-    x = (y, -4.4) if lateral else (0., -4.25)
+    if station is None:
+        x, parameter = (0., -4.25), 1
+    else:
+        y = 5.*math.sin(station*pitch)*math.cos(.5*pitch)-1.5-10.*pitch
+        x, parameter = (y, -4.4), 0
     builds = []
     for sign in (-1., 1.):
         t = torch.tensor(x, dtype=torch.float64)
-        t[0 if lateral else 1] += sign*5e-6
+        t[parameter] += sign*h
         t.requires_grad_()
         v, f, n, a, _, meta = p.forward_with_normals(
             t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
@@ -250,9 +258,7 @@ def test_blind_drill_local_sampling(lateral):
         for expected, evaluate in ((v, h.evaluate_frozen_f64_bytes), (n, h.evaluate_frozen_normals_f64_bytes)):
             replay = torch.frombuffer(bytearray(evaluate(q)), dtype=v.dtype).reshape_as(expected)
             torch.testing.assert_close(replay, expected, atol=1e-7, rtol=0.)
-    # Lateral rate from integration of the stock chord over the tool disk.
-    slope = .1897824767116746 if lateral else -math.pi*1.5**2
-    assert abs((right[6]-left[6])/1e-5/slope-1.) < .01
+    assert abs((right[6]-left[6])/(2.*h)/slope-1.) < .01
 
 
 def test_blind_drill_rejects_through_or_unresolved_floor(tmp_path):
@@ -264,3 +270,23 @@ def test_blind_drill_rejects_through_or_unresolved_floor(tmp_path):
         assert not (tmp_path/"bad.step").exists()
         with pytest.raises(dc.DcadError):
             handle.evaluate_frozen_f64_bytes(values)
+
+
+@pytest.mark.parametrize("big, radius, offset, spin", [
+    (4., 1.75, 0., 19.),
+    (4., 1.75, .35, 19.),
+    (4.310994742729104, 1.403057477196628, .2351242247996656, 40.739408802254346),
+])
+def test_fixed_blind_drill_short_wall(big, radius, offset, spin):
+    # A floor sampled eight times more sparsely than the rim either
+    # lost an entire strip or flipped one triangle in these cuts.
+    m = dc.Model()
+    floor = m.param("floor", -math.sqrt(big**2-(offset+radius)**2)+.001)
+    bar = m.cylinder(big, 16., segments=48)
+    tool = m.cylinder(radius, 10.+floor, segments=48).translate(0., 0., -10.)
+    tool = tool.rotate(0., 90., spin).translate(0., offset, 8.)
+    p = m.compile(bar.blind_drill(tool).rotate(13., 0., 0.).translate(-2., 0., 0.))
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, n, a, *_ = p.forward_with_normals(t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype)
+    grad, = torch.autograd.grad(checked_volume(v, f, n, a), t)
+    assert abs(float(grad[0])/(-math.pi*radius**2)-1.) < .01

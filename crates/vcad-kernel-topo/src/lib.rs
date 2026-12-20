@@ -183,6 +183,8 @@ pub struct Topology {
     /// The opening received the shallow-cut grid. Subdivide interior
     /// stock diagonals on this cut only, while both rails are intact.
     pub shallow_drill: bool,
+    /// A verified blind cut using the stationary entrance half of the stock.
+    pub fixed_blind: bool,
     /// A native through cut retains the four natural outer sides of
     /// its graph patch. Its interior must use the opening triangulator.
     pub trimmed_patch: Option<FaceId>,
@@ -260,6 +262,7 @@ impl Topology {
             second_drill: None,
             additional_drills: Vec::new(),
             shallow_drill: false,
+            fixed_blind: false,
             trimmed_patch: None,
         }
     }
@@ -293,6 +296,7 @@ impl Topology {
         self.second_drill = None;
         self.additional_drills.clear();
         self.shallow_drill = false;
+        self.fixed_blind = false;
         self.trimmed_patch = None;
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
@@ -377,6 +381,7 @@ impl Topology {
         self.second_drill = None;
         self.additional_drills.clear();
         self.shallow_drill = false;
+        self.fixed_blind = false;
         self.trimmed_patch = None;
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].helical_panel = false;

@@ -417,7 +417,7 @@ pub fn blind_drill_reported(
     }
     let result = boolean_op_with_ssi_mode(stock, tool, op, segments, SsiMode::Exact, true)?;
     let BooleanResult::BRep(b) = &result.0;
-    if !b.topology.shallow_drill || result.1.missed_cut || result.1.reason.is_some() {
+    if !b.topology.fixed_blind || result.1.missed_cut || result.1.reason.is_some() {
         return Err(uncertified().into());
     }
     Ok(result)

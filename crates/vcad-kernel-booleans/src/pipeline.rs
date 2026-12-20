@@ -1503,7 +1503,7 @@ pub(crate) fn brep_boolean(
     if std::env::var("VCAD_NO_FREEZE").is_err() {
         transverse::freeze_stock(&mut a, cut.as_ref(), segments);
         if floor.is_some() {
-            transverse::freeze_blind_tool(&mut b, segments);
+            transverse::freeze_blind_tool(&mut b, segments, fixed_blind);
         } else {
             crate::freeze::freeze_circle_loops(&mut b, segments);
         }
@@ -2916,6 +2916,7 @@ pub(crate) fn brep_boolean(
     if let Some(samples) = drill {
         result.topology.transverse_drill = transverse::verify(&result, &samples, floor);
         result.topology.shallow_drill = shallow && result.topology.transverse_drill.is_some();
+        result.topology.fixed_blind = fixed_blind && result.topology.shallow_drill;
         if matches!(ssi_mode, ssi::SsiMode::Exact) && result.topology.transverse_drill.is_none() {
             return Err(ssi::SsiError::Uncertified {
                 a: SurfaceKind::Cylinder,

@@ -5060,6 +5060,7 @@ fn cylindrical_face_grid(
                 vcad_kernel_geom::TransverseGuide::new(cyl, drill)
             }),
             topo.shallow_drill,
+            topo.fixed_blind,
             graph_bore,
             topo.follows_rounded_stock(face.surface_index),
             precise.as_deref_mut(),
@@ -5685,6 +5686,7 @@ fn tessellate_ruled_two_chain(
     crossing_wall: bool,
     guide: Option<vcad_kernel_geom::TransverseGuide>,
     shallow: bool,
+    fixed_blind: bool,
     graph_bore: bool,
     rounded_box: bool,
     precise: Option<&mut Vec<Point3>>,
@@ -6148,7 +6150,10 @@ fn tessellate_ruled_two_chain(
     let advance_first = |i: usize, j: usize| {
         // At the outermost cap intervals the physical tip determines
         // which triangles can see the steep end of the opposite rail.
-        if graded.is_none() && ordering.is_some() {
+        // With a fixed cap grid, use the bracket at the tips too.
+        // Switching back to physical angles there can flip diagonals
+        // on a lateral edit. The visibility pass below still checks folds.
+        if !fixed_blind && graded.is_none() && ordering.is_some() {
             let (k, n) = if project_a.is_some() { (j, chain_b.len()) } else { (i, chain_a.len()) };
             if k == 0 || k + 2 == n {
                 return midpoint(&chain_a, i, None) <= midpoint(&chain_b, j, None) + 2. * RUN_EPS;
@@ -11510,6 +11515,7 @@ mod tests {
                 false,
                 false,
                 None,
+                false,
                 false,
                 false,
                 false,

@@ -1769,6 +1769,9 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
     for fh in face_hashes {
         fnv(&mut hash, &fh.to_le_bytes());
     }
+    if topo.fixed_blind {
+        fnv(&mut hash, b"fixed-blind");
+    }
     if let Some(chain) = topo.drilled_chain {
         fnv(&mut hash, b"drilled-chain");
         for i in [chain.cap, chain.base].into_iter().chain(chain.sides) {

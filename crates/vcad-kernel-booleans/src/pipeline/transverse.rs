@@ -229,9 +229,13 @@ pub(super) fn freeze_stock(a: &mut BRepSolid, cut: Option<&Drill>, segments: u32
 /// and its own cap. Anchor it to the tool seam, so spin carries all
 /// samples. In particular, never snap its coordinates to a world
 /// plane when the floor passes through zero.
-pub(super) fn freeze_blind_tool(b: &mut BRepSolid, segments: u32) {
+pub(super) fn freeze_blind_tool(b: &mut BRepSolid, segments: u32, fixed: bool) {
     crate::freeze::freeze_with_rim(b, |center, radius, normal, seam| {
-        let n = crate::split::arc_segments(radius, segments).next_multiple_of(4);
+        // Keep the same two-to-one angular density as an adaptive
+        // shallow cut. A sparse floor can hide a very short wall
+        // behind one chord when the opening approaches the disk.
+        let n = crate::split::arc_segments(radius, segments).next_multiple_of(4)
+            * if fixed { 4 } else { 1 };
         let arm = seam - center;
         let tangent = normal.cross(arm);
         let mut ring = Vec::with_capacity(n as usize + 1);

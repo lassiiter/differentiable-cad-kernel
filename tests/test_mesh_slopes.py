@@ -69,6 +69,19 @@ def test_changed_chord_sampling_needs_recapture(reverse):
 @pytest.mark.parametrize("segments", [48, 128])
 @pytest.mark.parametrize("angle,depth", [(-61., .00018), (-6., .00005), (-69., .00035)])
 def test_short_crossing_preserves_volume_motion(reverse, segments, angle, depth):
+    check_crossing_motion(reverse, segments, angle, depth)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("lower", [False, True])
+@pytest.mark.parametrize("beta,width,segments", [(.1, .04, 48), (.17, .195, 128), (.27, .16, 48)])
+def test_deep_crossing_preserves_volume_motion(reverse, lower, beta, width, segments):
+    joint = math.degrees(beta+width)
+    check_crossing_motion(reverse, segments, -joint if lower else joint-73.,
+                          3.4*math.sin(beta/2.)**2)
+
+
+def check_crossing_motion(reverse, segments, angle, depth):
     program = cut(-depth, reverse, angle=angle)
     t = program.initial_theta(dtype=torch.float64)
     r, x = t.detach().tolist()
@@ -90,12 +103,15 @@ def test_short_crossing_preserves_volume_motion(reverse, segments, angle, depth)
         torch.testing.assert_close((diffs[1]-diffs[0])/2.e-7, grad[j],
                                    atol=1.e-5, rtol=1.e-4)
 
+
 @pytest.mark.parametrize("direction", [-1., 1.])
-@pytest.mark.parametrize("beta,width", [
-    (math.pi/32., .065),
-    (.012, 2.*math.asin(math.sqrt(2.e-7/1.7))),
+@pytest.mark.parametrize("beta,width,reuse", [
+    (math.pi/32., .065, True),  # Both sides now use paired stations.
+    (math.pi/32., .01, False),
+    (.22, 2.*math.asin(math.sqrt(.076*2.)*math.sin(.22)/2.), False),
+    (.012, 2.*math.asin(math.sqrt(2.e-7/1.7)), False),
 ])
-def test_fan_to_strip_requires_recapture(beta, width, direction):
+def test_fan_to_strip_reuse(beta, width, reuse, direction):
     import dcad as dc
 
     def depth(offset):
@@ -107,6 +123,18 @@ def test_fan_to_strip_requires_recapture(beta, width, direction):
     changed = t.detach().clone()
     changed[1] += depth(-h)-depth(h)
     plans = [program.capture(q, circle_segments=48) for q in (t, changed)]
+    if reuse:
+        assert plans[0].same_mesh_layout(plans[1])
+        torch.testing.assert_close(vectors(plans[0].evaluate_frozen_f64_bytes(changed.tolist())),
+                                   vectors(plans[1].evaluate_frozen_f64_bytes(changed.tolist())))
+        return
     assert not plans[0].same_mesh_layout(plans[1])
     with pytest.raises(dc.DiffError, match="rail layout changed, recapture"):
         plans[0].evaluate_frozen_f64_bytes(changed.tolist())
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_two_fans_share_the_opening_error_budget(reverse):
+    # Both short rails have equal sweep. Each fan alone would be
+    # below the tolerance, but together they lose over one percent.
+    check_crossing_motion(reverse, 48, -36.5, 3.4*math.sin(.45/2.)**2)

@@ -4,7 +4,7 @@
 use std::f64::consts::{PI, TAU};
 use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane};
 use vcad_kernel_math::{Point3, Vec3};
-use vcad_kernel_topo::{FaceId, Orientation, Topology};
+use vcad_kernel_topo::{FaceId, HalfEdgeId, Orientation, Topology};
 
 /// A single topology interval normally has a projected fan center.
 /// At a shallow opening that fan inherits the high angular velocity
@@ -25,7 +25,7 @@ pub(crate) fn refine_single(t: &Topology, geom: &GeometryStore, wall: FaceId) ->
     let (Some(a), Some(b)) = (edges.next(), edges.next()) else {
         return false;
     };
-    let point = |e: vcad_kernel_topo::HalfEdgeId| t.vertices[t.half_edges[e].origin].point;
+    let point = |e: HalfEdgeId| t.vertices[t.half_edges[e].origin].point;
     let chord = (point(a) - point(b)).norm();
     // Sagitta >= chord²/(8r). Resolve the bend above 10⁻⁷ mm and
     // keep the smallest of four subintervals above the strip builder's
@@ -33,9 +33,9 @@ pub(crate) fn refine_single(t: &Topology, geom: &GeometryStore, wall: FaceId) ->
     if chord * chord <= 8e-7 * c.radius || chord <= 2e-4 * c.radius {
         return false;
     }
-    // Use the same narrow mouth domain as the Boolean builder.
-    let upright = |e: vcad_kernel_topo::HalfEdgeId| {
-        let id = t.loops[t.half_edges[t.half_edges[e].twin?].loop_id?].face?;
+    let neighbor = |e: HalfEdgeId| t.loops[t.half_edges[t.half_edges[e].twin?].loop_id?].face;
+    let upright = |e: HalfEdgeId| {
+        let id = neighbor(e)?;
         let side = &t.faces[id];
         if side.orientation != Orientation::Forward {
             return None;
@@ -44,7 +44,37 @@ pub(crate) fn refine_single(t: &Topology, geom: &GeometryStore, wall: FaceId) ->
             .as_any()
             .downcast_ref::<Plane>()?;
         let d = (plane.origin - c.center).dot(*plane.normal_dir.as_ref());
-        Some(d >= c.radius * (PI / 32.).cos())
+        if d >= c.radius * (PI / 32.).cos() {
+            return Some(true);
+        }
+
+        // For sweep u <= π/16 the coarsest projected fan loses area
+        // at rate r²/6 * (1-cos(u) + 2*(1-cos(u/2))) <= .501*chord²/4.
+        // Translation changes u at 1/s, while the true area changes
+        // at the full mouth width. Budget both end fans together to
+        // keep their relative contribution below .501*.076/4 < 1%.
+        let s = ((c.radius - d) * (c.radius + d)).max(0.).sqrt();
+        // The split builder shares one stock plane between the two
+        // pieces of the wall. Each has one reversed cutter neighbor.
+        let (_, opposite) = t.faces.iter().find(|(i, f)| {
+            *i != id
+                && f.surface_index == side.surface_index
+                && f.orientation == Orientation::Forward
+        })?;
+        for edge in t.loop_half_edges(opposite.outer_loop) {
+            let other = &t.faces[neighbor(edge)?];
+            if other.orientation != Orientation::Reversed {
+                continue;
+            }
+            let width = (point(edge) - point(e)).cross(*c.axis.as_ref()).norm();
+            let mut sum = chord * chord;
+            if other.sketch_arc_steps == Some(1) {
+                let mut rail = t.loop_half_edges(other.outer_loop);
+                sum += (point(rail.next()?) - point(rail.next()?)).norm_squared();
+            }
+            return Some(sum > 0.076 * s * width);
+        }
+        None
     };
     upright(b)
         .or_else(|| upright(edges.nth(1)?))
@@ -70,7 +100,7 @@ pub(crate) fn crossing(
     // upper rail and the other upright. The stock wall is forward,
     // the cutter chord and neighboring sketch walls are reversed.
     let mut edges = t.loop_half_edges(face.outer_loop);
-    let forward = |e: vcad_kernel_topo::HalfEdgeId| {
+    let forward = |e: HalfEdgeId| {
         t.half_edges[e]
             .twin
             .and_then(|p| t.half_edges[p].loop_id)

@@ -232,20 +232,27 @@ pub(crate) fn intersect_with_mode(
         | (SurfaceKind::Torus, SurfaceKind::Torus)
         | (SurfaceKind::BSpline, _)
         | (_, SurfaceKind::BSpline) => fallback(64),
-        // BilinearSurface (from sweep) — approximate as plane for fast analytic SSI
+        // BilinearSurface (from sweep/loft): only a planar patch may take
+        // the analytic plane path. Approximating a twisted patch as a
+        // plane silently moves the intersection curve, so exact mode must
+        // refuse it as uncertified (via `fallback`) and best-effort mode
+        // must sample the actual surface. `is_planar` is the same
+        // classification loft/STEP use to emit Plane vs Bilinear.
         (SurfaceKind::Bilinear, _) => match downcast_bilinear(a) {
-            Some(bl) => match bl.to_approximate_plane() {
+            Some(bl) if bl.is_planar() => match bl.to_approximate_plane() {
                 Some(plane) => intersect_with_mode(&plane, b, mode),
                 // Degenerate patch with no plane approximation — sample.
                 None => fallback(16),
             },
+            Some(_) => fallback(16),
             None => Err(kind_mismatch(a, b)),
         },
         (_, SurfaceKind::Bilinear) => match downcast_bilinear(b) {
-            Some(bl) => match bl.to_approximate_plane() {
+            Some(bl) if bl.is_planar() => match bl.to_approximate_plane() {
                 Some(plane) => intersect_with_mode(a, &plane, mode),
                 None => fallback(16),
             },
+            Some(_) => fallback(16),
             None => Err(kind_mismatch(a, b)),
         },
         _ => fallback(16),
@@ -1728,6 +1735,66 @@ mod tests {
                 assert!((circle.radius - 10.0).abs() < 1e-10);
             }
             _ => panic!("Expected Circle intersection at tangent"),
+        }
+    }
+
+    fn twisted_bilinear() -> BilinearSurface {
+        // p11 lifted 5 mm out of the p00/p10/p01 plane: genuinely twisted.
+        BilinearSurface::new(
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 5.0),
+        )
+    }
+
+    #[test]
+    fn exact_mode_refuses_twisted_bilinear_in_both_orders() {
+        let patch = twisted_bilinear();
+        assert!(!patch.is_planar());
+        let plane = Plane::new(Point3::new(0.0, 0.0, 1.0), Vec3::x(), Vec3::y());
+        for (a, b, kinds) in [
+            (
+                &patch as &dyn Surface,
+                &plane as &dyn Surface,
+                (SurfaceKind::Bilinear, SurfaceKind::Plane),
+            ),
+            (
+                &plane as &dyn Surface,
+                &patch as &dyn Surface,
+                (SurfaceKind::Plane, SurfaceKind::Bilinear),
+            ),
+        ] {
+            assert_eq!(
+                intersect_with_mode(a, b, SsiMode::Exact).unwrap_err(),
+                SsiError::Uncertified {
+                    a: kinds.0,
+                    b: kinds.1
+                }
+            );
+            // Best-effort samples the actual surface instead of erroring.
+            assert!(intersect_with_mode(a, b, SsiMode::BestEffort).is_ok());
+        }
+    }
+
+    #[test]
+    fn exact_mode_keeps_planar_bilinear_on_analytic_plane_path() {
+        let patch = BilinearSurface::new(
+            Point3::new(0.0, 0.0, 0.0),
+            Point3::new(10.0, 0.0, 0.0),
+            Point3::new(0.0, 10.0, 0.0),
+            Point3::new(10.0, 10.0, 0.0),
+        );
+        assert!(patch.is_planar());
+        // Cutting plane x = 5.
+        let plane = Plane::new(Point3::new(5.0, 0.0, 0.0), Vec3::y(), Vec3::z());
+        for (a, b) in [
+            (&patch as &dyn Surface, &plane as &dyn Surface),
+            (&plane as &dyn Surface, &patch as &dyn Surface),
+        ] {
+            let curve = intersect_with_mode(a, b, SsiMode::Exact)
+                .expect("planar bilinear keeps analytic SSI in exact mode");
+            assert!(matches!(curve, IntersectionCurve::Line(_)), "{curve:?}");
         }
     }
 }

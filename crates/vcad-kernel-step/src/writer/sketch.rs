@@ -71,3 +71,69 @@ pub(super) fn original_arc(solid: &BRepSolid) -> Option<BRepSolid> {
     out.split_arc_opening = false;
     Some(export)
 }
+
+/// A very short arc followed by a nearly coincident straight edge can
+/// be converted into a line by OCCT's FixNotchedEdges. Use the equivalent
+/// plane with opposite axis and face sense to put the straight edge first
+/// in the support's positive traversal. Keep the oriented wire intact.
+pub(super) fn reverse_cap(solid: &BRepSolid) -> Option<usize> {
+    use super::{HalfEdgeId, Orientation, Plane};
+
+    let t = &solid.topology;
+    if !t.split_arc_opening {
+        return None;
+    }
+    let adjacent = |h: HalfEdgeId| {
+        let twin = t.half_edges[h].twin?;
+        t.faces.get(t.loops[t.half_edges[twin].loop_id?].face?)
+    };
+    let point = |h| t.vertices[t.half_edges[h].origin].point;
+    let mut candidate = None;
+    for face in t.faces.values() {
+        if face.orientation != Orientation::Forward || !face.inner_loops.is_empty() {
+            continue;
+        }
+        let index = face.surface_index;
+        let plane = solid.geometry.surfaces[index]
+            .as_any()
+            .downcast_ref::<Plane>()?;
+        for h in t.loop_half_edges(face.outer_loop) {
+            let band = adjacent(h)?;
+            if band.sketch_arc_steps != Some(1) {
+                continue;
+            }
+            let cyl = solid.geometry.surfaces[band.surface_index]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()?;
+            if cyl.axis.as_ref().cross(*plane.normal_dir.as_ref()).norm() > 1e-10 {
+                continue;
+            }
+            let line = t.half_edges[h].next?;
+            let wall = adjacent(line)?;
+            if wall.orientation != Orientation::Forward {
+                continue;
+            }
+            // The other endpoint of the arc projects inside the wall
+            // segment within the reader's linear confusion tolerance.
+            let chord = point(h) - point(line);
+            let side = point(t.half_edges[line].next?) - point(line);
+            let along = chord.dot(side);
+            if along > 0.
+                && along < side.dot(side)
+                && chord.cross(side).norm() <= 1e-7 * side.norm()
+            {
+                // Two competing notches can require opposite directions.
+                if candidate.replace(index).is_some() {
+                    return None;
+                }
+            }
+        }
+    }
+    let index = candidate?;
+    (t.faces
+        .values()
+        .filter(|f| f.surface_index == index)
+        .count()
+        == 1)
+        .then_some(index)
+}

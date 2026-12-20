@@ -378,6 +378,8 @@ struct StepWriter<'a> {
     oriented_edge_map: HashMap<HalfEdgeId, u64>,
     /// Maps vcad surface index to STEP surface ID.
     surface_map: HashMap<usize, u64>,
+    /// Plane axis and ADVANCED_FACE sense must change together.
+    reversed_cap: Option<usize>,
     /// Straight seams with explicit traces at both ends of the angular domain.
     seams: HashMap<EdgeId, seam::Seam>,
     /// Unambiguous seam endpoints, indexed by STEP vertex id.
@@ -439,6 +441,7 @@ impl<'a> StepWriter<'a> {
             edge_map: HashMap::new(),
             oriented_edge_map: HashMap::new(),
             surface_map: HashMap::new(),
+            reversed_cap: sketch::reverse_cap(solid),
             seams: HashMap::new(),
             seam_vertices: HashMap::new(),
             loop_map: HashMap::new(),
@@ -595,7 +598,11 @@ impl<'a> StepWriter<'a> {
                     let plane = surface.as_any().downcast_ref::<Plane>().ok_or_else(|| {
                         StepError::InvalidGeometry("failed to downcast Plane surface".into())
                     })?;
-                    let placement_id = self.write_axis_placement(&plane_to_placement(plane))?;
+                    let mut placement = plane_to_placement(plane);
+                    if self.reversed_cap == Some(idx) {
+                        placement.axis = Some(Dir3::new_normalize(-*plane.normal_dir.as_ref()));
+                    }
+                    let placement_id = self.write_axis_placement(&placement)?;
                     (placement_id, write_plane("", placement_id))
                 }
                 SurfaceKind::Cylinder => {
@@ -2161,7 +2168,8 @@ impl<'a> StepWriter<'a> {
             let cavity = face.shell.is_some_and(|id| {
                 matches!(topo.shells[id].shell_type, vcad_kernel_topo::ShellType::Void)
             });
-            let same_sense = (face.orientation == Orientation::Forward) != cavity;
+            let reversed = cavity ^ (self.reversed_cap == Some(face.surface_index));
+            let same_sense = (face.orientation == Orientation::Forward) != reversed;
             let step_face_id = self.alloc_id();
             let entity = write_advanced_face("", &bound_ids, surface_id, same_sense);
             self.emit(step_face_id, &entity);

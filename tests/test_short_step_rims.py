@@ -81,3 +81,37 @@ def test_short_step_rims(tmp_path, reverse, angle, shift, gap):
         part = cq.importers.importStep(str(path)).val()
         assert part.isValid() and len(part.Solids()) == 1
         check_rim(list(rim_intervals(part, spec)), spec)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("sign,width", [(-1., 5e-6), (1., 1.01e-6)])
+def test_short_rim_keeps_circle_after_notch_repair(tmp_path, reverse, sign, width):
+    from test_trimmed_moments import program, reference
+
+    cq = pytest.importorskip("cadquery")
+    r, gap = 1.7, -5.e-7
+    beta = math.atan2(math.sqrt(-gap*(2.*r+gap)), r+gap)
+    a = sign*(beta+width/r)
+    spec = dict(scale=1., angle=math.degrees(a)-73., shift=.12, reverse=reverse,
+                gap=gap, tilt=-38.)
+    p = program(**spec)
+    t = p.initial_theta(dtype=torch.float64)
+    volume = reference(t)[0].item()
+    path = tmp_path/"short.step"
+    p.export_step(t, path)
+    direct = path.read_bytes()
+    assert direct == p.capture(t, circle_segments=48).export_step_bytes()
+    assert direct.count(b" = CIRCLE(") == 6
+    part = cq.importers.importStep(str(path)).val()
+    assert part.isValid() and len(part.Solids()) == 1
+    assert part.Volume() == pytest.approx(volume, rel=1e-6)
+    rims = list(rim_intervals(part, spec))
+    # A valid STEP import with nearly exact volume can still change a
+    # tiny arc to a straight segment during wire healing.
+    assert len(rims) == 6 and all(e["kind"] == "CIRCLE" for e in rims)
+    for z in (0., 10.):
+        edge, = [e for e in rims if e["length"] < 1e-5 and abs(e["center"][2]-z) < 1e-8]
+        assert edge["radius"] == pytest.approx(r, abs=1e-8)
+        assert edge["length"] == pytest.approx(width, abs=1e-8)
+        observed = sorted(math.atan2(y, x) for x, y, _ in edge["ends"])
+        assert observed == pytest.approx(sorted((sign*beta, a)), abs=1e-8)

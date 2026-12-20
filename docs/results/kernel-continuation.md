@@ -3,39 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.92 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.93 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 92](pattern-rims.md), protocol `5efd34c1`, wall selection
-`78ce14d0`, integration `4976d2a3`, phase and triangle ordering
-`1e20c874`, verifier `185e7e00`. After three cuts, one rim
-treatment passes all 540 builds, 1,080 STEP imports, 840
-derivative pairs and 528 clearance and selection checks. The
-first attempt restored 12 shapes but lacked moments. The second
-missed all 192 yaw and mixed direction pairs. Preserve these
-failures. Seed 923021 is now regression data. Rust passed 1,198 tests with four ignored. Python passed 607 tests
-with 13 optional joined-bore and five GPU checks skipped.
-See [commands](pattern-rims.md#reproduction) and
-[manifest](pattern-rims/manifest.json).
+[Round 93](corner-trims.md), protocol `de6ab031`, bounded separation
+`c853d2f0`, paired boundary guard `8bc42340`, drivers `f3ddb3cc` and
+`c18352cb`. All 47 placement checks and 72 full histories pass,
+including 648 finished edits, 1,296 STEP reimports and 1,008
+derivative pairs. Seed 932119 is regression data. The exact guard
+rejects all 12 open captures in the original contact screen.
+This leaves three clear diagonal holes unsupported. A separate
+screen exposes three wrong volumes. Rust passed 1,200 tests with
+four ignored. Python passed 617 tests with 13 optional joined-bore
+and five GPU checks skipped.
+See [commands](corner-trims.md#reproduction) and
+[manifest](corner-trims/manifest.json).
 
 ## Next milestone
 
-1. [A clear bore near a rounded corner](../kernel-targets.md#a-clear-bore-near-a-rounded-corner).
-   Reproduce with `python scripts/probe_pattern_certification.py /tmp/cert.json`
-   and `--threshold`. A single hole at (3,3) on 12 mm square
-   stock loses its certificate before finishing. Seven cylinders
-   instead of five import into OCCT. Follow face-pair rejection
-   and trim splitting in `vcad-kernel-booleans/src/pipeline.rs`
-   and intact wall recognition in `rounded_bore.rs`. Separate
-   the bounded quarter arc from its infinite support. Preserve
-   real contacts and crossing cuts. Keep seed 932119 unseen until
-   development passes. The [mounting plate study](pattern-rims.md#regular-hole-patterns)
-   also exposes the separate two-treatment limit. Trace
-   `prior_bore_finish` and `bore_finishes()` when extending it.
+1. [A drill inside the arc and across its chord](../kernel-targets.md#a-drill-inside-the-arc-and-across-its-chord).
+   Run `python scripts/probe_corner_contact.py /tmp/corners.json --chords`
+   and repeat without the switch. At −0.001 mm to the chord, three
+   clear holes give a valid STEP but lose about 8.56 mm³ and produce
+   an open mesh. Trace the planar cap split in
+   `vcad-kernel-booleans/src/split.rs`. Inspect shared arc sampling
+   on the cap and upright as in `edge_samples::plate_corner`.
+   Check volume, centroid, radii and gradients before opening seed
+   943103. Preserve supported straight crossings. After this, address
+   the separate [two-treatment limit](corner-trims.md#verification).
+   Trace `prior_bore_finish` and `bore_finishes()`.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -66,6 +66,10 @@ See [commands](pattern-rims.md#reproduction) and
 
 ## Earlier results
 
+- [Round 92](pattern-rims.md) restored one treatment after three
+  cuts. The 540 builds, 1,080 STEP imports, 840 derivative pairs
+  and 528 clearance and selection checks passed. Preserve the
+  earlier mass and yaw failures. Seed 923021 is regression data.
 - [Round 91](plate-finishes.md) restored mixed rim and exterior
   treatments on a single-hole plate. Both orders passed 336 builds,
   672 STEP imports and 576 derivative pairs. Of 48 edits near a

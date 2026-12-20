@@ -1,4 +1,4 @@
-# Kernel development targets v1.92
+# Kernel development targets v1.93
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -161,6 +161,7 @@ Version 1.89 records local cap anchoring and opens a stock rotation invariance s
 Version 1.90 records the rotating blank and defines a mixed plate finishing protocol.
 Version 1.91 records mixed plate finishes and adds selection on patterned stock.
 Version 1.92 verifies three-hole plate edits and adds rounded corner trim checks.
+Version 1.93 records bounded corner separation and adds holes near the physical arc.
 
 ## What counts as success
 
@@ -209,7 +210,8 @@ establish solid validity, shape fidelity or gradient correctness.
 | Calibrated radius fit | Recover C given exact volume, known R, r and pose. Require absolute error below 1e-4 r, a valid fitted STEP and a valid edit increasing C by 0.05 r. | [One and two resolution comparison](results/coaxial-torus.md#radius-recovery). Extend to noisy measurements and multiple unknown dimensions. |
 | Drilled exterior | Preserve the two drill trims and add a single planar or cylindrical strip on sharp stock. | [Exterior edges](results/drilled-edges.md) pass all 48 histories, 240 builds and 480 derivative checks. [Tangent chains](results/drilled-chain.md) pass 336 builds and 576 derivative pairs. |
 | Mixed finishes | Treat an outside edge and an opening on the same cap in both orders. | [48 histories](results/plate-finishes.md) pass 336 builds, 672 STEP checks and 576 derivative pairs. See the independent pattern checks below. |
-| Patterned plate finishing | Select any one of three openings and preserve the other two. | [60 histories](results/pattern-rims.md) pass 540 builds, 840 derivative pairs and 528 clearance and tie checks. A single clear bore near a rounded corner can lose its feature history. |
+| Patterned plate finishing | Select any one of three openings and preserve the other two. | [60 histories](results/pattern-rims.md) pass 540 builds, 840 derivative pairs and 528 clearance and tie checks. At that revision a clear bore near a rounded corner could lose its feature history. |
+| Rounded plate openings | Keep the bounded corner intact when only its supporting cylinder intersects the drill. | [72 histories](results/corner-trims.md) pass 648 builds and 1,008 derivative pairs. In a separate sweep three holes crossing the corner chord still give incorrect STEP volumes. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -3068,6 +3070,53 @@ indices and fillet on indices with mask 2 set, otherwise top and
 chamfer respectively. For edits vary the distance along the initial
 ray instead of d. Vary R independently at fixed bore center. Keep
 the programs unseen until development passes.
+
+
+The [round 93 study](results/corner-trims.md) passes all 47 initial
+controls and the full geometry and motion screen, including seed
+932119. The [contact probe](results/corner-trims/contact2.json.gz)
+finds three clear holes refused near the physical arc. The separate
+[chord probe](results/corner-trims/chord.json.gz) exposes a more
+serious error in three other placements.
+
+### A drill inside the arc and across its chord
+
+Use the stock and 1 mm tool in `scripts/probe_corner_contact.py`.
+Test all 27 positions from `--chords`. Each tool is entirely inside
+the stock with at least 0.32 mm clearance to the arc. At −0.001 mm
+signed distance to the chord the old STEP passes OCCT validity but
+loses about 8.56 mm³. Check the independent volume and centroid,
+both cap loops and cylindrical radii, material side and continuity.
+Preserve all 12 passing cases, recover the remaining 15 and recover
+the three positive diagonal gaps in the 18-case contact probe.
+Require valid cuts or explicit refusal on crossings. Preserve all
+three supported straight side crossings. Reject singular tangencies.
+Test the previous apparent-support study as a regression.
+
+Use R = 3, r = 1 on the 12 × 12 × 10 plate. For angles 30°, 45°
+and 60° cross the three arc gaps {0.1, 0.001, 0.00001} and all
+four reflections about X = 6 and Y = 6. Before reflection use
+(x,y) = (R,R) − (R−r−gap)(cos α,sin α). The primary programs
+leave both rims unfinished. Test both STEP paths against OCCT
+and the analytic volume and first moments. Require one valid
+solid, six planes, five cylinders, centroid and boundary errors
+below 10⁻⁷ mm and relative volume error below 10⁻⁸. Require closed,
+oriented meshes at 24 and 48 segments and under 1% volume and
+nonzero volume slope error at 48. Check the analytic moment
+derivatives and repeat the [motion checks](#a-clear-bore-near-a-rounded-corner)
+at 48 with r, R, independent X and Y translations of the bore,
+yaw, stock X translation and a mixed direction. Perturb R holding
+the center fixed. Use central steps h = min(10⁻⁵, gap/10) and h/2,
+with mixed direction (0.3, −0.4, 0.6, −0.35, 0.7, 0.45).
+Report correspondence changes separately. Do not count failed
+rebuilds as passing derivatives.
+
+Reserve 16 single holes. With Python 3.12 Random(943103) draw
+R in [2.7,3.3], r in [0.8,1.2], angle in [25,65] degrees,
+log10(gap in mm) in [−4,−1], yaw in [10,55] degrees and X shift
+in [−6,6] mm uniformly in that order. Reflect X for odd indices
+and Y when index mask 2 is set. Keep the cases unopened until
+the development gates pass.
 
 
 ### Polygon extrusion and cap closure

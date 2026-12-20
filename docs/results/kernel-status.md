@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [three-hole pattern study](pattern-rims.md) passes 540 builds and 840 derivative pairs. A regular mounting pattern exposes two further gaps, splitting near rounded corners and a two-finish limit.
+The [rounded corner study](corner-trims.md) restores six clear placements and passes 648 builds and 1,008 derivative pairs. In a separate [chord screen](corner-trims.md#physical-corner-clearance), three STEP solids pass validity but lose 8.56 mm³.
+The [three-hole pattern study](pattern-rims.md) passes 540 builds and 840 derivative pairs. At that revision a regular mounting pattern exposed two further gaps, splitting near rounded corners and a two-finish limit.
 The [mixed plate study](plate-finishes.md) restores the 12 refused histories and four missing mass evaluations. All 336 builds and 576 derivative pairs pass. That revision refused all 12 three-hole controls.
 The [stock rotation study](stock-rotation.md) restores 193 rejected cuts and corrects 26 wrong meshes. All 1,056 development builds, 48 reserved rotation pairs and 864 corresponding STEP checks pass. Its [mixed plate screen](stock-rotation.md#combining-plate-finishes) supplied the round 91 baseline.
 The [inclined tip study](inclined-tips.md) passes all 384 station pairs, 64 reserved pairs and 192 margin decisions. The signature rejects two previously missed stale replays. At that revision rotating the stock seam caused 35 pair refusals.

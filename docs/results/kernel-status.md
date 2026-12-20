@@ -23,8 +23,11 @@ on all 41 original angles. [Native wall derivatives](arc-seeding.md)
 remove the two local probes on each of the 16 development
 programs. [Shared cylindrical edges](arc-phase.md) now follow
 the rotating arc. [Tangent cut rails](slot-replay.md) preserve
-all 80 slot rotation slopes. Cap connectivity still changes
-in 75 of 160 derivative comparisons. The [half-disk study](half-disk.md)
+all 80 slot rotation slopes. [Stable cap indexing](cap-indexing.md)
+restores the remaining 75 derivative pairs. The [slot reserve](cap-indexing.md#reserved-slot-programs)
+passes all 160 pairs and 160 STEP imports. Eight derivatives
+still fail at gaps below 10⁻⁶ mm in the wall clearance study.
+The [half-disk study](half-disk.md)
 now preserves accurate STEP trims even near the edge of the
 stock. [Stock edge velocities](cap-motion.md) now follow the
 cut as it moves. [Narrow positive gaps](wall-clearance.md)
@@ -77,8 +80,9 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
-- [Slot rotation and replay](slot-replay.md) resolve 12 measured derivative errors, 13 rotation biases and four near-transition refusals. All 75 remaining slot failures change cap triangles. Eight narrower clearances still refuse gradients.
-- [Deeper openings](depth-slopes.md) pass both mesh slope checks in 480 fixed-split and 420 variable-split cases. Slot indexing still changes on 75 of 160 derivative pairs.
+- [Planar cap indexing](cap-indexing.md) passes all 160 slot pose pairs, 96 two-variable pairs and 240 rounded rectangle pairs. The extra rotation screen retains 36 connectivity changes at the angular threshold.
+- [Slot rotation and replay](slot-replay.md) resolve 12 measured derivative errors, 13 rotation biases and four near-transition refusals. At that revision all 75 remaining slot failures changed cap triangles. Eight narrower clearances still refuse gradients.
+- [Deeper openings](depth-slopes.md) pass both mesh slope checks in 480 fixed-split and 420 variable-split cases. At that revision slot indexing changed on 75 of 160 derivative pairs.
 - [Short cylinder strips](short-strip-slopes.md) recover all 38 shallow translation misses. All 80 additional placements pass. Deeper cuts retain up to 11.92% translation error.
 - [Mesh volume gradients](mesh-slopes.md) meet the 1% target for radius and translation on all 90 original requests. All 146 longer-arc cases in a second study pass. All 38 short-arc cases miss translation.
 - [STEP transfer](step-transfer.md) recovers six circles on all 96 original reimports. All 90 mesh probes close, but only 18 meet the translation slope target.

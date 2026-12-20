@@ -1,4 +1,4 @@
-# Kernel development targets v1.127
+# Kernel development targets v1.128
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -222,7 +222,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
 | Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The initial [counterbore screen](results/mounting-rims.md#counterbores) found 16 refusals. |
 | Blind holes and counterbores | Integrate each cylindrical section between moving planes. Verify derivative and STEP fidelity on both cap sides and drill orders. | [Stepped cavities](results/stepped-cavities.md) pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 recovery runs. The two seeded cohorts are regression data. |
-| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The two-variable screen passes 52/96 pairs and the [four-variable screen](results/arc-phase.md) 85/160. [All 16](results/arc-seeding.md) now use native surface derivatives. All 80 [rotation slopes](results/slot-replay.md) now pass. The remaining 75 pairs change cap connectivity. |
+| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The [cap repair](results/cap-indexing.md) brings the two-variable screen to 96/96 pairs and the four-variable screen to 160/160. [All 16](results/arc-seeding.md) now use native surface derivatives. All 80 [rotation slopes](results/slot-replay.md) now pass. Eight near-wall gradients remain unavailable. |
 | Half-disk through cuts | Preserve exact wall endpoints, circular trims, motion and volume under diameter edits. | [Endpoint repair](results/half-disk.md) passes 82/82 imports and 128/246 motion pairs. Stock edge subdivisions, close approaches and grid transitions remain open. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
@@ -3310,7 +3310,7 @@ Do not change the mesh just to hide a derivative discrepancy.
    the same order as the screen, keep the two construction flags
    and draw r in [0.9, 2.1], L in [4, 7], θ in [−55, 55] and
    u in [−1, 1] independently and uniformly per program in that
-   order. Open after development passes.
+   order. Open after development passes. See the [Round 128 outcome](results/cap-indexing.md#reserved-slot-programs).
 
 #### Slot regressions after the incidence repair
 
@@ -3448,7 +3448,7 @@ Probe adjacent overlap depths, angles, sizes and sketch
 windings. Time both passing and repaired cases. Investigate
 median capture slowdowns over 10% on unchanged cases. Preserve
 the mesh slope, intersection export and slot targets above.
-Keep seed 973417 sealed.
+Keep the slot reserve separate from development.
 
 #### Partial gaps at cut endpoints
 
@@ -3822,7 +3822,7 @@ Preserve all six tangency refusals, exact sketch contacts and
 rejection of topology-changing reuse. Retain the earlier 654
 base cases, 188 supported moment Jacobians, 80 transverse cuts
 and 286 enclosed cases including the 48 new placements. Probe
-both sides of any new decision boundary. Keep seed 973417 sealed.
+both sides of any new decision boundary. Keep the slot reserve separate from development.
 
 [Round 121](results/junction-crossings.md) recovers all 30 mirrored
 cuts and 32 randomized cuts. All 124 STEP reimports pass. The 240
@@ -3845,8 +3845,7 @@ the short strip to its endpoints. Test multiple segment counts,
 both sides of the threshold, random placements and rotations.
 Preserve all 24 discarded-side successes, refuse ambiguous
 contacts within the weld margin and reject cross-partition
-replay. Rerun the previous development controls. Keep the held-out
-seed 973417 sealed.
+replay. Rerun the previous development controls. Keep the slot reserve separate from development.
 
 [Round 122](results/retained-junctions.md) restores all 24 short
 rails and 24 randomized cuts. All 144 mesh evaluations and
@@ -3893,7 +3892,7 @@ steps. Track layout changes and refusals separately. Recheck
 small gaps, tangencies, neighboring placements, both directions
 of sketch traversal, prior continuous moment and STEP results.
 Report actual station counts, vertex cost, runtime and memory.
-Keep seed 973417 sealed.
+Keep the slot reserve separate from development.
 
 [Round 124](results/mesh-slopes.md) meets both slope gates
 on 90/90 inputs with no wrong signs. All 540 derivative
@@ -3987,6 +3986,53 @@ changes, both profile subdivisions, the two-step signed edits,
 display precision and STEP. Recheck the [depth gate](#error-from-sampling-deeper-cuts)
 and the [native slot gate](#native-motion-of-line-and-arc-extrusions)
 before opening the reserve.
+
+The [cap indexing study](results/cap-indexing.md) passes
+160/160 four-variable and 96/96 two-variable slot pairs plus
+240/240 rounded profile pairs. Keep these and the f32 and f64
+quality records. Across the newly measured support switch,
+36/384 additional signed angle edits still change connectivity.
+Any future change must preserve the stable pairs. Compare the
+same layout tests and quality metrics at both resolutions.
+Seed 973417 was opened after these development gates passed.
+The 16 reserved slots passed all 160 pairs and 160 STEP imports.
+They now serve as regression cases. Keep the broader independent
+evaluation separate.
+
+#### Slot clearance at a lateral wall
+
+Start with the [16 clearance records](results/cap-indexing/after/clearance.json.gz).
+For through slots with nominal span 6 mm and angle zero, set
+u = 7 − r − g in mm. Use both splits and radii 1 and 2 mm.
+All eight gradients at g = 0.5 or 0.8 × 10⁻⁶ mm are refused.
+At 1.2 and 1.5 × 10⁻⁶ mm they pass. Distinguish the signed
+gap in the exact solid from mesh rounding and the clearance
+test in the construction. Do not merge a positive gap into
+contact or infer a derivative through tangency.
+
+1. Trace both adjacent surfaces and generator identities at
+   the closest point. Require all 16 positive gaps to preserve
+   the enclosed topology, orientations, double precision gap,
+   correct plane and cylinder trims, native seeding, the slot
+   volume and derivative gates and both STEP paths. Measure
+   display precision separately. Require a clear diagnostic
+   where f32 cannot resolve a gap.
+2. Check fresh and frozen mesh and normal indexing for both
+   signs of 5% and 2.5% gap changes through u and r. Compare
+   analytical velocities at endpoints and adjacent samples
+   using the original 10⁻⁶ limit. Report cancellation on the
+   smaller steps. Check the other two coordinates and mixed
+   directions without crossing contact. Revisit the 16 old
+   edits across the numerical threshold. Require agreement
+   when the plans match and explicit rejection where a new
+   plan is necessary.
+3. Include the closest resolvable offsets around each threshold,
+   displaced and rotated variants, true contact, crossings and
+   a second scale. Keep stale replay and derivative checks on
+   both sides. Confirm the chosen construction guard against
+   roundoff and modeling tolerances. Preserve the earlier
+   depth, tilt and polygon tests and compare time and memory.
+   Record every refusal.
 
 ### Polygon extrusion and cap closure
 

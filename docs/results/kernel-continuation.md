@@ -3,39 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.127 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.128 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 127](slot-replay.md) uses `39f19d50f` for tangent rails,
-`8c8890e2c` for numerical rotation and `fca5d1230` for validation.
-See the [manifest](slot-replay/manifest.json) and
-[commands](slot-replay.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_tangent_openings.py docs/results/slot-replay`.
-All 12 measured slot errors and 13 angular biases are resolved.
-Preserve 64 one-sided probes per mode, 80 edited solids and
-160 STEP imports. All 900 depth comparisons and 96 transitions
-reproduce the prior records. Rust passed 1,226 with four ignored.
-Python passed 911 with 18 skipped. Joined passed 25. GPU and
-held-out comparisons remain unverified.
+[Round 128](cap-indexing.md) uses `96ceed353` for the kernel
+and `581562939` for the validation drivers. See the
+[manifest](cap-indexing/manifest.json) and
+[commands](cap-indexing.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_cap_indexing.py docs/results/cap-indexing`.
+All 496 development pairs and 160 reserved slot pairs passed.
+The 16 slots from seed 973417 are now regression data. Keep
+the quality checks and all 36 extra layout changes visible.
+Rust passed 1,227 with four ignored. Python passed 919 with
+18 skipped. Joined passed 25. GPU and broader independent
+comparisons remain open.
 
 ## Next milestone
 
-1. [Stable planar caps](../kernel-targets.md#planar-cap-indexing-under-edits).
-   The [signed edits](slot-replay/after/index.json.gz) isolate
-   changes to cap triangles. Reproduce with
-   `PYTHONPATH=tests python scripts/probe_tangent_openings.py target --study index`.
-   Start with the standalone convex tool, 59 of 80 pairs fail.
-   Trace the projection and tie choices on cases 0 and 4.
-   Compare a triangulation based on boundary order with the
-   current one. Preserve the boundary vertices and measure
-   triangle quality, fresh and frozen motion, normal indexing,
-   STEP and cost. Then address the 16 cut pairs and 36 rounded
-   rectangle pairs. Keep seed 973417 sealed. The previous eight
-   sub-micrometre slot gradient refusals, 36 shifted STEP
+1. [Near-wall slots](../kernel-targets.md#slot-clearance-at-a-lateral-wall).
+   Reproduce eight gradient refusals using the [driver](cap-indexing/clearance.py.gz)
+   with `PYTHONPATH=tests:scripts python target/clearance.py target/clearance.json`
+   after decompressing it. Trace the closest generator and
+   stock side through `arc_opening/tangent.rs` and the implicit
+   vertex constraints on either side of 10⁻⁶ mm. Preserve the
+   precise gap, both exports and explicit refusals at contact.
+   Check f32 rounding separately. The earlier 36 shifted STEP
    vertices, 18 competing junction failures and five intersection
    STEP volume misses remain open.
 2. The blind rotation result is limited to a single complete
@@ -67,6 +63,11 @@ held-out comparisons remain unverified.
    checks.
 
 ## Earlier results
+
+- [Round 127](slot-replay.md) restores all 12 measured slot
+  derivative errors and 13 angular biases. Preserve 64 one-sided
+  probes per mode, 80 edited solids, 160 STEP imports and the
+  900 depth and 96 transition records.
 
 - [Round 126](depth-slopes.md) restores all 56 translation
   misses on the deeper openings and locates 14 mismatched slot

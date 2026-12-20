@@ -120,7 +120,8 @@ def motion(data, reverse, reserved, cohort=configurations, seed=SEED):
           "STEP", len(steps), "stencils", len(errors), "edits", 2*len(errors))
     for k in errors[0]:
         distribution(k, [e[k] for e in errors])
-    distribution("tilt", tilt)
+    if tilt:
+        distribution("tilt", tilt)
     for k in ("volume_rel", "max_mm"):
         distribution("STEP "+k, [e[k] for e in steps])
 

@@ -3,55 +3,53 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.71 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.72 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 71](blind-clearance.md) tested `fc31f33b` against
-`a5555327`. The projected disk check restored 32 clear
-floors. All 72 positive depth cases pass. All 48 contacts
-and clips refuse fresh capture, direct export and both
-forms of replay. With the additional 16 inputs from seed
-719023, the posed runs pass 880 STEP imports, 7,744
-directional checks and 15,488 signed edits. Keep the
-seed for regression. The [manifest](blind-clearance/suites.json)
-and [reproduction](blind-clearance.md#reproduction)
-cover the discarded rim-only trial as well as the current
-candidate. Run `python scripts/check_floor_motion.py`,
-`python scripts/check_blind_motion.py` and
-`python scripts/check_finite_drill.py`, passing each
-`docs/results/blind-clearance`.
+[Round 72](shallow-motion.md) tested `822f5628` against
+`4052072b`. All 96 shallow radius slopes now pass.
+Twenty-three refused edits at a stock partition are
+recovered. The nine outliers and 16 independent inputs
+pass 250 STEP imports, 2,200 directional checks and
+4,400 signed edits. Keep seed 721946 for regression.
+The [manifest](shallow-motion/suites.json) identifies
+the measurements. Use [the audit commands](shallow-motion.md#reproduction)
+with `docs/results/shallow-motion`.
 
 ## Next milestone
 
-1. [Shallow cuts and layout changes](../kernel-targets.md#shallow-penetration-and-sampling-changes).
-   Reproduce with `scripts/probe_floor_sampling.py`.
-   All 96 meshes close. Nine radius slopes miss the
-   1% target, eight at zero offset. Start with the
-   4 mm stock and centered 1 mm cutter, then repeat
-   on the other eight. Separate stock and cutter
-   contributions to the mesh volume derivative.
-   A trial refining only the opening broke closure at
-   two sizes. Denser stock grids can cause a Boolean
-   volume refusal. Preserve the 87 passes and the
-   complete near-contact suite. All 16 pairs straddling
-   the sampling threshold change signature with correct
-   replay refusal. The largest mesh volume jump is
-   0.02228 mm³. Check the lateral boundary of local
-   refinement too. Through-cut sampling changes and
-   four coarse mesh volume misses remain open.
-2. Keep the optional joined measurements and mesh slopes
+1. [Two separated transverse drills](../kernel-targets.md#two-separated-transverse-drills).
+   Reproduce with `scripts/probe_separated_drills.py`.
+   Each cutter works separately. All eight parallel
+   histories refuse the second cut with `WatertightnessSwap`
+   in both builds. The sixteen paired histories with a
+   relative azimuth of 37° or 90° pass the initial static
+   checks. OCCT passes all 32 references. Investigate
+   [the stock partition](shallow-motion.md#two-separated-drills)
+   and the unapplied cylindrical splits. Verify first and
+   second feature motion separately after both operations.
+   This blocks a common multi-feature history even when
+   the cutters are widely separated.
+2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
+   still change the signature on 32 depth pairs and 16
+   lateral pairs. Stale replay correctly refuses. Peak
+   depth volume jump increased to 0.022635 mm³. Test a
+   stable local sampling policy and track its cost while
+   preserving the 96 passing slopes. Through-cut sampling
+   changes and four coarse volume misses remain open.
+3. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
    the 32 fresh mesh switches remain open.
-3. Track explicit material correspondence for more general
+4. Track explicit material correspondence for more general
    surfaces and Boolean features. The line prism flag relies
    on intact plane order and origin motion. Do not infer it
    from locally flat faces alone.
-4. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
+5. [Fresh mesh stability](../kernel-targets.md#fresh-tessellation-and-local-motion)
    remains open. All nine cost alternatives moved switches to
    earlier stocks. The solver guard protects the loss and leaves
    geometry unchanged. Retain the two strict failures on stock 7,
@@ -61,13 +59,17 @@ candidate. Run `python scripts/check_floor_motion.py`,
    tests](../../tests/test_mesh_layout.py) currently use the actual
    stock 7 flip to exercise rollback. Preserve that coverage when
    changing the tessellator.
-5. Deeper histories, general curved Boolean
+6. Deeper histories, general curved Boolean
    operations, multi-step recovery, thin axial gaps and external
    parity remain open. CUDA and nvdiffrast are needed for the GPU
    checks.
 
 ## Earlier results
 
+- [Round 71](blind-clearance.md), code `fc31f33b`, restored
+  32 clear floors, rejected 48 contacts and clips and passed
+  880 STEP imports and 7,744 directional checks. Seed 719023
+  is regression data.
 - [Round 70](blind-drill.md), code `4ce9ab0d`, restored 24
   inclined blind cuts and passed 520 posed STEP imports and
   4,576 directional checks. Seed 705341 is regression data.

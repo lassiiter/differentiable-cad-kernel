@@ -133,6 +133,8 @@ Version 1.70 records [blind drilling](results/blind-drill.md)
 and adds tests of floor clearance and contact.
 Version 1.71 records [floor clearance](results/blind-clearance.md)
 and adds shallow-cut size and sampling checks.
+Version 1.72 records [shallow wall motion](results/shallow-motion.md)
+and adds separated two-drill histories.
 
 ## What counts as success
 
@@ -2095,6 +2097,50 @@ cases, drill direction every four and inclination sign every
 eight. Rotate all results an additional 37° about Z. Check
 both axis parameterizations and both resolutions. Retain
 all exceptions, refusals and threshold crossings.
+
+### Two separated transverse drills
+
+Use the [round 72 baseline](results/shallow-motion.md#two-separated-drills)
+at `822f5628`. Hold the stock and both tools fixed while
+reversing construction order. The eight single cuts must
+continue to work individually. Separate validity of the
+analytic solid, quality of the mesh, local motion and the
+stability of edits.
+
+1. Recover all eight refused parallel histories in
+   [the 32-case driver](../scripts/probe_separated_drills.py).
+   Keep the sixteen paired successes at 37° and 90°.
+   Cover both drilling orders and all combinations of
+   through cuts and blind floors. Require positive
+   separation of the affected stock intervals. Keep
+   overlap, cap crossing and tangency as distinct controls.
+   Never infer that a seam in a partitioned wall is a
+   physical boundary or that a second cut is a no-op.
+2. For all 24 pairs require one valid solid, reciprocal
+   half-edges and shared STEP trims before import. On
+   reimport check one stock and two distinct cutter
+   supports, two stock caps and each expected flat floor,
+   orientation and placement. Include direct, retained
+   and edited export. Require volume error below 10⁻⁸
+   relative to the sum of independently integrated cuts,
+   maximum sampled support error below 10⁻⁶ mm and a
+   separate OCCT Boolean reference. Require closed
+   oriented meshes with relative volume error below 1%
+   at 24 and 48 segments.
+3. Compare both drill radii against the separate
+   circumference integrals within 1%. Test motion of the
+   first opening after the second operation, including
+   independent offsets, heights, blind depths, rotations
+   and mixed edits. Require analytical seeding and the
+   [blind motion gates](#blind-drills-on-round-stock).
+   Keep first- and second-feature provenance separate.
+4. Sweep relative azimuth and axial clearance to locate
+   failure intervals. Preserve all prior shallow, blind,
+   finite, through-drill and web controls. Record calls,
+   peak memory and latency by history length and outcome.
+   Freeze a new independent generator before drawing
+   validation cases. Do not count the baseline as held out.
+
 
 ### Polygon extrusion and cap closure
 

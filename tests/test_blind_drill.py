@@ -158,3 +158,56 @@ def checked_volume(v, f, normals, attr):
     area = torch.cross(b-a, d-a, dim=1)
     assert ((area[:, None]*normals[attr.long()]).sum(-1) > 0.).all()
     return (a*area).sum()/6
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("case", ["center", "cap_alignment"])
+def test_shallow_radius_flux_and_stock_motion(reverse, case):
+    if case == "center":
+        big, radius, y, spin = 4., 1., 0., 19.
+    else:
+        big, radius, spin = 6.664891299726532, 1.088147840274098, 31.864347729849545
+        # One tip lies between the cap setback and the old 10 microradian
+        # allowance for a nearly vertical edge on an unrelated face.
+        n = math.ceil(math.pi/math.acos(1.-.001/big))
+        y = big*math.sin(33*math.tau/(6*n)-7.5e-6)-radius
+    floor = -math.sqrt(big*big-(radius+y)**2)+.001
+    m = dc.Model()
+    r = m.param("radius", radius)
+    bar = m.cylinder(big, 16., segments=48)
+    tool = m.cylinder(r, 10.+floor, segments=48)
+    tool = tool.translate(0., 0., -floor if reverse else -10.)
+    tool = tool.rotate(0., -90. if reverse else 90., spin).translate(0., y, 8.)
+    p = m.compile(bar-tool)
+    t = p.initial_theta(dtype=torch.float64)
+
+    def sample(u):
+        return p.forward_with_normals(u, circle_segments=48, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True)
+
+    v, f, n, a, _, meta = sample(t)
+    handle = meta.handle
+    assert b"B_SPLINE_CURVE_WITH_KNOTS" in handle.export_step_bytes()
+    grad, = torch.autograd.grad(checked_volume(v, f, n, a), t)
+    mean = sum(math.sqrt(big**2-(y+radius*math.sin(math.tau*i/256))**2) for i in range(256))/256
+    exact = -math.tau*radius*(mean+floor)
+    assert abs(float(grad[0])/exact-1.) < .01
+    # Interior samples between the stock caps and rim stay on the
+    # stock and have zero instantaneous radial velocity.
+    x, w, z = v.detach().T
+    interior = ((z-8.).abs() > 2.) & ((z-8.).abs() < 7.99)
+    assert interior.any()
+    assert (torch.hypot(x, w)[interior]-big).abs().max() < 1e-8
+    dv = torch.frombuffer(bytearray(handle.forward_velocities_bytes(0)), dtype=t.dtype).reshape_as(v)
+    assert (x*dv[:, 0]+w*dv[:, 1])[interior].abs().max() < 1e-8
+    samples = []
+    for side in (-1, 1):
+        u = t.detach()+side*1e-6
+        points, _, normals, _, _, fresh = sample(u)
+        assert meta.signature == fresh.signature and handle.same_mesh_layout(fresh.handle)
+        for evaluate, actual in ((handle.evaluate_frozen_f64_bytes, points),
+                                 (handle.evaluate_frozen_normals_f64_bytes, normals)):
+            replay = torch.frombuffer(bytearray(evaluate(u.tolist())), dtype=t.dtype).reshape_as(actual)
+            torch.testing.assert_close(replay, actual, atol=1e-7, rtol=0.)
+        samples.append(points)
+    torch.testing.assert_close((samples[1]-samples[0])/2e-6, dv, atol=1e-6, rtol=0.)

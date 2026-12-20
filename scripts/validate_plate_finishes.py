@@ -75,7 +75,7 @@ def reference(s, q):
     return body.rotate((0., 0., 0.), (0., 0., 1.), yaw).translate((shift, 0., 0.))
 
 
-def motion(row, p, *, target=target, reference=reference, names=NAMES, mix=MIX):
+def motion(row, p, *, target=target, reference=reference, names=NAMES, mix=MIX, steps=(1e-5, 5e-6)):
     s = row["spec"]
     t = p.initial_theta(dtype=torch.float64)
     expected, rates = target(s, t.tolist())
@@ -87,7 +87,7 @@ def motion(row, p, *, target=target, reference=reference, names=NAMES, mix=MIX):
         e["native"] = h.plate_moments()
         e["reference"] = describe(reference(s, x.tolist()), target(s, x.tolist())[0])
 
-    probe(row, p, t, expected, rates, names, mix, endpoint=endpoint)
+    probe(row, p, t, expected, rates, names, mix, endpoint=endpoint, steps=steps)
     for test in row["probes"]:
         d = t.new_tensor(mix) if test["name"] == "mixed" else torch.eye(len(t), dtype=t.dtype)[names.index(test["name"])]
         test["slope"] = float(grad@d)/1000.

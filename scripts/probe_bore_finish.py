@@ -21,7 +21,7 @@ def motion(row):
     probe(row, p, t, target, rates, ("drill", "finish"), (.6, -.8))
 
 
-def probe(row, p, t, target, rates, names, direction, *, endpoint=None):
+def probe(row, p, t, target, rates, names, direction, *, endpoint=None, steps=(1e-5, 5e-6)):
     """Common fresh and frozen probe for drill, finish and mixed directions."""
     def build(q):
         return p.forward_with_normals(q, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
@@ -43,7 +43,7 @@ def probe(row, p, t, target, rates, names, direction, *, endpoint=None):
     probes = row["probes"] = []
     for name, d in zip((*names, "mixed"), (*torch.eye(len(t), dtype=t.dtype), mixed), strict=True):
         speed = (velocities*d[:, None, None]).sum(0)
-        for step in (1e-5, 5e-6):
+        for step in steps:
             record = dict(name=name, step=step, ends=[], ok=False)
             probes.append(record)
             sides = []

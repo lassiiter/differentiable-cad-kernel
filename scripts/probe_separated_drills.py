@@ -35,6 +35,10 @@ def histories():
 
 
 def features(spec):
+    if "tools" in spec:
+        for i in spec["order"]:
+            yield i, *spec["tools"][i]
+        return
     if "levels" in spec:
         for i in spec["order"]:
             r, y, end = ((1.25, .25, .5), (1., -.3, -.7), (.875, 0., .4), (1.125, .15, .8))[i]
@@ -61,7 +65,7 @@ def reference(spec):
     return dict(volume=result, rates=rates)
 
 
-def compare(row, path):
+def compare(row, path, *, inspect_trims=False):
     ref = row["target"] = reference(row)
     model = dc.Model()
     stock = model.cylinder(5., 16., segments=48)
@@ -69,7 +73,8 @@ def compare(row, path):
     for i, r, y, z, end, azimuth in features(row):
         radius = model.param("radius"+str(i), r)
         tool = model.cylinder(radius, 7.+end, segments=48).translate(0., 0., -7.)
-        tool = tool.rotate(0., 90., 19.).translate(0., y, z)
+        spin = row["spins"][i] if "spins" in row else 19.
+        tool = tool.rotate(0., 90., spin).translate(0., y, z)
         stock = stock-tool.rotate(0., 0., azimuth)
         cutter = cq.Solid.makeCylinder(r, 7.+end, (-7., y, z), (1., 0., 0.))
         external = external.cut(cutter.rotate((0., 0., 0.), (0., 0., 1.), azimuth))
@@ -83,7 +88,7 @@ def compare(row, path):
                 p.export_step(t, path)
             else:
                 v, f, m, a, _, meta = p.forward_with_normals(
-                    t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
+                    t, circle_segments=row.get("segments", 48), height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
                 mesh = result["mesh"] = quality(v.detach(), f, m.detach(), a)
                 result["closed_oriented"] = valid(mesh)
                 stats = result["seeding"] = meta.handle.analytical_seeding_stats()
@@ -91,6 +96,9 @@ def compare(row, path):
                 rate, = torch.autograd.grad(volume(v, f), t)
                 result["rates"] = {str(i): x for i, x in zip(row["order"], rate.tolist(), strict=True)}
                 path.write_bytes(meta.handle.export_step_bytes())
+            if inspect_trims:
+                from validate_cross_drill import topology
+                result["shared"] = topology(path.read_bytes(), len(row["order"]))
             shape, = cq.importers.importStep(str(path)).vals()
             result["step"] = measure(shape, ref["volume"])
         except dc.DcadError as exc:

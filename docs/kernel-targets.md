@@ -1,4 +1,4 @@
-# Kernel development targets v1.73
+# Kernel development targets v1.74
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -137,6 +137,8 @@ Version 1.72 records [shallow wall motion](results/shallow-motion.md)
 and adds separated two-drill histories.
 Version 1.73 records [paired drilling](results/parallel-drills.md)
 and adds order and trim checks after three and four operations.
+Version 1.74 tests the last cutter seam near a regular sample
+and records limits of motion on longer histories.
 
 ## What counts as success
 
@@ -2196,6 +2198,23 @@ twelve incorrect exports to preserve reciprocal shared
 trims before import, one seam per drill, volume within
 10⁻⁸ relative and sampled residuals below 10⁻⁶ mm against
 both incident supports. Keep the 52 passing histories.
+
+Test all 128 orders at both 24 and 48 requested segments.
+At orders 80 and 104, offset the fourth cutter seam from
+its fourth regular station by 0 and ±0.00001, 0.0001, 0.0005,
+0.001, 0.0014, 0.0016, 0.002 and 0.005 mm of cutter arc.
+Preserve exact coincidence as a separate control. Use the
+[order driver](../scripts/validate_drill_order.py). After the
+protocol commit draw twelve sets with Python `random.Random(741253)`.
+Alternate through and mixed histories starting with through.
+In level order multiply each radius by a uniform factor
+0.95–1.05, then add independent uniform offsets to lateral
+position (±0.06 mm), height (±0.2 mm) and azimuth (±1°).
+For the last tool draw a distance 0.00005–0.00135 mm, with
+sign alternating every two sets starting positive. Draw the
+first three spin angles from 5–75°. Test both 0123 and
+2013 at both resolutions. Keep every failure. Count
+reciprocal STEP and continuous motion separately.
 
 Next recover the 64 parallel refusals. Bound the affected
 axial intervals before joining more bands. Distinguish

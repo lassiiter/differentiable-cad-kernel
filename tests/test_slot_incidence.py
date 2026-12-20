@@ -43,3 +43,41 @@ def test_cut_preserves_tangent_endpoints_and_radial_motion(angle, split):
     delta = 1e-5
     plus, minus = (vectors(h.evaluate_frozen_f64_bytes([1.+k*delta])) for k in (1., -1.))
     torch.testing.assert_close(velocity, (plus-minus)/(2*delta), atol=1e-6, rtol=0.)
+
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("radius", [1., 2.])
+def test_cut_rim_follows_both_signs_of_rotation(split, radius):
+    m = dc.Model()
+    angle = m.param("angle", 0.)
+    r = radius
+    path = m.sketch().move_to(-3., -r).line_to(3., -r)
+    for x, sign in [(3., 1.), (-3., -1.)]:
+        if split:
+            path.arc_to(x+sign*r, 0., center=(x, 0.))
+        path.arc_to(x, sign*r, center=(x, 0.))
+        if sign > 0.:
+            path.line_to(-3., r)
+    tool = path.extrude(12.).rotate(0., 0., angle).translate(10., 7.5, -1.)
+    p = m.compile(m.cube(20., 15., 10.)-tool)
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, _, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+
+    def vectors(data):
+        return torch.frombuffer(bytearray(data), dtype=t.dtype).view(-1, 3)
+
+    xyz = v.detach()-t.new_tensor([10., 7.5, 0.])
+    x, y, z = xyz.T
+    rim = (torch.hypot(x-x.clamp(-3., 3.), y)-r).abs() < 1.e-8
+    assert rim.sum() > 8
+    rigid = torch.stack((-y, x, 0.*z), 1)[rim]*math.pi/180.
+    velocity = vectors(meta.handle.forward_velocities_bytes(0))
+    torch.testing.assert_close(velocity[rim], rigid, atol=1.e-7, rtol=0.)
+    for step in (1.e-5, -1.e-5):
+        moved = vectors(meta.handle.evaluate_frozen_f64_bytes([step]))
+        torch.testing.assert_close(((moved-v.detach())/step)[rim], rigid, atol=1.e-7, rtol=0.)
+    a, b, c = v[f.long()].unbind(1)
+    volume = (a*torch.cross(b, c, dim=1)).sum()/6.
+    grad, = torch.autograd.grad(volume, t)
+    assert abs(grad.item()) < 1.e-7

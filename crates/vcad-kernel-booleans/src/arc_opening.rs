@@ -1,6 +1,8 @@
-//! A through extrusion of a circular segment near one side of a box.
+//! Paired cap and wall rails for through cuts with circular sketch arcs.
 //! Retain the circular pieces on each side of the opening, including
 //! their sketch supports, before any classification probe or gap repair.
+
+mod tangent;
 
 use crate::BooleanOp;
 use std::collections::HashMap;
@@ -205,6 +207,9 @@ pub(super) fn apply(
         .values()
         .map(|f| f.surface_index)
         .collect();
+    if let Some(opening) = tangent::enclosed(stock, tool, c, &faces) {
+        return Some(opening);
+    }
     for &id in &faces {
         let x = *plane(id)?.normal_dir.as_ref();
         let d = (plane(id)?.origin - c.center).dot(x);
@@ -341,8 +346,8 @@ impl Section {
         segments: u32,
     ) -> Option<BRepSolid> {
         let [bottom, right, top, left, base, lid] = walls;
-        let [u, v, h] = self.low;
-        let [w, d, end] = self.high;
+        let [u, v, _] = self.low;
+        let [w, d, _] = self.high;
         let mut geometry = GeometryStore::new();
         geometry.surfaces = stock.geometry.surfaces.clone();
         let mut path = vec![
@@ -427,6 +432,20 @@ impl Section {
             (top, vec![self.point(w, d)]),
             (left, vec![self.point(u, d)]),
         ]);
+        self.assemble(stock, geometry, [base, lid], path, hole)
+    }
+
+    // Pair each cap edge with the same station on the adjacent wall.
+    // The stock path is counterclockwise and the inner wire clockwise.
+    fn assemble(
+        &self,
+        stock: &BRepSolid,
+        geometry: GeometryStore,
+        [base, lid]: [usize; 2],
+        path: Vec<(usize, Vec<Point3>)>,
+        hole: Vec<(usize, Vec<Point3>)>,
+    ) -> Option<BRepSolid> {
+        let lift = self.z * (self.high[2] - self.low[2]);
         let mut t = Topology::new();
         let mut loops = Vec::new();
         let mut inner = None;
@@ -439,7 +458,7 @@ impl Section {
             for (_, points) in &contour {
                 let mut strip = Vec::new();
                 for &p in points {
-                    let pair = [t.add_vertex(p), t.add_vertex(p + self.z * (end - h))];
+                    let pair = [t.add_vertex(p), t.add_vertex(p + lift)];
                     for j in 0..2 {
                         rings[j].push(pair[j]);
                     }

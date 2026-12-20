@@ -41,7 +41,7 @@ apply throughout. Update this table in place with verified evidence.
 
 | Phase | Status | Evidence needed to advance |
 | --- | --- | --- |
-| A0 | Active | Through-cut trace, independent errors, measured work, time, memory and budgets |
+| A0 | Active | [First controls](../benchmarks/architecture.md) passed. Native counters, memory and cost budgets remain open |
 | A1 | Pending | Native Boolean history verified on final entities |
 | A2 | Pending | Shared B-rep types, compatible callers and export |
 | A3 | Pending | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
@@ -49,12 +49,20 @@ apply throughout. Update this table in place with verified evidence.
 | A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
-**Next action for A0.** Start from kernel `26133613c`. Follow the translated
-cutter through actual Boolean dispatch and final remaps. Compare mesh and
-moment derivatives with independent references. Separate diagnostic synthesis
-from backward work. Sweep parameter count and history depth, including shared
-inputs and a supported fillet. Freeze budgets before changing behavior.
-All architecture checks remain open.
+**A0 progress.** The [first controls](../benchmarks/architecture.md) use
+driver `c492e83c` and kernel `26133613c`. All three mesh controls, both plate
+comparisons and seven translation configurations passed. The installed
+release extension was `python/solidgrad/_solidgrad.abi3.so` (hash in the
+[manifest](https://github.com/lassiiter/solidgrad-benchmarks/blob/58ca69694c757db2f4c7bcd5acb0f70b6320ec28/results/architecture/a0-controls-c492e83c/manifest.json)).
+Run the [baseline commands](../../benchmarks/README.md#architecture-baseline)
+and `python -m pytest -q -rs tests` (1,127 passed, 18 skipped for the optional
+joined-bore build and CUDA/nvdiffrast). No native code changed in this round.
+
+**Next action for A0.** Instrument the executed through-cut path from split
+and sewing maps to final entities, actual matching and node visits, dependent
+rows, probes and rebuilds. The public statistics method reruns synthesis.
+Measure retained and peak memory across the same workloads. Set cost budgets
+before A1. Keep the driver tolerances and all A6 acceptance checks active.
 
 ## Feature backlog
 

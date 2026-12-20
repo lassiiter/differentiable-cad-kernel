@@ -64,3 +64,32 @@ def test_partition_crossing_needs_fresh_capture(reverse, sign):
     assert not h.same_mesh_layout(other)
     with pytest.raises(dc.TopologyChangedError):
         h.evaluate_frozen_f64_bytes(moved.tolist())
+
+
+@pytest.mark.parametrize("angle", [37., 58.])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_whole_45_degree_arcs_keep_their_sample_count(angle, reverse):
+    # The wall hides one or two junctions. Each remaining complete
+    # 45 degree arc spans exactly eight cells of the 64-interval grid.
+    k = .4
+    model = dc.Model()
+    r = model.param("r", 1.7*k)
+    gap = -k*(1.7*(1.-math.cos(math.radians(angle)))-.015)
+    x = model.param("x", 12.*k-1.7*k-gap)
+    start = -r if reverse else r
+    path = model.sketch().move_to(start, 0.)
+    for degrees in ((135., 90., 45.) if reverse else (45., 90., 135.)):
+        a = math.radians(degrees)
+        path.arc_to(r*math.cos(a), r*math.sin(a), center=(0., 0.), ccw=not reverse)
+    path.arc_to(-start, 0., center=(0., 0.), ccw=not reverse).close()
+    tool = path.extrude(12.*k).rotate(0., 0., -angle).translate(x, 5.*k+.17*k, -k)
+    p = model.compile(model.cube(12.*k, 10.*k, 10.*k)-tool)
+    t = p.initial_theta(dtype=torch.float64)
+    h = p.capture(t, circle_segments=48)
+    speed = vectors(h.forward_velocities_bytes(0))
+    for step in (1e-6*k, 5e-7*k, 2.5e-7*k):
+        edits = (t-t.new_tensor([step, 0.]), t+t.new_tensor([step, 0.]))
+        for u in edits:
+            assert h.same_mesh_layout(p.capture(u, circle_segments=48))
+        lo, hi = [vectors(h.evaluate_frozen_f64_bytes(u.tolist())) for u in edits]
+        torch.testing.assert_close((hi-lo)/(2*step), speed, atol=1e-6, rtol=0.)

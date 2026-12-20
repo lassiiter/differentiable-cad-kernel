@@ -281,7 +281,17 @@ impl Section {
             let steps = if delta <= PI / 16. {
                 1
             } else {
-                ((segments.clamp(64, 256) as f64 * delta / TAU).ceil() as usize).max(4)
+                // Summed rail angles can put an exact integer count a
+                // few ulps above the boundary after a radius edit. Do
+                // not introduce a new vertex for that roundoff alone.
+                let count = segments.clamp(64, 256) as f64 * delta / TAU;
+                let nearest = count.round();
+                let stable = if (count - nearest).abs() <= 64. * f64::EPSILON * count {
+                    nearest
+                } else {
+                    count.ceil()
+                };
+                (stable as usize).max(4)
             };
             let points = (0..steps)
                 .map(|j| self.circle(from - delta * j as f64 / steps as f64))

@@ -14,6 +14,7 @@ from ._joined import JoinedCapture
 from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
 from .cad import CompiledProgram, Frame, Model, ParamSpec, Sketch2D, SolidRef, Workplane
 from .export import export_stl
+from .mesh_frame import MeshFrame
 from .expr import (
     Expr,
     acos,
@@ -68,6 +69,7 @@ __all__ = [
     "JoinedCapture",
     "Joint",
     "Link",
+    "MeshFrame",
     "Model",
     "OptimizeResult",
     "ParamSpec",

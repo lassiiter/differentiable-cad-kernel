@@ -11,6 +11,7 @@ from torch.autograd.function import once_differentiable
 
 from . import _dcad
 from ._joined import JoinedCapture
+from .mesh_frame import MeshFrame
 
 
 def _mesh_positions(cap: _dcad.CaptureHandle | JoinedCapture, dtype: torch.dtype) -> np.ndarray:
@@ -33,6 +34,7 @@ class CaptureMeta:
     volume: float = 0.0
     backward_timing_ms: dict[str, float] = field(default_factory=dict)
     handle: Any = None
+    mesh_frame: MeshFrame | None = None
 
 
 def _capture_for_forward(

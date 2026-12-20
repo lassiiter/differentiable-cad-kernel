@@ -13,6 +13,7 @@ from . import _dcad
 from ._joined import JoinedCapture
 from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume, _PlateMoments, _SignedDistance, _capture_for_forward
 from .expr import Expr, ScalarLike, as_expr
+from .mesh_frame import MeshFrame, _output_dtype
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
 
@@ -1144,11 +1145,19 @@ class CompiledProgram:
         probe_h: float = 1e-6,
         expected_signature: Optional[_dcad.TopologySignature] = None,
         mesh_dtype: Optional[torch.dtype] = None,
+        mesh_frame: MeshFrame | None = None,
         retain_handle: bool = False,
         pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
-        """Evaluate B-rep mesh `(verts, faces)` connected to `theta` via PyTorch autograd."""
-        meta = CaptureMeta()
+        """Evaluate B-rep mesh `(verts, faces)` connected to `theta` via PyTorch autograd.
+
+        A fixed mesh_frame expresses positions in local coordinates before
+        conversion to mesh_dtype. Captures and exports stay in world space.
+        """
+        meta = CaptureMeta(mesh_frame=mesh_frame)
+        if mesh_frame is not None:
+            local_dtype = _output_dtype(mesh_frame, theta, mesh_dtype)
+            mesh_dtype = torch.float64
         retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
         verts, faces = BRepDiffFunction.apply(
             theta,
@@ -1163,6 +1172,8 @@ class CompiledProgram:
             pre_captured,
             retain_for_grad,
         )
+        if mesh_frame is not None:
+            verts = mesh_frame._positions(verts, faces, local_dtype)
         return verts, faces, meta
 
     def extrusion_distance(self, theta: torch.Tensor, points: torch.Tensor) -> torch.Tensor:
@@ -1227,13 +1238,19 @@ class CompiledProgram:
         probe_h: float = 1e-6,
         expected_signature: Optional[_dcad.TopologySignature] = None,
         mesh_dtype: Optional[torch.dtype] = None,
+        mesh_frame: MeshFrame | None = None,
         retain_handle: bool = False,
         pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, CaptureMeta]:
         """Evaluate watertight `(verts, faces)` PLUS differentiable split-corner
         analytical `(normals, attr_faces, face_ids)` for RGB/shading `nvdiffrast`.
+        With mesh_frame, rotate normals and transform positions into the
+        fixed local frame before conversion. The capture stays in world space.
         """
-        meta = CaptureMeta()
+        meta = CaptureMeta(mesh_frame=mesh_frame)
+        if mesh_frame is not None:
+            local_dtype = _output_dtype(mesh_frame, theta, mesh_dtype)
+            mesh_dtype = torch.float64
         retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
         verts, faces, normals, attr_faces, face_ids = BRepDiffNormalsFunction.apply(
             theta,
@@ -1248,6 +1265,9 @@ class CompiledProgram:
             pre_captured,
             retain_for_grad,
         )
+        if mesh_frame is not None:
+            verts = mesh_frame._positions(verts, faces, local_dtype)
+            normals = mesh_frame.vectors_to_local(normals).to(local_dtype)
         return verts, faces, normals, attr_faces, face_ids, meta
 
     def __call__(
@@ -1259,6 +1279,7 @@ class CompiledProgram:
         probe_h: float = 1e-6,
         expected_signature: Optional[_dcad.TopologySignature] = None,
         mesh_dtype: Optional[torch.dtype] = None,
+        mesh_frame: MeshFrame | None = None,
         retain_handle: bool = False,
         pre_captured: Optional[_dcad.CaptureHandle | JoinedCapture] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
@@ -1269,6 +1290,7 @@ class CompiledProgram:
             probe_h=probe_h,
             expected_signature=expected_signature,
             mesh_dtype=mesh_dtype,
+            mesh_frame=mesh_frame,
             retain_handle=retain_handle,
             pre_captured=pre_captured,
         )

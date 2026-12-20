@@ -1,0 +1,133 @@
+//! Normal extrusions of a mixed line/arc loop with fixed radial directions.
+//! A moving arc trim needs angular station velocities in addition to surface
+//! rates. Keep such edits on the existing probe path.
+use super::super::{CylinderSurface, D};
+use super::{plane, BRepSolid, DVec3, Expr, SegmentSpec, SurfDeriv};
+use vcad_kernel_topo::Orientation;
+
+const TOL: f64 = 1e-10;
+
+fn endpoints(s: &SegmentSpec) -> (&[Expr; 2], &[Expr; 2]) {
+    match s {
+        SegmentSpec::Line { start, end } | SegmentSpec::Arc { start, end, .. } => (start, end),
+    }
+}
+
+pub(super) fn derivatives(
+    segments: &[SegmentSpec],
+    [origin, ex, ey]: [DVec3; 3],
+    direction: DVec3,
+    brep: &BRepSolid,
+    theta: &[f64],
+    k: usize,
+) -> Option<Vec<SurfDeriv>> {
+    let axis = direction.normalize()?;
+    let normal = ex.cross(ey).normalize()?;
+    let topo = &brep.topology;
+    let n = segments.len();
+    if !(segments
+        .iter()
+        .any(|s| matches!(s, SegmentSpec::Line { .. }))
+        && topo.faces.len() == n + 2
+        && brep.geometry.surfaces.len() == n + 2
+        && ex.dot(ey).real.abs() < 1e-12
+        && ex.dual().norm() < 1e-12
+        && ey.dual().norm() < 1e-12
+        && axis.cross(normal).real().norm() < 1e-12
+        && axis.dual().norm() < 1e-12)
+    {
+        return None;
+    }
+    let point = |[u, v]: &[Expr; 2]| {
+        let x = u.eval_dual(theta, k).ok()??;
+        let y = v.eval_dual(theta, k).ok()??;
+        Some(origin.add(ex.scale(x)).add(ey.scale(y)))
+    };
+    let mut starts = Vec::with_capacity(n);
+    for (i, s) in segments.iter().enumerate() {
+        let (a, b) = endpoints(s);
+        if b != endpoints(&segments[(i + 1) % n]).0 {
+            return None;
+        }
+        starts.push(point(a)?);
+    }
+    // The builder may reverse traversal about the original first point.
+    // Reflection of sketch Y for negative depth also flips handedness.
+    let reflected = axis.dot(normal).real < 0.;
+    let traversal = |reverse: bool| {
+        let mut out = Vec::with_capacity(n + 2);
+        for (i, face) in topo.faces.values().take(n).enumerate() {
+            let j = if reverse { n - 1 - i } else { i };
+            let (mut a, mut b) = (starts[j], starts[(j + 1) % n]);
+            if reverse {
+                std::mem::swap(&mut a, &mut b);
+            }
+            let steps = face.sketch_arc_steps.unwrap_or(1);
+            let rim = topo.loop_vertices(face.outer_loop);
+            // Wall loop runs along the bottom chain, then back along the top.
+            let corners = [a, b, b.add(direction), a.add(direction)];
+            if face.surface_index != i
+                || rim.len() != 2 * (steps + 1)
+                || ![0, steps, steps + 1, 2 * steps + 1]
+                    .into_iter()
+                    .zip(corners)
+                    .all(|(idx, p)| {
+                        (topo.vertices[rim[idx]].point.coords() - p.real()).norm() < TOL
+                    })
+            {
+                return None;
+            }
+            let d = match &segments[j] {
+                SegmentSpec::Line { .. }
+                    if face.sketch_arc_steps.is_none()
+                        && face.orientation == Orientation::Forward =>
+                {
+                    plane(brep, i, a, b.sub(a).cross(direction).normalize()?)?
+                }
+                SegmentSpec::Arc { center, ccw, .. } if steps >= 2 => {
+                    let cylinder = brep.geometry.surfaces[i]
+                        .as_any()
+                        .downcast_ref::<CylinderSurface>()?;
+                    let c = point(center)?;
+                    let forward = *ccw ^ reverse ^ reflected;
+                    if !(forward == (face.orientation == Orientation::Forward)
+                        && (cylinder.center.coords() - c.real()).norm() < TOL
+                        && (*cylinder.axis.as_ref() - axis.real()).norm() < TOL
+                        && c.dual().norm().is_finite())
+                    {
+                        return None;
+                    }
+                    let rate = |delta: DVec3| {
+                        let radial = delta.normalize()?;
+                        let dr = radial.real().dot(delta.dual());
+                        ((delta.real().norm() - cylinder.radius).abs() < TOL
+                            && radial.dual().norm() < 1e-12
+                            && dr.is_finite())
+                        .then_some(dr)
+                    };
+                    let start = a.sub(c);
+                    let dr = rate(start)?;
+                    if !((*cylinder.ref_dir.as_ref() - start.normalize()?.real()).norm() < TOL
+                        && (dr - rate(b.sub(c))?).abs() < TOL)
+                    {
+                        return None;
+                    }
+                    SurfDeriv {
+                        vel: c.dual(),
+                        cyl_r: dr,
+                        ..Default::default()
+                    }
+                }
+                _ => return None,
+            };
+            out.push(d);
+        }
+        out.push(plane(brep, n, starts[0], axis.scale(D::new(-1., 0.)))?);
+        out.push(plane(brep, n + 1, starts[0].add(direction), axis)?);
+        Some(out)
+    };
+    match (traversal(false), traversal(true)) {
+        (Some(out), None) | (None, Some(out)) => Some(out),
+        _ => None,
+    }
+}

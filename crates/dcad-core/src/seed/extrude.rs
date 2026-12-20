@@ -1,4 +1,6 @@
-//! First variation of planar extrusions with line-only outer and inner loops.
+//! First variation of verified planar extrusions.
+
+mod arc;
 
 use super::{eval_vec3_dual, line_loop, sketch_frame, BRepSolid, DVec3, Plane, SurfDeriv};
 use super::{CoreError, ParamSeeding, SurfaceSeed};
@@ -77,24 +79,18 @@ pub(super) fn derivatives(
     if depth < 0. {
         cap = frame[2].cross(frame[1]).normalize()?;
     }
+    if holes.is_empty()
+        && profile
+            .segments
+            .iter()
+            .any(|s| matches!(s, SegmentSpec::Arc { .. }))
+    {
+        return arc::derivatives(&profile.segments, frame, direction, brep, theta, k);
+    }
     let surfaces = &brep.geometry.surfaces;
     let mut out = Vec::with_capacity(surfaces.len());
-    let mut push = |point: DVec3, normal: DVec3| {
-        let plane = surfaces.get(out.len())?.as_any().downcast_ref::<Plane>()?;
-        let omega = normal.real().cross(normal.dual());
-        if !((plane.origin.coords() - point.real()).norm() < 1e-10
-            && (*plane.normal_dir.as_ref() - normal.real()).norm() < 1e-10
-            && omega.norm().is_finite()
-            && point.dual().norm().is_finite())
-        {
-            return None;
-        }
-        // Only the normal's rotation affects the plane constraint.
-        out.push(SurfDeriv {
-            vel: point.dual(),
-            omega,
-            ..Default::default()
-        });
+    let mut push = |point, normal| {
+        out.push(plane(brep, out.len(), point, normal)?);
         Some(())
     };
 
@@ -137,4 +133,27 @@ pub(super) fn derivatives(
     push(start, cap.scale(tang::Dual::new(-1., 0.)))?;
     push(start.add(direction), cap)?;
     (vertices.next().is_none() && out.len() == surfaces.len()).then_some(out)
+}
+
+fn plane(brep: &BRepSolid, index: usize, point: DVec3, normal: DVec3) -> Option<SurfDeriv> {
+    let plane = brep
+        .geometry
+        .surfaces
+        .get(index)?
+        .as_any()
+        .downcast_ref::<Plane>()?;
+    let omega = normal.real().cross(normal.dual());
+    if !((plane.origin.coords() - point.real()).norm() < 1e-10
+        && (*plane.normal_dir.as_ref() - normal.real()).norm() < 1e-10
+        && omega.norm().is_finite()
+        && point.dual().norm().is_finite())
+    {
+        return None;
+    }
+    // Only the normal's rotation affects the plane constraint.
+    Some(SurfDeriv {
+        vel: point.dual(),
+        omega,
+        ..Default::default()
+    })
 }

@@ -10,7 +10,7 @@
 //! - **BicubicBlock**: linear control net and side plane velocities.
 //! - **Revolve**: dual meridian coordinates on stable line profiles, including
 //!   moving frames, generator dimensions and partial sweep angles.
-//! - **Extrude**: planar caps and line walls of verified polygon loops, including holes.
+//! - **Extrude**: polygon loops with holes and verified fixed-angle line/arc profiles.
 //! - **Loft**: line-profile vertices on stable planar and bilinear faces.
 //! - **Affine transforms (`Translate`, `Rotate`, `Scale`, `Mirror`)**:
 //!   exact analytical Lie-algebra / chain-rule propagation — zero extra builds.
@@ -22,7 +22,7 @@
 //! - **Chamfer**, **EdgeBlend**: planar bevels and selected circular rounds on rigid boxes.
 //! - **ShellOpen**: verified planar copies and inward offsets on stable selections.
 //! - **Derived feature / generator ops (other `Fillet`, other `Chamfer`, `Shell`, other `ShellOpen`,
-//!   `Prism`, curved or ambiguous extrusions, ambiguous lofts and revolutions)**:
+//!   `Prism`, other extrusions, ambiguous lofts and revolutions)**:
 //!   isolated **local-node** incremental `±h` probe on only that node's ancestor
 //!   subgraph (never rebuilding downstream Booleans), whose resulting surface
 //!   seeds then propagate analytically through all downstream transforms & Booleans.

@@ -1,0 +1,332 @@
+//! Differential controls for the first A3 local operation.
+use solidgrad::solidgrad_booleans::history::{HistoryError, StationKind};
+use solidgrad_core::{
+    program::rim_motion::{RimError, RimMotion},
+    seed::synthesize_single_analytical,
+    Expr, NodeOp, Program, ProgramSpec,
+};
+use solidgrad_diff::{evaluate_with_pullback, evaluate_with_sensitivity};
+use solidgrad_math::{Point3, Vec3};
+use solidgrad_tessellate::{
+    frozen::{canonical_index, capture_plan, NodeRecipe},
+    TessellationParams,
+};
+use std::collections::HashMap;
+
+const GRAPH: &str = include_str!("fixtures/shared_tool.json");
+
+fn weights(n: usize, offset: usize) -> Vec<Vec3> {
+    (0..n)
+        .map(|i| {
+            let t = (i + offset) as f64;
+            Vec3::new((t * 0.3).sin(), (t * 0.21).cos(), (t + 0.2).sin())
+        })
+        .collect()
+}
+
+fn dot(a: &[Vec3], b: &[Vec3]) -> f64 {
+    assert_eq!(a.len(), b.len());
+    a.iter().zip(b).map(|(v, w)| v.dot(*w)).sum()
+}
+
+#[test]
+fn shared_tool_matches_checked_parameter_loop() {
+    let program = Program::from_json(GRAPH).unwrap();
+    for theta in [[1.5, 4.], [1.2, 15.]] {
+        let build = program.build_with_history(&theta).unwrap();
+        let rules = build.rim_rules(5).unwrap();
+        let body = build.solids()[5].as_brep().unwrap();
+        let index = canonical_index(body);
+        let plan = capture_plan(
+            body,
+            &TessellationParams {
+                circle_segments: 24,
+                height_segments: 2,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let slots: HashMap<_, _> = plan
+            .nodes
+            .iter()
+            .enumerate()
+            .filter_map(|(i, node)| {
+                if let NodeRecipe::TopoVertex { vertex } = node {
+                    Some((index.vertices[*vertex as usize], i))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        for k in 0..2 {
+            let (seed, stats) =
+                synthesize_single_analytical(&program, &theta, build.solids(), k, 1e-6).unwrap();
+            assert_eq!(
+                (stats.local_probe_steps, stats.full_fallback_params),
+                (0, 0)
+            );
+            let reference = evaluate_with_sensitivity(body, &plan, &seed).unwrap();
+            let mut all = vec![Vec3::default(); plan.nodes.len()];
+            let mut sum = 0.;
+            let mut count = 0;
+            let mut max_error = 0_f64;
+            for rule in &rules {
+                let (stock, cutter) = rule.inputs();
+                assert_eq!(cutter.base, 0);
+                assert_eq!(stock.operand, rule.rim().created_at - 1);
+                let m = if k == 0 {
+                    RimMotion {
+                        radius: 1.,
+                        ..Default::default()
+                    }
+                } else {
+                    RimMotion {
+                        tool: if cutter.operand == 1 {
+                            Vec3::x()
+                        } else {
+                            -Vec3::x()
+                        },
+                        ..Default::default()
+                    }
+                };
+                let v = rule.jvp(m).unwrap();
+                let w = weights(v.len(), count);
+                let g = rule.vjp(&w).unwrap().contract_checked(m).unwrap();
+                assert!((dot(&v, &w) - g).abs() < 1e-10);
+                sum += g;
+                for ((p, velocity), weight) in rule.rim().stations.iter().zip(v).zip(w) {
+                    let i = slots[&p.vertex];
+                    let error = (reference.velocities[i] - velocity).norm();
+                    assert!(error < 1e-9);
+                    max_error = max_error.max(error);
+                    all[i] += weight;
+                    count += 1;
+                }
+            }
+            assert_eq!(count, body.topology.vertices.len() - 8);
+            let mesh = evaluate_with_pullback(body, &plan, &all).unwrap();
+            let error = (sum - mesh.contract_checked(&seed).unwrap()).abs();
+            assert!(error < 1e-9);
+            println!(
+                "checked,{},{},{k},{count},{max_error:e},{error:e}",
+                theta[0], theta[1]
+            );
+        }
+    }
+}
+
+// A moving cap, a spinning and translating cutter and a second use of
+// the same primitive. Rotation is authored in degrees before translation.
+fn spinning() -> Program {
+    let mut spec: ProgramSpec = serde_json::from_str(GRAPH).unwrap();
+    let c = Expr::constant;
+    let p = Expr::param;
+    spec.num_params = 5;
+    spec.param_names.clear();
+    spec.nodes.insert(
+        1,
+        NodeOp::Rotate {
+            target: 0,
+            x_deg: c(0.),
+            y_deg: c(0.),
+            z_deg: p(2),
+        },
+    );
+    spec.nodes[2] = NodeOp::Translate {
+        target: 1,
+        x: p(1),
+        y: c(5.),
+        z: p(4),
+    };
+    spec.nodes[5] = NodeOp::Translate {
+        target: 4,
+        x: c(0.),
+        y: c(0.),
+        z: p(3),
+    };
+    spec.nodes[6] = NodeOp::Difference { a: 5, b: 2 };
+    spec.nodes.push(NodeOp::Difference { a: 6, b: 3 });
+    spec.output = 7;
+    Program::from_spec(spec).unwrap()
+}
+
+#[test]
+fn edited_rims_follow_their_own_witnesses() {
+    let program = spinning();
+    let dir = [0.3, -0.8, 2.3, 0.61, -0.7];
+    let controls = [-0.02, 0.02, 12.5].map(|angle| ([1.5, 4., angle, 0.1, -1.], dir));
+    let mut state = 0xa3_51d3_u64;
+    let mut random = || {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        ((state >> 32) as f64) / (1_u64 << 32) as f64
+    };
+    let seeded = (0..16).map(|_| {
+        let theta = [
+            0.75 + 1.25 * random(),
+            3. + 3. * random(),
+            90. * random() - 45.,
+            random() * 0.4 - 0.2,
+            random() * 0.4 - 1.2,
+        ];
+        let rates = std::array::from_fn(|_| 2. * random() - 1.);
+        (theta, rates)
+    });
+    let mut changes = Vec::new();
+    for (case, (theta, dir)) in controls.into_iter().chain(seeded).enumerate() {
+        let degrees = theta[2];
+        let build = program.build_with_history(&theta).unwrap();
+        let rules = build.rim_rules(7).unwrap();
+        let t = &build.solids()[7].as_brep().unwrap().topology;
+        for h in [1e-4, 1e-5, 1e-6] {
+            let perturb = |step: f64| {
+                let edited: [f64; 5] = std::array::from_fn(|i| theta[i] + step * dir[i]);
+                program.build_with_history(&edited).unwrap()
+            };
+            let plus = perturb(h);
+            let minus = perturb(-h);
+            let a = plus.rims(7).unwrap();
+            let b = minus.rims(7).unwrap();
+            let ta = &plus.solids()[7].as_brep().unwrap().topology;
+            let tb = &minus.solids()[7].as_brep().unwrap().topology;
+            assert_eq!((rules.len(), a.len(), b.len()), (4, 4, 4));
+            // Only compare fresh stations when both steps keep the grid.
+            // The discrete sampler is outside the differentiated rule.
+            let grids = [0., h, -h].map(|step| {
+                solidgrad_tessellate::canonical_arc::arc_segments(theta[0] + step * dir[0], 32)
+                    as usize
+            });
+            let stable = grids[0] == grids[1] && grids[0] == grids[2];
+            if !stable {
+                changes.push((case, h, grids));
+            }
+            let mut count = 0;
+            let mut analytic = 0_f64;
+            let mut fresh = 0_f64;
+            let mut weighted = 0_f64;
+            let mut adjoint = 0_f64;
+            for (i, rule) in rules.iter().enumerate() {
+                let first = i < 2;
+                let m = RimMotion {
+                    plane: Vec3::z() * dir[3],
+                    tool: if first {
+                        Vec3::new(dir[1], 0., dir[4])
+                    } else {
+                        Vec3::x() * -dir[1]
+                    },
+                    radius: dir[0],
+                    spin: if first { dir[2].to_radians() } else { 0. },
+                };
+                let v = rule.jvp(m).unwrap();
+                let w = weights(v.len(), i);
+                let g = rule.vjp(&w).unwrap().contract_checked(m).unwrap();
+                assert!((dot(&v, &w) - g).abs() < 1e-10);
+                adjoint = adjoint.max((dot(&v, &w) - g).abs());
+                for (rim, n) in [rule.rim(), &a[i], &b[i]].into_iter().zip(grids) {
+                    assert_eq!(
+                        rim.stations
+                            .iter()
+                            .filter(|s| s.kind != StationKind::Seam)
+                            .count(),
+                        n
+                    );
+                    assert_eq!(rim.stations.len(), n + usize::from(first));
+                }
+                let center = Point3::new(
+                    if first { theta[1] } else { 20. - theta[1] },
+                    5.,
+                    if i % 2 == 0 { theta[3] } else { theta[3] + 6. },
+                );
+                let mut fd_dot = 0.;
+                for (j, point) in rule.rim().stations.iter().enumerate() {
+                    let radial = t.vertices[point.vertex].point - center;
+                    let mut exact = Vec3::new(m.tool.x, 0., dir[3]) + radial * (dir[0] / theta[0]);
+                    if point.kind == StationKind::Seam {
+                        exact += Vec3::z().cross(radial) * m.spin;
+                    }
+                    assert!((v[j] - exact).norm() < 1e-10);
+                    count += 1;
+                    analytic = analytic.max((v[j] - exact).norm());
+                    if !stable {
+                        continue;
+                    }
+                    let (pa, pb) = (a[i].stations[j], b[i].stations[j]);
+                    assert_eq!((pa.kind, pb.kind), (point.kind, point.kind));
+                    let fd =
+                        (ta.vertices[pa.vertex].point - tb.vertices[pb.vertex].point) / (2. * h);
+                    assert!(
+                        (fd - v[j]).norm() < 1e-7,
+                        "{degrees} {h} {i} {j} {fd:?} {:?}",
+                        v[j]
+                    );
+                    fresh = fresh.max((fd - v[j]).norm());
+                    fd_dot += w[j].dot(fd);
+                }
+                if stable {
+                    assert!((g - fd_dot).abs() < 1e-6);
+                    weighted = weighted.max((g - fd_dot).abs());
+                }
+            }
+            if stable {
+                println!("edit,{case},{h},{count},{analytic:e},{fresh:e},{weighted:e},{adjoint:e}");
+            } else {
+                println!("layout,{case},{h},{count},{analytic:e},,,{adjoint:e}");
+            }
+        }
+    }
+    assert_eq!(changes, [(14, 1e-4, [91, 91, 92])]);
+}
+
+#[test]
+fn cancellation_does_not_hide_incompatible_seam_motion() {
+    let program = spinning();
+    let build = program.build_with_history(&[1.5, 4., 0., 0., -1.]).unwrap();
+    for rule in build.rim_rules(7).unwrap() {
+        let shift = Vec3::new(0.31, -0.83, 0.42);
+        let rigid = RimMotion {
+            plane: shift,
+            tool: shift,
+            ..Default::default()
+        };
+        let v = rule.jvp(rigid).unwrap();
+        assert!(v.iter().all(|p| (*p - shift).norm() < 1e-12));
+        let w = weights(v.len(), 0);
+        let cancel: Vec<_> = w.iter().map(|&v| v + (-v)).collect();
+        for loss in [&w, &cancel] {
+            let pb = rule.vjp(loss).unwrap();
+            assert!((pb.contract_checked(rigid).unwrap() - dot(&v, loss)).abs() < 1e-10);
+            for spin in [-1., 1e-14, 1.] {
+                let bad = RimMotion { spin, ..rigid };
+                assert!(matches!(rule.jvp(bad), Err(RimError::ConflictingSeam(_))));
+                assert!(matches!(
+                    pb.contract_checked(bad),
+                    Err(RimError::ConflictingSeam(_))
+                ));
+            }
+        }
+        assert!(matches!(rule.vjp(&[]), Err(RimError::Length { .. })));
+        let mut bad_weights = w;
+        bad_weights[0].x = f64::INFINITY;
+        assert!(matches!(rule.vjp(&bad_weights), Err(RimError::NonFinite)));
+        assert!(matches!(
+            rule.jvp(RimMotion {
+                radius: f64::NAN,
+                ..rigid
+            }),
+            Err(RimError::NonFinite)
+        ));
+    }
+    for arc in [-5e-7_f64, 5e-7] {
+        let near = program
+            .build_with_history(&[1.5, 4., (arc / 1.5).to_degrees(), 0., -1.])
+            .unwrap();
+        assert!(matches!(
+            near.rim_rules(6),
+            Err(RimError::History(HistoryError::AmbiguousRim))
+        ));
+    }
+    let ambiguous = program.build_with_history(&[1.5, 4., 0., 0., 0.]).unwrap();
+    assert!(matches!(
+        ambiguous.rim_rules(6),
+        Err(RimError::History(HistoryError::AmbiguousRim))
+    ));
+}

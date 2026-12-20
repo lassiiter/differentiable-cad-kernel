@@ -12,6 +12,13 @@ pub(crate) static OUTPUT_PROBES: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static CONTRACTIONS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static MOMENT_COLUMNS: AtomicUsize = AtomicUsize::new(0);
 
+pub(crate) static RIM_SOLVES: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static RIM_TRANSPOSES: AtomicUsize = AtomicUsize::new(0);
+
+fn zero(n: &usize) -> bool {
+    *n == 0
+}
+
 /// Counters include partial work before a refusal. Probe counts are pairs
 /// of requested perturbations. Built nodes include incremental builds.
 #[derive(Debug, Default, PartialEq, Eq, serde::Serialize)]
@@ -25,6 +32,11 @@ pub struct Work {
     pub contractions: usize,
     pub checked_rows: usize,
     pub moment_columns: usize,
+    // Keep the archived format for runs that never use the local rule.
+    #[serde(skip_serializing_if = "zero")]
+    pub rim_solves: usize,
+    #[serde(skip_serializing_if = "zero")]
+    pub rim_transposes: usize,
 }
 
 /// Read and reset all counts. Concurrent readers would split the counts.
@@ -40,5 +52,7 @@ pub fn take() -> Work {
         contractions: read(&CONTRACTIONS),
         checked_rows: solidgrad_diff::take_checked_rows(),
         moment_columns: read(&MOMENT_COLUMNS),
+        rim_solves: read(&RIM_SOLVES),
+        rim_transposes: read(&RIM_TRANSPOSES),
     }
 }

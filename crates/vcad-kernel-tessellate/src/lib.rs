@@ -3591,12 +3591,14 @@ fn tessellate_planar_face_with_holes(
     if let Some(mut mesh) =
         earcut_polygon_with_holes(&outer_2d, &inner_2d, &outer_verts, &inner_loops, reversed)
     {
-        // For two verified holes, the common tangent sweep above can
-        // decline a narrow gap. Earcut may visit the same triangles in
+        // For independent bores the paired sweep can decline a
+        // narrow gap or a larger pattern. Earcut may visit triangles in
         // a different order after a small edit. Retain each orientation
         // and every diagonal, but start at the smallest boundary index
         // before numbering the triangles and their split corners.
-        if (topo.rounded_bore.is_some() || topo.bore_finish.is_some()) && inner_2d.len() == 2 {
+        if (topo.rounded_bore.is_some() && inner_2d.len() == 2)
+            || (topo.bore_finish.is_some() && inner_2d.len() >= 2)
+        {
             let (triangles, _) = mesh.indices.as_chunks_mut::<3>();
             for tri in triangles.iter_mut() {
                 if tri[1] < tri[0] && tri[1] < tri[2] {

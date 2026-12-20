@@ -283,3 +283,42 @@ fn independent_finishes_keep_both_supports_and_paired_coedges() {
         }
     }
 }
+
+#[test]
+fn selecting_one_pattern_rim_keeps_every_independent_wall() {
+    let holes = [(5., 5., 1.5), (15., 5., 1.25), (10., 10., 1.)];
+    for reverse in [false, true] {
+        let mut stock = Solid::cube(20., 15., 10.);
+        for k in 0..holes.len() {
+            let (x, y, r) = holes[if reverse { holes.len() - 1 - k } else { k }];
+            stock = stock.difference(&Solid::cylinder(r, 12., 0).translate(x, y, -1.));
+        }
+        let before = stock.as_brep().unwrap();
+        let t = &before.topology;
+        let walls: Vec<_> = t.rounded_bore.iter().chain(&t.additional_rounded_bores).copied().collect();
+        assert_eq!(walls.len(), holes.len());
+        for (j, &(x, y, r)) in holes.iter().enumerate() {
+            for shape in [0., 1.] {
+                let part = stock
+                    .edge_blend(
+                        &EdgeQuery::Near { point: Point3::new(x + r, y, 10.) },
+                        &[BlendKey { t: 0., section: BlendSection { size: 0.35, shape } }],
+                    )
+                    .unwrap();
+                let t = &part.as_brep().unwrap().topology;
+                let [_, chosen, _] = t.bore_finish.unwrap();
+                assert_eq!(chosen, walls[if reverse { holes.len() - 1 - j } else { j }]);
+                assert_eq!(t.additional_rounded_bores,
+                    walls.iter().copied().filter(|&wall| wall != chosen).collect::<Vec<_>>());
+                assert_eq!(t.faces.values().filter(|f| f.inner_loops.len() == 3).count(), 2);
+                assert_eq!(t.half_edges.len(), t.edges.len() * 2);
+                for (id, edge) in &t.half_edges {
+                    let twin = &t.half_edges[edge.twin.unwrap()];
+                    assert_eq!(twin.twin, Some(id));
+                    assert_eq!(twin.origin, t.half_edge_dest(id));
+                    assert_eq!(twin.edge, edge.edge);
+                }
+            }
+        }
+    }
+}

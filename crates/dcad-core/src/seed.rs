@@ -690,11 +690,11 @@ fn derivs_to_seeding(brep: &BRepSolid, derivs: &[SurfDeriv], boolean: bool, line
                     let finished = brep.topology.bore_finishes().any(|f| f[1] == sidx);
                     if capped.is_none() && !roof_bores.contains(&sidx) && !drill && !finished {
                         d.omega -= a * spin;
-                        // An exterior treatment leaves every bore coedge
-                        // untouched. Its discrete stations still follow
-                        // the Boolean even though the last node is a blend.
+                        // Untreated walls retain the Boolean grid and seam
+                        // after a rim or an exterior edge is finished.
                         let t = &brep.topology;
-                        let preserved = (t.exterior_blend.is_some() || t.drilled_chain.is_some())
+                        let preserved = (t.exterior_blend.is_some() || t.drilled_chain.is_some()
+                            || t.bore_finish.is_some())
                             && (t.rounded_bore == Some(sidx) || t.additional_rounded_bores.contains(&sidx));
                         if (boolean || preserved) && (spin != 0. || d.tool_spin != 0.) {
                             // Boolean stations are sampled before the output

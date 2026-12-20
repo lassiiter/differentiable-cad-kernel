@@ -44,7 +44,7 @@ apply throughout. Update this table in place with verified evidence.
 | A0 | Verified | [Trace and controls](../benchmarks/architecture.md), [migration budgets](../benchmarks/architecture.md#migration-budgets) |
 | A1 | Verified for independent through-cuts | [Rim records](../benchmarks/through-cut-rims.md), [shared inputs and final remapping](../benchmarks/shared-tool-history.md). Motion validity belongs to A3. |
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
-| A3 | Active | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
+| A3 | Active | [Local rim motion](../benchmarks/rim-motion.md) verified. Connect primitive, placement and scalar rules to both directions. |
 | A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
 | A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
@@ -148,19 +148,35 @@ covers all 21 feature fields. No field was removed.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows, plus both shared-tool edits.
 
-**Next action for A3.** Start with the moving cylindrical cutter and
-a plane on the [shared-tool graph](../../crates/solidgrad-core/tests/fixtures/shared_tool.json).
-Use the actual [construction records](../../crates/solidgrad-core/src/program/history.rs)
-to bind the supports. Give cylinder and placement rules explicit tangents
-and pullbacks. For each rim point, constrain the cap plane, wall radius
-and the tangential coordinate fixed by its grid or seam witness. Use the
-[implicit solver](../../crates/solidgrad-diff/src/implicit.rs) and its
-transpose. Check rank, conditioning and dependent rows independently of
-the loss. In particular, preserve both witnesses at coincidence, reject
-incompatible spin even under cancellation, and accept a common rigid
-motion. Compare with analytic rates and the checked parameter loop.
-Retain the near-seam and tool-end cases. Keep graph-wide reverse
-accumulation for A4 and feature expansion gated through A5.
+**A3 in progress.** [Local rim motion](../benchmarks/rim-motion.md)
+at `5ab78374` binds final vertices to their original cap and wall.
+It takes explicit local rates. Forward and reverse agreed with the
+checked mesh path in 1,312 point comparisons across four directions. All 56
+comparable edit pairs passed. The remaining pair crossed a grid boundary.
+Keep that case, both near-seam refusals and the tool-end refusal.
+A zero cotangent still carries the shared grid and meridian constraint.
+
+- The six-node control took 348 implicit solves and 348 transposes,
+  with no derivative probes or rebuilds. A2 measurements of A0 work and heap use,
+  A1 shared history and A2 compatibility reproduced exactly.
+- Default Rust passed 1,254 with five ignored. Both trace tests and
+  both separately invoked STEP tests passed, covering seven round trips.
+  Two diagnostics and the flywheel canary remain unrun.
+- Rebuilt `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `0f114cdff268dd9b8ae96940211db19f294e6a62a6c0d1533359607eaa6ffbd2`.
+  Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
+  OCCT passed 30 solids and 42 derivative rows.
+
+**Next action for A3.** Supply [RimMotion](../../crates/solidgrad-core/src/program/rim_motion.rs)
+from the [shared-tool graph](../../crates/solidgrad-core/tests/fixtures/shared_tool.json).
+Bind scalar values to the originating evaluation. Exercise the cylinder,
+plate and rigid placements in both directions, including the shared radius,
+opposite x rates and degrees-to-radians conversion. Account for motion
+of the tool center when placement precedes rotation. Check incompatible
+motions after correlated contributions combine. Refuse unsupported tilt
+and stale evaluations explicitly. Compare with the [local controls](../../crates/solidgrad-core/tests/rim_motion.rs),
+checked parameter loop and fresh builds. Keep graph-wide reverse accumulation
+for A4 and feature expansion gated through A5.
 
 ## Feature backlog
 

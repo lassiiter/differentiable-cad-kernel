@@ -5,6 +5,7 @@
 - [A1 through-cut rim correspondence](through-cut-rims.md)
 - [A1 shared-tool history](shared-tool-history.md)
 - [A2 shared B-rep compatibility](brep-compatibility.md)
+- [A3 local motion of a through-cut rim](rim-motion.md)
 - [Shallow cone motion](shallow-cones.md)
 - [Comparison with differentiated Open CASCADE](adocct.md)
 - [Reproduction steps](../../validation/README.md)

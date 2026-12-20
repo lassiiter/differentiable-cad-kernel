@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import random
 from pathlib import Path
 import tempfile
 
@@ -26,6 +27,17 @@ def cases():
     yield 1., 8., -12., -2.
     for turns in (.999, .99905, .9995, 1.):
         yield 1., 8., 1.5, turns
+
+
+def reserved():
+    draw = random.Random(791483).uniform
+    for i in range(12):
+        radius = draw(5., 14.)
+        r = radius*draw(.06, .2)
+        turns = draw(1.1, 2.6)
+        spacing = draw(1.01, 1.4) if i % 2 else draw(.75, .99)
+        height = 2*r*turns*spacing
+        yield r, radius, -height if i & 2 else height, -turns if i & 4 else turns
 
 
 def witness(r, radius, height, turns):
@@ -107,10 +119,11 @@ def inspect(spec, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--reserved", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as tmp:
-        for i, spec in enumerate(cases()):
+        for i, spec in enumerate(reserved() if args.reserved else cases()):
             row = inspect(spec, Path(tmp)/f"part{i}.step")
             data["rows"].append(row)
             print(spec, row["witness"]["clearance"], row["capture"], row["step"], flush=True)

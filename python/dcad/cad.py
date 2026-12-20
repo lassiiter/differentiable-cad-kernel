@@ -1005,7 +1005,9 @@ class Model:
         retained for compatibility and has zero derivative. Profile and
         path segment counts set mesh minima. Increase circle_segments at
         capture for more accurate mesh integrals. Changing turns can change
-        the panel count and require a new capture.
+        the panel count and require a new capture. The normal disks
+        must stay disjoint, including near the ends of a partial turn.
+        The kernel rejects contact or unresolved turn clearance.
         """
         return self._add_node(
             {

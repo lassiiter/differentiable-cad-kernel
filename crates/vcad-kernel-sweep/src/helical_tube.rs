@@ -1,4 +1,6 @@
 //! Circular section swept in the normal plane of a helix.
+mod clearance;
+
 use crate::SweepError;
 use rustc_hash::FxHashMap;
 use std::f64::consts::TAU;
@@ -69,6 +71,17 @@ impl TubePanels {
             return Err(SweepError::InvalidProfile(
                 "invalid helix dimensions or singular tube".into(),
             ));
+        }
+        // Local regularity does not rule out two distinct sections
+        // meeting on adjacent turns. Leave a relative margin for the
+        // degree-nine approximation (see arc) and roundoff near contact.
+        if let Some(limit) = clearance::turn_limit(radius.real, height.real, turns.real) {
+            let ratio = r.real / radius.real;
+            if ratio + 1e-8 * (1. + ratio) >= limit {
+                return Err(SweepError::InvalidProfile(
+                    "helical tube sections intersect or lack clearance".into(),
+                ));
+            }
         }
         // Extra span keeps ordinary whole and half turns away from a
         // topology change without exceeding the interpolation bound.

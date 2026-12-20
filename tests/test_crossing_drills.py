@@ -98,3 +98,30 @@ def test_crossing_azimuth(angle, distance, rows):
     rate, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
     if distance > 2.25 or angle == 90.:
         assert abs(float(rate[0])) < .001
+
+
+@pytest.mark.parametrize("distance", [.24, 1.])
+def test_crossing_pose(distance):
+    """The common normal rotates with the part for either kind of trim."""
+    m = dc.Model()
+    pose = m.param("pose", 23.)
+    part = m.cylinder(5., 16., segments=48)
+    for i in (0, 1):
+        tool = m.cylinder(1. if i else 1.25, 14., segments=48).translate(0., 0., -7.).rotate(0., 90., 19.)
+        part = part-tool.translate(0., 0., 8.+(i-.5)*distance).rotate(0., 0., 68.*i)
+    p = m.compile(part.rotate(pose, 0., 0.))
+    t = p.initial_theta(dtype=torch.float64)
+    v, _, n, _, _, meta = p.forward_with_normals(t, circle_segments=48, height_segments=4,
+                                                mesh_dtype=t.dtype, retain_handle=True)
+
+    def rigid(q):
+        x, y, z = q.detach().unbind(-1)
+        return torch.stack((torch.zeros_like(x), -z, y), -1)*(torch.pi/180.)
+
+    buf = meta.handle.forward_velocities_bytes(0)
+    velocity = torch.frombuffer(bytearray(buf), dtype=t.dtype).reshape_as(v)
+    torch.testing.assert_close(velocity, rigid(v), atol=1e-9, rtol=0.)
+    for q in (v, n):
+        weight = rigid(q)
+        grad, = torch.autograd.grad((q*weight).sum(), t, retain_graph=True)
+        torch.testing.assert_close(grad[0], weight.square().sum(), atol=1e-9, rtol=1e-9)

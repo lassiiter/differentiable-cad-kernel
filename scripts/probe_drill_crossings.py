@@ -44,8 +44,9 @@ def seams(row):
     return 0 if a-b < row["distance"] < a+b else 2
 
 
-def angled_cases():
-    for angle in (60., 89.999, 90.001, 120.):
+def angled_cases(*, limit=False):
+    angles = (27., 30., 45., 135., 150., 153.) if limit else (60., 89.999, 90.001, 120.)
+    for angle in angles:
         for spec in cases():
             if spec["distance"] in (.24, 1., 2.26):
                 yield dict(**spec, angle=angle)
@@ -136,12 +137,15 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--sample", action="store_true")
     group.add_argument("--angles", action="store_true")
+    group.add_argument("--limit", action="store_true")
     group.add_argument("--study", choices=("angles", "sample"))
     parser.add_argument("--height-rows", type=int, default=1)
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as folder:
         specs = angled_cases() if args.angles else cases(args.sample)
+        if args.limit:
+            specs = angled_cases(limit=True)
         if args.study:
             specs = angle_study(args.study == "sample")
         for row in specs:

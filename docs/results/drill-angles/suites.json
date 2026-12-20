@@ -1,0 +1,92 @@
+{
+  "extension_path": "/workspace/differentiable-cad-kernel/python/dcad/_dcad.abi3.so",
+  "extension": "f28060a467a264a916f80ae3150f77cf4d497a4db32f6dd0a08dfdc9e4dae145",
+  "candidate": "de83899059710f9b82c3249e4a7a980433bf91c4",
+  "protocol": "74b58bd25305f458efc9e14da37a53049655d0cd",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_max": "400000 100000",
+  "rayon_threads": 2,
+  "openblas_threads": 1,
+  "openmp_threads": 1,
+  "python": "3.12.14",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "packages": {
+    "torch": "2.16.0+cpu",
+    "cadquery": "2.8.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "maturin": "1.16.0",
+    "cadquery-ocp": "7.9.3.1.1"
+  },
+  "prior": {
+    "bb41a3ef607a3acda527bdf94944d3244c575ca2": "946edfa7ad8be4f8ecb72c3ac698fd5a86030c53ef806f9ddee329cbf563ead5"
+  },
+  "experiments": {
+    "pilot": "da6ee846421a450a53e6d881b8f9c74e3c7ac24495982a2b0d9cba7c7e5794dc",
+    "pilot-motion": "da6ee846421a450a53e6d881b8f9c74e3c7ac24495982a2b0d9cba7c7e5794dc",
+    "pilotC": "97a83267034ad1acd65413d4b80f048d5fc0c71fe432c964f99c7ec90def97eb",
+    "sweepC": "97a83267034ad1acd65413d4b80f048d5fc0c71fe432c964f99c7ec90def97eb"
+  },
+  "revision_note": "Each run records checkout HEAD separately from the loaded extension. The final extension was built from the native working tree of de838990 before committing. The sample ran after the commit. Preliminary builds were uncommitted and are recorded only for diagnosis. The two additional rigid-pose tests ran separately after collection of the full Python suite.",
+  "pose": "2 passed, 42 deselected in 5.64s",
+  "focused": "42 passed in 12.42s",
+  "rust_suite": {
+    "passed": 1186,
+    "ignored": [
+      "test tests::diag_porkchop_boundary_edges ... ignored",
+      "test tests::diag_porkchop_fillet_trace ... ignored",
+      "test occt_void_reference_files ... ignored, requires CadQuery STEP fixtures and DCAD_OCCT_VOID_REFERENCE",
+      "test flywheel_hits_target_inertia_with_less_mass ... ignored, perf canary \u2014 250 L-BFGS iterations, each rebuilding the flywheel through 5 booleans: ~13 min locally at opt-level 2 and far longer on a 4-core runner, which would put the Rust job near its 75-min cap. It PASSES; this is a runtime trade, not a known failure. CI never actually reached it before (the job always bailed at an earlier red binary), so gating it here loses no coverage CI had. Run manually: cargo test -p vcad-kernel-diff --release --test m3_flywheel_optimize -- --ignored"
+    ]
+  },
+  "python_suite": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_volume.py:12: requires the joined-bore-study extension",
+    "SKIPPED [8] tests/test_joined_api.py:37: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:72: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:104: joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "483 passed, 18 skipped in 121.73s (0:02:01)"
+  ],
+  "files": {
+    "audit.log.gz": "54ab98f7396fa569bfa5c58bf8805c396e7d17c0f6e80aac6ad53a6dc272ad7f",
+    "baseline.json.gz": "156741b1db33a3dc0fbb71d821e05787631f8ce5aaa21b38c8992825ba5d7a0e",
+    "draw.json.gz": "41705b7aa8c9296752e3b0a9d87bb286996763da67c5d80e5b3d3455033db73d",
+    "fine24.json.gz": "6519601d5523794a1f0287e4fdfae9004e944deeac1cbcf52e21a16c89e23491",
+    "fine48.json.gz": "b3a0cb5a95572c4bd965084468e22474c25ad99e22f4eae29caae4e10e0cdaeb",
+    "focused.log.gz": "88f96b685d4360ede1c987fab1fe78dd7d845b67392b15a21d2a8f19bd16a00e",
+    "four.json.gz": "a9b3dc5435e75695e0e3f0ffc05faf72a8405e7258973baa5758e7bae4eea70a",
+    "limit.json.gz": "04f5ba658761586a4150a64fc728752e866f0a7f7ba7fc77034635e752582302",
+    "limits.json.gz": "da0df25c537524cfce0ae0ed2db7d9202e1e557c2da69808e9ca078c23c9a14b",
+    "motion24.json.gz": "b6802fc057479e4160e269f4f65da743bea294ab881b3097151919c4e3423379",
+    "motion48.json.gz": "ff236c18c2aad0c6ad72f5fa5e3e28f8ac930c15f403ef5a10ba634d62bc25f9",
+    "old-time.json.gz": "97206cb01105b91cb320468213faa1aeb1bc4711975e2ae0562e008983ba0d35",
+    "orders.json.gz": "ef3de331b69d03382b2fb6a2e1b40593a57980ad0cbfe8fc29f2ab0c33bad1c7",
+    "paired.json.gz": "e61e148f87a77eca1c8d0ffeb1c79f1ab1ef82a4c15a40b0de1ea3af68ab216c",
+    "pilot-motion.json.gz": "7f8d8d44b460836b3e0b069cf8f78ffc11fcb9bf53121a55bf244ea1f36e20d1",
+    "pilot.json.gz": "0a2c6c003a69693df0db7e0b832d5551633c29eff9fea969edcb1622ba529163",
+    "pilotC.json.gz": "61a3ae84f4dcb6897f4439481e877faf1793c86ff47cbac23ce97ced358e4929",
+    "pose.log.gz": "92008652c051a40dfa1a14fb2321af2ebbc8f39145f9e8e754043930aef92be6",
+    "python.log.gz": "5840e1a645bbcc77b05210ad743371ed2fc17a13ea7938b1605489bd6e721fc3",
+    "right-sample.json.gz": "3a40663c3b6094d29d2a4b7817a9d56a48d6bd360520b87d3f57653ed813daea",
+    "right.json.gz": "918425ea261d6ab554389ae18568c03ce6c8fbf62c900b4d9f943600bd147a24",
+    "rows.log.gz": "ba2a34376ab3ec5124eda4d6c79c27da13a9bf1db9218aa29fa69795505cc8c9",
+    "rowsB.log.gz": "f2cb4100c26173525bd3a62878d3c7151b3befb19a5a5e6eb994a15c94b8da48",
+    "rust.log.gz": "4779b769a6df8a75b755c59eb6fda6ebae74285ddce250fe0c75d6a0e2278ca5",
+    "sample24.json.gz": "eb797d2df27c9545ae42ba7b6215d4687eb479b150192d340e056c6267e6ee76",
+    "sample48.json.gz": "be10e33e0f7bcde4309c8e32910e5fe3d2a158d946eb21b42e5b729d327fc77f",
+    "static.json.gz": "14c109b142e435d49694c6f054899f9cb33be7f44c95341fd19c76d025a6aeba",
+    "sweep.json.gz": "89a270f94ab04b4aeea13a69e8e891ab1aae91c8c1afe37f997198136f5ef5f3",
+    "sweepC.json.gz": "9b25cdbd934544a732fc9e995ed2b86ec4694d413a7781edc35fdca43e7e8b68",
+    "time1.json.gz": "d4b6038270f87ed0a669386ceed0b685c00b921f46c591993da3f715309f51ad",
+    "time2.json.gz": "f6bdd60abeefae1039e77d0e055f462c70cb1506e7c9ab9cd4094a3a6288def1",
+    "time4.json.gz": "91183aff88dece211c8b08e0f7dd883b83a6a96b25e4f532015a896b272e976b",
+    "trace.json.gz": "f69fd71176e6ac40c41847aeecf6139d37a2c2376d6a89d19d37a8606d13e344",
+    "unit77.log.gz": "8a2e5188686545fcf08c9b6a838a71f6e06070c49afeaccc201cc25aafb4b795"
+  }
+}

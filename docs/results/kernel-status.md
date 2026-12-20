@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [crossing study](drill-crossings.md) passes 38 regular perpendicular orders, 114 STEP imports and 1,064 direction checks. Four contacts and 16 nonperpendicular overlaps refuse.
+The [angled drill study](drill-angles.md) restores 16 overlapping orders and passes 138 STEP imports. All 960 development directions pass. Eight of 512 independent checks encounter a fresh mesh switch at the default height resolution.
+The [crossing study](drill-crossings.md) passes 38 regular perpendicular orders, 114 STEP imports and 1,064 direction checks. Four contacts and 16 nonperpendicular overlaps refused at that revision.
 The [multi-band study](drill-frames.md) passes all 128 separated drilling histories at both settings and all 672 four-hole motion checks. At that revision six regular crossing orders refused.
 The [drill order study](drill-order.md) recovers the twelve incorrect STEP exports. At that revision all 64 angled histories passed, 64 parallel histories refused and only 64/336 motion probes passed.
 The [paired drilling study](parallel-drills.md) restores eight parallel histories and verifies 4,704 directions and 280 STEP imports. At that revision longer histories had twelve inaccurate exports and 64 refusals out of 128.

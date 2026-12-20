@@ -61,7 +61,7 @@ def run(row, spec):
     assert t.tolist() == row["x"]
 
     def sample(u):
-        return p.forward_with_normals(u, circle_segments=row["segments"], height_segments=1,
+        return p.forward_with_normals(u, circle_segments=row["segments"], height_segments=row.get("height_rows", 1),
                                       mesh_dtype=t.dtype, retain_handle=True)
 
     v, f, m, a, _, meta = sample(t)
@@ -80,12 +80,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--ids", nargs="+", type=int, default=[80, 81, 104, 105])
+    parser.add_argument("--height-rows", type=int, default=1)
     args = parser.parse_args()
     data = dict(**header(), rows=[])
     for j in args.ids:
         spec = list(histories())[j]
         for resolution in (24, 48):
             row = dict(id=j, order=spec["order"], segments=resolution, ok=False)
+            if args.height_rows != 1:
+                row["height_rows"] = args.height_rows
             try:
                 run(row, spec)
             except Exception as exc:

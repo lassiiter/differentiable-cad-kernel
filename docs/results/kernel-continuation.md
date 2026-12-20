@@ -3,34 +3,33 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.76 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.77 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 76](drill-crossings.md), native `3101e2ed`, protocol
-`64ccc9fd`. The two perpendicular through holes pass all
-38 regular orders, 114 STEP imports and 1,064 motion checks.
-Seed 762164 is now regression data. See the
-[commands](drill-crossings.md#reproduction) and
-[suite manifest](drill-crossings/suites.json).
+[Round 77](drill-angles.md), native `de838990`, protocol
+`74b58bd2`. All 16 regular oblique refusals recovered. The
+default two rows pass 138 STEP imports, 960/960 original
+and 504/512 independent motion checks. Keep seed 772091
+as regression data. See [reproduction](drill-angles.md#reproduction)
+and the [suite manifest](drill-angles/suites.json).
 
 ## Next milestone
 
-1. [Nonperpendicular crossings](../kernel-targets.md#nonperpendicular-intersecting-drills).
-   Run `python scripts/probe_drill_crossings.py target/angles.json --angles`.
-   Even 89.999° and 90.001° refuse both kinds of overlap.
-   First trace why the two-ring trim at d = 0.24 does not
-   dispatch to the general `DrillFrame`. Verify finite trims
-   before using the infinite-cylinder curve. For a single
-   loop try mapping the signed chord coordinates through
-   the two projected axis normals. Preserve the branch
-   tests, both orders, STEP bounds and motion including
-   the angular rate. Do not treat contact as regular.
-   The four perpendicular contacts, thin axial gaps of
-   1.9e−5 and 2e−6 mm and general clipped cuts remain open.
+1. [Stock strip connectivity](../kernel-targets.md#stock-strip-connectivity-during-angular-edits).
+   Run `python scripts/trace_drill_diagonals.py target/switches.json`.
+   At 83.3142187537888° a negative radius or mixed edit
+   changes four diagonals. Compare material coordinates in
+   `frozen/drill_rows.rs` around that tie. Try stable reference
+   angles attached to each rim interval or avoid choosing a
+   diagonal. Do not tune the tie tolerance to this sample.
+   Keep 1, 2 and 4 rows in the 183-case angular sweep. Twelve
+   two-row slope misses remain despite 183/183 four-row passes.
+   Four perpendicular contacts and thin axial gaps still refuse.
+   Freeze a new evaluation before tuning.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -63,6 +62,12 @@ Seed 762164 is now regression data. See the
 
 ## Earlier results
 
+- [Round 76](drill-crossings.md), native `3101e2ed`, protocol
+  `64ccc9fd`. The two perpendicular through holes pass all
+  38 regular orders, 114 STEP imports and 1,064 motion checks.
+  Seed 762164 is now regression data. See the
+  [commands](drill-crossings.md#reproduction) and
+  [suite manifest](drill-crossings/suites.json).
 - [Round 75](drill-frames.md), native `867bc6ca`, protocol
   `b5444cc2`. All 128 separated drilling orders and all 672
   four-hole motion checks pass, including the independent

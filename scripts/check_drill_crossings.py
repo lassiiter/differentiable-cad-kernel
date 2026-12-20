@@ -48,7 +48,7 @@ def static(row, spec, stats):
             stats["mesh volume"].append(err)
 
 
-def motion(row, spec, n, stats):
+def motion(row, spec, n, stats, *, switches=()):
     d, (a, b), (u, w) = spec["distance"], spec["radii"], spec["spins"]
     key = d, spec["order"], n
     require(row["segments"] == n and all(row[k] == v for k, v in spec.items()), key)
@@ -63,7 +63,7 @@ def motion(row, spec, n, stats):
         require(target == row["angle_target"], key)
         require(abs(row["rates"][6]-target) == row["angle_error"] < .001, key)
         stats["angle"].append(row["angle_error"])
-    require(row["ok"] and row["shared"] == [seams(spec)] and valid(row["mesh"])
+    require(row["ok"] == (not switches) and row["shared"] == [seams(spec)] and valid(row["mesh"])
             and analytical(row["seeding"]), key)
     for j, target in enumerate([slope(a, b, d, angle), slope(b, a, d, angle)]):
         err = abs(row["rates"][3*j]/target-1.)
@@ -72,7 +72,8 @@ def motion(row, spec, n, stats):
     names = NAMES+("angle",) if extra else NAMES
     seq = product((*names, "mixed"), (5e-6, 1e-6))
     for q, (name, h) in zip(row["probes"], seq, strict=True):
-        require((q["name"], q["h"], q["ok"]) == (name, h, True), key)
+        changed = (name, h) in switches
+        require((q["name"], q["h"], q["ok"]) == (name, h, not changed), key)
         ref = q["reference"]
         require((ref["mutual"] > 0) == (d < a+b) and ref["seams"] == 4, key)
         require(all(f["seams"] == 2 for f in ref["features"]), key)
@@ -80,10 +81,17 @@ def motion(row, spec, n, stats):
         require(worst == ref["error"] < 1e-6, key)
         stats["material"].append(worst)
         for e, sign in zip(q["ends"], (1, -1), strict=True):
+            if changed and sign == -1:
+                require(e == dict(side=-1, ok=False, mesh=True, layout=False,
+                                  signature=True, replay=True), key)
+                continue
             require(e["side"] == sign and all(e[k] for k in ("ok", "mesh", "layout", "signature", "replay")), key)
             delta = max(e["position"], e["normal"])
             require(delta < 1e-7, key)
             stats["replay"].append(delta)
+        if changed:
+            require("errors" not in q, key)
+            continue
         require(len(q["errors"]) == 7 and max(q["errors"].values()) < 1e-6, key)
         for field, value in q["errors"].items():
             stats[field].append(value)

@@ -1,6 +1,7 @@
 """Audit the original failures, development gates and independent plate edits."""
 import argparse
 from itertools import product
+import json
 import math
 from pathlib import Path
 from statistics import median
@@ -36,7 +37,7 @@ def trials(folder):
     print("patterned stock: 12 refusals")
 
 
-def timing(folder):
+def timing(folder, *, specs=specs, target=target):
     for s, row in zip(specs(), read(folder, "time")["rows"], strict=True):
         require(row["spec"] == s and len(row["repeats"]) == 8, s)
         volume, rates = target(s, s["q"])
@@ -45,23 +46,25 @@ def timing(folder):
             require(all(abs(a/b-1.) < .01 if b else abs(a) < 1e-7
                         for a, b in zip(sample["rates"], rates, strict=True)), s)
             require(all(sample[k] > 0 for k in ("capture", "gradient", "step", "total", "step_bytes")), s)
-    print("timing: 32 initial and 256 warm builds")
+    print("timing checked", len(list(specs())), "programs with eight repeats")
 
 
 
-def cohort(folder, reserved):
+def cohort(folder, reserved, *, cases=specs, edits=CHAIN_EDITS, names=NAMES, mix=MIX,
+           target=target, order_key="rim_first"):
+    """Check both orders of a program and the same physical parameter edits."""
     geom, motion = ("reserved", "rmotion") if reserved else ("geometry", "motion")
     orders = {False: [], True: []}
     pairs = []
     matched = {}
-    for s, g, m in zip(specs(reserved), read(folder, geom)["rows"], read(folder, motion)["rows"], strict=True):
+    for s, g, m in zip(cases(reserved), read(folder, geom)["rows"], read(folder, motion)["rows"], strict=True):
         require(s == g["spec"] == m["spec"] and g["ok"] and m["ok"], s)
-        for factors, e in zip(CHAIN_EDITS, g["edits"], strict=True):
+        for factors, e in zip(edits, g["edits"], strict=True):
             q = [x*f for x, f in zip(s["q"], (*factors, 1., 1.), strict=True)]
             require(e["q"] == q and target(s, q) == (e["expected"], e["slopes"]) and good(e), s)
-            orders[s["rim_first"]].append(e)
+            orders[s[order_key]].append(e)
             if not reserved:
-                key = (s["rounded"], s["z"], s["outer"], s["rim"], *q)
+                key = (json.dumps({k:v for k,v in s.items() if k != order_key}, sort_keys=True), *q)
                 prev = matched.setdefault(key, e)
                 for k in ("mass", "rates", "mesh_rates"):
                     require(math.dist(prev[k], e[k]) < 1e-8, (s, k))
@@ -71,7 +74,7 @@ def cohort(folder, reserved):
                             and math.dist(a["centroid"], b["centroid"]) < 1e-7, (s, k))
         require(valid(m["mesh"]) and analytical(m["seeding"])
                 and target(s, s["q"]) == (m["target"], m["expected"]), s)
-        for (name, step), r in zip(product((*NAMES, "mixed"), (1e-5, 5e-6)), m["probes"], strict=True):
+        for (name, step), r in zip(product((*names, "mixed"), (1e-5, 5e-6)), m["probes"], strict=True):
             require(r["name"] == name and r["step"] == step and r["ok"], s)
             require([e["sign"] for e in r["ends"]] == [1, -1], s)
             for e in r["ends"]:
@@ -79,17 +82,18 @@ def cohort(folder, reserved):
                         and e["changed"] == 0 and max(e["position"], e["normal"]) < 1e-7, s)
                 paired.check_mass(e)
             grad = m["contraction"]
-            rate = sum(a*b for a, b in zip(grad, MIX, strict=True)) if name == "mixed" else grad[NAMES.index(name)]
+            rate = sum(a*b for a, b in zip(grad, mix, strict=True)) if name == "mixed" else grad[names.index(name)]
             require(abs(rate/1000.-r["slope"]) < 1e-10, s)
             require(set(r["errors"]) == {"adjoint", "fresh_speed", "fresh_position", "fresh_normal",
                                          "frozen_speed", "frozen_position", "frozen_normal"}, s)
             require(max(r["errors"].values()) < 1e-6 and max(mass_errors(r)) < 1e-6, s)
             pairs.append(r)
-    require(len(matched) == (0 if reserved else 112), geom)
+    require(len(orders[False]) == len(orders[True]), geom)
+    require(len(matched) == (0 if reserved else len(orders[False])), geom)
     for order, builds in orders.items():
         times = sorted(e["ms"] for e in builds)
         imports = [(e[k], e["reference"]) for e in builds for k in ("direct", "captured")]
-        print(geom, dict(rim_first=order, builds=len(builds), steps=len(imports),
+        print(geom, dict(**{order_key: order}, builds=len(builds), steps=len(imports),
               volume=max(a["error"] for a, _ in imports),
               center=max(math.dist(a["centroid"], b["centroid"]) for a, b in imports),
               profile=max(a["profile"] for a, _ in imports),

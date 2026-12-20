@@ -100,6 +100,12 @@ fn weld_boundary_vertices(topo: &mut Topology, tolerance: f64) {
     if merge_map.is_empty() {
         return;
     }
+    // Two adjacent samples of the same open rim can fall in a weld
+    // cluster. A junction with an already paired edge is a material
+    // endpoint. Keep it over an intermediate sample regardless of loop
+    // traversal. Never change cluster membership or choose between two
+    // junctions, a larger cluster, or unrelated nearby boundaries.
+    preserve_rim_junctions(topo, &mut merge_map);
     let he_ids: Vec<_> = topo.half_edges.keys().collect();
     for he_id in he_ids {
         let origin = topo.half_edges[he_id].origin;
@@ -115,6 +121,45 @@ fn weld_boundary_vertices(topo: &mut Topology, tolerance: f64) {
     merged.sort_unstable();
     for v_id in merged {
         topo.vertices.remove(v_id);
+    }
+}
+
+fn preserve_rim_junctions(
+    topo: &Topology,
+    merges: &mut HashMap<vcad_kernel_topo::VertexId, vcad_kernel_topo::VertexId>,
+) {
+    use std::collections::HashSet;
+    let mut targets = HashSet::new();
+    let mut multiple = HashSet::new();
+    for &target in merges.values() {
+        if !targets.insert(target) {
+            multiple.insert(target);
+        }
+    }
+    let mut junctions = HashSet::new();
+    let mut adjacent = HashSet::new();
+    for (h, e) in &topo.half_edges {
+        if let Some(twin) = e.twin {
+            if topo.half_edges[twin].twin == Some(h) {
+                junctions.insert(e.origin);
+            }
+        } else if let Some(v) = topo.half_edge_dest_opt(h) {
+            let u = e.origin;
+            if merges.get(&u) == Some(&v) {
+                adjacent.insert((u, v));
+            } else if merges.get(&v) == Some(&u) {
+                adjacent.insert((v, u));
+            }
+        }
+    }
+    for (sample, target) in adjacent {
+        if !multiple.contains(&target)
+            && junctions.contains(&sample)
+            && !junctions.contains(&target)
+        {
+            merges.remove(&sample);
+            merges.insert(target, sample);
+        }
     }
 }
 

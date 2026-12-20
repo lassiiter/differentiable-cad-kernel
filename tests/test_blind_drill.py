@@ -502,3 +502,35 @@ def test_blind_drill_stock_meridian(motion):
     (lo, nl), (hi, nh) = ends[:2]
     torch.testing.assert_close(dv, (hi-lo)/(2*step), atol=1e-6, rtol=0.)
     torch.testing.assert_close(gn[0], ((nh-nl)*z).sum()/(2*step), atol=1e-6, rtol=0.)
+
+
+@pytest.mark.parametrize("azimuth", [19., 117., -154., -56.])
+def test_blind_drill_axis_motion_in_world_coordinates(azimuth):
+    # Turning only the cutter around the tilted stock's axis turns the
+    # entire sampled part. Test the physical rate without undoing it.
+    m = dc.Model()
+    angle = m.param("angle", azimuth)
+    origin = (31., -12., 9.)
+    stock = m.cylinder(5., 16., segments=48).rotate(-24., 37., 8.).translate(*origin)
+    tool = m.cylinder(1.5, 10., segments=48).translate(0., 0., -10.)
+    tool = tool.rotate(0., 73., 19.).translate(0., .35, 8.)
+    tool = tool.rotate(-24., 37., angle).translate(*origin)
+    p = m.compile(stock.blind_drill(tool))
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    v, _, n, _, _, meta = p.forward_with_normals(t, circle_segments=48, height_segments=1,
+                                                  mesh_dtype=t.dtype, retain_handle=True)
+    h = meta.handle
+    assert h.analytical_seeding_stats()["full_fallback_params"] == 0
+    assert h.analytical_seeding_stats()["local_probe_steps"] == 0
+    a, b = map(math.radians, (-24., 37.))
+    axis = t.new_tensor([math.sin(b), -math.sin(a)*math.cos(b), math.cos(a)*math.cos(b)])
+    omega = axis*(math.pi/180.)
+    dv = torch.linalg.cross(omega.expand_as(v), v-t.new_tensor(origin))
+    dn = torch.linalg.cross(omega.expand_as(n), n)
+    speed = torch.frombuffer(bytearray(h.forward_velocities_bytes(0)), dtype=t.dtype).reshape_as(v)
+    torch.testing.assert_close(speed, dv, atol=1e-8, rtol=0.)
+    rng = torch.Generator().manual_seed(289)
+    for value, rate in ((v, dv), (n, dn)):
+        w = torch.randn(value.shape, generator=rng, dtype=t.dtype)/len(value)
+        gradient, = torch.autograd.grad((w*value).sum(), t, retain_graph=value is v)
+        torch.testing.assert_close(gradient[0], (rate*w).sum(), atol=1e-9, rtol=0.)

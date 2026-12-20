@@ -13,6 +13,7 @@ import check_pattern_rims as patterns
 import check_plate_finishes as plate
 from check_separated_motion import read
 import probe_counterbores as pilot
+import probe_mounting_moments as moments
 from validate_mounting_rims import EDITS, MIX, NAMES, specs, target
 
 
@@ -64,6 +65,7 @@ def counterbores(folder):
 
 def regressions(folder):
     counterbores(folder)
+    moments.check(folder)
     for reserved in (False, True):
         patterns.check(folder/"pattern", reserved)
         paired.cohort(folder/"paired", reserved)

@@ -3,41 +3,37 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.119 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.120 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 119](mesh-precision.md) uses `935f663dc` for the output checks,
-`4fb0cf661` for the STL optimization and `42f0064fe` for verification. See the
-[manifest](mesh-precision/manifest.json) and
-[commands](mesh-precision.md#reproduction). Run
-`python scripts/validate_mesh_precision.py docs/results/mesh-precision`.
-All 98 usable float32 meshes from 142 enclosed cuts remain usable.
-The 44 others now fail explicitly. On 366 parts and two parameter
-types, 560 return usable meshes, 170 refuse output and two earlier
-construction failures persist. All 636 STEP results pass.
-The infallible Rust display APIs warn and return the original
-buffers. Use the checked methods for rejection.
-Rust passed 1,223 with four ignored. Python passed 826 with
-18 skipped. Joined passed 24. GPU validation remains outstanding.
+[Round 120](local-mesh.md) adds opt-in `dcad.MeshFrame` in
+`fbde5af10`, accelerates validation in `611a76fb9` and adds the
+validator in `61fc938d0`. See the [manifest](local-mesh/manifest.json)
+and [commands](local-mesh.md#reproduction). Run
+`python scripts/validate_local_mesh.py docs/results/local-mesh`.
+All 414 local meshes pass with double inputs. The 286 enclosed
+cuts retain their gaps. All 732 STEP reimports pass. World
+precision controls remain unchanged. Of 3,660 edits, 40 refuse
+frozen replay and 30 fresh layouts change. Check derivatives
+with resolved double steps. The local float32 output itself
+is a poor finite-difference reference. Rust passed 1,223 with
+four ignored. Python passed 845 with 18 skipped. Joined passed
+25. GPU validation remains outstanding.
 
 ## Next milestone
 
-1. Implement [explicit local mesh coordinates](../kernel-targets.md#explicit-local-mesh-coordinates).
-   Use the [frame experiment](mesh-precision/local.py.gz) and
-   [238 results](mesh-precision/after/local.json.gz). The wall
-   frame preserves every clearance within 10⁻⁶ relative error.
-   Start with fixed frames and transport the position and normal
-   cotangents to the existing double capture. Check both fresh
-   and replayed output before returning local float32 coordinates.
-   Require the caller to opt in and preserve world-space defaults.
-   The [30 opposite junction placements](thin-stock.md#neighboring-cases)
-   remain a separate geometry problem. Compare radial distance
-   with signed arc distance to the two crossings. Keep the 28
-   fresh layout changes separate from frozen motion.
+1. Recover the [30 shallow crossings](../kernel-targets.md#shallow-crossings-near-sketch-junctions).
+   Negate the gap on indices 112–141 from [thin stock](thin-stock.md#neighboring-cases).
+   Check the radial guard in `vcad-kernel-booleans/src/arc_opening.rs`
+   against distance along the arc to each actual intersection.
+   The [motion driver](local-mesh/motion.py.gz) currently gets
+   336 topology changes and 30 build errors on deliberate
+   crossings. Keep the old results reproducible and require
+   incompatible captures to refuse even after fresh builds work.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion

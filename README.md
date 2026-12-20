@@ -129,6 +129,30 @@ methods warn and return the original buffers. See the
 and limits. Preserve double coordinates through placement and
 prefer STEP for precise exchange.
 
+For a float32 consumer, put the origin on a nearby wall and keep
+the frame fixed during the fit. For example, for a plate with
+its outer wall at x = 12 mm and the feature near y = z = 5 mm,
+use double-precision `theta` and the following output transform.
+
+```python
+import dcad as dc
+import torch
+
+frame = dc.MeshFrame(origin=(12., 5., 5.))
+v, f, n, attrs, ids, meta = program.forward_with_normals(
+    theta, mesh_frame=frame, mesh_dtype=torch.float32, retain_handle=True
+)
+world_vertices = frame.points_to_world(v)
+world_normals = frame.vectors_to_world(n)
+```
+
+Supply `axes` as three right-handed local unit vectors in world
+coordinates for rotated walls. Origins use model units. The
+retained handle and STEP stay in world coordinates. The transform
+cannot recover detail already lost in the dimensions. See the
+[local mesh study](docs/results/local-mesh.md) for precision,
+gradient checks and cost.
+
 ## Two overlapping through-bores on box stock
 
 The [optional joined-opening API](docs/results/joined-api.md#using-the-feature)

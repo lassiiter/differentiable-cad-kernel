@@ -1,4 +1,4 @@
-# Kernel development targets v1.119
+# Kernel development targets v1.120
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3795,6 +3795,34 @@ wall angles, random placements, unsuitable frames and changes
 of clearance that require a refusal. Keep moving-frame derivatives
 and automated frame selection separate. Preserve the STEP, STL
 and contact controls and keep held-out inputs sealed.
+
+[Round 120](results/local-mesh.md) passes the fixed-frame base
+checks on all 414 parts. The largest relative wall gap error is
+2.78 × 10⁻⁷. All 3,660 edited meshes build. Forty frozen edits
+refuse and 30 fresh layouts change. Keep these counts separate
+from the derivative comparisons. Wider double probes resolve
+the aligned clearance checks. Float32 differences remain unreliable.
+
+#### Shallow crossings near sketch junctions
+
+Mirror the last 30 [thin stock inputs](results/thin-stock/after/thin.json.gz)
+across zero clearance by negating the gap. Keep both windings,
+all three scales and five angles. Distinguish the separation
+along the arc from the radial gap to the stock. Require 30 valid
+closed outward meshes, replay at the base, continuous integrals
+and both STEP routes. Check intersection endpoints to 10⁻⁸ mm,
+native velocities and weighted pullbacks to 10⁻⁷ scaled error
+against independent high-precision geometry and to 10⁻⁶ against
+resolved fresh and frozen differences on matching layouts.
+Require one valid solid on OpenCASCADE reimport with relative
+volume error below 10⁻⁶ and centroid error below 10⁻⁵ mm.
+Report reindexing, singularities and unsupported columns separately.
+
+Preserve all six tangency refusals, exact sketch contacts and
+rejection of topology-changing reuse. Retain the earlier 654
+base cases, 188 supported moment Jacobians, 80 transverse cuts
+and 286 enclosed cases including the 48 new placements. Probe
+both sides of any new decision boundary. Keep seed 973417 sealed.
 
 ### Polygon extrusion and cap closure
 

@@ -353,3 +353,26 @@ fn corner_extensions_do_not_cut_the_drill_wall() {
         }
     }
 }
+
+#[test]
+fn disk_near_quarter() {
+    let plate = Solid::cube(12., 12., 10.)
+        .edge_blend(
+            &EdgeQuery::Direction {
+                axis: Vec3::z(),
+                tol_deg: 1.,
+            },
+            &[BlendKey {
+                t: 0.,
+                section: BlendSection { size: 3., shape: 1. },
+            }],
+        )
+        .unwrap();
+    for gap in [0.1, 0.001, 0.00001] {
+        let d = 3. - (2. - gap) / 2_f64.sqrt();
+        let drilled = plate.try_difference(&Solid::cylinder(1., 12., 0).translate(d, d, -1.)).unwrap();
+        let t = &drilled.as_brep().unwrap().topology;
+        assert!(t.rounded_bore.is_some());
+        assert_eq!(t.faces.len(), 11);
+    }
+}

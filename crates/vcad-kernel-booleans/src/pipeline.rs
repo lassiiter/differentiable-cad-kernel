@@ -929,6 +929,12 @@ fn apply_splits_to_solid(
     let mut ordered: Vec<(FaceId, FaceSplits)> = splits.into_iter().collect();
     ordered.sort_by_key(|(fid, _)| *fid);
     split::hole_chords_cutting_a(solid_name == "A", coplanar_surfaces(solid, other));
+    // Creating the first inner loop clears the stock tag. Keep the
+    // input provenance for the opposite cap, checking the actual trim
+    // on each face independently. Never restore a tag on edited stock.
+    let t = &solid.topology;
+    let rounded = (t.rounded_box || t.rounded_bore.is_some())
+        && crate::cyl_cyl::detect_simple_cylinder(other).is_some();
     for (face_id, split_list) in ordered {
         if solid.topology.faces.contains_key(face_id) {
             if let Some(path) = disk_section_path(solid, face_id, other, &split_list) {
@@ -1196,14 +1202,13 @@ fn apply_splits_to_solid(
                                 circle.radius
                             );
                             let canonical = split::circle_on_cylinder_wall(other, circle);
-                            let result = split::split_planar_face(
+                            let result = split::split_cap_by_circle(
                                 solid,
                                 fid,
-                                &curve,
-                                &Point3::origin(),
-                                &Point3::origin(),
+                                circle,
                                 segments,
                                 canonical,
+                                rounded && fid == face_id,
                             );
                             debug_bool!(
                                 "    -> Circle split result: {} sub-faces {:?}",

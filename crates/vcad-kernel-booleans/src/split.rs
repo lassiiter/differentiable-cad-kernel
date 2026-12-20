@@ -1563,6 +1563,82 @@ pub fn circle_on_cylinder_wall(other: &BRepSolid, circle: &vcad_kernel_geom::Cir
 
 /// Split a planar face along a circle intersection curve.
 ///
+/// The octagonal control polygon of a vertically rounded plate omits
+/// material between each quarter and its chord. Prove disk containment
+/// against the four straight sides and the four actual circular trims.
+/// For a convex quarter the supporting normals sweep the short interval
+/// between its endpoint radii. The closest supporting line is at one
+/// endpoint or in the direction of the query center.
+fn disk_in_rounded_cap(
+    brep: &BRepSolid,
+    id: FaceId,
+    circle: &vcad_kernel_geom::Circle3d,
+) -> bool {
+    use vcad_kernel_geom::{CylinderSurface, Plane};
+    let t = &brep.topology;
+    let cap = &t.faces[id];
+    if t.loop_len(cap.outer_loop) != 8 {
+        return false;
+    }
+    let surface = |k: usize| brep.geometry.surfaces[k].as_any();
+    let Some(plane) = surface(cap.surface_index).downcast_ref::<Plane>() else {
+        return false;
+    };
+    let n = *plane.normal_dir.as_ref();
+    if n.cross(*circle.normal.as_ref()).norm() > 1e-10 {
+        return false;
+    }
+    let mut arcs = 0;
+    for he in t.loop_half_edges(cap.outer_loop) {
+        let edge = &t.half_edges[he];
+        let Some(side) = edge.twin
+            .and_then(|h| t.half_edges[h].loop_id)
+            .and_then(|l| t.loops[l].face)
+            .map(|f| &t.faces[f])
+        else {
+            return false;
+        };
+        if side.orientation != Orientation::Forward {
+            return false;
+        }
+        let p = t.vertices[edge.origin].point;
+        let q = circle.center;
+        let tol = 1e-8 * (1. + circle.radius + (q - p).norm());
+        let other = surface(side.surface_index);
+        if let Some(wall) = other.downcast_ref::<Plane>() {
+            let outward = *wall.normal_dir.as_ref();
+            if outward.dot(n).abs() > 1e-10 || (p - q).dot(outward) <= circle.radius + tol {
+                return false;
+            }
+        } else if let Some(fillet) = other.downcast_ref::<CylinderSurface>() {
+            if n.cross(*fillet.axis.as_ref()).norm() > 1e-10 {
+                return false;
+            }
+            let radial = |v: Point3| n.cross((v - fillet.center).cross(n));
+            let a = radial(p);
+            let Some(next) = edge.next else { return false };
+            let b = radial(t.vertices[t.half_edges[next].origin].point);
+            let r = fillet.radius;
+            if (a.norm() - r).abs() > tol || (b.norm() - r).abs() > tol
+                || a.dot(b).abs() > 1e-9 * r * r
+            {
+                return false;
+            }
+            let d = radial(q);
+            let u = d.dot(a) / r;
+            let v = d.dot(b) / r;
+            let support = if u > 0. && v > 0. { d.norm() } else { u.max(v) };
+            if support + circle.radius + tol >= r {
+                return false;
+            }
+            arcs += 1;
+        } else {
+            return false;
+        }
+    }
+    arcs == 4
+}
+
 /// When a cylinder axis is perpendicular to a plane and they intersect,
 /// the result is a circle on the plane. This function splits the planar face into:
 /// - An inner face (the disk bounded by the circle)
@@ -1579,6 +1655,19 @@ pub fn split_planar_face_by_circle(
     circle: &vcad_kernel_geom::Circle3d,
     segments: u32,
     canonical: bool,
+) -> SplitResult {
+    let t = &brep.topology;
+    let rounded = t.rounded_box || t.rounded_bore.is_some();
+    split_cap_by_circle(brep, face_id, circle, segments, canonical, rounded)
+}
+
+pub(crate) fn split_cap_by_circle(
+    brep: &mut BRepSolid,
+    face_id: FaceId,
+    circle: &vcad_kernel_geom::Circle3d,
+    segments: u32,
+    canonical: bool,
+    rounded: bool,
 ) -> SplitResult {
     // A circle approximated by fewer than 3 vertices can't form a valid face
     // loop; constructing one would feed an empty slice to `add_loop` and panic.
@@ -1879,7 +1968,9 @@ pub fn split_planar_face_by_circle(
     // Check if the FULL circle is inside the polygon
     // We need to verify not just that the circle overlaps, but that it's fully contained.
     // If only partially inside, use arc-based splitting instead.
-    if !circle_fully_inside_polygon(&loop_verts, circle) {
+    if !circle_fully_inside_polygon(&loop_verts, circle)
+        && !(rounded && disk_in_rounded_cap(brep, face_id, circle))
+    {
         // Check if circle partially intersects (crosses exactly 2 edges)
         if circle_partially_inside_polygon(&loop_verts, circle) {
             return split_planar_face_by_arc(brep, face_id, circle, segments, canonical);

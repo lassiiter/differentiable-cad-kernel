@@ -51,7 +51,7 @@ def timing(folder, *, specs=specs, target=target):
 
 
 def cohort(folder, reserved, *, cases=specs, edits=CHAIN_EDITS, names=NAMES, mix=MIX,
-           target=target, order_key="rim_first"):
+           target=target, order_key="rim_first", steps=None):
     """Recheck geometry and motion, comparing orders when both are specified."""
     geom, motion = ("reserved", "rmotion") if reserved else ("geometry", "motion")
     orders = {False: [], True: []} if order_key else {None: []}
@@ -74,7 +74,8 @@ def cohort(folder, reserved, *, cases=specs, edits=CHAIN_EDITS, names=NAMES, mix
                             and math.dist(a["centroid"], b["centroid"]) < 1e-7, (s, k))
         require(valid(m["mesh"]) and analytical(m["seeding"])
                 and target(s, s["q"]) == (m["target"], m["expected"]), s)
-        for (name, step), r in zip(product((*names, "mixed"), (1e-5, 5e-6)), m["probes"], strict=True):
+        deltas = steps(s) if steps else (1e-5, 5e-6)
+        for (name, step), r in zip(product((*names, "mixed"), deltas), m["probes"], strict=True):
             require(r["name"] == name and r["step"] == step and r["ok"], s)
             require([e["sign"] for e in r["ends"]] == [1, -1], s)
             for e in r["ends"]:

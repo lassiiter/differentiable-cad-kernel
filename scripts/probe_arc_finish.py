@@ -23,13 +23,17 @@ def steps(s):
     return h, h/2.
 
 
-def run(row, path, motion):
+# Post-development sensitivity check. Keep the original probes and failures.
+SWEEP = tuple(2e-6/2**i for i in range(7))
+
+
+def run(row, path, motion, sweep=False):
     s = row["spec"]
     p = trim.plan(s)
-    if motion:
+    if motion or sweep:
         try:
             trim.plate.motion(row, p, target=trim.target, reference=trim.reference,
-                              names=trim.NAMES, mix=trim.MIX, steps=steps(s))
+                              names=trim.NAMES, mix=trim.MIX, steps=SWEEP if sweep else steps(s))
         except Exception as exc:
             row.update(ok=False, error=repr(exc)[:300])
     elif row["gap"] > 0.:
@@ -52,15 +56,17 @@ def run(row, path, motion):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--motion", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--motion", action="store_true")
+    mode.add_argument("--sweep", action="store_true")
     args = parser.parse_args()
     data = dict(**trim.header(), rows=[])
     with tempfile.TemporaryDirectory() as tmp:
         for s, gap in cases():
-            if args.motion and gap <= 0.:
+            if (args.motion and gap <= 0.) or (args.sweep and gap != 1e-5):
                 continue
             row = dict(spec=s, gap=gap, ok=False, edits=[])
-            run(row, Path(tmp)/"cut.step", args.motion)
+            run(row, Path(tmp)/"cut.step", args.motion, args.sweep)
             data["rows"].append(row)
             print(s["ray"][1], s["style"], gap, row["ok"], row.get("error", ""), flush=True)
             args.output.write_text(json.dumps(data, allow_nan=False, separators=(",", ":"))+"\n")

@@ -1,4 +1,4 @@
-"""Compare the two orderings of the same nominal editable plate features."""
+"""Time editable plate features with the nominal capture and retained STEP."""
 import argparse
 import json
 import math
@@ -17,8 +17,12 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--pattern", action="store_true")
     mode.add_argument("--corners", action="store_true")
+    mode.add_argument("--arc", action="store_true")
     args = parser.parse_args()
-    if args.corners:
+    if args.arc:
+        from validate_arc_clearance import plan, specs
+        key = None
+    elif args.corners:
         from validate_corner_trims import plan, timed_specs as specs
         key = "reverse"
     elif args.pattern:
@@ -37,14 +41,17 @@ if __name__ == "__main__":
             data["rows"][i]["repeats"].append(sample(programs[i]))
     data["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     args.output.write_text(json.dumps(data, allow_nan=False, indent=2)+"\n")
-    group = "four" if args.corners else "rounded"
-    for rounded in (False, True):
-        for first in (False, True):
-            rows = [q for row in data["rows"] if row["spec"][group] == rounded
-                    and row["spec"][key] == first for q in row["repeats"]]
+    group = "gap" if args.arc else "four" if args.corners else "rounded"
+    for value in sorted({s[group] for s in cases}):
+        for first in (False, True) if key else (None,):
+            cols = {group: value}
+            if key:
+                cols[key] = first
+            rows = [q for row in data["rows"] if all(row["spec"][k] == v for k, v in cols.items())
+                    for q in row["repeats"]]
             if not rows:
                 continue
-            print(dict(**{group: rounded, key: first}, runs=len(rows),
+            print(dict(**cols, runs=len(rows),
                        **{k: median(q[k] for q in rows) for k in ("capture", "gradient", "step", "total")},
                        p95=sorted(q["total"] for q in rows)[math.ceil(.95*len(rows))-1]))
     print("peak KiB", data["peak_rss_kib"])

@@ -1,4 +1,4 @@
-# Kernel development targets v1.121
+# Kernel development targets v1.122
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3847,6 +3847,28 @@ Preserve all 24 discarded-side successes, refuse ambiguous
 contacts within the weld margin and reject cross-partition
 replay. Rerun the previous development controls. Keep the held-out
 seed 973417 sealed.
+
+[Round 122](results/retained-junctions.md) restores all 24 short
+rails and 24 randomized cuts. All 144 mesh evaluations and
+288 resolved derivative columns per mode pass. All 96 imported
+solids meet validity, trim position and mass checks. The
+independent reader changes one tiny circular edge to a line
+on every solid. Keep curve identity open.
+
+#### Preserving circular edges on STEP import
+
+Use the [short-rail STEP study](results/retained-junctions.md#step-curve-identity)
+as the baseline. Require six circular edges per part on both
+direct and retained import for the 48 parts. Check both
+orientations, closure, interval coverage and the original
+1e-8 mm trim tolerance, including the axial endpoint heights.
+Keep native and imported curve checks separate. Locate the
+change during transfer or healing. Measure angular and length
+thresholds on both sides. Test explicit surface parameter curves
+if warranted. Preserve both adjacent planar and cylindrical
+surfaces and use the same default independent reader. Recheck
+the 654 earlier cuts and 62 discarded-junction cases. Keep
+development experiments separate from held-out seed 973417.
 
 ### Polygon extrusion and cap closure
 

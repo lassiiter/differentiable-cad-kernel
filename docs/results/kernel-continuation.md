@@ -3,38 +3,36 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.121 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.122 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 121](junction-crossings.md) uses `7a60854eb` for the
-geometry and `b3c04e63e` for the checks. See the
-[manifest](junction-crossings/manifest.json) and
-[commands](junction-crossings.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_junction_crossings.py docs/results/junction-crossings`.
-All 30 mirrored cuts and 32 random cuts now build. Both STEP
-paths pass on each. The independent single-arc OpenCASCADE
-rebuild was invalid on two random inputs. Split-sketch rebuilds
-pass all 62. All 240 full mesh columns pass with resolved steps.
-Ten larger tilt probes refuse frozen replay. The 366 local mesh
-crossings now all report a topology change. Rust passed 1,223
-with four ignored. Python passed 851 with 18 skipped. Joined
+[Round 122](retained-junctions.md) uses `4351061e2` for geometry
+and `ecc8474e7` for verification. See the
+[manifest](retained-junctions/manifest.json) and
+[commands](retained-junctions.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_retained_junctions.py docs/results/retained-junctions`.
+The 24 surviving stations and 24 random cases pass across
+three requested segment counts. All 288 columns pass per mode
+using 5% increments in the square root of penetration. Keep
+the layout changes and smaller-step misses. Rust passed 1,223
+with four ignored. Python passed 855 with 18 skipped. Joined
 passed 25. GPU validation remains outstanding.
 
 ## Next milestone
 
-1. Recover [short retained arcs](../kernel-targets.md#short-retained-arcs-at-shallow-openings).
-   Use the [boundary driver](junction-crossings/boundary.py.gz)
-   with negative signed distances of −1.01 and −5 nm.
-   All 24 stations survive the trim but the general path refuses
-   the cut. Inspect the radial guard in
-   `vcad-kernel-booleans/src/arc_opening.rs` and verify what the
-   weld, mesh, trim and velocity paths do with those short rails.
-   Preserve the 36 exact or sub-margin refusals. Keep the earlier
-   [fixed frame](local-mesh.md) checks, including rejected edits.
+1. [Preserve short circular edges on STEP import](../kernel-targets.md#preserving-circular-edges-on-step-import).
+   All 96 default OpenCASCADE reimports are valid, but each has
+   five circles and a line across its cylindrical cap rims.
+   Start from the [raw file](retained-junctions/test.step.gz)
+   and [two cap spans](retained-junctions/after/raw.json.gz).
+   The direct and retained payloads each have six circular
+   edges. Trace when the sixth becomes a line. Probe the length
+   and angle thresholds, then compare explicit parameter curves
+   against the same default reader. Preserve all earlier controls.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion

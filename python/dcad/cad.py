@@ -1360,8 +1360,13 @@ class CompiledProgram:
         caps and may cross a side wall. At an isolated endpoint contact
         certified by the intersection builder, first moments and volume
         can be differentiable even when vertex motion is undefined.
-        Open trims and unsupported geometry raise errors. Use float64
-        near contact. First derivatives require analytic surface rates.
+        Convex perpendicular extrusions of a single sketch with at
+        least two lines and one circular arc are also supported.
+        Enclosed through cuts with tangent joins can have multiple
+        arc centers and radii. Open trims and unsupported geometry
+        raise errors. Use float64 near contact. First derivatives
+        require analytic surface rates, including fixed radial
+        directions at sketch arc endpoints in the sketch frame.
         Sampling controls the capture only.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):

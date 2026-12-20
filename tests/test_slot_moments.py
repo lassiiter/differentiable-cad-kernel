@@ -1,0 +1,132 @@
+"""Analytical moments of a convex sketch prism and an enclosed through cut."""
+import math
+
+import pytest
+import torch
+
+import dcad as dc
+
+
+def profile(slope, split, cut, *, angle=27., shift=.3, tilt=17., depth=12.):
+    """Join two semicircles or unequal circular ends by common tangents."""
+    model = dc.Model()
+    r = model.param("left", 1.5)
+    span = model.param("span", 5.)
+    turn = model.param("angle", angle)
+    x = model.param("shift", shift)
+    pose = model.param("pose", tilt)
+    q = r-slope*span
+    a = span/2.
+    c = math.sqrt(1.-slope*slope)
+    wire = model.sketch().move_to(-a+r*slope, -r*c).line_to(a+q*slope, -q*c)
+    if split:
+        wire.arc_to(a+q, 0., center=(a, 0.))
+    wire.arc_to(a+q*slope, q*c, center=(a, 0.)).line_to(-a+r*slope, r*c)
+    if split:
+        wire.arc_to(-a-r, 0., center=(-a, 0.))
+    wire.arc_to(-a+r*slope, -r*c, center=(-a, 0.))
+    tool = wire.extrude(depth).rotate(0., 0., turn).translate(10.+x, 7.5, -1.)
+    solid = model.cube(20., 15., 10.)-tool if cut else tool
+    return model.compile(solid.rotate(pose, 0., 0.))
+
+
+def reference(t, slope, cut):
+    # Two circular segments, each closed by a vertical chord,
+    # plus the trapezoid between those chords.
+    r, span, angle, shift, pose = t
+    q = r-slope*span
+    c = math.sqrt(1.-slope*slope)
+    beta = math.acos(slope)
+    left = r**2*(math.pi-beta+slope*c)
+    right = q**2*(beta-slope*c)
+    width = span*c*c
+    middle = width*c*(r+q)
+    area = left+right+middle
+    centroid = -span/2.+r*slope+width*(r+2.*q)/(3.*(r+q))
+    first = middle*centroid+span*(right-left)/2.+2.*c**3*(q**3-r**3)/3.
+    depth = -10. if cut else 12.
+    volume = (3000. if cut else 0.)+depth*area
+    a, p = angle.deg2rad(), pose.deg2rad()
+    mx = 10.*volume+depth*(area*shift+first*a.cos())
+    my = 7.5*volume+depth*first*a.sin()
+    mz = 5.*volume
+    return torch.stack([volume, mx, my*p.cos()-mz*p.sin(), mz*p.cos()+my*p.sin()])
+
+
+@pytest.mark.parametrize("cut", [False, True])
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("slope", [0., -.13, .12])
+def test_slot_integrals(cut, split, slope):
+    p = profile(slope, split, cut)
+    t = p.initial_theta(dtype=torch.float64)
+    h = p.capture(t, circle_segments=48)
+    m = p.plate_moments(t, circle_segments=48, pre_captured=h)
+    jac = torch.autograd.functional.jacobian(lambda u: reference(u, slope, cut), t)
+    torch.testing.assert_close(m, reference(t, slope, cut), atol=1e-9, rtol=1e-11)
+    torch.testing.assert_close(t.new_tensor(h.plate_moments_jacobian()).T, jac, atol=1e-8, rtol=1e-10)
+    w = t.new_tensor([-.2, .4, .3, -.6])
+    torch.testing.assert_close(torch.autograd.grad(w@m, t)[0], w@jac, atol=1e-8, rtol=1e-10)
+    with torch.no_grad():
+        torch.testing.assert_close(p.plate_moments(t, circle_segments=128), m)
+
+
+def test_refuse_concave_sketch():
+    model = dc.Model()
+    r = model.param("radius", 1.)
+    wire = model.sketch().move_to(-3., 0.).line_to(3., 0.).line_to(3., 4.)
+    wire.line_to(r, 4.).arc_to(-r, 4., center=(0., 4.), ccw=False).line_to(-3., 4.).close()
+    p = model.compile(wire.extrude(2.))
+    h = p.capture(p.initial_theta(dtype=torch.float64))
+    with pytest.raises(dc.DcadError, match="convex perpendicular"):
+        h.plate_moments()
+
+
+def test_refuse_partial_depth():
+    p = profile(.0, True, True, depth=6.)
+    with pytest.raises(dc.DcadError):
+        p.plate_moments(p.initial_theta(dtype=torch.float64))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("height", [-3., 3.])
+def test_convex_sector_with_corners(reverse, height):
+    model = dc.Model()
+    r = model.param("radius", 2.)
+    h = model.param("height", height)
+    wire = model.sketch().move_to(0., 0.)
+    if reverse:
+        wire.line_to(0., r).arc_to(r, 0., center=(0., 0.), ccw=False)
+    else:
+        wire.line_to(r, 0.).arc_to(0., r, center=(0., 0.))
+    p = model.compile(wire.close().extrude(h))
+    t = p.initial_theta(dtype=torch.float64)
+    m = p.plate_moments(t)
+    v = abs(t[1])*math.pi*t[0]**2/4.
+    first = abs(t[1])*t[0]**3/3.
+    want = torch.stack([v, first, first, t[1]*v/2.])
+    torch.testing.assert_close(m, want)
+    torch.testing.assert_close(torch.autograd.grad(m.sum(), t)[0], torch.autograd.grad(want.sum(), t)[0])
+
+
+def test_inward_line_turn_rejected():
+    model = dc.Model()
+    r = model.param("radius", 1.)
+    wire = model.sketch().move_to(0., 0.).line_to(4., 0.).line_to(4., 3.)
+    wire.arc_to(4.-r, 3.+r, center=(4.-r, 3.)).line_to(2., 2.).line_to(0., 4.)
+    p = model.compile(wire.close().extrude(3.))
+    h = p.capture(p.initial_theta(dtype=torch.float64))
+    with pytest.raises(dc.DcadError, match="convex perpendicular"):
+        h.plate_moments()
+
+
+def test_reject_numerical_angle_rate():
+    model = dc.Model()
+    a = model.param("angle", .2)
+    path = model.sketch().move_to(0., 0.).line_to(2., 0.)
+    path.arc_to(2.*dc.sin(a), 2.*dc.cos(a), center=(0., 0.))
+    p = model.compile(path.close().extrude(3.))
+    t = p.initial_theta(dtype=torch.float64)
+    m = p.plate_moments(t)
+    assert m[0].item() == pytest.approx(6.*(math.pi/2.-.2))
+    with pytest.raises(dc.DcadError, match="analytic surface rates"):
+        torch.autograd.grad(m[0], t)

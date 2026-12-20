@@ -1,4 +1,4 @@
-//! Continuous section integrals for a box cut by or intersected with a through extrusion.
+//! Continuous section integrals for line-and-arc prisms and through operations.
 //! The section boundary consists of straight segments and circular arcs.
 //! Use the divergence theorem for values and normal boundary flux for
 //! first variations. No triangulation or moving endpoint solve enters
@@ -16,11 +16,12 @@ const ANG: f64 = 1e-10;
 pub(crate) enum Trim {
     Cut,
     Retained,
+    Prism,
 }
 
-/// Restrict the path to a single through operation. Check the uncut operands
+/// Recognize an intact extrusion or a through operation. Check the uncut operands
 /// while available, also for inference captures which drop those solids.
-pub(crate) fn through(program: &Program, solids: &[Solid], result: &BRepSolid) -> Option<Trim> {
+pub(crate) fn classify(program: &Program, solids: &[Solid], result: &BRepSolid) -> Option<Trim> {
     let spec = program.spec();
     let source = |mut i: usize| loop {
         match &spec.nodes[i] {
@@ -30,7 +31,32 @@ pub(crate) fn through(program: &Program, solids: &[Solid], result: &BRepSolid) -
             node => break node,
         }
     };
+    let lines = |segments: &[SegmentSpec]| {
+        segments
+            .iter()
+            .filter(|s| matches!(s, SegmentSpec::Line { .. }))
+            .count()
+    };
     let (a, b, trim) = match *source(spec.output) {
+        NodeOp::Extrude {
+            ref profile,
+            ref holes,
+            ..
+        } if holes.is_empty() => {
+            let n = lines(&profile.segments);
+            // Oblique arcs are represented by panels, not cylindrical rails.
+            return (n >= 2
+                && n < profile.segments.len()
+                && result.topology.faces.len() == profile.segments.len() + 2
+                && result
+                    .topology
+                    .faces
+                    .values()
+                    .filter(|f| f.sketch_arc_steps.is_some())
+                    .count()
+                    == profile.segments.len() - n)
+                .then_some(Trim::Prism);
+        }
         NodeOp::Difference { a, b } => (a, b, Trim::Cut),
         // Only the shared-rail builder certifies the retained contour,
         // including a wall crossing and an isolated endpoint contact.
@@ -46,16 +72,22 @@ pub(crate) fn through(program: &Program, solids: &[Solid], result: &BRepSolid) -
     let NodeOp::Extrude { profile, holes, .. } = source(b) else {
         return None;
     };
-    if !matches!(source(a), NodeOp::Cube { .. })
-        || !holes.is_empty()
-        || profile
-            .segments
-            .iter()
-            .filter(|s| matches!(s, SegmentSpec::Line { .. }))
-            .count()
-            != 1
-    {
+    if !matches!(source(a), NodeOp::Cube { .. }) || !holes.is_empty() {
         return None;
+    }
+    match lines(&profile.segments) {
+        0 => return None,
+        1 => {}
+        // With multiple straight walls the shared-rail builder is
+        // restricted to enclosed convex through cuts. It checks the
+        // entire arc sweeps against stock and both caps. General
+        // sewing alone does not certify this clearance.
+        n => {
+            return (trim == Trim::Cut
+                && n < profile.segments.len()
+                && result.topology.split_arc_opening)
+                .then_some(trim)
+        }
     }
     let stock = solids[a].as_brep()?;
     let tool = solids[b].as_brep()?;
@@ -321,7 +353,11 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) 
     let mut rate = Flux::default();
     let mut edges = Vec::new();
     let t = &b.topology;
-    let retained = trim == Trim::Retained;
+    let retained = trim != Trim::Cut;
+    // Standalone prisms have no Boolean clearance certificate. Verify
+    // convexity from the oriented wall normals and total turning below.
+    let mut normals = Vec::new();
+    let mut turning = 0.;
     // Retained rails share actual topology vertices. Distinct stations
     // can be closer than the tolerance for testing surface membership.
     let joins = |a: Vec3, b: Vec3| {
@@ -331,7 +367,7 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) 
             (a - b).norm() < DIST
         }
     };
-    let mut chord = false;
+    let mut has_line = false;
     for id in t.solid_faces(b.solid_id) {
         let f = &t.faces[id];
         let i = f.surface_index;
@@ -360,10 +396,10 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) 
                 if f.orientation != Orientation::Forward {
                     return None;
                 }
-                chord |= t.arc_clip != Some(id);
+                has_line |= t.arc_clip != Some(id);
             } else if f.orientation == Orientation::Reversed {
                 n = -n;
-                chord = true;
+                has_line = true;
             }
             if z.dot(n).abs() > ANG
                 || (d.omega - frame.spin).cross(n).dot(z).abs() > ANG
@@ -376,6 +412,9 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) 
             }
             if (end - a).dot(z.cross(n)) < 0. {
                 std::mem::swap(&mut a, &mut end);
+            }
+            if trim == Trim::Prism {
+                normals.push((n, n));
             }
             base.line(a, end, a.dot(n), end.dot(n));
             let speed = |q| frame.relative(q, p.origin, d).dot(n);
@@ -409,6 +448,10 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) 
                 r: c.radius,
                 center,
             };
+            if trim == Trim::Prism {
+                normals.push((arc.a, arc.b));
+                turning += arc.angle;
+            }
             base.arc(&arc, c.radius, center);
             rate.arc(&arc, d.cyl_r, frame.relative(center, c.center, d));
         }
@@ -417,7 +460,7 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) 
     // One predecessor and one successor at every junction. Reject open,
     // pinched and branching sections, including coincident endpoints.
     let count = |x: Vec3| edges.iter().filter(|(a, _)| joins(*a, x)).count();
-    if !chord
+    if !has_line
         || edges.iter().any(|&(a, b)| {
             count(a) != 1
                 || count(b) != 1
@@ -425,6 +468,23 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) 
         })
     {
         return None;
+    }
+    if trim == Trim::Prism {
+        // A simple convex wire turns by exactly one revolution. Arc
+        // sweeps supply the smooth part. Match endpoints by incidence,
+        // independently of the order in which faces were enumerated.
+        for (i, &(_, end)) in edges.iter().enumerate() {
+            let j = edges.iter().position(|&(start, _)| start == end)?;
+            let (a, b) = (normals[i].1, normals[j].0);
+            let angle = z.dot(a.cross(b)).atan2(a.dot(b));
+            if angle < -ANG || angle >= std::f64::consts::PI - ANG {
+                return None;
+            }
+            turning += angle;
+        }
+        if (turning - std::f64::consts::TAU).abs() > ANG {
+            return None;
+        }
     }
     frame.finish(base, rate)
 }

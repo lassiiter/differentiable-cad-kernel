@@ -30,6 +30,7 @@ pub(crate) fn moments(
         .filter(|v| v[0].real > 0. && v.iter().all(|x| x.real.is_finite() && x.dual.is_finite()))
         .ok_or_else(|| {
             let message = match trimmed {
+                Some(trimmed::Trim::Prism) => "plate_moments requires a convex perpendicular sketch prism with compatible surface motion",
                 Some(trimmed::Trim::Retained) => "plate_moments requires a closed, consistently oriented through arc intersection with compatible surface motion",
                 _ => "plate_moments requires a certified rectangular or vertically rounded plate with supported independent through bores, complete cylindrical cavities or a supported through arc cut",
             };

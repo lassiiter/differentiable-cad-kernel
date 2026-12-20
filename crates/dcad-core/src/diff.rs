@@ -177,7 +177,7 @@ impl Capture {
         let triangle_faces = plan.triangle_faces.clone();
         let census = SurfaceCensus::from_brep(&canonical);
 
-        let trimmed_plate = crate::seed::plate::trimmed::through(&program, &base_solids, &canonical);
+        let trimmed_plate = crate::seed::plate::trimmed::classify(&program, &base_solids, &canonical);
         Ok(Self {
             trimmed_plate,
             program,
@@ -578,6 +578,7 @@ impl Capture {
         if self.trimmed_plate.is_some() && !crate::seed::plate::trimmed::closed(&self.triangles) {
             let message = match self.trimmed_plate {
                 Some(crate::seed::plate::trimmed::Trim::Retained) => "plate_moments requires a closed arc intersection",
+                Some(crate::seed::plate::trimmed::Trim::Prism) => "plate_moments requires a closed sketch prism",
                 _ => "plate_moments requires a closed arc cut",
             };
             return Err(CoreError::InvalidSpec(message.into()));

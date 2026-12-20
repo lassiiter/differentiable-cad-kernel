@@ -10,6 +10,7 @@ import cadquery as cq
 import torch
 
 import dcad as dc
+from probe_bore_finish import probe
 from probe_bore_rims import describe, header, measure, valid, volume
 
 
@@ -72,12 +73,22 @@ def run(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--motion", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), rows=[])
     with tempfile.TemporaryDirectory() as tmp:
         for i, spec in enumerate(cases()):
             row = dict(spec=spec)
             data["rows"].append(row)
-            run(row, Path(tmp)/"slot.step")
-            print(i, row.get("oriented"), row.get("rates"), row.get("error", ""), flush=True)
+            if args.motion:
+                p = plan(spec)
+                try:
+                    probe(row, p, p.initial_theta(dtype=torch.float64), *target(spec, spec["q"]),
+                          ("radius", "span"), (.3, -.4))
+                except dc.DcadError as exc:
+                    row.update(ok=False, error=repr(exc))
+                print(i, sum(q["ok"] for q in row.get("probes", ())), row.get("error", ""), flush=True)
+            else:
+                run(row, Path(tmp)/"slot.step")
+                print(i, row.get("oriented"), row.get("rates"), row.get("error", ""), flush=True)
             args.output.write_text(json.dumps(data, indent=2, allow_nan=False)+"\n")

@@ -20,9 +20,9 @@ def stats(label, values):
     print(label, q.size, "median", np.median(q), "p95", np.quantile(q, .95), "max", q.max())
 
 
-def cohort(folder, reserved=False, early=False):
+def cohort(folder, reserved=False, trial=0):
     g, m = ("reserved", "rmotion") if reserved else ("geometry", "motion")
-    if early:
+    if trial == 2:
         g, m = "g2", "m2"
     geom, motion = (read(folder, k) for k in (g, m))
     require(geom["extension"] == motion["extension"], g)
@@ -67,17 +67,20 @@ def cohort(folder, reserved=False, early=False):
                 if e["layout"]:
                     require(e["changed"] == 0 and max(e["position"], e["normal"]) < 1e-7, s)
                 else:
-                    require(early and s["blind"] and not q["ok"], s)
+                    require(trial and s["blind"] and not q["ok"], s)
                     changed.append(e)
             if not q["ok"]:
-                require(early and s["blind"] and any(not e["layout"] for e in q["ends"]), s)
+                require(trial and s["blind"] and any(not e["layout"] for e in q["ends"]), s)
                 failed.append(q)
             else:
                 require(len(q["errors"]) == 7, s)
             pairs.append(q)
         require(b["ok"] == all(q["ok"] for q in b["probes"]), s)
-    if early:
-        require((len(failed), len(changed)) == (62, 112), g)
+    if trial:
+        expected = (14, 20) if trial == 4 else (62, 112)
+        require((len(failed), len(changed)) == expected, g)
+        if trial == 4:
+            require(all(q["name"] in ("tilt", "mixed") for q in failed), g)
     print(g, "builds", len(builds), "pairs", len(pairs), "misses", len(failed), "layout changes", len(changed))
     stats("STEP volume", [e[k]["error"] for e in builds for k in ("direct", "captured")])
     stats("STEP center", [math.dist(e[k]["centroid"], e["reference"]["centroid"])
@@ -90,7 +93,33 @@ def cohort(folder, reserved=False, early=False):
     stats("mass", [max(plate.mass_errors(q)) for q in pairs])
 
 
+def counterbores(folder, name, *, baseline=False):
+    for s, row in zip(pilot.cases(), read(folder, name)["rows"], strict=True):
+        require(s == row["spec"] and pilot.target(s, pilot.INITIAL) == (row["expected"], row["slopes"]), s)
+        require(pilot.valid(row["mesh"]) and plate.analytical(row["seeds"]), s)
+        ref = row["reference"]
+        for k in ("reference", "direct", "retained"):
+            a = row[k]
+            require(a["solids"] == 1 and a["valid"] and a["error"] < 1e-8 and a["kinds"] == ref["kinds"]
+                    and math.dist(a["centroid"], ref["centroid"]) < 1e-7, s)
+        if baseline:
+            require("plate_moments requires" in row["mass_error"] and "mass" not in row, s)
+        else:
+            check_mass(dict(native=row["mass"], reference=ref))
+            require(math.dist(row["grad"], row["slopes"]) < 1e-7, s)
+    print(name, "16 verified refusals" if baseline else "16 integrated solids")
+
+
 def pilot_checks(folder):
+    counterbores(folder, "counter")
+    for s, r in zip(pilot.cases(), read(folder, "cmotion")["rows"], strict=True):
+        require(r["ok"] and s == r["spec"] and plate.analytical(r["seeding"]), s)
+        for (name, step), q in zip(product((*pilot.NAMES, "mixed"), (1e-5, 5e-6)), r["probes"], strict=True):
+            require(q["ok"] and (name, step) == (q["name"], q["step"]), s)
+            require(max(q["errors"].values()) < 1e-6 and [e["sign"] for e in q["ends"]] == [1, -1], s)
+            require(all(e["fresh"] and e["signature"] and e["layout"] and e["replay"] and e["changed"] == 0
+                        and max(e["position"], e["normal"]) < 1e-7 for e in q["ends"]), s)
+    print("128 original counterbore probe pairs")
     for spec, row in zip(slots.cases(), read(folder, "slot")["rows"], strict=True):
         require(spec == row["spec"] and slots.target(spec, spec["q"]) == (row["expected"], row["slopes"]), spec)
         ref = row["reference"]
@@ -105,6 +134,27 @@ def pilot_checks(folder):
         require(all(abs(a/b-1.) < .01 for a, b in zip(row["rates"], row["slopes"], strict=True)), spec)
         require(row["seeds"]["local_probe_steps"] == 2 and row["seeds"]["full_fallback_params"] == 0, spec)
     print("16 obround controls with two numerical seed steps each")
+    changed = passes = misses = 0
+    for s, r in zip(slots.cases(), read(folder, "smotion")["rows"], strict=True):
+        require(s == r["spec"] and (r["target"], r["expected"]) == slots.target(s, s["q"]), s)
+        require(r["seeding"]["local_probe_steps"] == 2 and slots.valid(r["mesh"]), s)
+        for (name, h), q in zip(product(("radius", "span", "mixed"), (1e-5, 5e-6)), r["probes"], strict=True):
+            require((name, h) == (q["name"], q["step"]) and [e["sign"] for e in q["ends"]] == [1, -1], s)
+            for e in q["ends"]:
+                require(e["fresh"] and e["replay"] and e["signature"] and max(e["position"], e["normal"]) < 1e-7, s)
+                require(e["layout"] == (e["changed"] == 0), s)
+                if not e["layout"]:
+                    require(not s["cut"], s)
+                    changed += 1
+            miss = s["cut"] and s["angle"] == 27. and s["q"][0] == 1. and name != "span"
+            if miss:
+                require(not q["ok"] and min(q["errors"][k] for k in ("fresh_speed", "frozen_speed")) > 1e-4, s)
+                misses += 1
+            else:
+                require(max(q["errors"].values()) < 1e-6 and q["ok"] == all(e["layout"] for e in q["ends"]), s)
+                passes += q["ok"]
+    require((changed, passes, misses) == (77, 44, 8), (changed, passes, misses))
+    print("slots: 77 changed layouts, 44 passing pairs, eight speed misses on matched layouts")
 
 
 def timing(folder):
@@ -130,10 +180,17 @@ if __name__ == "__main__":
     mode.add_argument("--early", action="store_true")
     mode.add_argument("--reserved", action="store_true")
     args = parser.parse_args()
-    if not args.reserved:
-        cohort(args.folder, early=args.early)
-    if not args.development and not args.early:
-        cohort(args.folder, reserved=True)
+    if args.early:
+        counterbores(args.folder, "pilot", baseline=True)
+        counterbores(args.folder, "new2")
+        cohort(args.folder, trial=2)
+        cohort(args.folder, trial=3)
+        cohort(args.folder/"final", trial=4)
+    else:
         if not args.reserved:
-            timing(args.folder)
-            pilot_checks(args.folder)
+            cohort(args.folder)
+        if not args.development:
+            cohort(args.folder, reserved=True)
+            if not args.reserved:
+                timing(args.folder)
+                pilot_checks(args.folder)

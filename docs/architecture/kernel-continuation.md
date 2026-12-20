@@ -41,28 +41,40 @@ apply throughout. Update this table in place with verified evidence.
 
 | Phase | Status | Evidence needed to advance |
 | --- | --- | --- |
-| A0 | Active | [First controls](../benchmarks/architecture.md) passed. Native counters, memory and cost budgets remain open |
-| A1 | Pending | Native Boolean history verified on final entities |
+| A0 | Verified | [Trace and controls](../benchmarks/architecture.md), [migration budgets](../benchmarks/architecture.md#migration-budgets) |
+| A1 | Active | Native Boolean history verified on final entities |
 | A2 | Pending | Shared B-rep types, compatible callers and export |
 | A3 | Pending | Primitive, transform and cut JVP/VJP rules, including invalid motions under cancellation |
 | A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
 | A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
-**A0 progress.** The [first controls](../benchmarks/architecture.md) use
-driver `c492e83c` and kernel `26133613c`. All three mesh controls, both plate
-comparisons and seven translation configurations passed. The installed
-release extension was `python/solidgrad/_solidgrad.abi3.so` (hash in the
-[manifest](https://github.com/lassiiter/solidgrad-benchmarks/blob/58ca69694c757db2f4c7bcd5acb0f70b6320ec28/results/architecture/a0-controls-c492e83c/manifest.json)).
-Run the [baseline commands](../../benchmarks/README.md#architecture-baseline)
-and `python -m pytest -q -rs tests` (1,127 passed, 18 skipped for the optional
-joined-bore build and CUDA/nvdiffrast). No native code changed in this round.
+**A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
+[native commands](../../benchmarks/README.md#native-work-and-memory).
+Revision `99004d31` adds opt-in diagnostics. All ten workloads passed with
+no derivative probes or rebuilds. The separate prism control detected the
+expected probe. The [native manifest](https://github.com/lassiiter/solidgrad-benchmarks/blob/fab52144593be06eda17018297a2e673419a193f/results/architecture/a0-native-99004d31/manifest.json)
+records the hashes, including the rebuilt release extension
+`python/solidgrad/_solidgrad.abi3.so`.
 
-**Next action for A0.** Instrument the executed through-cut path from split
-and sewing maps to final entities, actual matching and node visits, dependent
-rows, probes and rebuilds. The public statistics method reruns synthesis.
-Measure retained and peak memory across the same workloads. Set cost budgets
-before A1. Keep the driver tolerances and all A6 acceptance checks active.
+- `cargo test --release --locked --no-fail-fast` passed 1,231 with five
+  ignored. The opt-in trace test passed separately. Two ignored STEP tests
+  passed via `python validation/occt/void_exchange.py` (seven round trips).
+  Two diagnostic tests and the long flywheel canary remain unrun.
+- `python -m pytest -q -rs tests` passed 1,127 with 18 skips for the optional
+  joined-bore build and CUDA/nvdiffrast. The [revolution check](../../KERNEL_GOAL.md#2-start-or-resume-a-session)
+  passed 30 solids and 42 derivative rows.
+
+**Next action for A1.** Prototype optional, operand-scoped face history in
+[the Boolean pipeline](../../crates/solidgrad-booleans/src/pipeline.rs).
+Start with the single through-cut. Record both split stock caps and all
+three tool bands, including discarded fragments. Follow selected copies
+through reversal, sewing and repair to the final B-rep. Test the observed
+collision between a discarded stock disk and the retained tool band with
+the same slot key. Verify relationships under edits without hardcoding IDs.
+Then capture rim constraints, branch and point correspondence and check the
+shared-tool graph. Keep the value-only path available. Defer shared crate
+extraction until the A1 history survives final remapping.
 
 ## Feature backlog
 

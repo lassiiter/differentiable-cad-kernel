@@ -127,6 +127,41 @@ def contacts(root):
     print("Contact controls (mesh, gradient, STEP, volume)", counts)
 
 
+def external(root):
+    for name, scale in (("independent", 1.), ("enlarged", 1000.)):
+        items = rows(root/"fine", name)
+        require(len(items) == (264 if scale == 1. else 108), name)
+        refs = {k: rows(root/"fine", k) for k in ("sections", "boundary132")}
+        positions = set()
+        misses = defaultdict(set)
+        metrics = defaultdict(list)
+        for item in items:
+            group, i = item["group"], item["index"]
+            spec = refs[group][i]["spec"].copy()
+            for key in ("depth", "k", "shift"):
+                spec[key] *= scale
+            require(item["spec"] == spec and (group, i) not in positions, (name, i))
+            positions.add((group, i))
+            for mode, n in (("original", 2), ("single", 1)):
+                obj = item[mode]
+                require(obj["valid"] and obj["solids"] == 1, (name, i))
+                require(max(obj["error"], obj["gk"]) < 1e-6 and obj["distance"] < 1e-5, (name, i))
+                ok = obj["vertex"] < 1e-8
+                if not ok:
+                    require(group == "boundary132", (name, i))
+                    misses[mode].add(i)
+                require(obj["edges"] == dict(CIRCLE=2*n, LINE=n+(6 if ok else 3)), (name, i))
+                require(obj["kinds"] == dict(CYLINDER=n, PLANE=4 if ok else 3), (name, i))
+                for key in ("vertex", "distance", "error", "gk"):
+                    metrics[group, mode, key].append(obj[key])
+        require(len(misses["original"]) == (40 if scale == 1. else 0), name)
+        require(misses["original"] == misses["single"], name)
+        print(name, "lost clipping face", len(misses["single"]))
+        for key, vals in metrics.items():
+            stats((name, key), vals)
+
+
+
 def prior(root):
     for stage, controls in (("after", "controls"), ("fine", "fine-controls")):
         cases = ("imports", "offsets", "double", "audit", "near", "randomized", "frames",
@@ -173,6 +208,7 @@ if __name__ == "__main__":
     extended(args.root)
     clearance(args.root)
     contacts(args.root)
+    external(args.root)
     if not args.focus:
         prior(args.root)
         timing(args.root)

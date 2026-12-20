@@ -50,11 +50,15 @@ def test_partial_walls_cannot_supply_full_disk_moments(kind):
         p.plate_moments(p.initial_theta())
 
 
-def test_blind_floor_fan_follows_the_material_rim():
+@pytest.mark.parametrize("rounded", [False, True])
+def test_blind_floor_fan_follows_the_material_rim(rounded):
     m = dc.Model()
     radius = m.param("radius", 2.75)
     tilt = m.param("tilt", 17.)
-    plate = m.cube(20., 15., 10.) - m.cylinder(radius, 4.).translate(5., 6., 7.)
+    plate = m.cube(20., 15., 10.)
+    if rounded:
+        plate = plate.fillet_edges(1.5, direction=(0., 0., 1.))
+    plate = plate - m.cylinder(radius, 4.).translate(5., 6., 7.)
     p = m.compile(plate.rotate(tilt, 0., 0.).translate(0., 2., 0.))
     q = p.initial_theta(dtype=torch.float64)
     h = p.capture(q, circle_segments=48)

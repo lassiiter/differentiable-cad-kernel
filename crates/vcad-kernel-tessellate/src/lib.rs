@@ -2839,13 +2839,11 @@ fn planar_face_grid(
                 side % 2 == 0 && topo.faces[id].helical_panel
             })
         });
-        // The reversed end plane of a certified segment with no
-        // internal wire is a full blind floor. Keep its fan on the
-        // first material station through depth, radius and pose edits.
-        let floor = reversed && topo.plate_segments.iter().any(|&[_, lo, hi]| {
-            face.surface_index == lo || face.surface_index == hi
-        });
-        let fixed = floor || tube_end || topo.rounded_box || topo.transverse_drill.is_some();
+        // With certified cavity walls, a planar face without holes
+        // is either a blind disk or an intact convex stock face. The
+        // opposite rounded cap also needs a stable fan under tilt.
+        let fixed = tube_end || topo.rounded_box || topo.transverse_drill.is_some()
+            || !topo.plate_segments.is_empty();
         tessellate_planar_face_core(&outer_verts, flip, precise, fixed)
     };
 

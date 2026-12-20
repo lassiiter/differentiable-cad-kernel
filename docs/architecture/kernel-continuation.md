@@ -44,8 +44,8 @@ apply throughout. Update this table in place with verified evidence.
 | A0 | Verified | [Trace and controls](../benchmarks/architecture.md), [migration budgets](../benchmarks/architecture.md#migration-budgets) |
 | A1 | Verified for independent through-cuts | [Rim records](../benchmarks/through-cut-rims.md), [shared inputs and final remapping](../benchmarks/shared-tool-history.md). Motion validity belongs to A3. |
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
-| A3 | Active | [Local rim motion](../benchmarks/rim-motion.md) verified. Connect primitive, placement and scalar rules to both directions. |
-| A4 | Pending | Shared reverse pass on a branching graph, independent mesh and continuous validity |
+| A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
+| A4 | Active | Shared reverse pass on a branching graph, independent mesh and continuous validity |
 | A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
@@ -148,7 +148,7 @@ covers all 21 feature fields. No field was removed.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows, plus both shared-tool edits.
 
-**A3 in progress.** [Local rim motion](../benchmarks/rim-motion.md)
+**A3 local rule.** [Local rim motion](../benchmarks/rim-motion.md)
 at `5ab78374` binds final vertices to their original cap and wall.
 It takes explicit local rates. Forward and reverse agreed with the
 checked mesh path in 1,312 point comparisons across four directions. All 56
@@ -167,16 +167,40 @@ A zero cotangent still carries the shared grid and meridian constraint.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A3.** Supply [RimMotion](../../crates/solidgrad-core/src/program/rim_motion.rs)
-from the [shared-tool graph](../../crates/solidgrad-core/tests/fixtures/shared_tool.json).
-Bind scalar values to the originating evaluation. Exercise the cylinder,
-plate and rigid placements in both directions, including the shared radius,
-opposite x rates and degrees-to-radians conversion. Account for motion
-of the tool center when placement precedes rotation. Check incompatible
-motions after correlated contributions combine. Refuse unsupported tilt
-and stale evaluations explicitly. Compare with the [local controls](../../crates/solidgrad-core/tests/rim_motion.rs),
-checked parameter loop and fresh builds. Keep graph-wide reverse accumulation
-for A4 and feature expansion gated through A5.
+**A3 verified for fixed-axis rim positions.** [Parameter adapters](../benchmarks/rim-parameters.md)
+at `d636779a` bind to the original evaluation and differentiate the plate,
+tool and their axial placements. All 1,312 checked point comparisons
+reproduced the local result. The five-direction rotation-after-translation
+case passed 1,750 fresh and analytic comparisons. Replaying the scalar
+rates in authored order fixed a false acceptance and a false rejection
+at a welded seam. Preserve that check even with zero downstream weights.
+The ordinary Python and Rust gradient paths remain unchanged.
+
+- The two local rim adapters each traverse their placement chain. At
+  depth 64 they took 128 scalar steps in each direction for 1, 8, 32
+  and 64 parameters. The opt-in history retained 16 additional heap
+  bytes for the two input values. Default native measurements and the
+  geometry, mesh and STEP controls matched the previous checkpoint.
+- Rust passed 1,258 with five ignored. Both trace tests and both separately
+  invoked STEP tests passed, covering seven round trips. Two diagnostics
+  and the flywheel canary remain unrun. All workspace targets checked.
+- Rebuilt `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `0966375520f3dc414142576afe5f49426e88edbe9bca613100519b2b25b61d1a`.
+  Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
+  OCCT passed 30 solids and 42 derivative rows.
+
+**Next action for A4.** Share the reverse pass on the
+[branching graph](../../crates/solidgrad-core/tests/fixtures/shared_tool.json).
+Measure the current duplication first. Share scalar and placement records
+per evaluation and route each rim's contribution to its own creating cut.
+Accumulate both placements at the original cylinder before propagating to
+the radius. Count actual forward and reverse visits, including scalar
+expressions. Compare with the per-rim parameter adapter, checked loop
+and fresh builds. Preserve stale-build, grid-change and canceled-motion
+regressions. Keep the output validity checks separate as frozen mesh and
+continuous B-rep moment observations join the traversal. Require a combined
+loss and verify the trimmed-plate closure guard before closing A4.
+Feature expansion remains gated through A5.
 
 ## Feature backlog
 

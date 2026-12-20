@@ -5,7 +5,7 @@
 
 mod graph;
 mod parameters;
-pub use graph::RimGraph;
+pub use graph::{PlateGraph, PlateWithRims, RimGraph};
 pub use parameters::{ParameterPullback, ParameterRim};
 
 use super::history::{Input, RecordedBuild, ResolvedRim};
@@ -56,7 +56,9 @@ pub enum RimError {
     RimCount { expected: usize, got: usize },
     #[error("expected {expected} station cotangents, got {got}")]
     Length { expected: usize, got: usize },
-    #[error("non-finite rim motion or cotangent")]
+    #[error("cannot verify continuous moments for this through-cut plate")]
+    UnverifiedMoments,
+    #[error("non-finite through-cut motion or cotangent")]
     NonFinite,
     #[error(transparent)]
     Solve(#[from] DiffError),

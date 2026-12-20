@@ -268,4 +268,33 @@ fn branches(square: bool) {
         "shared,{square},{count},{expressions},{},{}",
         actual[0], actual[1]
     );
+
+    let plate = build.plate_graph(5).unwrap();
+    let load = [0.2, 0.1, -0.04, 0.15];
+    let rates = plate.jvp(&direction).unwrap();
+    let continuous = plate.vjp(load).unwrap();
+    let g = continuous.gradient().unwrap();
+    assert_eq!(g[1], 0.);
+    assert_eq!(
+        trace::take(),
+        trace::Work {
+            scalar_forward: expressions,
+            scalar_reverse: expressions,
+            graph_forward: vec![0, 1, 2, 3, 4, 5],
+            graph_reverse: vec![5, 4, 3, 2, 1, 0],
+            ..Default::default()
+        }
+    );
+    let joint = plate.with_rims().unwrap();
+    assert_eq!(joint.jvp(&direction).unwrap(), (rates, velocities));
+    let mixed = joint.vjp(load, &weights).unwrap();
+    let grad = mixed.gradient().unwrap();
+    for k in 0..2 {
+        assert!((grad[k] - g[k] - gradient[k]).abs() < 1e-10);
+    }
+    assert_eq!(trace::take(), shared);
+    println!(
+        "joint,{square},{count},{expressions},{},{},{},{}",
+        g[0], g[1], grad[0], grad[1]
+    );
 }

@@ -1,22 +1,26 @@
-//! Shared traversal for the rim position observation. Each reached program
-//! node has one record. A cut owns its two new rims even if a later cut
-//! copied those stations. All their vertex keys belong to the final solid.
+//! Shared construction traversal for fixed-axis through cuts. A position
+//! query attaches each pair of final rims to its creating difference.
+//! The continuous observation consumes stock and tool supports directly.
+mod moments;
 use super::parameters::{axial, check_direction, scalar};
 use super::{HistoryError, ParameterPullback, RecordedBuild, Rim, RimError, RimMotion, RimRule};
 use crate::program::linear::{Linearization, Value};
 use crate::NodeOp;
+use moments::Moments;
+pub use moments::{PlateGraph, PlateWithRims};
 use solidgrad_math::{Point3, Vec3};
 
 type Result<T> = std::result::Result<T, RimError>;
 
-/// Only the components that affect through-cut positions. For stock these
-/// are the lower and upper cap heights, for cutters the center and radius.
+/// A stock carries cap heights and optionally a footprint (area and XY
+/// center). A cylindrical tool carries axis origin and radius.
 /// The angle is an independent scalar since its admissibility must survive
 /// a zero objective gradient.
 #[derive(Clone, Copy, Default)]
 struct State {
     center: Vec3,
     radius: f64,
+    area: f64,
     caps: [f64; 2],
 }
 
@@ -24,6 +28,7 @@ impl State {
     fn accumulate(&mut self, other: Self) {
         self.center += other.center;
         self.radius += other.radius;
+        self.area += other.area;
         for (z, dz) in self.caps.iter_mut().zip(other.caps) {
             *z += dz;
         }
@@ -31,6 +36,7 @@ impl State {
     fn finite(self) -> bool {
         super::finite(self.center)
             && self.radius.is_finite()
+            && self.area.is_finite()
             && self.caps.iter().all(|z| z.is_finite())
     }
 }
@@ -62,19 +68,20 @@ impl Rotation {
 enum Op {
     Stock {
         height: Value,
+        xy: [Value; 2],
     },
     Cylinder {
         radius: Value,
     },
     ShiftPlate {
         source: usize,
-        z: Value,
+        offset: [Value; 3],
     },
     ShiftTool {
         source: usize,
         offset: [Value; 3],
     },
-    TurnTool {
+    Turn {
         source: usize,
         angle: Value,
         rotation: Rotation,
@@ -99,6 +106,10 @@ struct Support {
 /// A new evaluation must create its own graph, even at identical inputs.
 pub struct RimGraph<'a> {
     rules: Vec<RimRule<'a>>,
+    graph: Traversal,
+}
+
+struct Traversal {
     nodes: Vec<(usize, Op)>,
     params: usize,
     scalars: Linearization,
@@ -109,6 +120,17 @@ impl RecordedBuild<'_> {
     /// placement refers to an earlier record, never to a matched surface.
     pub fn rim_graph(&self, output: usize) -> Result<RimGraph<'_>> {
         let rules = self.rim_rules(output)?;
+        let graph = self.traversal(output, Some(&rules), None)?;
+        Ok(RimGraph { rules, graph })
+    }
+
+    fn traversal(
+        &self,
+        output: usize,
+        rules: Option<&[RimRule<'_>]>,
+        mut moments: Option<&mut Moments>,
+    ) -> Result<Traversal> {
+        self.cut(output)?;
         let mut reached = vec![false; output + 1];
         reached[output] = true;
         for i in (0..=output).rev() {
@@ -137,13 +159,22 @@ impl RecordedBuild<'_> {
             }
             let mut bind = |e| scalar(&mut scalars, &self.theta, i, e);
             let (record, support) = match op {
-                NodeOp::Cube { sz, .. } => {
+                NodeOp::Cube { sx, sy, sz } => {
                     let height = bind(sz)?;
+                    // Keep expressions irrelevant to a rim-only observation out of its domain.
+                    let xy = if moments.is_some() {
+                        [bind(sx)?, bind(sy)?]
+                    } else {
+                        [zero; 2]
+                    };
+                    let [x, y] = xy.map(|v| v.value);
                     let state = State {
                         caps: [0., height.value],
+                        area: x * y,
+                        center: Vec3::new(x / 2., y / 2., 0.),
                         ..State::default()
                     };
-                    (Op::Stock { height }, Support { state, spin: None })
+                    (Op::Stock { height, xy }, Support { state, spin: None })
                 }
                 NodeOp::Cylinder { radius, .. } => {
                     let radius = bind(radius)?;
@@ -167,11 +198,15 @@ impl RecordedBuild<'_> {
                         body.state.center += vector(offset.map(|v| v.value));
                         (Op::ShiftTool { source, offset }, body)
                     } else {
-                        let z = bind(z)?;
-                        for h in &mut body.state.caps {
-                            *h += z.value;
+                        let mut offset = [zero, zero, bind(z)?];
+                        if moments.is_some() {
+                            offset[..2].copy_from_slice(&[bind(x)?, bind(y)?]);
+                            body.state.center += Vec3::new(offset[0].value, offset[1].value, 0.);
                         }
-                        (Op::ShiftPlate { source, z }, body)
+                        for h in &mut body.state.caps {
+                            *h += offset[2].value;
+                        }
+                        (Op::ShiftPlate { source, offset }, body)
                     }
                 }
                 NodeOp::Rotate {
@@ -182,16 +217,16 @@ impl RecordedBuild<'_> {
                 } if axial(x_deg, y_deg) => {
                     let source = indices[*target];
                     let mut body = supports[source];
-                    if let Some(spin) = body.spin {
+                    if body.spin.is_some() || moments.is_some() {
                         let degrees = bind(z_deg)?;
                         let angle = scalars.mul(degrees, Value::constant(1_f64.to_radians()));
                         let (sin, cos) = angle.value.sin_cos();
                         let rotation = Rotation { sin, cos };
                         body.state.center = rotation.apply(body.state.center);
                         let arm = Vec3::z().cross(body.state.center);
-                        body.spin = Some(scalars.add(spin, angle));
+                        body.spin = body.spin.map(|spin| scalars.add(spin, angle));
                         (
-                            Op::TurnTool {
+                            Op::Turn {
                                 source,
                                 angle,
                                 rotation,
@@ -201,7 +236,13 @@ impl RecordedBuild<'_> {
                         )
                     } else {
                         // Axial rotation leaves both cap heights unchanged.
-                        (Op::ShiftPlate { source, z: zero }, body)
+                        (
+                            Op::ShiftPlate {
+                                source,
+                                offset: [zero; 3],
+                            },
+                            body,
+                        )
                     }
                 }
                 NodeOp::Difference { a, b } => {
@@ -211,22 +252,28 @@ impl RecordedBuild<'_> {
                     if plate.spin.is_some() {
                         return Err(RimError::UnsupportedNode(i));
                     }
-                    for (j, height) in plate.state.caps.into_iter().enumerate() {
-                        let rule = rules
-                            .get(first + j)
-                            .ok_or(HistoryError::IncompleteLineage)?;
-                        let (p, t) = rule.inputs();
-                        let c = cutter.state.center;
-                        let center = Point3::new(c.x, c.y, c.z);
-                        if !(rule.rim().created_at == i
-                            && p.operand == *a
-                            && t.operand == *b
-                            && (rule.plane.origin.z - height).abs() <= Rim::POSITION_TOLERANCE
-                            && (rule.cylinder.center - center).norm() <= Rim::POSITION_TOLERANCE
-                            && (rule.cylinder.radius - cutter.state.radius).abs()
-                                <= Rim::POSITION_TOLERANCE)
-                        {
-                            return Err(HistoryError::IncompleteLineage.into());
+                    if let Some(obs) = &mut moments {
+                        obs.cut(self, i, *a, plate.state, (tool, cutter.state))?;
+                    }
+                    if let Some(rules) = rules {
+                        for (j, height) in plate.state.caps.into_iter().enumerate() {
+                            let rule = rules
+                                .get(first + j)
+                                .ok_or(HistoryError::IncompleteLineage)?;
+                            let (p, t) = rule.inputs();
+                            let c = cutter.state.center;
+                            let center = Point3::new(c.x, c.y, c.z);
+                            if !(rule.rim().created_at == i
+                                && p.operand == *a
+                                && t.operand == *b
+                                && (rule.plane.origin.z - height).abs() <= Rim::POSITION_TOLERANCE
+                                && (rule.cylinder.center - center).norm()
+                                    <= Rim::POSITION_TOLERANCE
+                                && (rule.cylinder.radius - cutter.state.radius).abs()
+                                    <= Rim::POSITION_TOLERANCE)
+                            {
+                                return Err(HistoryError::IncompleteLineage.into());
+                            }
                         }
                     }
                     let record = Op::Difference {
@@ -247,17 +294,16 @@ impl RecordedBuild<'_> {
             nodes.push((i, record));
             supports.push(support);
         }
-        if first != rules.len() {
+        if rules.is_some_and(|r| first != r.len()) {
             return Err(HistoryError::IncompleteLineage.into());
         }
         scalars.finish();
         if !scalars.finite() {
             return Err(RimError::NonFinite);
         }
-        Ok(RimGraph {
+        Ok(Traversal {
             nodes,
             scalars,
-            rules,
             params: self.theta.len(),
         })
     }
@@ -275,27 +321,44 @@ impl<'a> RimGraph<'a> {
     }
 
     pub fn jvp(&self, direction: &[f64]) -> Result<Vec<Vec<Vec3>>> {
+        Ok(self.graph.forward(direction, &self.rules)?.1)
+    }
+
+    pub fn vjp(&self, weights: &[Vec<Vec3>]) -> Result<ParameterPullback<'_>> {
+        self.graph.reverse(&self.rules, weights, None)
+    }
+}
+
+impl Traversal {
+    fn forward(
+        &self,
+        direction: &[f64],
+        rules: &[RimRule<'_>],
+    ) -> Result<(Vec<State>, Vec<Vec<Vec3>>)> {
         check_direction(direction, self.params)?;
         let rates = self.scalars.forward(direction);
         let rate = |v: Value| rates[v.slot];
         let mut states: Vec<State> = Vec::with_capacity(self.nodes.len());
-        let mut out = Vec::with_capacity(self.rules.len());
+        let mut out = Vec::with_capacity(rules.len());
         for &(_id, op) in &self.nodes {
             #[cfg(feature = "architecture-trace")]
             crate::trace::GRAPH_FORWARD.lock().unwrap().push(_id);
             let state = match op {
-                Op::Stock { height } => State {
+                Op::Stock { height, xy } => State {
                     caps: [0., rate(height)],
+                    area: rate(xy[0]) * xy[1].value + xy[0].value * rate(xy[1]),
+                    center: Vec3::new(rate(xy[0]) / 2., rate(xy[1]) / 2., 0.),
                     ..State::default()
                 },
                 Op::Cylinder { radius } => State {
                     radius: rate(radius),
                     ..State::default()
                 },
-                Op::ShiftPlate { source, z } => {
+                Op::ShiftPlate { source, offset } => {
                     let mut s = states[source];
+                    s.center += Vec3::new(rate(offset[0]), rate(offset[1]), 0.);
                     for h in &mut s.caps {
-                        *h += rate(z);
+                        *h += rate(offset[2]);
                     }
                     s
                 }
@@ -304,7 +367,7 @@ impl<'a> RimGraph<'a> {
                     s.center += vector(offset.map(rate));
                     s
                 }
-                Op::TurnTool {
+                Op::Turn {
                     source,
                     angle,
                     rotation,
@@ -320,8 +383,8 @@ impl<'a> RimGraph<'a> {
                     spin,
                     first,
                 } => {
-                    for j in 0..2 {
-                        out.push(self.rules[first + j].jvp(RimMotion {
+                    for (j, rule) in rules.iter().skip(first).take(2).enumerate() {
+                        out.push(rule.jvp(RimMotion {
                             plane: Vec3::z() * states[stock].caps[j],
                             tool: states[tool].center,
                             radius: states[tool].radius,
@@ -336,20 +399,28 @@ impl<'a> RimGraph<'a> {
             }
             states.push(state);
         }
-        Ok(out)
+        Ok((states, out))
     }
 
     /// Transpose each cut once, including both the newly created rims and
     /// the cap loads received from later cuts. All consumers contribute to
     /// a placement or primitive before its pullback runs.
-    pub fn vjp(&self, weights: &[Vec<Vec3>]) -> Result<ParameterPullback<'_>> {
-        if weights.len() != self.rules.len() {
+    fn reverse(
+        &self,
+        rules: &[RimRule<'_>],
+        weights: &[Vec<Vec3>],
+        moments: Option<(&Moments, [f64; 4])>,
+    ) -> Result<ParameterPullback<'_>> {
+        if weights.len() != rules.len() {
             return Err(RimError::RimCount {
-                expected: self.rules.len(),
+                expected: rules.len(),
                 got: weights.len(),
             });
         }
         let mut adj = vec![State::default(); self.nodes.len()];
+        if let Some((obs, load)) = moments {
+            obs.seed(load, &mut adj)?;
+        }
         let mut seeds = Vec::new();
         let mut constraints = Vec::new();
         for (index, &(_id, op)) in self.nodes.iter().enumerate().rev() {
@@ -360,17 +431,25 @@ impl<'a> RimGraph<'a> {
                 return Err(RimError::NonFinite);
             }
             match op {
-                Op::Stock { height } => seeds.push((height, g.caps[1])),
+                Op::Stock { height, xy } => seeds.extend([
+                    (height, g.caps[1]),
+                    (xy[0], g.center.x / 2. + g.area * xy[1].value),
+                    (xy[1], g.center.y / 2. + g.area * xy[0].value),
+                ]),
                 Op::Cylinder { radius } => seeds.push((radius, g.radius)),
-                Op::ShiftPlate { source, z } => {
-                    seeds.push((z, g.caps[0] + g.caps[1]));
+                Op::ShiftPlate { source, offset } => {
+                    seeds.extend(offset.into_iter().zip([
+                        g.center.x,
+                        g.center.y,
+                        g.caps[0] + g.caps[1],
+                    ]));
                     adj[source].accumulate(g);
                 }
                 Op::ShiftTool { source, offset } => {
                     seeds.extend(offset.into_iter().zip([g.center.x, g.center.y, g.center.z]));
                     adj[source].accumulate(g);
                 }
-                Op::TurnTool {
+                Op::Turn {
                     source,
                     angle,
                     rotation,
@@ -387,8 +466,8 @@ impl<'a> RimGraph<'a> {
                     first,
                 } => {
                     let mut cutter = State::default();
-                    for j in 0..2 {
-                        let pb = self.rules[first + j].vjp(&weights[first + j])?;
+                    for (j, rule) in rules.iter().skip(first).take(2).enumerate() {
+                        let pb = rule.vjp(&weights[first + j])?;
                         let c = pb.coefficients;
                         g.caps[j] += c.plane.z;
                         cutter.center += c.tool;

@@ -199,6 +199,21 @@ fn edited_rims_follow_their_own_witnesses() {
         let shared_loss = pb.contract_checked(&dir).unwrap();
         let shared_dot: f64 = shared.iter().zip(&loads).map(|(v, w)| dot(v, w)).sum();
         assert!((shared_dot - shared_loss).abs() < 1e-10);
+        let plate = build.plate_graph(7).unwrap();
+        let joint = plate.with_rims().unwrap();
+        let load = [0.3, 0.02, -0.04, 0.07];
+        let rates = plate.jvp(&dir).unwrap();
+        assert_eq!(joint.jvp(&dir).unwrap(), (rates, shared.clone()));
+        let continuous = plate.vjp(load).unwrap().contract_checked(&dir).unwrap();
+        let mixed = joint
+            .vjp(load, &loads)
+            .unwrap()
+            .contract_checked(&dir)
+            .unwrap();
+        let product = |v: [f64; 4]| v.into_iter().zip(load).map(|(a, b)| a * b).sum::<f64>();
+        let dual = (mixed - (product(rates) + shared_dot)).abs();
+        let split = (mixed - (continuous + shared_loss)).abs();
+        assert!(dual < 1e-10 && split < 1e-10 && (product(rates) - continuous).abs() < 1e-10);
         let t = &build.solids()[7].as_brep().unwrap().topology;
         for h in [1e-4, 1e-5, 1e-6] {
             let perturb = |step: f64| {
@@ -302,6 +317,20 @@ fn edited_rims_follow_their_own_witnesses() {
             let agreement = (total - shared_loss).abs();
             let identity = (shared_dot - shared_loss).abs();
             assert!(agreement < 1e-10);
+            // The continuous reference is valid even when the station grid changes.
+            let pa = plus.plate_graph(7).unwrap().values();
+            let pb = minus.plate_graph(7).unwrap().values();
+            let fresh_moments = product(std::array::from_fn(|i| (pa[i] - pb[i]) / (2. * h)));
+            let moment_error = (continuous - fresh_moments).abs();
+            assert!(moment_error < 1e-6, "{case} {h} {moment_error}");
+            let joint_error = if stable {
+                let e = (mixed - (fresh_moments + fresh_loss)).abs();
+                assert!(e < 1e-6);
+                format!("{e:e}")
+            } else {
+                String::new()
+            };
+            println!("moments,{case},{h},{dual:e},{split:e},{moment_error:e},{joint_error}");
             if stable {
                 let error = (fresh_loss - shared_loss).abs();
                 assert!(error < 1e-6);
@@ -320,6 +349,31 @@ fn edited_rims_follow_their_own_witnesses() {
 fn cancellation_does_not_hide_incompatible_seam_motion() {
     let program = spinning();
     let build = program.build_with_history(&[1.5, 4., 0., 0., -1.]).unwrap();
+    let plate = build.plate_graph(7).unwrap();
+    let joint = plate.with_rims().unwrap();
+    let zero: Vec<_> = joint
+        .rules()
+        .iter()
+        .map(|r| vec![Vec3::default(); r.rim().stations.len()])
+        .collect();
+    let spin = [0., 0., 1., 0., 0.];
+    let load = [1., 2., 3., 4.];
+    assert_eq!(plate.jvp(&spin).unwrap(), [0.; 4]);
+    assert_eq!(plate.vjp(load).unwrap().gradient().unwrap()[2], 0.);
+    let mixed = joint.vjp(load, &zero).unwrap();
+    assert!(matches!(
+        joint.jvp(&spin),
+        Err(RimError::ConflictingSeam(_))
+    ));
+    assert!(matches!(
+        mixed.gradient(),
+        Err(RimError::RestrictedGradient(_))
+    ));
+    assert!(matches!(
+        mixed.contract_checked(&spin),
+        Err(RimError::ConflictingSeam(_))
+    ));
+    assert_eq!(mixed.contract_checked(&[0., 1., 0., 0., 0.]).unwrap(), 0.);
     for rule in build.rim_rules(7).unwrap() {
         let shift = Vec3::new(0.31, -0.83, 0.42);
         let rigid = RimMotion {
@@ -359,6 +413,10 @@ fn cancellation_does_not_hide_incompatible_seam_motion() {
         let near = program
             .build_with_history(&[1.5, 4., (arc / 1.5).to_degrees(), 0., -1.])
             .unwrap();
+        assert!(matches!(
+            near.plate_graph(6),
+            Err(RimError::History(HistoryError::AmbiguousRim))
+        ));
         assert!(matches!(
             near.rim_rules(6),
             Err(RimError::History(HistoryError::AmbiguousRim))

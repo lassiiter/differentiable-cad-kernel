@@ -1880,12 +1880,20 @@ fn synthesize_param_analytical(
                 // A certified nearest-rim selection rejects ties. Its point
                 // contributes no velocity within that discrete branch.
                 // The cap and wall are fingerprinted for frozen replay.
-                let fixed_rim = used.is_empty()
-                    && matches!(query, crate::program::EdgeQuerySpec::Near { .. })
-                    && brep.topology.bore_finish.is_some();
+                let fixed_near = used.is_empty()
+                    && matches!(query, crate::program::EdgeQuerySpec::Near { .. });
                 query.collect_params(&mut used);
                 let section = shape.eval(theta)?;
-                let result = if fixed_rim {
+                let result = if fixed_near && brep.topology.exterior_blend.is_some() {
+                    size.eval_dual(theta, k)?.and_then(|d| {
+                        plate::edge_rates(
+                            base_solids[*target].as_brep()?,
+                            brep,
+                            node_derivs[*target].as_deref(),
+                            d,
+                        )
+                    })
+                } else if fixed_near && brep.topology.bore_finish.is_some() {
                     size.eval_dual(theta, k)?.and_then(|d| {
                         bore::derivatives(
                             base_solids[*target].as_brep()?,

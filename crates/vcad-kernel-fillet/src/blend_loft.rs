@@ -595,7 +595,9 @@ pub fn apply_edge_blend_checked(
         ..Default::default()
     };
 
-    if let Some(result) = crate::box_chamfer::try_build(brep, query, keys, &resolved) {
+    if let Some(result) = crate::drilled_edge::try_build(brep, query, keys, &resolved)
+        .or_else(|| crate::box_chamfer::try_build(brep, query, keys, &resolved))
+    {
         if result.is_ok() {
             outcome.blended = outcome.matched;
         } else {

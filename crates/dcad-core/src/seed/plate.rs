@@ -36,7 +36,10 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
     let mut corners = Vec::new();
     for face in t.faces.values() {
         let i = face.surface_index;
-        if walls().any(|j| i == j) || t.bore_finishes().any(|f| i == f[2]) {
+        if t.exterior_blend.is_some_and(|f| f[2] == i)
+            || walls().any(|j| i == j)
+            || t.bore_finishes().any(|f| i == f[2])
+        {
             continue;
         }
         if let Some(p) = surface(i).downcast_ref::<Plane>() {
@@ -110,6 +113,44 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
     }
     let mut volume = height * (width * depth - scalar(4. - PI) * corner * corner);
     let mut offset = DVec3::from_arr([scalar(0.); 3]);
+    if let Some([a, b, strip]) = t.exterior_blend {
+        // Each cross-section is a right triangle or a square minus
+        // a quarter disk. Its centroid moves inward along both normals.
+        let normal = |i| {
+            let n = *surface(i).downcast_ref::<Plane>()?.normal_dir.as_ref();
+            Some(DVec3::from_real_dual(n, rate(i).omega.cross(n)))
+        };
+        let (na, nb) = (normal(a)?, normal(b)?);
+        let j = axes.iter().position(|&n| nb.real().cross(n).norm() < EPS)?;
+        if j > 1 || na.real().cross(z).norm() > EPS {
+            return None;
+        }
+        let length = extents[1 - j];
+        let edge = na
+            .scale(height)
+            .add(nb.scale(extents[j]))
+            .scale(scalar(0.5));
+        let bisector = na.add(nb);
+        let ds = rate(strip);
+        let (c, area, moment) = if let Some(cyl) = cylinder(strip) {
+            (
+                D::new(cyl.radius, ds.cyl_r),
+                1. - PI / 4.,
+                5. / 6. - PI / 4.,
+            )
+        } else {
+            let bevel = surface(strip).downcast_ref::<Plane>()?;
+            let from_plane = DVec3::from_real_dual(center - bevel.origin, velocity - ds.vel);
+            (bisector.dot(edge.add(from_plane)), 0.5, 1. / 6.)
+        };
+        if c.real <= 0. {
+            return None;
+        }
+        let removed = length * c * c * scalar(area);
+        let inward = length * c * c * c * scalar(moment);
+        offset = bisector.scale(inward).sub(edge.scale(removed));
+        volume = volume - removed;
+    }
     for i in walls() {
         let c = cylinder(i)?;
         let d = rate(i);
@@ -174,4 +215,62 @@ fn annulus(r: D, c: D, round: bool) -> (D, D) {
         area * (scalar(2. * a) * r + scalar(b) * c),
         area * c * (scalar(2. * f) * r + scalar(g) * c),
     )
+}
+
+/// Move one edge strip using its two support planes. The cylinder's
+/// axial midpoint also follows the two end walls.
+pub(super) fn edge_rates(
+    source: &BRepSolid,
+    result: &BRepSolid,
+    previous: Option<&[SurfDeriv]>,
+    size: D,
+) -> Option<Vec<SurfDeriv>> {
+    let [a, b, strip] = result.topology.exterior_blend?;
+    let surfaces = &source.geometry.surfaces;
+    if strip != surfaces.len() {
+        return None;
+    }
+    let mut out = previous.map_or_else(|| vec![SurfDeriv::default(); strip], |d| d.to_vec());
+    let support = |i: usize| surfaces[i].as_any().downcast_ref::<Plane>();
+    let plane = |i| support(i).map(|p| *p.normal_dir.as_ref());
+    let (u, v) = (plane(a)?, plane(b)?);
+    let axis = u.cross(v);
+    let du = out[a].omega.cross(u);
+    let dv = out[b].omega.cross(v);
+    let dn = du.cross(v) + u.cross(dv);
+    let omega = (u.cross(du) + v.cross(dv) + axis.cross(dn)) * 0.5;
+    let patch = result.geometry.surfaces[strip].as_any();
+    let cylinder = patch.downcast_ref::<CylinderSurface>();
+    let p = match cylinder {
+        Some(c) => c.center,
+        None => patch.downcast_ref::<Plane>()?.origin,
+    };
+    let velocity = |i: usize, plane: &Plane| out[i].vel + out[i].omega.cross(p - plane.origin);
+    let sa = u.dot(velocity(a, support(a)?));
+    let sb = v.dot(velocity(b, support(b)?));
+    let mut rate = SurfDeriv {
+        omega,
+        ..Default::default()
+    };
+    if cylinder.is_some() {
+        rate.cyl_r = size.dual;
+        rate.vel = u * (sa - size.dual) + v * (sb - size.dual);
+        let mut ends = 0;
+        for i in 0..strip {
+            if let Some(wall) = support(i) {
+                if wall.normal_dir.as_ref().cross(axis).norm() < EPS {
+                    rate.vel += axis * (0.5 * velocity(i, wall).dot(axis));
+                    ends += 1;
+                }
+            }
+        }
+        if ends != 2 {
+            return None;
+        }
+    } else {
+        // The bevel satisfies u·(P-A) + v·(P-B) + size = 0.
+        rate.vel = (u + v) * (0.5 * (sa + sb - size.dual));
+    }
+    out.push(rate);
+    Some(out)
 }

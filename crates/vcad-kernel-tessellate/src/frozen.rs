@@ -1761,6 +1761,12 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
     for fh in face_hashes {
         fnv(&mut hash, &fh.to_le_bytes());
     }
+    if let Some(triple) = topo.exterior_blend {
+        fnv(&mut hash, b"drilled-exterior");
+        for index in triple {
+            fnv(&mut hash, &(index as u64).to_le_bytes());
+        }
+    }
     // Switching the chosen cap preserves face counts but transfers
     // the transition to the opposite end. A frozen plan must rebuild.
     for [_, wall, band] in topo.bore_finishes() {

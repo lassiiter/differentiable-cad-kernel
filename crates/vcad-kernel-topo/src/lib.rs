@@ -192,6 +192,8 @@ pub struct Topology {
     pub bore_finish: Option<[usize; 3]>,
     /// Preserved first finish when the other wall is finished independently.
     pub prior_bore_finish: Option<[usize; 3]>,
+    /// Drilled plate exterior treatment (cap, perpendicular side, new strip).
+    pub exterior_blend: Option<[usize; 3]>,
 }
 
 impl Topology {
@@ -237,6 +239,7 @@ impl Topology {
             rounded_bore: None,
             bore_finish: None,
             prior_bore_finish: None,
+            exterior_blend: None,
             additional_rounded_bores: Vec::new(),
             trim_stations: Default::default(),
             transverse_drill: None,
@@ -268,6 +271,7 @@ impl Topology {
         self.rounded_bore = None;
         self.bore_finish = None;
         self.prior_bore_finish = None;
+        self.exterior_blend = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;
@@ -350,6 +354,7 @@ impl Topology {
         self.rounded_bore = None;
         self.bore_finish = None;
         self.prior_bore_finish = None;
+        self.exterior_blend = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;

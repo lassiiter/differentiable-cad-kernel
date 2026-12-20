@@ -1,4 +1,4 @@
-# Kernel development targets v1.116
+# Kernel development targets v1.117
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3694,6 +3694,38 @@ Preserve the 654 base, 488 smooth, 288 whole-mesh and 70
 exact contact checks. Measure CPU time and peak memory.
 Keep the separate mesh volume slope, slot, intersection and
 general curved Boolean targets open.
+
+[Round 117](results/shallow-openings.md) passes all 84
+overlaps in the extended study, all 188 supported moment
+Jacobians and all 48 penetrations in the clearance sweep.
+On the 80-case study including random placements, both
+STEP paths pass and all 1,280 small edits keep layout.
+The two smallest-step normal misses remain recorded.
+
+#### Thin stock between a circular cut and the exterior
+
+Start with the [80 matched inward edits](results/shallow-openings.md#earlier-studies-and-remaining-failures).
+Require 80 closed oriented meshes, including the 28 open
+results and one refusal, with no triangle bridging the gap.
+An unsafe case must refuse before exposing an invalid mesh.
+Check both windings and distinguish a fresh dimensional edit
+from recreating the placed program. Require all 80 placed
+moment Jacobians and weighted reverse products within 10⁻⁶
+scaled error against high precision. Check both STEP paths
+for one valid solid, volume within 10⁻⁶ relative error and
+centroid within 10⁻⁵ mm of an independent reference. Verify
+that the inner wire survives on both caps. Preserve the 65
+passing STEP pairs and all 51 closed meshes. The 14 valid
+STEP pairs with open meshes require independent inspection.
+
+Probe both sides of tangency, scales, randomized placements,
+nearby sketch junctions and absolute translation. Compare
+endpoint velocities and split normals against analytical
+motion within 10⁻⁷ scaled error and fresh and frozen differences
+within 10⁻⁶ over a step sweep. Report layout changes and all
+misses. Keep the 80 transverse cuts, 188 Jacobians, 654 chord
+cases and the exact contact safeguards. Measure runtime and
+memory. Keep the held-out seed sealed.
 
 ### Polygon extrusion and cap closure
 

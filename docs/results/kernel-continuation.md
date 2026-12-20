@@ -3,41 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.116 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.117 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 116](chord-wall.md) uses `8e2ea1816` for direct chord
-intersections, `1aab68dc5` for validation and `7436c0f3a` for
-the replay fixture. See the [manifest](chord-wall/manifest.json)
-and [commands](chord-wall.md#reproduction). Run
-`PYTHONPATH=tests python scripts/validate_chord_wall.py docs/results/chord-wall`.
-All 654 base cuts pass direct and retained STEP and unedited
-replay. All 840 one-sided edits build. All 488 smooth endpoint
-and 288 whole-mesh comparisons pass. Rust passed 1,218 with
-four ignored. Python passed 793 with
-18 skipped. Joined passed 24. The separate OCCT void and
-revolution studies passed.
+[Round 117](shallow-openings.md) uses `0f64365a3` for
+shallow openings and `458b4ac5c` for verification. See the
+[manifest](shallow-openings/manifest.json) and
+[commands](shallow-openings.md#reproduction). Run
+`PYTHONPATH=tests python scripts/validate_shallow_openings.py docs/results/shallow-openings`.
+The 84 extended overlaps, 188 supported Jacobians and 80
+near-tangent cuts pass. All 654 earlier base cases, 488
+smooth comparisons, 288 whole meshes and 840 one-sided
+builds still pass. Rust passed 1,219 with four ignored.
+Python passed 809 with 18 skipped. Joined passed 24.
+The separate OCCT void and revolution checks passed.
 
 ## Next milestone
 
-1. Recover [near-tangent openings](../kernel-targets.md#near-tangent-circular-stock-openings).
-   Reproduce [extended rows 2, 3, 32, 33, 62 and 63](chord-wall/after/extended.json.gz)
-   at 5 × 10⁻⁷ mm penetration with the archived
-   [driver](chord-wall/edges.py.gz). All six refuse the stock
-   trim. Distinguish them from the 12 intentional refusals.
-   Repeat [the clearance sweep](chord-wall/tangent.py.gz)
-   on the new build. Baseline passes 27/48 overlaps. Rows
-   32 and 33 disagree by winding at 10⁻⁶ mm penetration.
-   Inspect the cap split and the clearance test in
-   `arc_opening.rs`. Compare the physical separation of the
-   actual intersection points with the radial penetration.
-   Preserve exact tangent refusal, measure gradient conditioning
-   and verify the complete previous sweep. The six exact sketch
-   junction contacts remain a separate correspondence problem.
+1. Recover [thin stock near a cut](../kernel-targets.md#thin-stock-between-a-circular-cut-and-the-exterior).
+   Replay the [80 inward edits](shallow-openings/after/inside.json.gz)
+   and [separate STEP results](shallow-openings/after/clear_step.json.gz).
+   Both native revisions agree. Start with rows 0 and 8,
+   including the difference between refused and valid STEP on
+   open meshes. Inspect the stock plane and the inner cap wire
+   before and after welding. Compare the directly edited center
+   with the reconstructed parameter values at rows 19 and 27.
+   Preserve the six tangent refusals and the recovered transverse
+   openings. Use [the previous probes](shallow-openings/near.py.gz)
+   to test incompatible reuse. Keep the exact sketch junctions
+   as a separate correspondence problem.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion
@@ -73,6 +71,9 @@ revolution studies passed.
    checks.
 
 ## Earlier results
+
+- [Round 116](chord-wall.md) restores 22 smooth endpoint
+  comparisons and all 288 whole meshes.
 
 - [Round 115](arc-partitions.md) restores the last three
   captures and 57 one-sided edits at sketch junctions.

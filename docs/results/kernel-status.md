@@ -51,8 +51,10 @@ and [cuts across sketch junctions](arc-partitions.md)
 now pass both export paths and unedited replay for all
 654 development cuts. [Direct chord intersections](chord-wall.md)
 recover the last 22 smooth motion failures. All 488 endpoint
-checks and all 288 whole-mesh checks now pass. Six genuine
-near-tangent overlaps still fail in the moment sweep.
+checks and all 288 whole-mesh checks now pass. [Shallow openings](shallow-openings.md)
+restore all 188 supported moment Jacobians. Moving the cutter
+just inside the wall exposes 28 open meshes and one refusal
+in 80 edits.
 
 ## Results by study
 
@@ -61,6 +63,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Shallow openings](shallow-openings.md) restore 21 clearance cases and eight randomized cuts. Fourteen open meshes in a separate inward edit study have valid STEP exports.
 - [Chord crossings](chord-wall.md) keep all 560 whole-mesh parameter columns stable in 70 placements. Reuse still rejects true changes at the end of the chord.
 - [Arc partitions](arc-partitions.md) restore three captures and all 57 missing one-sided edits. All 104 smooth cuts in the new study keep layout on 1,248 edits.
 - [Split sketch arcs](lower-arcs.md) keep both endpoints for 56 cuts and pass 448 whole-mesh parameter checks. The 182 available full moment Jacobians agree with high-precision derivatives.

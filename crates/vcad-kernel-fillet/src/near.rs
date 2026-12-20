@@ -5,7 +5,7 @@
 use super::blend_loft::ResolvedEdge;
 use super::topology::EdgeInfo;
 use vcad_kernel_geom::{CylinderSurface, Plane, Surface};
-use vcad_kernel_math::Point3;
+use vcad_kernel_math::{Point3, Vec3};
 use vcad_kernel_primitives::BRepSolid;
 
 fn segment(p: Point3, a: Point3, b: Point3) -> f64 {
@@ -41,6 +41,19 @@ fn section(
     {
         return None;
     }
+    arc_distance(center, axis, p, a, b, closed)
+}
+
+fn arc_distance(
+    center: Point3,
+    axis: Vec3,
+    p: Point3,
+    a: Point3,
+    b: Point3,
+    closed: bool,
+) -> Option<f64> {
+    let (u, v) = (a - center, b - center);
+    let radius = u.norm();
     let w = p - center;
     let h = w.dot(axis);
     let radial = w - axis * h;
@@ -99,21 +112,39 @@ pub(super) fn nearest(
         let b = t.vertices[e.v_end].point;
         // A certified band has two complete circular rails. Distances
         // to their chords can pick a different opening. The periodic
-        // seam was excluded above. Keep the planar path conservative.
-        if skip_wall.is_some() {
-            let pair = [
-                t.faces[e.face_a].surface_index,
-                t.faces[e.face_b].surface_index,
-            ];
-            if let Some([_, wall, _]) = t.bore_finishes().find(|f| pair.contains(&f[2])) {
-                let c = brep.geometry.surfaces[wall]
-                    .as_any()
-                    .downcast_ref::<CylinderSurface>()
-                    .ok_or(UNKNOWN)?;
-                let axis = *c.axis.as_ref();
-                let v = point - a;
-                let r = (a - c.center).cross(axis).norm();
-                curved = curved.min(v.dot(axis).hypot((point - c.center).cross(axis).norm() - r));
+        // seam was excluded above. This also applies when selecting a planar edge.
+        let pair = [
+            t.faces[e.face_a].surface_index,
+            t.faces[e.face_b].surface_index,
+        ];
+        if let Some([_, wall, _]) = t.bore_finishes().find(|f| pair.contains(&f[2])) {
+            let c = brep.geometry.surfaces[wall]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()
+                .ok_or(UNKNOWN)?;
+            let axis = *c.axis.as_ref();
+            let v = point - a;
+            let r = (a - c.center).cross(axis).norm();
+            curved = curved.min(v.dot(axis).hypot((point - c.center).cross(axis).norm() - r));
+            continue;
+        }
+        if let Some(chain) = t.drilled_chain {
+            // Both longitudinal rails and round transitions are bounded
+            // quarter circles. Use the same centers as STEP and meshing.
+            let he = t.edges[e.edge_id].half_edge;
+            if let Some((center, _)) =
+                vcad_kernel_primitives::drilled_quarter(t, &brep.geometry, he)
+            {
+                let axis = (a - center).cross(b - center).normalize();
+                curved = curved.min(arc_distance(center, axis, point, a, b, false).ok_or(UNKNOWN)?);
+                continue;
+            }
+            // Between a planar bevel and its corner cone the common
+            // generator is straight. It competes but cannot be selected.
+            if pair.iter().all(|i| (chain.base..chain.base + 8).contains(i))
+                && brep.geometry.surfaces[chain.base].as_any().is::<Plane>()
+            {
+                curved = curved.min(segment(point, a, b));
                 continue;
             }
         }

@@ -17,7 +17,12 @@ pub(super) fn try_build(
         return None;
     };
     let old = &body.topology;
-    let first = old.rounded_bore?;
+    let first = old.rounded_bore.or_else(|| old.bore_finish.map(|f| f[1]))?;
+    if old.bore_finish.is_some()
+        && (old.prior_bore_finish.is_some() || !old.additional_rounded_bores.is_empty())
+    {
+        return Some(Err("mixed edge finishes require one independent bore"));
+    }
     let d = key.section.size;
     let round = key.section.shape == 1.;
     if !round && key.section.shape != 0. {
@@ -49,9 +54,10 @@ pub(super) fn try_build(
     if old.loop_len(old.faces[a].outer_loop) == 8 {
         return Some(crate::drilled_chain::build(body, a, d, round));
     }
-    if old.faces.len() != 6 + walls().count()
+    if old.faces.len() != 6 + walls().count() + old.bore_finishes().count()
         || old.faces.values().any(|face| {
-            !walls().any(|i| i == face.surface_index)
+            !old.bore_finishes().any(|f| f[2] == face.surface_index)
+                && !walls().any(|i| i == face.surface_index)
                 && (plane(face.surface_index).is_none()
                     || face.orientation != Orientation::Forward
                     || old.loop_len(face.outer_loop) != 4)
@@ -100,8 +106,9 @@ pub(super) fn try_build(
     }
     for wall in walls() {
         let c = surfaces[wall].as_any().downcast_ref::<CylinderSurface>()?;
+        let radius = opening_radius(body, wall, c)?;
         if c.axis.as_ref().cross(na).norm() > 1e-10
-            || (start - c.center).dot(nb) <= c.radius + d + 1e-8
+            || (start - c.center).dot(nb) <= radius + d + 1e-8
         {
             return Some(Err("exterior blend reaches a drilled opening"));
         }
@@ -155,11 +162,28 @@ pub(super) fn try_build(
     let shell = t.solids[result.solid_id].outer_shell;
     t.faces[face].shell = Some(shell);
     t.shells[shell].faces.push(face);
-    t.rounded_bore = Some(first);
+    t.rounded_bore = old.rounded_bore;
+    t.bore_finish = old.bore_finish;
     t.additional_rounded_bores
         .clone_from(&old.additional_rounded_bores);
     t.exterior_blend = Some([cap, side, surface]);
     Some(Ok(result))
+}
+
+/// Bound the entire bore, including its expanded lip, by the largest
+/// radial extent of its certified circular rails. Both supported
+/// profiles are monotone between their two rails.
+pub(super) fn opening_radius(body: &BRepSolid, wall: usize, c: &CylinderSurface) -> Option<f64> {
+    let t = &body.topology;
+    let Some([_, _, band]) = t.bore_finishes().find(|f| f[1] == wall) else {
+        return Some(c.radius);
+    };
+    let face = t.faces.values().find(|f| f.surface_index == band)?;
+    let axis = *c.axis.as_ref();
+    let radius = t.loop_vertices(face.outer_loop).into_iter()
+        .map(|v| (t.vertices[v].point - c.center).cross(axis).norm())
+        .reduce(f64::max)?;
+    (radius > c.radius).then_some(radius)
 }
 
 fn insert(

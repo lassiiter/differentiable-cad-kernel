@@ -22,15 +22,15 @@ pub(super) fn build(
     let top = plane(cap.surface_index).ok_or(BAD)?;
     let n = *top.normal_dir.as_ref();
     let walls = || {
-        old.rounded_bore
+        old.rounded_bore.or_else(|| old.bore_finish.map(|f| f[1]))
             .into_iter()
             .chain(old.additional_rounded_bores.iter().copied())
     };
-    if old.faces.len() != 10 + walls().count()
+    if old.faces.len() != 10 + walls().count() + old.bore_finishes().count()
         || cap.orientation != Orientation::Forward
         || old.exterior_blend.is_some()
         || old.drilled_chain.is_some()
-        || old.bore_finish.is_some()
+        || old.prior_bore_finish.is_some()
     {
         return Err(BAD);
     }
@@ -84,7 +84,8 @@ pub(super) fn build(
         outward[next] = normal;
         for j in walls() {
             let c = cylinder(j).ok_or(BAD)?;
-            if (wall.origin - c.center).dot(normal) <= d + c.radius + EPS {
+            let reach = crate::drilled_edge::opening_radius(body, j, c).ok_or(BAD)?;
+            if (wall.origin - c.center).dot(normal) <= d + reach + EPS {
                 return Err("tangent chain reaches a drilled opening");
             }
         }
@@ -199,6 +200,7 @@ pub(super) fn build(
         t.add_edge(ends[i].1, ends[(i + 1) % 8].0);
     }
     t.rounded_bore = old.rounded_bore;
+    t.bore_finish = old.bore_finish;
     t.additional_rounded_bores
         .clone_from(&old.additional_rounded_bores);
     t.drilled_chain = Some(DrilledChain {

@@ -1930,7 +1930,13 @@ fn synthesize_param_analytical(
                     && matches!(query, crate::program::EdgeQuerySpec::Near { .. });
                 query.collect_params(&mut used);
                 let section = shape.eval(theta)?;
-                let result = if fixed_near && (brep.topology.exterior_blend.is_some() || brep.topology.drilled_chain.is_some()) {
+                // A mixed plate retains both certificates. Only the
+                // newly appended surface group gets this node's size.
+                let t = &brep.topology;
+                let outer = t.exterior_blend.map(|f| f[2]).or_else(|| t.drilled_chain.map(|q| q.base));
+                let result = if fixed_near && outer.is_some_and(|i| {
+                    base_solids[*target].as_brep().is_some_and(|s| i == s.geometry.surfaces.len())
+                }) {
                     size.eval_dual(theta, k)?.and_then(|d| {
                         plate::edge_rates(
                             base_solids[*target].as_brep()?,

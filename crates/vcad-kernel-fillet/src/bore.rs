@@ -224,6 +224,9 @@ pub(super) fn try_finish(
     let shell = t.solids[b.solid_id].outer_shell;
     t.shells[shell].faces.push(face);
     t.faces[face].shell = Some(shell);
+    // Splicing the inner loop leaves all exterior rails untouched.
+    t.drilled_chain = b.topology.drilled_chain;
+    t.exterior_blend = b.topology.exterior_blend;
     t.prior_bore_finish = b.topology.bore_finish;
     t.bore_finish = Some([cap, wall, surface]);
     t.additional_rounded_bores = walls.filter(|&i| i != wall).collect();

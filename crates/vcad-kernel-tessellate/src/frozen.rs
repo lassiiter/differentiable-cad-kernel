@@ -1769,8 +1769,29 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
     for fh in face_hashes {
         fnv(&mut hash, &fh.to_le_bytes());
     }
-    if topo.fixed_blind {
+    if let (true, Some([stock, _])) = (topo.fixed_blind, topo.transverse_drill) {
         fnv(&mut hash, b"fixed-blind");
+        // Both ends of the opening can move by one cap station at
+        // once. Loop lengths then match even though the two stock
+        // panels meet at different vertices. Bind the partition to
+        // the same canonical slots used by the frozen recipes.
+        let mut incidence = vec![0u32; ci.vertices.len()];
+        for &id in &ci.faces {
+            let face = &topo.faces[id];
+            if face.surface_index == stock {
+                for edge in topo.loop_half_edges(face.outer_loop) {
+                    if let Some(i) = ci.vertex_position(topo.half_edges[edge].origin) {
+                        incidence[i as usize] += 1;
+                    }
+                }
+            }
+        }
+        for (slot, count) in incidence.into_iter().enumerate() {
+            if count > 1 {
+                fnv(&mut hash, &(slot as u64).to_le_bytes());
+                fnv(&mut hash, &count.to_le_bytes());
+            }
+        }
     }
     if let Some(chain) = topo.drilled_chain {
         fnv(&mut hash, b"drilled-chain");

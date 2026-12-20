@@ -412,3 +412,30 @@ def test_blind_drill_reference_persistence_and_legacy_input():
     del node["reference"]
     legacy = program.from_json(json.dumps(spec))
     compare(fallback.capture(t, 48, 1), legacy.capture(t, 48, 1))
+
+
+def test_blind_drill_translated_partition_rejects_stale_geometry():
+    # Both cap connections advance by one station. Face, vertex and
+    # triangle counts survive, but frozen corner normals no longer fit.
+    big, radius = 5.594551081820093, 1.3315283268081064
+    y = -.268338671930372
+    m = dc.Model()
+    offset = m.param("offset", y)
+    stock = m.cylinder(big, 16., segments=48)
+    tool = m.cylinder(radius, 10.77771178049701, segments=48).translate(0., 0., -10.)
+    tool = tool.rotate(0., -90.+24.593486824533723, 14.181031132545202).translate(0., offset, 8.)
+    p = m.compile(stock.blind_drill(tool))
+    pitch = math.tau/(24*math.ceil(math.pi/math.acos(1.-.001/big)))
+    h = big*pitch/32.
+    handle = p.capture([y], circle_segments=48, height_segments=1)
+    near = p.capture([y+.95*h], circle_segments=48, height_segments=1)
+    assert handle.same_mesh_layout(near)
+    q = [y+1.05*h]
+    far = p.capture(q, circle_segments=48, height_segments=1)
+    assert handle.num_vertices == far.num_vertices and handle.num_triangles == far.num_triangles
+    assert not handle.same_mesh_layout(far) and handle.signature != far.signature
+    for old, theta in ((handle, q), (far, [y])):
+        with pytest.raises(dc.TopologyChangedError):
+            old.evaluate_frozen_f64_bytes(theta)
+        with pytest.raises(dc.TopologyChangedError):
+            old.evaluate_frozen_normals_f64_bytes(theta)

@@ -384,6 +384,223 @@ fn cylinder_strip_angles(
     Some((lo - ANGULAR_TOL, hi + ANGULAR_TOL))
 }
 
+
+/// Rectangular trim of a cylindrical face, in the face's own `(u, v)`
+/// parameters (`u` angle about the axis, `v` axial coordinate). Only the
+/// two trim families whose region is exactly a rectangle are recognized:
+/// a strip (an extruded arc, e.g. a box side blend) and a full band (a
+/// bore wall between two constant-`v` rims). Anything else — wavy rims,
+/// holes, patch trims from earlier booleans — returns `None` and callers
+/// must not draw conclusions from it.
+#[derive(Debug)]
+pub(crate) enum CylinderTrim {
+    /// `u ∈ [u_lo, u_hi]`, `v ∈ [v_lo, v_hi]`.
+    Strip {
+        u_lo: f64,
+        u_hi: f64,
+        v_lo: f64,
+        v_hi: f64,
+    },
+    /// Full turn, `v ∈ [v_lo, v_hi]`.
+    Band { v_lo: f64, v_hi: f64 },
+}
+
+pub(crate) fn cylinder_trim(
+    brep: &BRepSolid,
+    face_id: FaceId,
+) -> Option<(&CylinderSurface, CylinderTrim)> {
+    let face = brep.topology.faces.get(face_id)?;
+    if !face.inner_loops.is_empty() {
+        return None;
+    }
+    let cyl = cylinder_surface(brep, face_id)?;
+    let axis = *cyl.axis.as_ref();
+    let (v_lo, v_hi) = face_axial_range(brep, face_id, |p| (p - cyl.center).dot(axis));
+    if !(v_hi > v_lo) {
+        return None;
+    }
+    // Full band first: a frozen band's dense rings also satisfy the strip
+    // recognizer, with a spurious angular gap at the seam. The band test
+    // mirrors `trim::point_in_face`: two unique seam vertices, or dense
+    // vertices on exactly two `v` levels covering the full turn. A dense
+    // strip spanning more than three quarters of a turn is read as a band
+    // here just as it is there; that only ever widens the trim, so the
+    // partial-loop test below can miss a crossing, never invent one.
+    let verts: Vec<Point3> = brep
+        .topology
+        .loop_half_edges(face.outer_loop)
+        .map(|he| brep.topology.vertices[brep.topology.half_edges[he].origin].point)
+        .collect();
+    let mut unique: Vec<Point3> = Vec::new();
+    for v in &verts {
+        if !unique.iter().any(|u| (*u - *v).norm() < 1e-6) {
+            unique.push(*v);
+        }
+    }
+    let full_band = unique.len() == 2 || {
+        unique.len() >= 8
+            && unique.iter().all(|p| {
+                let v = (p - cyl.center).dot(axis);
+                (v - v_lo).abs() < 1e-6 || (v - v_hi).abs() < 1e-6
+            })
+            && {
+                let ref_dir = cyl.ref_dir.as_ref();
+                let y_dir = axis.cross(ref_dir);
+                let mut us: Vec<f64> = unique
+                    .iter()
+                    .map(|p| {
+                        let d = *p - cyl.center;
+                        d.dot(y_dir).atan2(d.dot(ref_dir)).rem_euclid(std::f64::consts::TAU)
+                    })
+                    .collect();
+                us.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                let mut max_gap = us[0] + std::f64::consts::TAU - us[us.len() - 1];
+                for w in us.windows(2) {
+                    max_gap = max_gap.max(w[1] - w[0]);
+                }
+                max_gap < std::f64::consts::FRAC_PI_2
+            }
+    };
+    if full_band {
+        return Some((cyl, CylinderTrim::Band { v_lo, v_hi }));
+    }
+    let (u_lo, u_hi) = cylinder_strip_angles(brep, face_id, cyl)?;
+    Some((
+        cyl,
+        CylinderTrim::Strip {
+            u_lo,
+            u_hi,
+            v_lo,
+            v_hi,
+        },
+    ))
+}
+
+/// Signed margin (mm) of a point on the cylinder from the trim rectangle:
+/// positive inside, negative outside, magnitude the smaller of the axial
+/// distance and the angular distance scaled by the radius. The point is
+/// assumed to lie on the cylinder surface, as loop points do.
+fn trim_margin(cyl: &CylinderSurface, trim: &CylinderTrim, p: &Point3) -> f64 {
+    let axis = *cyl.axis.as_ref();
+    let rel = *p - cyl.center;
+    let v = rel.dot(axis);
+    let (v_lo, v_hi) = match trim {
+        CylinderTrim::Strip { v_lo, v_hi, .. } | CylinderTrim::Band { v_lo, v_hi } => (*v_lo, *v_hi),
+    };
+    let mut margin = (v - v_lo).min(v_hi - v);
+    if let CylinderTrim::Strip { u_lo, u_hi, .. } = trim {
+        let ref_dir = cyl.ref_dir.as_ref();
+        let y_dir = axis.cross(ref_dir);
+        let u_raw = rel.dot(y_dir).atan2(rel.dot(ref_dir));
+        // Shift by whole turns to the representative nearest the strip, so
+        // the margin measures angular distance to the strip, not to a
+        // branch cut.
+        let center = 0.5 * (u_lo + u_hi);
+        let u = u_raw
+            + std::f64::consts::TAU
+                * ((center - u_raw) / std::f64::consts::TAU).round();
+        margin = margin.min((u - u_lo).min(u_hi - u) * cyl.radius);
+    }
+    margin
+}
+
+/// Does a perpendicular-unequal cylinder pair cross only *partially* —
+/// some arc of an intersection loop lying in both faces' trims while the
+/// rest of the loop leaves at least one trim?
+///
+/// The cylindrical splitters consume whole loops (a profile winding one
+/// face, a patch inside the other). A partial loop — a bore reaching a
+/// cylindrical side blend, where the true trim arc is a sliver against the
+/// blend's boundary — is silently dropped by the probe that decides
+/// whether a loop lies on both faces, and the boolean then closes the
+/// bore with a straight chord across the blend boundary: a watertight
+/// solid whose trim edge misses the bore surface by the penetration
+/// depth. Exact mode must refuse that configuration instead.
+///
+/// The test is certified, not sampled: adaptive subdivision of the loop
+/// parameter with a Lipschitz bound on the loop speed, against both
+/// faces' rectangular trims (see [`cylinder_trim`]). It returns `true`
+/// when a partial crossing is proved, and also when the loop provably
+/// leaves a trim but subdivision cannot resolve whether an arc enters
+/// both trims (tangency, sub-resolution clearance, near-pinching loops)
+/// — that is precisely an uncertifiable trim. It returns `false` when
+/// every loop is proved disjoint from at least one trim (a clear cut) or
+/// wholly inside both (the supported radial-hole case), and when either
+/// trim is outside the recognized families, where no conclusion is drawn
+/// and existing behavior stands.
+pub(crate) fn perpendicular_loop_partially_crosses(
+    loops: &crate::ssi::PerpendicularLoops,
+    a: &BRepSolid,
+    face_a: FaceId,
+    b: &BRepSolid,
+    face_b: FaceId,
+) -> bool {
+    let (Some((cyl_a, trim_a)), Some((cyl_b, trim_b))) =
+        (cylinder_trim(a, face_a), cylinder_trim(b, face_b))
+    else {
+        return false;
+    };
+    let speed = loops.speed_bound();
+    // Subdivision budget across both loops. Intervals only accumulate
+    // near a trim boundary; exhausting the budget with the loop known to
+    // leave a trim means the crossing question is unresolved at any
+    // practical resolution, which exact mode treats as uncertifiable.
+    let mut budget: usize = 262_144;
+    for plus in [true, false] {
+        let mut found_in_both = false;
+        let mut leaves_trim = false;
+        let mut unresolved = false;
+        // Start from 64 parameter intervals so whole-loop status is
+        // usually decided without deep subdivision.
+        let mut stack: Vec<(f64, f64)> = (0..64)
+            .map(|i| {
+                let w = std::f64::consts::TAU / 64.0;
+                (i as f64 * w, (i + 1) as f64 * w)
+            })
+            .collect();
+        while let Some((lo, hi)) = stack.pop() {
+            if budget == 0 {
+                unresolved = true;
+                break;
+            }
+            budget -= 1;
+            let mid = 0.5 * (lo + hi);
+            let p = loops.point(mid, plus);
+            let margin_a = trim_margin(cyl_a, &trim_a, &p);
+            let margin_b = trim_margin(cyl_b, &trim_b, &p);
+            if margin_a > 0.0 && margin_b > 0.0 {
+                found_in_both = true;
+            }
+            if margin_a < 0.0 || margin_b < 0.0 {
+                leaves_trim = true;
+            }
+            if found_in_both && leaves_trim {
+                return true;
+            }
+            // Every loop point in this interval lies within `travel` of
+            // the midpoint along the curve, so its margins differ from
+            // the midpoint's by at most `travel`.
+            let travel = speed * 0.5 * (hi - lo);
+            let certainly_in_both = margin_a > travel && margin_b > travel;
+            let certainly_out = margin_a < -travel || margin_b < -travel;
+            if certainly_in_both || certainly_out {
+                continue;
+            }
+            if hi - lo < 1e-10 {
+                unresolved = true;
+                continue;
+            }
+            stack.push((lo, mid));
+            stack.push((mid, hi));
+        }
+        if leaves_trim && (found_in_both || unresolved) {
+            return true;
+        }
+    }
+    false
+}
+
+
 /// Compute the AABB for a face from its boundary vertex positions.
 ///
 /// For planar faces this is exact. For curved faces (cylinder, sphere, cone)

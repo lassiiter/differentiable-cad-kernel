@@ -3,37 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.88 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.89 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 88](blind-sampling.md), protocol at `0b4b4223`, first
-candidate `6bfa6ad1`, final native `5331177e`, tests and
-checker `d6ad1183`. The explicit `stock.blind_drill(tool)`
-retains layout, position and split-normal replay for all 304
-planned local pairs, 96 size tests and 84 STEP checks.
-Ordinary subtraction remains adaptive. Both seeds 882527 and
-882611 are regression data. The additional inclined screen
-passes 71/72 pairs. [Commands](blind-sampling.md#reproduction)
-and [manifest](blind-sampling/manifest.json) include 1196 Rust
-passes, four ignored, 576 Python passes and 18 skips. The final
-focused run passed 34 tests including an extra disjoint cutter.
+[Round 89](inclined-tips.md), protocol `cb7706ac`, initial
+partition `80336d44`, rotation study `14e8b3ae`, signature
+repair `b620e08b`, checker `b06bf0bb`. The blind cut now
+uses initial cylinder dimensions for small lateral edits.
+The canonical stock junctions also participate in the signature
+after two missed replays with unchanged loop counts. All
+192 margin decisions, 384 tip pairs, 304 earlier pairs and 64
+reserved comparisons pass. The new seed 893009 is regression
+data. Rust passed 1196 with four ignored. Python passed 583
+in the idle rerun after a mug timing miss, with 13 optional
+joined checks and five GPU checks skipped.
+See [commands](inclined-tips.md#reproduction) and
+[manifest](inclined-tips/manifest.json).
 
 ## Next milestone
 
-1. [Inclined tip correspondence](../kernel-targets.md#inclined-tip-correspondence).
-   Reproduce `python scripts/probe_blind_sampling.py /tmp/tips.json lateral`.
-   In case 10 a 5 × 10⁻⁵ mm offset crosses a cap station,
-   adding two vertices. The signature rejects reuse. Trace
-   `split_wall` in `pipeline/transverse.rs` and the bracketing
-   nodes in `cyl_band.rs::split_patch_impl`. Compare carrying
-   a bounded reference interval with moving material stations.
-   Retain all original checks, both smaller steps, both tip
-   neighbourhoods and the guard against stale replay. Keep
-   seed 893009 unseen until the development screen passes.
+1. [Circular stock rotation invariance](../kernel-targets.md#circular-stock-rotation-invariance).
+   Reproduce the 35 pair refusals with
+   `python scripts/validate_inclined_tips.py /tmp/seam.json --seam`.
+   Compare `--grid`, which changes layout on all 48 pairs.
+   Keep the two effects separate. Inspect the stock rim from
+   `canonical_arc_points`, the seam and grid spacing passed
+   to `split_wall` and cap vertices retained after sewing.
+   Separate stock spin alone from a simultaneous offset edit.
+   Keep the failed moving-grid experiments and the passing
+   lateral and tip screens. Reserve seeds 903113 and 903117.
 2. For plates, combining exterior and rim treatments, deeper
    histories and general trimmed integration remain open.
    Check noisy recovery separately. Keep the extra yaw probes
@@ -61,7 +63,34 @@ focused run passed 34 tests including an extra disjoint cutter.
    parity remain open. CUDA and nvdiffrast are needed for the GPU
    checks.
 
+## Muse session 3
+
+- [Bore-blend trim](bore-blend-trim.md), branch
+  `muse/kernel-bore-blend-trim` rebased onto round 47 (`13c94936`).
+  Exact mode now certifies perpendicular-unequal cylinder loops
+  against both faces' rectangular trims by adaptive subdivision of
+  the analytic loop, and refuses partial crossings as uncertified.
+  This generalizes the round-45 generator guard beyond recognized
+  rounded stock and simple cylindrical tools (a counterbore tool
+  penetrating the blend is refused; clear cuts down to 1e−5 mm and
+  wholly-inside radial-hole loops are preserved). Correct curved
+  trimming of a partial loop remains open; best-effort is unchanged.
+  Python passed 379 with five GPU skips. Rust passed 1,166 with four ignored.
+  Seed 596213 was not used in this session.
+
 ## Earlier results
+
+- [Round 88](blind-sampling.md), protocol at `0b4b4223`, first
+  candidate `6bfa6ad1`, final native `5331177e`, tests and
+  checker `d6ad1183`. The explicit `stock.blind_drill(tool)`
+  retains layout, position and split-normal replay for all 304
+  planned local pairs, 96 size tests and 84 STEP checks.
+  Ordinary subtraction remains adaptive. Both seeds 882527 and
+  882611 are regression data. The additional inclined screen
+  passes 71/72 pairs. [Commands](blind-sampling.md#reproduction)
+  and [manifest](blind-sampling/manifest.json) include 1196 Rust
+  passes, four ignored, 576 Python passes and 18 skips. The final
+  focused run passed 34 tests including an extra disjoint cutter.
 
 - [Round 87](drilled-chain.md), protocol `27da7e55`, native
   `f2de5be8`, angular motion `723346e2`, checks `a6277f56`.

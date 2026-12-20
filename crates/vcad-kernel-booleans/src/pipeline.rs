@@ -1454,7 +1454,7 @@ pub(crate) fn brep_boolean(
     segments: u32,
     ssi_mode: ssi::SsiMode,
     sphere_unrepresentable: &mut bool,
-    fixed_blind: bool,
+    blind: Option<crate::api::BlindSampling>,
 ) -> Result<BooleanResult, BooleanError> {
     debug_bool!("\n========== BREP BOOLEAN START ==========");
     debug_bool!("Operation: {:?}", op);
@@ -1478,6 +1478,7 @@ pub(crate) fn brep_boolean(
     // crate::freeze). Without this, results that keep an untouched analytic
     // face are watertight only by resolution coincidence, and any further
     // boolean on them cannot conform.
+    let fixed_blind = blind.is_some();
     let cut = match transverse::classify(solid_a, solid_b, op, segments, fixed_blind) {
         Some(transverse::Decision::Complete(cut)) => Some(cut),
         Some(transverse::Decision::UnresolvedCap) if matches!(ssi_mode, ssi::SsiMode::Exact) => {
@@ -2090,6 +2091,38 @@ pub(crate) fn brep_boolean(
                     }
                     .into());
                 }
+                // Exact mode, beyond the rounded-stock generator test
+                // above: a loop that only partially lies in the two
+                // faces' trims cannot be trimmed by the whole-loop
+                // splitters, and the probe below can miss the sliver arc
+                // entirely, after which the boolean closes the bore with
+                // a chord that violates both cylinder supports. Certify
+                // the loop against both rectangular trims and refuse
+                // uncertifiably instead of exporting that solid.
+                // Best-effort keeps the sampled path.
+                if matches!(ssi_mode, ssi::SsiMode::Exact) {
+                    let cylinders = (
+                        surf_a
+                            .as_any()
+                            .downcast_ref::<vcad_kernel_geom::CylinderSurface>(),
+                        surf_b
+                            .as_any()
+                            .downcast_ref::<vcad_kernel_geom::CylinderSurface>(),
+                    );
+                    if let (Some(ca), Some(cb)) = cylinders {
+                        if let Some(loops) = ssi::PerpendicularLoops::new(ca, cb) {
+                            if bbox::perpendicular_loop_partially_crosses(
+                                &loops, &a, face_a, &b, face_b,
+                            ) {
+                                return Err(ssi::SsiError::Uncertified {
+                                    a: SurfaceKind::Cylinder,
+                                    b: SurfaceKind::Cylinder,
+                                }
+                                .into());
+                            }
+                        }
+                    }
+                }
                 // Both loops lie on both infinite surfaces; only one lying on
                 // both FACES is a real crossing (the far loop of a blind
                 // radial hole is not).
@@ -2605,7 +2638,7 @@ pub(crate) fn brep_boolean(
     split_walls_at_outline_planes(&mut b, &mut splits_b, &planes_a);
     split_walls_at_outline_planes(&mut a, &mut splits_a, &planes_b);
     if drill.is_some() {
-        if let Some(wall) = transverse::split_wall(&mut a, solid_b, shallow, &splits_a) {
+        if let Some(wall) = transverse::split_wall(&mut a, solid_b, shallow, blind.and_then(|b| b.initial), &splits_a) {
             splits_a.remove(&wall);
         }
     }

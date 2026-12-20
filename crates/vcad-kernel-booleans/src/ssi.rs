@@ -994,6 +994,96 @@ pub(crate) fn parallel_cylinders(a: &CylinderSurface, b: &CylinderSurface) -> In
     )
 }
 
+/// Analytic frame for the two intersection loops of perpendicular,
+/// unequal cylinders: everything needed to evaluate a loop point at any
+/// parameter `φ`, not just at the sampled polyline vertices. The exact-mode
+/// partial-loop gate in the pipeline needs the true curve — a loop arc
+/// shallower than the polyline's chord sag (a bore penetrating a side
+/// blend by 0.0001 mm, against a 0.001 mm sag) is invisible to every
+/// sample and chord probe.
+pub(crate) struct PerpendicularLoops {
+    /// Point on the small axis closest to the big axis.
+    c: Point3,
+    /// Big cylinder's axis (unit).
+    ax_big: vcad_kernel_math::Vec3,
+    /// Small cylinder's axis (unit).
+    ax_small: vcad_kernel_math::Vec3,
+    /// Common perpendicular of the axes (unit).
+    e2: vcad_kernel_math::Vec3,
+    /// Signed offset of the small axis from the big one along `e2`.
+    d: f64,
+    /// Small radius.
+    r: f64,
+    /// Big radius.
+    rr: f64,
+}
+
+impl PerpendicularLoops {
+    /// Frame for the pair, or `None` when the analytic loops do not exist
+    /// (parallel or non-perpendicular axes, equal radii, or the small
+    /// cylinder not passing wholly through the big one: `|d| + r > R`).
+    pub(crate) fn new(a: &CylinderSurface, b: &CylinderSurface) -> Option<Self> {
+        let (big, small) = if a.radius > b.radius { (a, b) } else { (b, a) };
+        let (rr, r) = (big.radius, small.radius);
+        if rr - r <= 1e-6 {
+            return None;
+        }
+        let ax_big = *big.axis.as_ref();
+        let ax_small = *small.axis.as_ref();
+        if ax_big.dot(ax_small).abs() > 1e-6 {
+            return None;
+        }
+        let e2 = ax_big.cross(ax_small);
+        let e2 = e2 / e2.norm();
+        let delta = small.center - big.center;
+        let d = delta.dot(e2);
+        if d.abs() + r > rr - 1e-9 * rr {
+            return None;
+        }
+        let s0 = -delta.dot(ax_small);
+        let c = small.center + s0 * ax_small;
+        Some(Self {
+            c,
+            ax_big,
+            ax_small,
+            e2,
+            d,
+            r,
+            rr,
+        })
+    }
+
+    /// Loop point at parameter `phi`; `plus` selects the `+s` loop (the
+    /// first of the [`IntersectionCurve::TwoSampled`] pair), otherwise the
+    /// `-s` loop.
+    pub(crate) fn point(&self, phi: f64, plus: bool) -> Point3 {
+        let (sin_p, cos_p) = phi.sin_cos();
+        let lateral = self.d + self.r * sin_p;
+        let s = (self.rr * self.rr - lateral * lateral).max(0.0).sqrt();
+        let ring = self.c + self.r * cos_p * self.ax_big + self.r * sin_p * self.e2;
+        if plus {
+            ring + s * self.ax_small
+        } else {
+            ring - s * self.ax_small
+        }
+    }
+
+    /// Upper bound on `|dp/dφ|` over both loops, for interval pruning.
+    /// `p'(φ)` is the ring derivative (magnitude `r`) plus `s'(φ)` along
+    /// the small axis, with `|s'| = |d + r·sinφ|·r·|cosφ| / s(φ)` bounded
+    /// by `r·(|d| + r) / s_min`. The bound grows without limit as the
+    /// small cylinder approaches internal tangency (`|d| + r → R`, the
+    /// loops pinch); callers must cap subdivision work in that regime.
+    pub(crate) fn speed_bound(&self) -> f64 {
+        let reach = self.d.abs() + self.r;
+        let s_min = (self.rr * self.rr - reach * reach).max(0.0).sqrt();
+        if s_min <= 0.0 {
+            return f64::INFINITY;
+        }
+        self.r + self.r * reach / s_min
+    }
+}
+
 /// Two ordered intersection rings for a smaller cylinder crossing
 /// the stock. For inclined tools the caller must certify both spans
 /// before routing these entire loops to the patch splitter.
@@ -1703,6 +1793,40 @@ mod tests {
             panic!("shallow cut collapsed to tangency");
         };
         assert!(a.radius > 5.0 && b.radius < 5.0);
+    }
+
+    #[test]
+    fn perpendicular_loops_lie_on_both_cylinders() {
+        // Side blend (R = 2.5, axis Y through (2.5, 0, 2.5)) against a
+        // bore (r = 1, axis Z) penetrating it by 0.0001 mm: the loop
+        // evaluator must stay on both surfaces at every parameter, and
+        // the speed bound must cover the true derivative, since the
+        // exact-mode partial-loop gate prunes intervals with it.
+        let blend = CylinderSurface::with_axis(Point3::new(2.5, 0.0, 2.5), Vec3::y(), 2.5);
+        let bore = CylinderSurface::with_axis(Point3::new(3.4999, 8.0, 0.0), Vec3::z(), 1.0);
+        let loops = PerpendicularLoops::new(&blend, &bore).expect("analytic loops");
+        let radial = |c: &CylinderSurface, p: Point3| {
+            (p - c.center).cross(*c.axis.as_ref()).norm()
+        };
+        let bound = loops.speed_bound();
+        assert!(bound.is_finite());
+        for plus in [true, false] {
+            for i in 0..720 {
+                let phi = std::f64::consts::TAU * i as f64 / 720.0;
+                let p = loops.point(phi, plus);
+                assert!((radial(&blend, p) - 2.5).abs() < 1e-12, "blend residual");
+                assert!((radial(&bore, p) - 1.0).abs() < 1e-12, "bore residual");
+                let h = 1e-6;
+                let slope = (loops.point(phi + h, plus) - loops.point(phi - h, plus)).norm()
+                    / (2.0 * h);
+                assert!(slope <= bound, "speed {slope} exceeds bound {bound}");
+            }
+        }
+        // Equal radii and partial overlaps have no analytic loops here.
+        let equal = CylinderSurface::with_axis(Point3::new(3.5, 8.0, 0.0), Vec3::z(), 2.5);
+        assert!(PerpendicularLoops::new(&blend, &equal).is_none());
+        let shallow = CylinderSurface::with_axis(Point3::new(5.0, 8.0, 0.0), Vec3::z(), 1.0);
+        assert!(PerpendicularLoops::new(&blend, &shallow).is_none());
     }
 
     #[test]

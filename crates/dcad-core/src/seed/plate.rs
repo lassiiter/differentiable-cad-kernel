@@ -2,6 +2,8 @@
 //! The Boolean and rim builders certify intact stock and independent voids.
 //! The checks below restrict the stock further to a rectangular extrusion,
 //! optionally with four identical quarter circles along the drill direction.
+pub(crate) mod trimmed;
+
 use super::{
     seeding_to_derivs, BRepSolid, ConeSurface, CoreError, CylinderSurface, DVec3, ParamSeeding,
     Plane, SurfDeriv, TorusSurface, Vec3, D,
@@ -13,12 +15,17 @@ fn scalar(x: f64) -> D {
     D::new(x, 0.)
 }
 
-pub(crate) fn moments(b: &BRepSolid, seed: Option<&ParamSeeding>) -> Result<[D; 4], CoreError> {
+pub(crate) fn moments(b: &BRepSolid, seed: Option<&ParamSeeding>, trimmed: bool) -> Result<[D; 4], CoreError> {
     let rates = seed.map(|s| seeding_to_derivs(b, s));
-    integrate(b, rates.as_deref())
+    let value = if trimmed {
+        trimmed::integrate(b, rates.as_deref())
+    } else {
+        integrate(b, rates.as_deref())
+    };
+    value
         .filter(|v| v[0].real > 0. && v.iter().all(|x| x.real.is_finite() && x.dual.is_finite()))
         .ok_or_else(|| CoreError::InvalidSpec(
-            "plate_moments requires a certified rectangular or vertically rounded plate with supported independent through bores or complete cylindrical cavities".into(),
+            "plate_moments requires a certified rectangular or vertically rounded plate with supported independent through bores, complete cylindrical cavities or a supported through arc cut".into(),
         ))
 }
 

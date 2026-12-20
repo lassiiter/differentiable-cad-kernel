@@ -78,6 +78,7 @@ pub struct Capture {
     /// Intermediate DAG solids retained only when gradients may be requested
     /// (`None` for no-grad inference captures, saving RAM).
     base_solids: Option<Vec<Solid>>,
+    trimmed_plate: bool,
     canonical: BRepSolid,
     plan: FrozenPlan,
     positions: Vec<[f64; 3]>,
@@ -176,7 +177,9 @@ impl Capture {
         let triangle_faces = plan.triangle_faces.clone();
         let census = SurfaceCensus::from_brep(&canonical);
 
+        let trimmed_plate = crate::seed::plate::trimmed::through(&program, &base_solids).is_some();
         Ok(Self {
+            trimmed_plate,
             program,
             theta,
             tessellation_segments: (tess.circle_segments, tess.height_segments),
@@ -570,7 +573,10 @@ impl Capture {
 
     /// Continuous volume and raw first moments on a certified drilled plate.
     pub fn plate_moments(&self) -> Result<[f64; 4], CoreError> {
-        Ok(crate::seed::plate::moments(&self.canonical, None)?.map(|x| x.real))
+        if self.trimmed_plate && !crate::seed::plate::trimmed::closed(&self.triangles) {
+            return Err(CoreError::InvalidSpec("plate_moments requires a closed arc cut".into()));
+        }
+        Ok(crate::seed::plate::moments(&self.canonical, None, self.trimmed_plate)?.map(|x| x.real))
     }
 
     /// One row per parameter. Reject numerical seeding paths explicitly.
@@ -585,7 +591,7 @@ impl Capture {
         }
         let mut rows = vec![[0.; 4]; self.theta.len()];
         for (k, seed) in seeds {
-            rows[k] = crate::seed::plate::moments(&self.canonical, Some(&seed))?.map(|x| x.dual);
+            rows[k] = crate::seed::plate::moments(&self.canonical, Some(&seed), self.trimmed_plate)?.map(|x| x.dual);
         }
         Ok(rows)
     }

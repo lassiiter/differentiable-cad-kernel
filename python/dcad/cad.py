@@ -1341,7 +1341,13 @@ class CompiledProgram:
         cylindrical walls must be complete between parallel planes.
         For one through bore, disjoint rim and exterior treatments can
         coexist on a cap. For multiple through bores, each can have one
-        rim finish. Raises on unsupported geometry.
+        rim finish.
+
+        A rectangular block also supports selected perpendicular through
+        cuts by one circular segment (one chord plus coaxial arcs). The
+        tool must extend beyond both caps. The opening may cross the side
+        of the block. Tangencies, open trims and unsupported geometry
+        raise errors. Use float64 near contact.
         First derivatives require analytic seeding on the current topology.
         Sampling controls the capture only.
         """

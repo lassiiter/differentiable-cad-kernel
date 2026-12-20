@@ -1,4 +1,4 @@
-# Kernel development targets v1.101
+# Kernel development targets v1.102
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3355,10 +3355,10 @@ general support. Preserve the original thresholds and reserve.
 Retain all [41 half-disk cases](results/half-disk.md#geometry),
 including both windings, the exact 82 STEP comparisons and all
 246 motion pairs. Keep the thresholds in `scripts/probe_bore_finish.py`.
-Preserve all 176 passing [motion pairs](results/cap-motion.md),
+Preserve all 188 passing [motion pairs](results/wall-clearance.md),
 the 60 analytical stock edge rates, all four rotation and
 translation tests and all previously passing slot controls.
-Keep the current 31 of 39 angular volume errors visible.
+Keep the current 33 of 41 angular volume errors visible.
 A layout change is still a failed pair.
 
 Recheck both windings at stock clearances 0.0005, 0.00015,
@@ -3375,6 +3375,25 @@ Preserve the 48 observed topology refusals in the
 historical record and keep the 103/104-segment transition in
 future evaluation. Never compare unrelated vertex arrays after
 a layout change. Keep the reserve closed.
+
+#### Wall crossings
+
+Use both windings of the [contact study](results/wall-clearance.md#contact-and-crossing).
+Retain the two tangencies, the 12 crossings and all 14 positive
+clearances. At tangency require an explicit diagnostic for
+the singular case. Do not report the derivative of an invalid
+mesh as a valid solid derivative. For each negative gap require
+a closed oriented mesh, a radius slope within 1% of the
+circular segment reference and two valid single-solid STEP
+reimports with relative volume error below 10⁻⁶ and centroid
+error below 10⁻⁵ mm. Check crossing station speeds against
+the circle and wall equations, compare fresh and frozen
+results and preserve previously passing gradients. Track
+grouped results for the six smallest crossings, the five
+working controls and the reversed −0.1 mm case. Check
+neighboring depths, orientations and translations.
+Preserve the 48 positive size and pose controls, 192 station
+pairs and historical slot checks. Keep the reserve closed.
 
 ### Polygon extrusion and cap closure
 

@@ -3,33 +3,33 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.101 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.102 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 101](cap-motion.md), source `9d483aaeb`. See the
-[manifest](cap-motion/manifest.json) and [commands](cap-motion.md#reproduction).
-The incidence solver now follows a planar cut's extension to
-the stock edge. Half-disk motion improved from 128 to 176 of
-246 pairs, with all 82 STEP checks retained. Rust passed 1,205
-with four ignored, Python 673 with 18 skipped, the optional
-build 24 joined tests and the OCCT void check passed.
+[Round 102](wall-clearance.md), code `b98a2e3ed`. See the
+[manifest](wall-clearance/manifest.json) and [commands](wall-clearance.md#reproduction).
+The solver excludes planes separated from a cylindrical rim.
+Half-disk motion improved from 176 to 188 of 246 pairs.
+All 14 positive gaps, 48 additional size and pose cases and
+82 original STEP checks pass their respective gates. Rust
+passed 1,205 with four ignored, Python 679 with 18 skipped,
+the optional build 24 joined tests and the OCCT void check passed.
 
 ## Next milestone
 
-1. Continue [line and arc extrusions](../kernel-targets.md#winding-and-close-approaches).
-   Start with the [seven gaps](cap-motion/after/clearance.json.gz)
-   and the [incidence trace](half-disk/incidence100.log.gz).
-   At 0.00005 mm the x = 12 stock wall enters the constraint
-   set of a separate cylinder. Check geometric separation
-   before adding a nonadjacent plane in `vertex_incident_surfaces`
-   in `vcad-kernel-diff/src/seam.rs`. Test both windings and
-   genuine contact and intersection. Preserve the 176 pairs
-   and [103/104 transition](half-disk.md#motion-study).
-   Angular volume bias remains on 31 of 39 measurable programs.
+1. Fix [wall crossings](../kernel-targets.md#wall-crossings).
+   Reproduce with [contact.py](wall-clearance/contact.py.gz)
+   and [the native trace](wall-clearance/trace.rs.gz). Check
+   both windings at −0.00001 and −0.001 mm. Inspect unmatched
+   half-edges, seam pairing and welds in `vcad-kernel-booleans`.
+   Seven open meshes return incorrect radius slopes. Preserve
+   valid crossings, the 14 positive gaps and both tangency
+   refusals. Keep [sampling changes](half-disk.md#motion-study)
+   separate. Angular volume bias remains on 33 of 41 programs.
    The independent slot study remains at 85/160 with 13
    angular volume failures in 80 edited meshes. Keep seed
    973417 unopened until the full development gate passes.
@@ -62,6 +62,9 @@ build 24 joined tests and the OCCT void check passed.
    checks.
 
 ## Earlier results
+
+- [Round 101](cap-motion.md) corrected all 60 moving stock
+  vertices. Half-disk motion improved from 128 to 176 of 246.
 
 - [Round 100](half-disk.md) restored the exact diameter
   endpoints on split half disks. All 82 STEP checks passed.

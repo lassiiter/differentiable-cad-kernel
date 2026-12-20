@@ -26,8 +26,9 @@ the rotating arc. Mesh layout changes still prevent 75 of 160
 full derivative comparisons. The [half-disk study](half-disk.md)
 now preserves accurate STEP trims even near the edge of the
 stock. [Stock edge velocities](cap-motion.md) now follow the
-cut as it moves. Gradient checks still refuse some small
-positive gaps.
+cut as it moves. [Narrow positive gaps](wall-clearance.md)
+pass in the half-disk sweep. Cutting through the side wall
+can still leave an open mesh with incorrect derivatives.
 
 ## Results by study
 
@@ -37,6 +38,7 @@ its own revision. Later changes can resolve earlier failures.
 ### Plate features and finishes
 
 - [Native line and arc derivatives](arc-seeding.md) preserve all measured slot motion. All 160 STEP reimports pass. Fourteen of 80 nominal and edited meshes show angular volume bias.
+- [Wall clearance](wall-clearance.md) restores the remaining 12 refused base probes. Half-disk motion now passes 188/246 pairs. Only 5 of 14 separate contact and crossing cases have valid meshes.
 - [Sliding cap vertices](cap-motion.md) restore 48 derivative pairs, bringing the half-disk total to 176/246. Only 4/41 programs meet the combined motion and mesh volume criteria.
 - [Half-disk endpoints](half-disk.md) restore 38 STEP imports, bringing the total to 82/82. Motion passes 128/246 pairs. Reversed sketches can leave extra moving vertices on the stock.
 - [Shared arc motion](arc-phase.md) passes 85 of 160 pairs and all 24 tilted tests. Three additional half-disk cuts expose a pre-existing STEP volume error on both export paths.

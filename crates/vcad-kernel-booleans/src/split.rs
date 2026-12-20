@@ -3221,6 +3221,35 @@ pub fn split_planar_face_by_arc(
         };
     }
 
+    // A previous straight cut can leave a corner exactly on the
+    // circle. When both incident edges enter the disk and each exits
+    // through a distinct interior hit, the corner is already part of
+    // the polygon walk. It does not start a third arc. Keep the two
+    // transverse crossings and let the ordinary walk retain the corner.
+    if intersections.len() == 3 {
+        if let Some(i) = intersections.iter().position(|hit| {
+            let n = loop_verts.len();
+            let a = hit.edge_index;
+            let b = (a + 1) % n;
+            let Some(v) = [a, b].into_iter().find(|&v| (loop_verts[v] - hit.point).norm() < 1e-8) else {
+                return false;
+            };
+            let corner = loop_verts[v];
+            let radial = corner - circle.center;
+            [v, (v + n - 1) % n].into_iter().all(|e| {
+                let far = loop_verts[if e == v { (v + 1) % n } else { e }];
+                radial.dot(far - corner) < 0.
+                    && intersections.iter().any(|h| {
+                        h.edge_index == e
+                            && (h.point - corner).norm() > 1e-6
+                            && (h.point - far).norm() > 1e-6
+                    })
+            })
+        }) {
+            intersections.remove(i);
+        }
+    }
+
     // More than 2 crossings (e.g. a fillet circle clipping a face corner
     // crosses two adjacent edges twice each): trace the polygon∩disk and
     // polygon∖disk regions generically so every boundary follows the true
@@ -4285,7 +4314,20 @@ pub fn split_planar_face(
             if crossings.len() >= 2 {
                 // Cut the span the recorded trimmed segment sits on — the
                 // first one unless the face is notched (see the helper).
-                let (actual_entry, actual_exit) = select_crossing_span(&crossings, entry, exit);
+                let (mut actual_entry, mut actual_exit) = select_crossing_span(&crossings, entry, exit);
+                // At a notch vertex the line can touch the polygon and
+                // cross it twice more. Pairing the first two hits can
+                // split through the missing material on just one cap.
+                if crossings.len() == 3 && face.inner_loops.is_empty() {
+                    let inside = |a: Point3, b: Point3| {
+                        crate::trim::point_in_face(brep, face_id, &(a + (b - a) * 0.5))
+                    };
+                    if !inside(actual_entry, actual_exit) {
+                        if let Some(span) = crossings.windows(2).find(|p| inside(p[0], p[1])) {
+                            (actual_entry, actual_exit) = (span[0], span[1]);
+                        }
+                    }
+                }
                 // A grazing line (both crossings at one vertex) is a
                 // zero-length cut: "splitting" would emit a copy of the
                 // face plus a degenerate sliver.

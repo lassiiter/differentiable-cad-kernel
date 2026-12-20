@@ -531,6 +531,7 @@ fn boolean_op_reported_untimed(
     }
 
     if let Some(s) = crate::prism::transverse_cut(solid_a, solid_b, op)
+        .or_else(|| crate::arc_opening::apply(solid_a, solid_b, op, segments))
         .or_else(|| crate::torus_clip::apply(solid_a, solid_b, op))
         .or_else(|| crate::roof::through_cut(solid_a, solid_b, op))
         .or_else(|| crate::cone_block::apply(solid_a, solid_b, op, segments))

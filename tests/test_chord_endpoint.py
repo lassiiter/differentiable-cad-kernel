@@ -166,16 +166,56 @@ def test_weld_keeps_both_planar_corners(scale, angle, shift, advance):
     torch.testing.assert_close(slope, t.new_tensor(expected), atol=1e-7, rtol=0.)
 
 
-def test_inconsistent_wall_corner_stays_unsupported():
+@pytest.mark.parametrize("scale", [.5, 1., 3.])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_distinct_lower_arc_ends(scale, reverse):
+    import dcad as dc
+    from test_rim_clearance import vectors
+
+    a = math.radians(21.)
+    c, s = math.cos(a), math.sin(a)
+    gap = -scale*(1.7*(1.-c)-1e-5)
+    p = cut(gap, reverse, scale=scale, shift=.13*scale)
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, _, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    h = meta.handle
+    r, x = t.detach().tolist()
+    wall, y = 12.*scale, 5.13*scale
+    d = wall-x
+    span = math.sqrt(r*r-d*d)
+    edges = Counter((i, j) for tri in f.tolist() for i, j in zip(tri, tri[1:]+tri[:1]))
+    assert all(i != j and n == edges[j, i] == 1 for (i, j), n in edges.items())
+    for z in (0., 10.*scale):
+        pts = t.new_tensor([[x+r*c, y-r*s, z], [wall, y-span, z]])
+        dist, idx = torch.cdist(pts, v.detach(), compute_mode="donot_use_mm_for_euclid_dist").min(1)
+        assert dist.max() < 1e-9 and idx[0] != idx[1]
+        for j, (tip, dy) in enumerate((([c, -s, 0.], -r/span), ([1., 0., 0.], -d/span))):
+            rates = t.new_tensor([tip, [0., dy, 0.]])
+            torch.testing.assert_close(vectors(h.forward_velocities_bytes(j))[idx], rates, atol=1e-7, rtol=0.)
+            step = 5e-7*scale
+            du = torch.zeros_like(t)
+            du[j] = step
+            lo, hi = [vectors(h.evaluate_frozen_f64_bytes(u.tolist()))[idx] for u in (t-du, t+du)]
+            torch.testing.assert_close((hi-lo)/(2*step), rates, atol=1e-6, rtol=0.)
+        grad, = torch.autograd.grad(v[idx, 1].sum(), t, retain_graph=True)
+        torch.testing.assert_close(grad, t.new_tensor([-s-r/span, -d/span]), atol=1e-7, rtol=0.)
+    volume = p.plate_moments(t, circle_segments=48, pre_captured=h)[0]
+    expected = [-10.*scale*r*(math.pi-2.*math.acos(d/r)), 20.*scale*span]
+    torch.testing.assert_close(torch.autograd.grad(volume, t)[0], t.new_tensor(expected), atol=1e-7, rtol=0.)
+    # An edit across the end of the sketch chord needs a fresh capture.
+    with pytest.raises(dc.TopologyChangedError):
+        h.evaluate_frozen_f64_bytes([r, x+2e-5*scale])
+
+
+def test_inconsistent_wall_corner_stays_unsupported(endpoint):
     import dcad as dc
 
-    # Just outside the chord, the lower crossing belongs to the circle.
-    # An inconsistent support system must still refuse motion.
-    p = cut(-(1.7*(1.-math.cos(math.radians(21.)))-1e-5), False, shift=.13)
-    t = p.initial_theta(dtype=torch.float64)
-    h = p.capture(t, circle_segments=48)
+    # Only exact contact places both planes and the cylinder at one vertex.
+    p, t, *_ = endpoint
     with pytest.raises(dc.DiffError, match="implicit vertex system inconsistent"):
-        h.forward_velocities_bytes(0)
+        p.capture(t, circle_segments=48).forward_velocities_bytes(0)
+
 
 
 @pytest.mark.parametrize("reverse", [False, True])

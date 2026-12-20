@@ -188,6 +188,9 @@ pub struct Topology {
     /// A native through cut retains the four natural outer sides of
     /// its graph patch. Its interior must use the opening triangulator.
     pub trimmed_patch: Option<FaceId>,
+    /// A through opening with paired cap and wall rails, including
+    /// both retained intervals of a split sketch arc.
+    pub split_arc_opening: bool,
     /// Present only for intact partial revolutions.
     pub partial_turn: Option<Box<PartialTurn>>,
     /// Opt in to following the sampled seam under axial rotation.
@@ -273,6 +276,7 @@ impl Topology {
             shallow_drill: false,
             fixed_blind: false,
             trimmed_patch: None,
+            split_arc_opening: false,
         }
     }
 
@@ -309,6 +313,7 @@ impl Topology {
         self.shallow_drill = false;
         self.fixed_blind = false;
         self.trimmed_patch = None;
+        self.split_arc_opening = false;
         let he_id = self.half_edges.insert(HalfEdge {
             origin,
             twin: None,
@@ -396,6 +401,7 @@ impl Topology {
         self.shallow_drill = false;
         self.fixed_blind = false;
         self.trimmed_patch = None;
+        self.split_arc_opening = false;
         self.faces[face_id].bezier_grid = None;
         self.faces[face_id].helical_panel = false;
         self.faces[face_id].inner_loops.push(inner_loop);

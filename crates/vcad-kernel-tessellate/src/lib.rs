@@ -2119,6 +2119,10 @@ fn weld_coincident_vertices(mesh: &mut TriangleMesh) {
 // trimmed mesher still copies the boundary vertices from the same
 // loops as the walls. Coarse welding can fuse two different rims.
 fn shared_trim_seams(topo: &Topology, interiors: &[std::ops::Range<usize>]) -> bool {
+    // Paired sketch rails share exact stations even across a sub-cell arc.
+    if topo.split_arc_opening {
+        return true;
+    }
     edge_samples::bore_grid(topo) || topo.trimmed_patch.is_some_and(|id| {
         !interiors.is_empty()
             || (topo.trim_stations.is_empty() && topo.faces[id].inner_loops.len() >= 4)

@@ -1,0 +1,368 @@
+//! A through extrusion of a circular segment crossing one side of a box.
+//! When the side cuts a sketch arc twice, both ends of the arc can
+//! survive. Construct the shared section before any probe or gap repair.
+
+use crate::BooleanOp;
+use std::collections::HashMap;
+use std::f64::consts::{PI, TAU};
+use vcad_kernel_geom::{CylinderSurface, GeometryStore, Plane};
+use vcad_kernel_math::{Point3, Vec3};
+use vcad_kernel_primitives::BRepSolid;
+use vcad_kernel_topo::{Orientation, ShellType, Topology, VertexId};
+
+const EPS: f64 = 1e-9;
+const CLEAR: f64 = 1e-6;
+
+struct Arc {
+    surface: usize,
+    start: f64,
+    end: f64,
+}
+
+struct Section {
+    center: Point3,
+    x: Vec3,
+    y: Vec3,
+    z: Vec3,
+    radius: f64,
+    low: [f64; 3],
+    high: [f64; 3],
+}
+
+impl Section {
+    fn point(&self, u: f64, v: f64) -> Point3 {
+        self.center + self.x * u + self.y * v + self.z * self.low[2]
+    }
+
+    fn circle(&self, a: f64) -> Point3 {
+        self.point(self.radius * a.cos(), self.radius * a.sin())
+    }
+
+    // The marked cylindrical rails are uniform samples of the original
+    // sketch. Walk them from the end of the sole straight side, requiring
+    // an intact extrusion with two planar caps and a single positive sweep.
+    fn tool(&self, tool: &BRepSolid) -> Option<(usize, Vec<Arc>)> {
+        let t = &tool.topology;
+        if t.shells.len() != 1 || t.solids.len() != 1 || !crate::validate::paired_boundary(tool) {
+            return None;
+        }
+        let z = self.z;
+        let height = |p: Point3| (p - self.center).dot(z);
+        let mut caps = [None; 2];
+        let mut chord = None;
+        let mut walls = HashMap::new();
+        for f in t.faces.values() {
+            if f.orientation != Orientation::Forward || !f.inner_loops.is_empty() {
+                return None;
+            }
+            let i = f.surface_index;
+            let surface = tool.geometry.surfaces[i].as_any();
+            let vs = t.loop_vertices(f.outer_loop);
+            if let Some(p) = surface.downcast_ref::<Plane>() {
+                let n = *p.normal_dir.as_ref();
+                if vs
+                    .iter()
+                    .any(|&v| (t.vertices[v].point - p.origin).dot(n).abs() > EPS)
+                {
+                    return None;
+                }
+                if n.cross(z).norm() < 1e-12 {
+                    let cap = &mut caps[usize::from(n.dot(z) > 0.)];
+                    if cap.replace((height(p.origin), vs.len())).is_some() {
+                        return None;
+                    }
+                } else if n.dot(z).abs() > 1e-12
+                    || vs.len() != 4
+                    || chord.replace((i, vs)).is_some()
+                {
+                    return None;
+                }
+            } else {
+                let c = surface.downcast_ref::<CylinderSurface>()?;
+                let n = f.sketch_arc_steps?;
+                if n < 2
+                    || vs.len() != 2 * (n + 1)
+                    || (c.radius - self.radius).abs() > EPS
+                    || (c.center - self.center).norm() > EPS
+                    || (*c.axis.as_ref() - z).norm() > 1e-12
+                    || walls.insert(vs[0], (i, vs)).is_some()
+                {
+                    return None;
+                }
+            }
+        }
+        let (bottom, count) = caps[0]?;
+        let (top, other) = caps[1]?;
+        if bottom >= self.low[2] - CLEAR
+            || top <= self.high[2] + CLEAR
+            || count != other
+            || t.vertices.len() != 2 * count
+            || walls.is_empty()
+        {
+            return None;
+        }
+        let (line, vs) = chord?;
+        let lift = z * (top - bottom);
+        let point = |v| t.vertices[v].point;
+        let p = point(vs[1]);
+        let q = point(vs[0]);
+        let n = tool.geometry.surfaces[line]
+            .as_any()
+            .downcast_ref::<Plane>()?
+            .normal_dir;
+        if (point(vs[2]) - p - lift).norm() > EPS
+            || (point(vs[3]) - q - lift).norm() > EPS
+            || (p - q).cross(z).dot(*n.as_ref()) <= CLEAR
+        {
+            return None;
+        }
+        let mut v = vs[1];
+        let d = p - self.center;
+        let start = d.dot(self.y).atan2(d.dot(self.x)).rem_euclid(TAU) - TAU;
+        let mut angle = start;
+        let mut arcs = Vec::new();
+        let mut samples = 1;
+        while v != vs[0] {
+            let (surface, ring) = walls.remove(&v)?;
+            let steps = ring.len() / 2 - 1;
+            let from = angle;
+            let mut last = point(v) - self.center;
+            for j in 0..=steps {
+                let a = point(ring[j]);
+                let b = point(ring[2 * steps + 1 - j]);
+                let r = a - self.center;
+                if height(a).abs() > EPS
+                    || (b - a - lift).norm() > EPS
+                    || (r.norm() - self.radius).abs() > EPS
+                {
+                    return None;
+                }
+                if j > 0 {
+                    let turn = z.dot(last.cross(r)).atan2(last.dot(r));
+                    if !(turn > 0. && turn < PI) {
+                        return None;
+                    }
+                    angle += turn;
+                }
+                last = r;
+            }
+            arcs.push(Arc {
+                surface,
+                start: from,
+                end: angle,
+            });
+            samples += steps;
+            v = ring[steps];
+        }
+        if !walls.is_empty() || samples != count || angle - start >= TAU || angle <= 0. {
+            return None;
+        }
+        Some((line, arcs))
+    }
+}
+
+pub(super) fn apply(
+    stock: &BRepSolid,
+    tool: &BRepSolid,
+    op: BooleanOp,
+    segments: u32,
+) -> Option<BRepSolid> {
+    if op != BooleanOp::Difference || stock.topology.faces.len() != 6 {
+        return None;
+    }
+    let first = tool
+        .topology
+        .faces
+        .values()
+        .find(|f| f.sketch_arc_steps.is_some())?;
+    let c = tool.geometry.surfaces[first.surface_index]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()?;
+    let z = *c.axis.as_ref();
+    let r = c.radius;
+    let plane = |i: usize| stock.geometry.surfaces[i].as_any().downcast_ref::<Plane>();
+    let faces: Vec<_> = stock
+        .topology
+        .faces
+        .values()
+        .map(|f| f.surface_index)
+        .collect();
+    for &id in &faces {
+        let x = *plane(id)?.normal_dir.as_ref();
+        let d = (plane(id)?.origin - c.center).dot(x);
+        if x.dot(z).abs() > 1e-12 || d <= CLEAR || d >= r - CLEAR {
+            continue;
+        }
+        let y = z.cross(x);
+        let (low, high) = crate::roof::block_bounds(stock, c.center, [x, y, z])?;
+        if low[0] >= -r - CLEAR
+            || low[1] >= -r - CLEAR
+            || high[1] <= r + CLEAR
+            || (high[0] - d).abs() > EPS
+        {
+            continue;
+        }
+        let section = Section {
+            center: c.center,
+            x,
+            y,
+            z,
+            radius: r,
+            low,
+            high,
+        };
+        let (line, arcs) = section.tool(tool)?;
+        let beta = (d / r).acos();
+        // Both crossings must lie strictly in one arc. Keep separate
+        // endpoints at both junctions, even below the sewing weld radius.
+        let split = arcs.iter().position(|a| a.start < -beta && a.end > beta)?;
+        let a = &arcs[split];
+        if arcs
+            .iter()
+            .any(|a| [a.start, a.end].iter().any(|q| d - r * q.cos() <= CLEAR))
+            || (a.end - beta).min(-beta - a.start) > PI / 16.
+        {
+            return None;
+        }
+        let side = |n: Vec3| {
+            faces
+                .iter()
+                .copied()
+                .find(|&i| plane(i).is_some_and(|p| (*p.normal_dir.as_ref() - n).norm() < 1e-12))
+        };
+        let walls = [side(-y)?, id, side(y)?, side(-x)?, side(-z)?, side(z)?];
+        return section.build(stock, tool, walls, line, &arcs, split, beta, segments);
+    }
+    None
+}
+
+impl Section {
+    #[allow(clippy::too_many_arguments)]
+    fn build(
+        &self,
+        stock: &BRepSolid,
+        tool: &BRepSolid,
+        walls: [usize; 6],
+        line: usize,
+        arcs: &[Arc],
+        split: usize,
+        beta: f64,
+        segments: u32,
+    ) -> Option<BRepSolid> {
+        let [bottom, right, top, left, base, lid] = walls;
+        let [u, v, h] = self.low;
+        let [w, d, end] = self.high;
+        let mut geometry = GeometryStore::new();
+        geometry.surfaces = stock.geometry.surfaces.clone();
+        let mut path = vec![
+            (bottom, vec![self.point(u, v)]),
+            (right, vec![self.point(w, v)]),
+        ];
+        // The stock perimeter is CCW. Traverse the cutter in reverse.
+        // Each run owns its first point and borrows the next run's start.
+        let arc = |i: usize, from: f64, to: f64| {
+            let delta = from - to;
+            let steps = if delta <= PI / 16. {
+                1
+            } else {
+                ((segments.clamp(64, 256) as f64 * delta / TAU).ceil() as usize).max(4)
+            };
+            let points = (0..steps)
+                .map(|j| self.circle(from - delta * j as f64 / steps as f64))
+                .collect::<Vec<_>>();
+            (i, points)
+        };
+        let mut ids = HashMap::new();
+        let mut surface = |i: usize| {
+            *ids.entry(i)
+                .or_insert_with(|| geometry.add_surface(tool.geometry.surfaces[i].clone()))
+        };
+        for (i, a) in arcs.iter().enumerate().take(split + 1).rev() {
+            path.push(arc(
+                surface(a.surface),
+                if i == split { -beta } else { a.end },
+                a.start,
+            ));
+        }
+        path.push((surface(line), vec![self.circle(arcs[0].start)]));
+        for (i, a) in arcs.iter().enumerate().skip(split).rev() {
+            path.push(arc(
+                surface(a.surface),
+                a.end,
+                if i == split { beta } else { a.start },
+            ));
+        }
+        path.extend([
+            (right, vec![self.circle(beta)]),
+            (top, vec![self.point(w, d)]),
+            (left, vec![self.point(u, d)]),
+        ]);
+        let mut t = Topology::new();
+        let mut rails = Vec::new();
+        let mut rings = [Vec::new(), Vec::new()];
+        for (_, points) in &path {
+            let mut strip = Vec::new();
+            for &p in points {
+                let pair = [t.add_vertex(p), t.add_vertex(p + self.z * (end - h))];
+                for j in 0..2 {
+                    rings[j].push(pair[j]);
+                }
+                strip.push(pair);
+            }
+            rails.push(strip);
+        }
+        rings[0].reverse();
+        let mut loops = vec![
+            (base, rings[0].clone(), None),
+            (lid, rings[1].clone(), None),
+        ];
+        for (j, (s, _)) in path.iter().enumerate() {
+            let mut rail = rails[j].clone();
+            rail.push(rails[(j + 1) % path.len()][0]);
+            let ring = rail
+                .iter()
+                .map(|p| p[0])
+                .chain(rail.iter().rev().map(|p| p[1]))
+                .collect();
+            let steps = geometry.surfaces[*s]
+                .as_any()
+                .is::<CylinderSurface>()
+                .then_some(rail.len() - 1);
+            loops.push((*s, ring, steps));
+        }
+        let mut edges = HashMap::<(VertexId, VertexId), _>::new();
+        let mut faces = Vec::new();
+        for (s, ring, steps) in loops {
+            let mut path = Vec::new();
+            for (&a, &b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+                let he = t.add_half_edge(a);
+                path.push(he);
+                if let Some(peer) = edges.remove(&(b, a)) {
+                    t.add_edge(peer, he);
+                } else if edges.insert((a, b), he).is_some() {
+                    return None;
+                }
+            }
+            let l = t.add_loop(&path);
+            let orientation = if s < stock.geometry.surfaces.len() {
+                Orientation::Forward
+            } else {
+                Orientation::Reversed
+            };
+            let f = t.add_face(l, s, orientation);
+            t.faces[f].sketch_arc_steps = steps;
+            faces.push(f);
+        }
+        if !edges.is_empty() {
+            return None;
+        }
+        let shell = t.add_shell(faces, ShellType::Outer);
+        let solid_id = t.add_solid(shell);
+        t.split_arc_opening = true;
+        Some(BRepSolid {
+            topology: t,
+            geometry,
+            solid_id,
+        })
+    }
+}

@@ -870,10 +870,10 @@ pub(crate) fn vertex_incident_surfaces(
     if brep.topology.second_drill.is_some() {
         return incident;
     }
-    // The graph through-cut builds both twins of every edge. An
-    // unrelated side within the generic incidence tolerance must not
-    // constrain a moving rim station across a narrow gap.
-    if brep.topology.trimmed_patch.is_some() {
+    // Graph through-cuts and split sketch arcs have explicit twins
+    // on every edge. A nearby plane must not constrain a moving rim
+    // across a narrow gap or across the two ends of a short arc.
+    if brep.topology.trimmed_patch.is_some() || brep.topology.split_arc_opening {
         return incident;
     }
     // A verified bore has both twins on every cap edge. Its support

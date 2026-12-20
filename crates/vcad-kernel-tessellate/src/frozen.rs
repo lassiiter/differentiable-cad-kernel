@@ -1099,6 +1099,7 @@ pub struct FrozenPlan {
     cylinder_rims: Vec<Vec<usize>>,
     // Canonical vertex -> (periodic wall slot, signed cap station).
     bore_stations: Vec<Option<(u32, i32)>>,
+    split_arc_layout: Option<Vec<(usize, usize)>>,
     drill_stations: Option<Vec<Option<DrillStation>>>,
     drill_dividers: Vec<(usize, f64)>,
     rim_samples: Vec<RimSample>,
@@ -1667,6 +1668,20 @@ fn kind_tag(kind: SurfaceKind) -> u8 {
         SurfaceKind::BSpline => 5,
         SurfaceKind::Bilinear => 6,
     }
+}
+
+// The paired opening builder always starts at the same stock corner,
+// traversing each cap and then the corresponding wall runs in order.
+// An unordered signature cannot detect two strips exchanging counts.
+// Compare the ordered supports and station counts before using vertex
+// slots to distinguish two nearby ends of the same arc.
+fn split_arc_layout(topo: &vcad_kernel_topo::Topology, ci: &CanonicalIndex) -> Option<Vec<(usize, usize)>> {
+    topo.split_arc_opening.then(|| {
+        ci.faces.iter().map(|&id| {
+            let face = &topo.faces[id];
+            (face.surface_index, face.sketch_arc_steps.unwrap_or(0))
+        }).collect()
+    })
 }
 
 /// Compute the topology signature of a B-rep solid.
@@ -2665,6 +2680,7 @@ fn capture_plan_inner(
             axial_grid: Some(grid),
             vertex_pairs: HashMap::new(),
             bore_stations: Vec::new(),
+            split_arc_layout: None,
             drill_stations: None,
             drill_dividers: Vec::new(),
             opening_directions: HashMap::new(),
@@ -2900,7 +2916,7 @@ fn capture_plan_inner(
         // Paired cap and corner samples use the same f64 rails. A
         // close drill can sit inside the ordinary 1e-3 mm weld cell.
         let exact_grid = chain || crate::edge_samples::bore_grid(topo) || topo.transverse_drill.is_some()
-            || shared_outer || corner_grid || !rims.is_empty()
+            || shared_outer || topo.split_arc_opening || corner_grid || !rims.is_empty()
             || (face.bezier_grid.is_none() && !coords.is_empty());
         let vertex_tol = if chain { 1e-10 } else if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };
         for (v, mapped) in local_map.iter_mut().enumerate() {
@@ -3324,6 +3340,7 @@ fn capture_plan_inner(
         axial_grid: None,
         vertex_pairs,
         bore_stations: stations.unwrap_or_default(),
+        split_arc_layout: split_arc_layout(topo, &ci),
         drill_dividers: drill_dividers(brep, &ci),
         drill_stations: if topo.transverse_drill.is_some() {
             Some(drill_stations(brep, &ci).ok_or(FrozenError::UnsupportedFace {
@@ -3437,6 +3454,11 @@ fn evaluate_plan_impl(
         }
     }
     check_drill_stations(plan, brep, &ci)?;
+    if plan.split_arc_layout != split_arc_layout(topo, &ci) {
+        return Err(FrozenError::UnsupportedFace {
+            reason: "split arc rail layout changed, recapture the mesh",
+        });
+    }
     if !plan.bore_stations.is_empty()
         && bore_stations(brep, &ci).as_ref() != Some(&plan.bore_stations)
     {
@@ -3663,7 +3685,8 @@ fn evaluate_plan_impl(
                 p
             }
             NodeRecipe::PartialRim { vertex, .. } | NodeRecipe::TopoVertex { vertex }
-                if plan.bore_stations.get(vertex as usize).is_some_and(Option::is_some)
+                if plan.split_arc_layout.is_some()
+                || plan.bore_stations.get(vertex as usize).is_some_and(Option::is_some)
                 || topo.partial_turn.as_ref().is_some_and(|turn| {
                     // Only an intact strip chart preserves station order.
                     // After clipping, the same slot can name an unrelated

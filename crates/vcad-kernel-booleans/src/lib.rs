@@ -15,6 +15,7 @@
 
 // Internal modules
 mod api;
+mod arc_opening;
 pub mod bbox;
 pub mod classify;
 mod cone_block;

@@ -2803,6 +2803,18 @@ Freeze new poses and dimensions before tuning. Retain the
 single-edge and paired rim regressions. Arbitrary non-tangent
 edge networks and operations on both caps are separate goals.
 
+Reserve 16 new histories before implementation. Use Python
+3.12 Random(872431), in product order of front, right, back,
+left, then top, bottom, then chamfer, fillet. Keep the stock
+20 × 15 × 10 and the midpoint pick in local coordinates.
+Draw bore X [6,14], bore Y [5,10], bore radius [1.25,2],
+vertical corner radius [1.3,2.2], finish [0.3,1.1], X angle
+[10,55] degrees and Y shift [−8,8] mm, each uniformly in order.
+Keep these programs unseen until the 32 nominal builds pass.
+Probe the corner limit separately at remaining radii 0.1,
+0.01, 0.001, 10⁻⁵, 10⁻⁷, 0 and −0.01 mm. Report any
+additional exclusions and keep those cases in the denominator.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

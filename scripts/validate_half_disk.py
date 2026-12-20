@@ -86,7 +86,7 @@ def disks(folder):
         require(max(positions) < 1e-8 and max(speeds) < 1e-6, folder)
 
 
-def disk_motion(folder):
+def measure_motion(folder):
     rows = read(folder, "motion")["rows"]
     passes, refusals, errors, switches = set(), [], [], []
     refused = []
@@ -118,14 +118,19 @@ def disk_motion(folder):
                 errors.append((i, key, err))
     print(folder.name, "pairs", len(passes), "of", len(rows)*6, "skipped programs", refused,
           "topology refusals", len(refusals), "index changes", len(switches), "high errors", len(errors),
-          "peak", max(e for _, _, e in errors), "programs", sum(row.get("ok", False) for row in rows))
+          "peak failure", max((e for _, _, e in errors), default=None), "programs", sum(row.get("ok", False) for row in rows))
     require(refused == [39, 40] and len(refusals) == 48, folder)
+    return rows, passes, set(refusals), errors, set(switches)
+
+
+def disk_motion(folder):
+    rows, passes, refusals, errors, switches = measure_motion(folder)
     if folder.name == "after":
         require((len(passes), len(errors), len(switches)) == (128, 48, 10), folder)
         require(all(rows[i]["spec"]["reverse"] and key[0] != "radius" for i, key, _ in errors), folder)
     else:
         require(len(passes) == 44, folder)
-    return passes, set(refusals)
+    return passes, refusals
 
 
 def check(root, timing):

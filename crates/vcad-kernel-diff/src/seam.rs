@@ -509,7 +509,7 @@ pub(crate) fn incidence_context(
             .downcast_ref::<vcad_kernel_geom::CylinderSurface>()
     };
     let mut extensions = Vec::new();
-    for (_, e) in &topo.half_edges {
+    for (h, e) in &topo.half_edges {
         let Some(k) = e.twin else { continue };
         let peer = &topo.half_edges[k];
         let support = |l| topo.loops[l].face.map(|f| topo.faces[f].surface_index);
@@ -533,13 +533,9 @@ pub(crate) fn incidence_context(
         let Some(&z) = corner.iter().find(|&&i| i != id && plane(i).is_some()) else {
             continue;
         };
-        let axis = *cylinder(c).unwrap().axis.as_ref();
+        let cyl = cylinder(c).unwrap();
+        let axis = *cyl.axis.as_ref();
         let n = *side.normal_dir.as_ref();
-        if n.dot(axis).abs() > 1e-10
-            || plane(z).unwrap().normal_dir.as_ref().cross(axis).norm() > 1e-10
-        {
-            continue;
-        }
         let p = topo.vertices[u].point;
         let q = topo.vertices[v].point;
         if (p - q).norm() < 1e-8 {
@@ -548,6 +544,41 @@ pub(crate) fn incidence_context(
         let Some(&support) = end.iter().find(|&&i| i != id) else {
             continue;
         };
+        let tool = plane(z).unwrap();
+        let m = *tool.normal_dir.as_ref();
+        // A planar cutter may subdivide a stock cap beyond the end
+        // of the cut. The far vertex slides on the stock edge with the
+        // intersection of the cap, outer wall and extended cutter plane.
+        // Only follow a reciprocal seam between distinct cap faces to
+        // a transverse plane/cylinder corner, never a nearby free point.
+        if n.cross(axis).norm() < 1e-10 {
+            let Some(outer) = plane(support) else {
+                continue;
+            };
+            let w = *outer.normal_dir.as_ref();
+            let radial = (q - cyl.center).cross(axis);
+            if peer.twin == Some(h)
+                && topo.half_edge_dest_opt(h) == Some(v)
+                && topo.half_edge_dest_opt(k) == Some(u)
+                && e.loop_id.and_then(|l| topo.loops[l].face)
+                    != peer.loop_id.and_then(|l| topo.loops[l].face)
+                && m.dot(axis).abs() < 1e-10
+                && w.dot(axis).abs() < 1e-10
+                && n.dot(w.cross(m)).abs() > 1e-8
+                && (radial.norm() - cyl.radius).abs() < 1e-8
+                && radial.dot(m).abs() > 1e-8
+                && (p - outer.origin).dot(w).abs() < 1e-8
+                && [p, q].iter().all(|&x| {
+                    (x - side.origin).dot(n).abs() < 1e-8 && (x - tool.origin).dot(m).abs() < 1e-8
+                })
+            {
+                extensions.push((u, z));
+            }
+            continue;
+        }
+        if n.dot(axis).abs() > 1e-10 || m.cross(axis).norm() > 1e-10 {
+            continue;
+        }
         if let Some(cap) = plane(support) {
             // The inner generator reaches the outer cap. At tangency
             // its normal supplies no independent constraint.

@@ -2408,6 +2408,48 @@ mixed direction. Compare all fresh triangles and replayed
 positions at each step. Report gains and regressions even
 if the original case passes.
 
+[Round 78](results/drill-stations.md) restores all eight
+edits and passes all 183 angle slopes at the default setting.
+Both the previous and reserved samples pass 512/512 directional
+checks. Both are now regression data.
+
+### Global clearance of circular helical sweeps
+
+The [twelve-case baseline](results/drill-stations.md#helical-sweeps-can-intersect-themselves)
+exports eight self-intersecting solids, all accepted by the
+ordinary OCCT validity check. Require a typed failure before
+capture and before STEP export on those eight. Retain all
+four clear cases. Do not depend on a tessellation or on OCCT
+to enforce safety. Check signed winding and height, partial
+turns, the circular arc and straight limits, local curvature
+and contact. Keep compatibility pitch independent of the path.
+Do not replace the disk clearance test by a pitch threshold.
+
+On each accepted case require one valid reimported STEP solid,
+no reported self-intersection or analyzer error, and relative
+volume error under 10⁻⁶ against πr² times centerline length.
+At 48 circle segments require positive oriented mesh volume
+and relative errors below 1% on volume and its radius, rise
+and turn derivatives for the four regular clear programs.
+Keep existing [survey](results/occt_inner/helix/README.md)
+and [gradient](../tests/test_gradcheck.py) programs as controls.
+For tested smooth directions compare direct differentiation
+against fresh and frozen central differences with steps 10⁻⁵
+and 5 × 10⁻⁶. Use 10⁻⁶ absolute error per velocity component
+and normalized by max(1, absolute reference) for contractions.
+Report refusals and mesh layout changes separately.
+
+After committing a candidate, use Python Random(791483)
+for twelve new low-pitch cases, drawing independently in
+each case. Draw R uniformly in [5, 14] mm, r/R in [0.06, 0.2],
+the turn magnitude in [1.1, 2.6], and a spacing factor in
+[0.75, 0.99] for even zero-based indices or [1.01, 1.4]
+otherwise. Multiply the factor by 2r and the turn magnitude
+for total rise. Negate rise when bit 1 is set and turns when
+bit 2 is set. Use the same independent plane witnesses and
+STEP gates. Keep near-contact pairs and any refused controls
+visible. Assess retained-handle replay separately.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

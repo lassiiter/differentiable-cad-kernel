@@ -58,7 +58,7 @@ def limit(folder):
         distribution("clearance "+key, values)
 
 
-def bias(folder):
+def bias(folder, *, paired=False):
     rows = read(folder, "sweep")["rows"]
     stats = defaultdict(list)
     for spec, row in zip(fixtures(), rows, strict=True):
@@ -76,20 +76,23 @@ def bias(folder):
             require(err == q["error"], spec)
             stats[k].append(err)
             sizes.append(q["mesh"]["vertices"])
-        require(sizes[2]-sizes[0] == 3*(sizes[1]-sizes[0]) > 0, spec)
+        factor = 2 if paired else 3
+        require(sizes[2]-sizes[0] == factor*(sizes[1]-sizes[0]) > 0, spec)
+        if paired:
+            require(row["2"]["error"] < .001 and row["4"]["error"] < .001, spec)
     for k, errors in stats.items():
         print("passes", sum(e < .001 for e in errors), "of", len(errors))
         distribution(k+" row angle error", errors)
 
 
-def changes(folder):
+def changes(folder, *, paired=False):
     rows = read(folder, "trace")["rows"]
     seq = product(list(angle_study(True))[-2:], (24, 48), (1, 2, 4), ("r0", "mixed"), (5e-6, 1e-6))
     for row, (spec, n, height, name, h) in zip(rows, seq, strict=True):
         key = n, height, name, h
         require(spec.items() <= row.items(), spec)
         require((row["segments"], row["height_rows"], row["direction"], row["h"]) == key, key)
-        switch = height == 2 and h == 5e-6
+        switch = not paired and height == 2 and h == 5e-6
         require(row["topology"] and row["layout"] != switch and row["replay"] < 1e-7, key)
         require(row["changed"] == (8 if switch else 0), key)
     print("trace", len(rows), "edits", sum(not r["layout"] for r in rows), "switches")

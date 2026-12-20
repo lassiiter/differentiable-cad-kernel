@@ -3,33 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.77 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.78 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 77](drill-angles.md), native `de838990`, protocol
-`74b58bd2`. All 16 regular oblique refusals recovered. The
-default two rows pass 138 STEP imports, 960/960 original
-and 504/512 independent motion checks. Keep seed 772091
-as regression data. See [reproduction](drill-angles.md#reproduction)
-and the [suite manifest](drill-angles/suites.json).
+[Round 78](drill-stations.md), native `feb4994c`, protocol
+`b77f8623`. Stable station pairing restores 8/8 switched
+edits, passes all 183 two-row angle derivatives and preserves
+all 84 layouts across the original boundary. The previous
+and new draws each pass 512/512 motion checks. Keep seeds
+772091 and 781307 as regression data. See [reproduction](drill-stations.md#reproduction)
+and the [suite manifest](drill-stations/suites.json).
 
 ## Next milestone
 
-1. [Stock strip connectivity](../kernel-targets.md#stock-strip-connectivity-during-angular-edits).
-   Run `python scripts/trace_drill_diagonals.py target/switches.json`.
-   At 83.3142187537888° a negative radius or mixed edit
-   changes four diagonals. Compare material coordinates in
-   `frozen/drill_rows.rs` around that tie. Try stable reference
-   angles attached to each rim interval or avoid choosing a
-   diagonal. Do not tune the tie tolerance to this sample.
-   Keep 1, 2 and 4 rows in the 183-case angular sweep. Twelve
-   two-row slope misses remain despite 183/183 four-row passes.
-   Four perpendicular contacts and thin axial gaps still refuse.
-   Freeze a new evaluation before tuning.
+1. [Helix clearance](../kernel-targets.md#global-clearance-of-circular-helical-sweeps).
+   Eight [unsafe exports](drill-stations.md#helical-sweeps-can-intersect-themselves)
+   take priority over remaining drill mesh costs. Reproduce with
+   `python scripts/probe_helix_clearance.py target/contact.json`.
+   For the circular helix, use symmetry about the mid-angle
+   of a pair of normal disks. Bound their first intersection
+   over every allowed separation, including clipped intervals
+   near one turn. Check both capture and STEP in the shared
+   `TubePanels::new` constructor. Validate the four clear
+   controls and keep seed 791483 untouched until the candidate
+   is committed. Use the OCCT self-intersection analyzer on
+   reimport. Its ordinary validity check misses this defect.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -62,6 +64,12 @@ and the [suite manifest](drill-angles/suites.json).
 
 ## Earlier results
 
+- [Round 77](drill-angles.md), native `de838990`, protocol
+  `74b58bd2`. All 16 regular oblique refusals recovered. The
+  default two rows pass 138 STEP imports, 960/960 original
+  and 504/512 independent motion checks. Keep seed 772091
+  as regression data. See [reproduction](drill-angles.md#reproduction)
+  and the [suite manifest](drill-angles/suites.json).
 - [Round 76](drill-crossings.md), native `3101e2ed`, protocol
   `64ccc9fd`. The two perpendicular through holes pass all
   38 regular orders, 114 STEP imports and 1,064 motion checks.

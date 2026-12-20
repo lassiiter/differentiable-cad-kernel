@@ -1,0 +1,87 @@
+{
+  "extension_path": "/workspace/differentiable-cad-kernel/python/dcad/_dcad.abi3.so",
+  "extension": "8af2054c845f59b7dc8a9bf3e45e5f2d36a99dde7dd0159aa28c88edd4f694a0",
+  "candidate": "feb4994c443cb567eef98c124eb982da5b2e9158",
+  "protocol": "b77f862314a06bc65620715e8c94c016bca4ad93",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_max": "400000 100000",
+  "rayon_threads": 2,
+  "openblas_threads": 1,
+  "openmp_threads": 1,
+  "python": "3.12.14",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "packages": {
+    "torch": "2.16.0+cpu",
+    "cadquery": "2.8.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "maturin": "1.16.0",
+    "cadquery-ocp": "7.9.3.1.1"
+  },
+  "prior": {
+    "f87959c3500c89ccf0695e34de3a257e628fa87f": "f28060a467a264a916f80ae3150f77cf4d497a4db32f6dd0a08dfdc9e4dae145"
+  },
+  "experiments": {
+    "pilot": "55e5288d44d3aaf429708a5bfd8cbc07eefda94a28284d4a3e86c6200d76a95e",
+    "inter-time": "55e5288d44d3aaf429708a5bfd8cbc07eefda94a28284d4a3e86c6200d76a95e"
+  },
+  "revision_note": "Each run records checkout HEAD separately from the loaded extension. The candidate was built while editing feb4994c before committing it. The reserved draw ran after the commit. The intermediate comparison is f87959c3 with only drill_rows.rs replaced by the version in feb4994c.",
+  "focused": "46 passed in 11.19s",
+  "rust_suite": {
+    "passed": 1187,
+    "ignored": [
+      "test tests::diag_porkchop_boundary_edges ... ignored",
+      "test tests::diag_porkchop_fillet_trace ... ignored",
+      "test occt_void_reference_files ... ignored, requires CadQuery STEP fixtures and DCAD_OCCT_VOID_REFERENCE",
+      "test flywheel_hits_target_inertia_with_less_mass ... ignored, perf canary \u2014 250 L-BFGS iterations, each rebuilding the flywheel through 5 booleans: ~13 min locally at opt-level 2 and far longer on a 4-core runner, which would put the Rust job near its 75-min cap. It PASSES; this is a runtime trade, not a known failure. CI never actually reached it before (the job always bailed at an earlier red binary), so gating it here loses no coverage CI had. Run manually: cargo test -p vcad-kernel-diff --release --test m3_flywheel_optimize -- --ignored"
+    ]
+  },
+  "python_suite": [
+    "SKIPPED [1] tests/test_joined_solver.py:11: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_torch.py:14: requires dcad-py/joined-bore-study",
+    "SKIPPED [1] tests/test_joined_volume.py:12: requires the joined-bore-study extension",
+    "SKIPPED [8] tests/test_joined_api.py:37: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:72: joined-bore-study",
+    "SKIPPED [1] tests/test_joined_api.py:104: joined-bore-study",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:163: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:248: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:342: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:439: CUDA + nvdiffrast required",
+    "SKIPPED [1] tests/test_nvdiffrast_inverse.py:516: CUDA + nvdiffrast required",
+    "487 passed, 18 skipped in 68.18s (0:01:08)"
+  ],
+  "files": {
+    "after.json.gz": "f3b43272f65d35bb35cab75880e40f2f8553685aa30c2eb66c53057d03cb27ff",
+    "audit.log.gz": "8c125bcd1c34149f5c48981de6140b1bc1180d91fcf2436bad26477e96053c2e",
+    "before.json.gz": "1b53aeea8853770115a4f4f6c02de697411cb353f5ea40adbe313a987c94d9f7",
+    "clearance.json.gz": "3c75cc5b8e07fba179ad3dc220e35c56bba5b3439b168ab74a7170d4f48fe724",
+    "draw.json.gz": "2a3992d9a899e120fa8cd2dc00cff108257f0389e81c2473d404dbb365d3e9ab",
+    "fine24.json.gz": "54d61b2311108f37672f00024e0bec354c8ce2f1bebc7eabcac84bfb6b9e3248",
+    "fine48.json.gz": "ea4d948fd0df99d0fa979a76748f7e3045fca4038d074ebed58940b1f846594d",
+    "focused.log.gz": "d008414b1ac5a80af92fd64689e514677bf15d7f9610682e6b93c2694e91a52d",
+    "four.json.gz": "5b070258e92f16c761204845c403d60259a2407971cc5271352b69b10c2968b2",
+    "inter-time.json.gz": "ad4f09a243409849f717184568c5da56feff33bf3827d2f8bb48d57bafe0ca69",
+    "limit.json.gz": "530561049f2afb3a83645ba138866e0843c39cbbea938eec3a8e5210afeca824",
+    "limits.json.gz": "33b73011727246085cf27886fc43acc62221257007b177dd20bd2c88590d5912",
+    "motion24.json.gz": "199bb9e43751f5ac09ea99c98b94dd04c9811d81d019d5cb60371f3196dc1bcf",
+    "motion48.json.gz": "0eca9115993b760df19008c8bac4d9b9f4da46b0b82eebb9a4902f48fa45acdc",
+    "old-time.json.gz": "5f1b9123d93878f14e1ed5b89481413a75f9ac16da52d035d4914b87e357ad75",
+    "orders.json.gz": "38ae6dd77e65294c1024e5d3cf3e1802028ae40d02001cc81cefcac852be6ccb",
+    "paired.json.gz": "0ad4a529d8d13b66b89780edf57d337eb00b571872a3f9dc4f536dbc3615f1cb",
+    "pilot.json.gz": "a2492fd1e4c4fb9e07c7361072abce9f3eb134d61c088708435f2c71b07f3ba9",
+    "python.log.gz": "7f18311c3516b1613b82573c80570aa6f6bbeacb4ed7bbad20b6069b8162a282",
+    "reserved.json.gz": "37d1981ac9b7b2b71fae409713f13d41ffc2998b4504275edb1a6a014f8b328c",
+    "reserved24.json.gz": "ff71a86d219520d74a9fdbda555f4c3fa75063c7f3e86e9f1636e670419a203b",
+    "reserved48.json.gz": "3fc79e35e66461dcc3fd5645b2e26b7a675ccd82139f9026159cbd79e421dc01",
+    "rust.log.gz": "abef72d5263c2ddec163b54cd94f90bbcbb75dc97ed724e3e2243d5eec11adb6",
+    "sample24.json.gz": "8854f2a73d6036e10e9eebbe8710d9a3b7f62ad3709648fb8ce0eda2acff7b79",
+    "sample48.json.gz": "0086a6566c9374bafc51cc82cb36787c021c28c492b70d104d099d8a28a4ed5e",
+    "static.json.gz": "beb1d090e4c729330a3f6681a3b61953225f093705fba8b31437eeb8906624c7",
+    "sweep.json.gz": "49504817a51036fd53af4cb2e4eaab6ca75bd6fac27490171cd1fab9d4a6b6d6",
+    "time1.json.gz": "da71607575b875350c5b89fa5217f06d96e2dcb865c8213cb7886f867f131396",
+    "time2.json.gz": "2ae9e35d22ce87d19d6035b7f391e717a353583322015cbafd2d285b628ba1af",
+    "time4.json.gz": "e8427a64113515b096e2aeda8ac035a908ad07cd4c702bcd691a52efc41ed8f1",
+    "trace.json.gz": "1f35b88da2fe5734034d9d3e8390aa9d61086533db8b8d6b90fa8474b3e4b7da",
+    "unit.log.gz": "d83f72d4367a0b7f969eb3514eed76f4c741a22eee03c3bbfe90d2c3daf13c6f"
+  }
+}

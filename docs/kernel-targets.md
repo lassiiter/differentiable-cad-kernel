@@ -2757,6 +2757,19 @@ thin web and recovery gates. Track tangent propagation
 around vertically rounded stock separately. Until supported,
 return an explicit diagnostic for that limitation.
 
+Before implementation reserve 16 histories with Python 3.12
+Random(862193). Iterate over the product of front, right, back,
+left, then upper and lower, then chamfer and fillet, in that
+order. Draw independently and uniformly in sequence for bore X
+[6,14], Y [5,10], radius [1.2,2.1], finish [0.25,1.15], X
+rotation [10,50] degrees and Y shift [−8,8] mm. Keep stock
+20 × 15 × 10. Select each edge at its midpoint before placement.
+Use both radius and finish edits of ±2%. Keep these histories
+unseen until the initial 32 pass nominal geometry. Require the
+same checks as above. Reject a finish extending to or beyond
+the hole on either cap and leave a positive web. Check switch
+detection with equal counts on different edges.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

@@ -3,44 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.86 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.87 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 86](drilled-edges.md), protocol `6ac64346`, native
-`85d28eee`, driver `dc5fb52e`, timing `43fdc705`. Exterior
-cap edges on sharp plates now use one exact strip. All 48
-histories passed 240 builds, 480 STEP imports, 480 directional
-pairs and 112 web decisions. Seed 862193 is regression data.
-[Commands](drilled-edges.md#reproduction) and
-[manifest](drilled-edges/manifest.json) record 1196 Rust passes
-and four ignored. Python passed 563 after an initial timing
-miss on patterned bars. Five GPU and 13 optional joined
-checks remain skipped.
+[Round 87](drilled-chain.md), protocol `27da7e55`, native
+`f2de5be8`, angular motion `723346e2`, checks `a6277f56`.
+Finishing one straight edge of a vertically rounded drilled
+plate follows the closed cap perimeter. All 48 histories passed
+336 builds, 672 STEP imports, 576 derivative pairs and 140
+boundary decisions. Seed 872431 is regression data. Eight
+additional yaw programs pass after preserving the bore phases.
+[Commands](drilled-chain.md#reproduction) and
+[manifest](drilled-chain/manifest.json) include the CPU tests.
+Rust passed 1196 with four ignored. Python passed 569 with
+13 optional joined checks and five GPU checks skipped.
 
 ## Next milestone
 
-1. [Tangent chains around drilled caps](../kernel-targets.md#tangent-chains-around-drilled-caps).
-   Reproduce both rounded-stock refusals with
-   `python scripts/probe_bore_rims.py target/exterior.json --outside`.
-   Identify the closed perimeter including four existing vertical
-   corner cylinders. Preserve the bore rings, cap and side identities.
-   Compare chamfer cones and fillet tori to independent OCCT.
-   Inspect `vcad-kernel-fillet/src/drilled_edge.rs`, exterior
-   metadata, seam velocities and `dcad-core/src/seed/plate.rs`.
-   Freeze a new sample before tuning. Retain the 48 sharp cases
-   and paired rim regressions. General trimmed integration, mixed
-   treatments on the same plate and noisy recovery remain open.
-2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
-   still change the signature on 32 depth pairs and 16
-   lateral pairs. Stale replay correctly refuses. Peak
-   depth volume jump increased to 0.022635 mm³. Test a
-   stable local sampling policy and track its cost while
-   preserving the 96 passing slopes. Through-cut sampling
-   changes and four coarse volume misses remain open.
+1. [Local sampling stability for blind cuts](../kernel-targets.md#local-sampling-stability-for-blind-cuts).
+   Reproduce the [32 depth and 16 lateral switches](shallow-motion.md#sampling-thresholds-remain).
+   Peak depth volume jump was 0.022635 mm³. Inspect
+   `vcad-kernel-booleans/src/pipeline/transverse.rs`, especially
+   the half-radius test and `refine_opening`. Compare a fixed
+   sampling schedule for local edits against adaptive rebuilding.
+   Keep stale-plan rejection, the 96 passing slopes and the
+   sharp and rounded cap tests. Reserve seed 882527 as specified.
+2. For plates, combining exterior and rim treatments, deeper
+   histories and general trimmed integration remain open.
+   Check noisy recovery separately. Keep the extra yaw probes
+   when changing how Boolean provenance survives later features.
 3. Keep the optional joined measurements and mesh slopes
    separate. The initial and reserved cohorts are regression
    data. Coarse slope bias, ordinary near-contact misses and
@@ -65,6 +60,17 @@ checks remain skipped.
    checks.
 
 ## Earlier results
+
+- [Round 86](drilled-edges.md), protocol `6ac64346`, native
+  `85d28eee`, driver `dc5fb52e`, timing `43fdc705`. Exterior
+  cap edges on sharp plates now use one exact strip. All 48
+  histories passed 240 builds, 480 STEP imports, 480 directional
+  pairs and 112 web decisions. Seed 862193 is regression data.
+  [Commands](drilled-edges.md#reproduction) and
+  [manifest](drilled-edges/manifest.json) record 1196 Rust passes
+  and four ignored. Python passed 563 after an initial timing
+  miss on patterned bars. Five GPU and 13 optional joined
+  checks remain skipped.
 
 - [Round 85](paired-finishes.md), protocol `25b0d099`, native
   `ed9f934c`, moving selectors `4927ad75`. All 64 paired histories

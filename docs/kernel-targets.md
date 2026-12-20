@@ -1,4 +1,4 @@
-# Kernel development targets v1.86
+# Kernel development targets v1.87
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -154,6 +154,8 @@ Version 1.83 verifies all three orders and adds three-parameter mass-property re
 Version 1.84 records continuous plate recovery and adds two independently finished openings.
 Version 1.85 records paired treatments and adds exterior edge fidelity after drilling.
 Version 1.86 records exterior edges on sharp plates and adds tangent-chain propagation.
+
+Version 1.87 records closed cap finishes and adds a local sampling stability gate.
 
 ## What counts as success
 
@@ -2121,6 +2123,40 @@ eight. Rotate all results an additional 37° about Z. Check
 both axis parameterizations and both resolutions. Retain
 all exceptions, refusals and threshold crossings.
 
+#### Local sampling stability for blind cuts
+
+Return to the [48 threshold pairs](results/shallow-motion.md#sampling-thresholds-remain).
+Use `scripts/probe_shallow_alignment.py` and `scripts/probe_floor_sampling.py`.
+Record the current counts, position and normal replay, median and
+worst capture time, peak RSS, vertex counts, mesh volume jump and
+first derivatives. Separate intentional remeshing from changes to
+solid topology. An edit across a sampling threshold should preserve
+the mesh layout and match both fresh endpoints when using a local
+plan. Keep checks for incompatible reuse at real topology changes.
+
+Require both directions of position and normal replay to match
+fresh builds within 10⁻⁷, both meshes oriented and closed and
+the floor derivative within 1%. Compare the central volume rate
+against the independent reference with 1% relative error or
+10⁻⁵ mm² absolute error for a zero reference. Report any mismatches
+in signature, face identity, triangle connectivity and ordering.
+Retain the 96 size and 84 alignment cases. Repeat with steps a
+decade larger and smaller. Check neighboring depth and lateral
+intervals for relocated switches. Compare the cost with the
+existing adaptive policy before changing defaults. Preserve
+thin-wall, through and multiple-drill behavior.
+
+For independent local depth checks reserve 16 samples with
+Python 3.12 Random(882527). Draw stock radius R in [4.5,6.5],
+cutter radius r in [1.2,1.6], lateral offset y in [−0.35,0.35],
+spin in [10,75] degrees and pose in [−50,50] degrees uniformly
+in order. Use height 8, translation −2, inclination 0 and
+entrance 10 as in `probe_floor_sampling.switches`. Set floor
+to `r/2−sqrt(R²−y²)`. Cross the original decision using the
+two original step sizes and both axis parameterizations. Alternate
+entrance sign starting positive. Keep the sample unseen until
+a candidate has passed the original depth and lateral pairs.
+
 ### Two separated transverse drills
 
 Use the [round 72 baseline](results/shallow-motion.md#two-separated-drills)
@@ -2814,6 +2850,13 @@ Keep these programs unseen until the 32 nominal builds pass.
 Probe the corner limit separately at remaining radii 0.1,
 0.01, 0.001, 10⁻⁵, 10⁻⁷, 0 and −0.01 mm. Report any
 additional exclusions and keep those cases in the denominator.
+
+[Round 87](results/drilled-chain.md) passes all 48 histories,
+336 builds, 672 STEP imports, 576 derivative pairs, 112 clearance
+checks and 28 corner-limit decisions. The retained angular
+stations also pass eight extra yaw programs on sharp and rounded
+plates. Seed 872431 is now regression data. Mixed finishing,
+arbitrary edge networks and gradients at collapse remain open.
 
 ### Polygon extrusion and cap closure
 

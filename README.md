@@ -59,6 +59,9 @@ for differentiable volume and first moments of a rectangular plate with
 one or two independent through bores. The method supports vertically
 rounded stock and [one rim chamfer or fillet per bore](docs/results/paired-finishes.md#example).
 On sharp stock you can also [treat one exterior cap edge after drilling](docs/results/drilled-edges.md#example).
+On vertically rounded stock, [picking one straight outer edge](docs/results/drilled-chain.md#example)
+finishes the entire perimeter of that cap. Use either the exterior
+treatment or the bore finishes on a given plate.
 Divide the last three entries by the first for the centroid. Unsupported boundaries raise
 an error. Existing mesh measurements are unchanged.
 

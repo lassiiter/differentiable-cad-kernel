@@ -57,6 +57,8 @@ def test_exterior_guards(method, tmp_path):
         rounded.capture([*dims[:-1], 1.5])
     with pytest.raises(dc.CadBuildError, match="opening"):
         rounded.capture([20., 10., 2.5, 2., .5])
+    with pytest.raises(dc.CadBuildError, match="opposite cap"):
+        rounded.capture([20., 1., 7., 2., 1.])
 
 
 @pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])

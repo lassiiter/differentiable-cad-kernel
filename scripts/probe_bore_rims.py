@@ -9,6 +9,8 @@ from pathlib import Path
 import tempfile
 
 import cadquery as cq
+from OCP.BRepGProp import BRepGProp
+from OCP.GProp import GProp_GProps
 import torch
 
 import dcad as dc
@@ -40,6 +42,13 @@ def displaced(seed):
                            center=[x, y], radius=r, cap=cap, near=near)
 
 
+def outside():
+    for rounded in (False, True):
+        for treatment in ("chamfer", "fillet"):
+            yield dict(rounded=rounded, treatment=treatment, size=.25,
+                       outside=True, near=[8., 0., 10.])
+
+
 def reference(row):
     r, c = row.get("radius", 2.), row["size"]
     x, y = row.get("center", (8., 7.))
@@ -50,6 +59,9 @@ def reference(row):
     part = stock.val().cut(bore)
     rim = [e for e in part.Edges() if e.geomType() == "CIRCLE"
            and abs(e.Length()-math.tau*r) < 1e-8 and abs(e.Center().z-row.get("cap", 10.)) < 1e-8]
+    if row.get("outside"):
+        rim = [e for e in part.Edges() if e.geomType() == "LINE"
+               and abs(e.Center().y) < 1e-8 and abs(e.Center().z-10.) < 1e-8]
     if len(rim) != 1:
         raise ValueError(len(rim))
     base = 3000.-math.pi*r*r*10.-(4.-math.pi)*1.5**2*10.*row["rounded"]
@@ -62,12 +74,21 @@ def reference(row):
         loss, slope = math.pi*(2*r*c*c*a+c**3*b), math.pi*(4*r*c*a+3*c*c*b)
     else:
         loss = slope = 0.
+    if row.get("outside"):
+        # A rounded exterior propagates a tangent chain in OCCT. Only
+        # the sharp stock has a simple single-edge volume formula.
+        if row["rounded"]:
+            return part, part.Volume(1e-10), None
+        factor = .5 if row["treatment"] == "chamfer" else 1. - math.pi/4.
+        loss, slope = 20.*factor*c*c, 40.*factor*c
     return part, base-loss, -slope
 
 
 def describe(shape, target):
-    value = shape.Volume(1e-10)
-    return dict(valid=shape.isValid(), solids=len(shape.Solids()), volume=value,
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape.wrapped, props, 1e-10)
+    value = props.Mass()
+    return dict(centroid=props.CentreOfMass().Coord(), valid=shape.isValid(), solids=len(shape.Solids()), volume=value,
                 error=abs(value/target-1.), kinds=dict(Counter(f.geomType() for f in shape.Faces())))
 
 
@@ -114,9 +135,13 @@ def run(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--seed", type=int, help="Run displaced drills instead of the original controls")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--outside", action="store_true")
+    group.add_argument("--seed", type=int, help="Run displaced drills instead of the original controls")
     args = parser.parse_args()
     rows = cases() if args.seed is None else displaced(args.seed)
+    if args.outside:
+        rows = outside()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     with tempfile.TemporaryDirectory() as tmp:
         for i, row in enumerate(rows):

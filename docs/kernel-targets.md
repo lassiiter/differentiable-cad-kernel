@@ -1,4 +1,4 @@
-# Kernel development targets v1.80
+# Kernel development targets v1.81
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -148,6 +148,7 @@ for crossing cutters. Version 1.78 adds a reserved sample
 for stock strip connectivity and continuous slopes. Version 1.79
 records finite helix clearance and the cap layout and slope gates.
 Version 1.80 adds a wider operation survey and helical grid checks.
+Version 1.81 verifies bounded edge selection and reserves a bore finishing sample.
 
 ## What counts as success
 
@@ -2525,6 +2526,36 @@ mixed position and normal contractions against fresh and
 frozen differences at 10⁻⁵ and 5 × 10⁻⁶, with 10⁻⁶ scaled
 error, stable layout and native seeding. Freeze an additional
 sample before tuning the construction.
+
+[Round 81](results/bore-rims.md) removes eight wrong-edge
+results across 16 finishes. All 16 finishes now explicitly
+refuse. Keep the original eight and the eight training cases
+from seed 811303 as the development gate. Require both plain
+controls, both sharp exterior completions and all cylinder
+and cup tests to retain their behavior. Keep the planar
+faceting and two exterior refusals visible as open gaps.
+
+### Exact through-bore finishing
+
+Before tuning the construction, reserve all eight cases
+from [displaced](../scripts/probe_bore_rims.py) at
+`e4046bd5` with Python 3.12 seed 821097. Do not inspect
+them until the candidate passes the development gate.
+Cross plain and rounded plates, top and bottom rims, chamfer
+and fillet. Sample centers over [6,14] × [5,10] mm, radius
+over [1.25,2.5] mm, size over [0.2,1.1] mm and independent
+radial and axial offsets up to 0.15 mm. Apply the full
+modeling gates above at base and on separate ±2% edits of
+the two dimensions. Keep near points fixed. Require one
+unchanged opposite rim, one cylindrical wall, one intended
+transition surface and no faceted substitutes. At nominal
+dimensions test the two unit parameter directions and
+(0.6,−0.8) with both finite difference steps. Count refusals
+as failures. Use new confirmation data after tuning on any
+of the reserved cases. Separately require explicit rejection
+of an ambiguous bore versus outside edge tie, an oversized
+finish reaching the other cap and one reaching the stock
+perimeter or another bore.
 
 ### Polygon extrusion and cap closure
 

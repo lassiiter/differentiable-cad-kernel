@@ -45,7 +45,7 @@ apply throughout. Update this table in place with verified evidence.
 | A1 | Verified for independent through-cuts | [Rim records](../benchmarks/through-cut-rims.md), [shared inputs and final remapping](../benchmarks/shared-tool-history.md). Motion validity belongs to A3. |
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
-| A4 | Active | [Shared rim traversal](../benchmarks/shared-rim-pass.md) verified. Independent mesh and continuous validity and combined loss pending. |
+| A4 | Active | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together. Full mesh, replay and mixed mesh loss pending. |
 | A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
@@ -208,19 +208,36 @@ separately, including new working memory, before the A5 budget check.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A4.** Add a continuous observation of volume and
-first moments to the [shared-tool graph](../../crates/solidgrad-core/tests/fixtures/shared_tool.json).
-Start with the [existing plate integration](../../crates/solidgrad-core/src/seed/plate.rs)
-and [A0 formulas](../../benchmarks/gradients/architecture.py). Identify
-which B-rep checks are sufficient without a frozen plan. Separate the
-shared operation traversal from the rim observation so a welded seam
-or changed sampling cannot veto a valid continuous derivative.
-Retain the trimmed-plate closure guard. Test moment-only and mixed losses
-against analytic and fresh references, including the stationary first
-moment from the opposed x placements. Then route frozen mesh adjoints
-through the same traversal. Require one reverse visit per reached node,
-including scalar expressions, on a combined mesh and moment loss.
-Check each output's own validity before closing A4. Keep expansion gated.
+**A4 continuous observation verified on recorded through-cuts.**
+[Plate moments and joint rim loss](../benchmarks/plate-moments.md) at
+`9233204b` use the final B-rep for values and accumulate signed section
+derivatives in the shared traversal. Nine captures agreed exactly with
+the existing Jacobian. All 57 continuous and 56 comparable joint edit
+pairs passed. The 91-to-92 sample change still has no joint comparison.
+Pure spin at a welded seam is valid for moments alone. Preserve the
+joint refusal even for zero position weights. Ambiguous construction
+records remain unsupported. Both branching traces visited each node
+once per direction. The public Python path is unchanged.
+
+- Release Rust passed 1,261 with five ignored. Both trace tests passed.
+  Two separate STEP tests verified seven round trips. Two diagnostics
+  and the flywheel canary remain unrun. All workspace targets checked.
+- Rebuilt `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `caba10a33c32cd01e88320b2fc8df45d6bd68d00ef679cf53de6e53997adbe05`.
+  Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
+  OCCT passed 30 solids and 42 derivative rows.
+
+**Next action for A4.** Extend the weighted rim test to every frozen
+position. Inventory [node recipes](../../crates/solidgrad-tessellate/src/frozen.rs)
+on the A0 single and shared cuts at multiple resolutions. Account for
+stock corners and all non-topological samples. Bind their sources from
+construction records, keep replay and motion checks independent of the
+loss, and compare against the [checked pullback](../../crates/solidgrad-diff/src/adjoint.rs)
+and same-plan differences. For a combined full mesh and moment loss,
+verify one reverse visit per reached node and scalar, with no probes,
+surface matching or rebuilds. Retain the trimmed-plate closure guard.
+Measure setup, backward and retained and peak memory before A5 budget
+checks. Keep feature expansion gated.
 
 ## Feature backlog
 

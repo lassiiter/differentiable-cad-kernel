@@ -332,14 +332,29 @@ fn chord_opening(
         let end = arcs.last()?.end;
         let clearance = |q: f64| d - r * q.cos();
         let (a, b) = (clearance(start), clearance(end));
-        // Chord endpoints also delimit a straight segment and need
-        // plane clearance. For internal arc junctions at a shallow cut,
-        // use the shorter distance along the circle to either crossing.
-        // Radial clearance can vanish to first order near tangency even
-        // when a distinct short rail survives on the cylinder.
+        // Only retained points need weld clearance. On an intersection
+        // the exterior chord endpoint is discarded. Its side of the wall
+        // must still be certain, and the two new wall stations must be
+        // distinct. Preserve the old guard for other configurations.
+        let chord_y = || r * (start.sin() + a / (a - b) * (end.sin() - start.sin()));
         if a.abs() <= CLEAR || b.abs() <= CLEAR {
-            return None;
+            let scale = (c.center - Point3::origin()).norm() + r + d;
+            let margin = EPS + 64. * f64::EPSILON * scale;
+            if op != BooleanOp::Intersection || a.min(b) >= -margin || a.max(b) <= CLEAR {
+                return None;
+            }
+            let width = if a < 0. {
+                half_width - chord_y()
+            } else {
+                chord_y() + half_width
+            };
+            if width <= CLEAR {
+                return None;
+            }
         }
+        // For internal arc junctions at a shallow cut, use the shorter
+        // distance along the circle to either crossing. Radial clearance
+        // can vanish to first order near tangency.
         for pair in arcs.windows(2) {
             let q = pair[0].end;
             let margin = if narrow_mouth {
@@ -356,10 +371,7 @@ fn chord_opening(
         // Opposite signs bracket the planar intersection strictly.
         // Interpolating along the chord excludes the unused continuation
         // of the cylinder from both the perimeter and its constraints.
-        let chord = || {
-            let t = a / (a - b);
-            Crossing::Chord(section.point(d, r * (start.sin() + t * (end.sin() - start.sin()))))
-        };
+        let chord = || Crossing::Chord(section.point(d, chord_y()));
         let (lower, upper) = match (a > 0., b > 0.) {
             (true, true) => {
                 let lo = owner(-beta)?;

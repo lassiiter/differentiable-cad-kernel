@@ -8,7 +8,7 @@ from test_arc_intersection import program
 
 
 @pytest.mark.parametrize("reverse,swap", [(False, False), (True, True)])
-@pytest.mark.parametrize("depth", [1e-5, .001, .1])
+@pytest.mark.parametrize("depth", [2e-8, 1e-5, .001, .1])
 @pytest.mark.parametrize("factor,mirror", [(0., False), (.6, False), (-.6, True), (.6, True)])
 def test_crossing_chord(reverse, swap, depth, factor, mirror):
     alpha = factor*math.acos(1.-depth/1.7)
@@ -35,7 +35,7 @@ def test_crossing_chord(reverse, swap, depth, factor, mirror):
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-@pytest.mark.parametrize("depth", [1e-5, .001])
+@pytest.mark.parametrize("depth", [2e-8, 1e-5, .001])
 def test_shortened_diameter_survives_step(reverse, depth, tmp_path):
     cq = pytest.importorskip("cadquery")
     model = program(-depth, reverse, angle=0.)

@@ -3,36 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.73 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.74 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 73](parallel-drills.md), native code `b4f90d3d`.
-Recovered eight parallel histories. At `b185e7ba`
-the paired motion checks passed all 112 captures,
-4,704 directional checks, 9,408 edits and 280 STEP
-imports. The last STEP patch preserved the two-hole
-files byte for byte and prevented sixteen regressions
-on later cuts. Seeds 731942 and 737425 are now public
-regression data. See [commands](parallel-drills.md#reproduction)
-and [suite manifest](parallel-drills/suites.json).
+[Round 74](drill-order.md), native code `ff6d1e49`, protocol
+`8b24c525`. All 64 angled orders pass static checks, up
+from 52. Both settings pass all 34 seam cases and 24
+randomized orders. Seed 741253 is now public regression
+data. The 64 parallel orders refuse. Only 64/336 motion
+checks pass. See the [commands](drill-order.md#reproduction)
+and [suite manifest](drill-order/suites.json).
 
 ## Next milestone
 
-1. [Three and four separated transverse drills](../kernel-targets.md#three-and-four-separated-transverse-drills).
-   Reproduce via `scripts/probe_separated_drills.py --long`
-   and `scripts/probe_drill_order.py`. Twelve four-hole
-   orders have wrong STEP support and volume despite valid
-   OCCT imports. Trace reciprocal edges after the last
-   1.125 mm cutter at 111°. Compare rows 80–83 and 104–107
-   against the same cutters in a different order. Preserve
-   the 52 static successes and recover the 64 parallel
-   refusals. Prove the actual disjoint intervals before
-   generalizing beyond the stock midpoint. Test original
-   feature motion after each subsequent operation.
+1. [Separated drills](../kernel-targets.md#three-and-four-separated-transverse-drills).
+   Start with order 0123 and compare the stock after each cut.
+   Trace the lost material frame through general sewing,
+   tessellation and differentiation. The first two cutters'
+   seam normals have zero spin gradient instead of π/180
+   on both builds. Run `scripts/probe_drill_spin_normals.py`
+   and `scripts/probe_four_drill_motion.py`. Keep all 292
+   signed layout changes visible. Investigate a sequence of
+   drill frames with proven disjoint axial intervals, including
+   same-half parallel cuts. Preserve early trim and floor
+   motion, both orders, the original 112 paired captures and
+   all 64 static successes. Freeze new cases before validation.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -64,6 +63,11 @@ and [suite manifest](parallel-drills/suites.json).
    checks.
 
 ## Earlier results
+
+- [Round 73](parallel-drills.md), native code `b4f90d3d`,
+  recovered eight parallel histories. The two-drill checks
+  passed 112 captures, 4,704 directions, 9,408 edits and
+  280 STEP imports. Seeds 731942 and 737425 are public.
 
 - [Round 72](shallow-motion.md), code `822f5628`, passed
   96 radius slopes, recovered 23 refused edits and verified

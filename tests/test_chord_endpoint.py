@@ -52,3 +52,50 @@ def test_step_orientation(endpoint, tmp_path):
         solid = cq.importers.importStep(str(path)).val()
         assert solid.isValid() and len(solid.Solids()) == 1
         assert solid.Volume() == pytest.approx(target, rel=1e-6)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_close_subdivision_keeps_chord_on_both_caps(reverse):
+    from test_rim_clearance import vectors
+
+    k = .5
+    angle = math.radians(21.)
+    gap = -k*(1.7*(1.-math.cos(angle))+.0005)
+    p = cut(gap, reverse, scale=k, shift=.13*k)
+    t = p.initial_theta(dtype=torch.float64)
+    v, _, _, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    h = meta.handle
+    # The circle also splits the stock wall, 0.000746 mm away.
+    # Only the chord fixes the lower rim of the opening on this side.
+    y = 5.13*k-(12.*k-float(t[1].detach()))*math.tan(angle)
+    for z in (0., 10.*k):
+        point = t.new_tensor([12.*k, y, z])
+        dist, idx = (v.detach()-point).norm(dim=1).min(0)
+        assert dist < 1e-8
+        grad, = torch.autograd.grad(v[idx, 1], t, retain_graph=True)
+        torch.testing.assert_close(grad, t.new_tensor([0., math.tan(angle)]), atol=1e-7, rtol=0.)
+        for j, rate in enumerate((0., math.tan(angle))):
+            expected = t.new_tensor([0., rate, 0.])
+            velocity = vectors(h.forward_velocities_bytes(j))[idx]
+            torch.testing.assert_close(velocity, expected, atol=1e-7, rtol=0.)
+            delta = torch.zeros_like(t)
+            delta[j] = 5e-7
+            plus, minus = [vectors(h.evaluate_frozen_f64_bytes(q.tolist()))[idx] for q in (t+delta, t-delta)]
+            torch.testing.assert_close((plus-minus)/1e-6, expected, atol=1e-6, rtol=0.)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_chord_replay_requires_same_short_edge(reverse):
+    import dcad as dc
+
+    k = .5
+    gap = -k*(1.7*(1.-math.cos(math.radians(21.)))+.0005)
+    p = cut(gap, reverse, scale=k, shift=.13*k)
+    t = p.initial_theta(dtype=torch.float64)
+    h = p.capture(t, circle_segments=48)
+    # The two stations now lie outside the same merge radius.
+    edit = t.detach().clone()
+    edit[0] += .00015
+    with pytest.raises(dc.DiffError, match="correspondence"):
+        h.evaluate_frozen_f64_bytes(edit.tolist())

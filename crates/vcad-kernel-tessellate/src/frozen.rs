@@ -1080,6 +1080,7 @@ pub struct FrozenPlan {
     /// Its last two planes anchor the bottom and top caps, respectively.
     pub line_prism: bool,
     axial_grid: Option<crate::axial_grid::Grid>,
+    planar_corners: HashMap<u32, PlanarJunction>,
     /// Signature of the capture-time B-rep; enforced on every evaluation.
     pub signature: TopologySignature,
     /// Per-node recompute recipes.
@@ -1407,7 +1408,7 @@ fn capture_rim_samples(
                 let points =
                     crate::edge_samples::edge_interior_samples(topo, &brep.geometry, he, params);
                 for (j, p) in points.iter().enumerate() {
-                    let (Some((idx, _)), second) = grid.two_nearest(p, TOL) else {
+                    let (Some((idx, _)), second) = grid.two_nearest(p, TOL, None) else {
                         continue;
                     };
                     if second.is_finite() {
@@ -2281,12 +2282,13 @@ impl PointGrid {
         idx
     }
 
-    /// The two nearest inserted points within `tol` of `p`: `(best, second)`
+    /// The two nearest inserted points within `tol` of `p`, excluding
+    /// an optional subdivision by index. Returns `(best, second)`
     /// where `best = (local index, d²)` and `second` is the second-smallest
     /// squared distance (`∞` if none), for the evaluation-time ambiguity
     /// check. The 3×3×3 probe holds every point within `tol`, so both are
     /// exact.
-    fn two_nearest(&self, p: &Point3, tol: f64) -> (Option<(u32, f64)>, f64) {
+    fn two_nearest(&self, p: &Point3, tol: f64, skip: Option<u32>) -> (Option<(u32, f64)>, f64) {
         let c = self.cell(p);
         let tol2 = tol * tol;
         let mut best: Option<(u32, f64)> = None;
@@ -2296,6 +2298,9 @@ impl PointGrid {
                 for dz in -1..=1 {
                     let key = [c[0] + dx, c[1] + dy, c[2] + dz];
                     for &idx in self.cells.get(&key).into_iter().flatten() {
+                        if Some(idx) == skip {
+                            continue;
+                        }
                         let d2 = (self.pts[idx as usize] - *p).norm_squared();
                         if d2 >= tol2 {
                             continue;
@@ -2398,6 +2403,85 @@ fn plate_corners(
         .collect()
 }
 
+// On a split stock edge, two support planes continue through an
+// intermediate vertex. The third plane fixes the actual corner. Never
+// choose between two real corners by their order in the tessellation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PlanarJunction {
+    corner: u32,
+    split: u32,
+    planes: [usize; 3],
+}
+
+fn planar_junctions(brep: &BRepSolid, ci: &CanonicalIndex) -> HashMap<(u32, u32), PlanarJunction> {
+    let topo = &brep.topology;
+    let mut supports = vec![Vec::new(); ci.vertices.len()];
+    let mut edges = Vec::new();
+    for &id in &ci.faces {
+        let face = &topo.faces[id];
+        for ring in std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied()) {
+            for h in topo.loop_half_edges(ring) {
+                let e = &topo.half_edges[h];
+                let Some(a) = ci.vertex_position(e.origin) else {
+                    continue;
+                };
+                supports[a as usize].push(face.surface_index);
+                let b = topo.half_edge_dest(h);
+                let d = topo.vertices[e.origin].point - topo.vertices[b].point;
+                if d.norm_squared() < DEDUP_QUANTUM * DEDUP_QUANTUM
+                    && e.twin.is_some_and(|t| topo.half_edges[t].twin == Some(h))
+                {
+                    if let Some(b) = ci.vertex_position(b) {
+                        edges.push((a, b));
+                    }
+                }
+            }
+        }
+    }
+    for s in &mut supports {
+        s.sort_unstable();
+        s.dedup();
+    }
+    let plane = |i: usize| brep.geometry.surfaces[i].as_any().downcast_ref::<Plane>();
+    let mut result = HashMap::new();
+    for (corner, split) in edges {
+        let s = &supports[corner as usize];
+        let &[a, b] = supports[split as usize].as_slice() else {
+            continue;
+        };
+        if s.len() != 3 || !s.contains(&a) || !s.contains(&b) {
+            continue;
+        }
+        let Some(&c) = s.iter().find(|&&i| i != a && i != b) else {
+            continue;
+        };
+        let (Some(p), Some(q), Some(r)) = (plane(a), plane(b), plane(c)) else {
+            continue;
+        };
+        let x = topo.vertices[ci.vertices[corner as usize]].point;
+        let y = topo.vertices[ci.vertices[split as usize]].point;
+        let normal = |p: &Plane| *p.normal_dir.as_ref();
+        let on = |p: &Plane, x: Point3| (x - p.origin).dot(normal(p)).abs() < 1e-8;
+        if normal(p).cross(normal(q)).dot(normal(r)).abs() > 1e-6
+            && on(p, x)
+            && on(q, x)
+            && on(r, x)
+            && on(p, y)
+            && on(q, y)
+            && !on(r, y)
+        {
+            let pair = PlanarJunction {
+                corner,
+                split,
+                planes: [a, b, c],
+            };
+            result.insert((corner, split), pair);
+            result.insert((split, corner), pair);
+        }
+    }
+    result
+}
+
 fn capture_plan_inner(
     brep: &BRepSolid,
     params: &TessellationParams,
@@ -2450,6 +2534,7 @@ fn capture_plan_inner(
         return Ok(FrozenPlan {
             line_prism: false,
             axial_grid: Some(grid),
+            planar_corners: HashMap::new(),
             bore_stations: Vec::new(),
             drill_stations: None,
             drill_dividers: Vec::new(),
@@ -2486,6 +2571,8 @@ fn capture_plan_inner(
     // logical node that straddle a cell boundary (f32 drift between two
     // faces' paths) still merge — a straddle-split node would silently
     // dodge the recipe-priority promotion below.
+    let mut junctions = None;
+    let mut planar_corners = HashMap::new();
     let mut dedup: HashMap<[i64; 3], Vec<u32>> = HashMap::new();
     let cell = |p: &Point3| -> [i64; 3] {
         [
@@ -2797,6 +2884,15 @@ fn capture_plan_inner(
                         _ if !coords.is_empty() => Some((recipe, position, kind)),
                         (NodeRecipe::PartialRim { .. }, _) => None,
                         (_, NodeRecipe::PartialRim { .. }) => Some((recipe, position, kind)),
+                        (NodeRecipe::TopoVertex { vertex: a }, NodeRecipe::TopoVertex { vertex: b })
+                            if a != b =>
+                        {
+                            let pairs = junctions.get_or_insert_with(|| planar_junctions(brep, &ci));
+                            pairs.get(&(a, b)).and_then(|&pair| {
+                                planar_corners.insert(pair.corner, pair);
+                                (pair.corner == b).then_some((recipe, position, kind))
+                            })
+                        }
                         (NodeRecipe::TopoVertex { .. }, _) => None,
                         (_, NodeRecipe::TopoVertex { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::Boundary { .. }, _) | (_, NodeRecipe::Boundary { .. }) => None,
@@ -3064,6 +3160,7 @@ fn capture_plan_inner(
     let mut plan = FrozenPlan {
         line_prism: false,
         axial_grid: None,
+        planar_corners,
         bore_stations: stations.unwrap_or_default(),
         drill_dividers: drill_dividers(brep, &ci),
         drill_stations: if topo.transverse_drill.is_some() {
@@ -3319,6 +3416,7 @@ fn evaluate_plan_impl(
     // grid quantum), so the resolved vertex and the ambiguity decision are
     // bit-identical to the linear scan. `evaluate_plan_naive` takes the
     // linear branch to serve as that reference.
+    let junctions = (!plan.planar_corners.is_empty()).then(|| planar_junctions(brep, &ci));
     let vgrid = use_grid.then(|| {
         let mut g = PointGrid::new(MATCH_TOL);
         for &vid in &ci.vertices {
@@ -3331,15 +3429,18 @@ fn evaluate_plan_impl(
     // `(best point, best d², second d²)`; grid- or linear-resolved. Both take
     // the strict-minimum squared distance in `ci.vertices` order, so ties
     // resolve identically.
-    let resolve_vertex = |anchor: &Point3| -> (Option<(Point3, f64)>, f64) {
+    let resolve_vertex = |anchor: &Point3, skip: Option<u32>| -> (Option<(Point3, f64)>, f64) {
         if let Some(g) = &vgrid {
-            let (best, second) = g.two_nearest(anchor, MATCH_TOL);
+            let (best, second) = g.two_nearest(anchor, MATCH_TOL, skip);
             (best.map(|(local, d2)| (g.pts[local as usize], d2)), second)
         } else {
             let tol2 = MATCH_TOL * MATCH_TOL;
             let mut best: Option<(Point3, f64)> = None;
             let mut second = f64::INFINITY;
-            for &vid in &ci.vertices {
+            for (idx, &vid) in ci.vertices.iter().enumerate() {
+                if Some(idx as u32) == skip {
+                    continue;
+                }
                 let q = topo.vertices[vid].point;
                 let d2 = (q - *anchor).norm_squared();
                 if d2 >= tol2 {
@@ -3419,8 +3520,9 @@ fn evaluate_plan_impl(
                 // The branch and material coordinate were checked above.
                 recipe.vertex_sample(brep, &ci)?.1
             }
-            NodeRecipe::TopoVertex { .. } => {
-                let (best, second_d2) = resolve_vertex(&anchor);
+            NodeRecipe::TopoVertex { vertex } => {
+                let corner = plan.planar_corners.get(&vertex);
+                let (best, second_d2) = resolve_vertex(&anchor, corner.map(|pair| pair.split));
                 let (q, d2) = match best {
                     Some(hit) => hit,
                     // Nothing within tolerance: the perturbation moved the
@@ -3441,7 +3543,20 @@ fn evaluate_plan_impl(
                 // Ambiguous match: a second distinct vertex also inside the
                 // tolerance (a near-tangency pair) could bind differently at
                 // θ+h vs θ−h and silently corrupt the FD oracle. Refuse.
-                if second_d2 <= MATCH_TOL * MATCH_TOL && second_d2 > d2 {
+                // A captured three-plane corner may have absorbed the
+                // adjacent subdivision. Require the same edge and planes
+                // on rebuild, with the corner still uniquely nearest.
+                if let Some(pair) = corner {
+                    let same = junctions.as_ref().and_then(|m| m.get(&(vertex, pair.split)));
+                    if same != Some(pair)
+                        || topo.vertices[ci.vertices[vertex as usize]].point != q
+                        || second_d2.is_finite()
+                        || (topo.vertices[ci.vertices[pair.split as usize]].point - anchor)
+                            .norm_squared() <= d2
+                    {
+                        return Err(FrozenError::CorrespondenceLost { node: i, distance: d2.sqrt() });
+                    }
+                } else if second_d2 <= MATCH_TOL * MATCH_TOL && second_d2 > d2 {
                     return Err(FrozenError::CorrespondenceLost {
                         node: i,
                         distance: second_d2.sqrt(),

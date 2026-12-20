@@ -15,7 +15,7 @@ MIXED = (.3, -.4, -.6, .5, .7, -.8)
 
 def run(row):
     s = row["spec"]
-    p = model(s)
+    p = model(s, moving=row.get('moving', False))
     t = p.initial_theta(dtype=torch.float64)
     base = describe(reference(s, t.tolist()), 1.)
     row["reference"] = base
@@ -62,10 +62,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--reserved", action="store_true")
+    parser.add_argument("--moving", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), cadquery=cq.__version__, rows=[])
     for i, s in enumerate(cases(args.reserved)):
-        row = dict(spec=s, ok=False)
+        row = dict(spec=s, ok=False, moving=args.moving)
         data["rows"].append(row)
         try:
             run(row)

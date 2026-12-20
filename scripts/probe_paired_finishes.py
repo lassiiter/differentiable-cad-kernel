@@ -41,7 +41,7 @@ def cases(reserved=False):
                    centers=centers, values=values)
 
 
-def model(s):
+def model(s, *, moving=False):
     m = dc.Model()
     p = m.cube(20., 15., 10.)
     if s["rounded"]:
@@ -54,7 +54,8 @@ def model(s):
             p = p - m.cylinder(q[i], 12.).translate(x, y, -1.)
         else:
             finish = p.chamfer_edges if s["kinds"][i] == "chamfer" else p.fillet_edges
-            p = finish(q[i+2], near=(x+s["values"][i], y, s["caps"][i]))
+            pick = x + (q[i] if moving else s["values"][i])
+            p = finish(q[i+2], near=(pick, y, s["caps"][i]))
     prog = m.compile(p.rotate(q[4], 0., 0.).translate(0., q[5], 0.))
     if tuple(prog.param_names) != NAMES:
         raise ValueError(prog.param_names)

@@ -1876,10 +1876,16 @@ fn synthesize_param_analytical(
             }
             NodeOp::EdgeBlend { target, query, size, shape } => {
                 let mut used = std::collections::BTreeSet::new();
-                query.collect_params(&mut used);
                 shape.collect_params(&mut used);
+                // A certified nearest-rim selection rejects ties. Its point
+                // contributes no velocity within that discrete branch.
+                // The cap and wall are fingerprinted for frozen replay.
+                let fixed_rim = used.is_empty()
+                    && matches!(query, crate::program::EdgeQuerySpec::Near { .. })
+                    && brep.topology.bore_finish.is_some();
+                query.collect_params(&mut used);
                 let section = shape.eval(theta)?;
-                let result = if used.is_empty() && brep.topology.bore_finish.is_some() {
+                let result = if fixed_rim {
                     size.eval_dual(theta, k)?.and_then(|d| {
                         bore::derivatives(
                             base_solids[*target].as_brep()?,

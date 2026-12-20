@@ -216,6 +216,18 @@ def chord(root):
             counts[name] += int(abs(actual/exact-1.) < .01)
     require(counts == dict(refused=24, measurements=30, radius=36, translation=8), counts)
     print("Separate wall crossing the closing line", dict(counts))
+    independent = rows(root/"final", "uncoupled")
+    for i, (r, m) in enumerate(zip(cases, independent, strict=True)):
+        require(m["spec"] == r["spec"] and m["index"] == i, i)
+        if "failure" in r:
+            require(not m["valid"] and not m["mesh"]["closed"] and len(m["gradient"]) == 2, i)
+            for key in ("direct_error", "retained_error"):
+                require("cannot write CLOSED_SHELL" in m[key], i)
+        else:
+            require(m["valid"] and m["mesh"] == r["mesh"] and m["gradient"] == r["gradient"], i)
+            for key in ("direct", "retained"):
+                require(dict(m[key], edges=r[key]["edges"]) == r[key], i)
+    print("Independent open meshes", sum(not r["valid"] for r in independent))
 
 
 

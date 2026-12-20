@@ -1,6 +1,7 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
+The [helix clearance study](helix-clearance.md) rejects 14 intersecting tubes and retains ten clean STEP solids. The cap layouts and seven continuous slopes still miss their targets.
 The [station study](drill-stations.md) restores all eight changing layouts, passes all 183 default angular slopes and passes both 512-direction samples. The [helix screen](drill-stations.md#helical-sweeps-can-intersect-themselves) identifies eight self-intersecting STEP solids that passed ordinary validity checks.
 The [angled drill study](drill-angles.md) restores 16 overlapping orders and passes 138 STEP imports. All 960 development directions pass. At that revision eight of 512 independent checks encountered a fresh mesh switch at the default height resolution.
 The [crossing study](drill-crossings.md) passes 38 regular perpendicular orders, 114 STEP imports and 1,064 direction checks. Four contacts and 16 nonperpendicular overlaps refused at that revision.

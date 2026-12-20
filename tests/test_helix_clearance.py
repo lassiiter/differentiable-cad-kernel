@@ -1,15 +1,17 @@
 """Adjacent and partial turns of circular helical tubes."""
 
+import math
+
 import pytest
 
 import dcad as dc
 
 
-def tube(radius=8., scale=1.):
+def tube(scale=1.):
     m = dc.Model()
     height = m.param("rise", 12.*scale)
     turns = m.param("turns", 2.)
-    return m.compile(m.sweep_helix(scale, radius*scale, 6.*scale, height, turns))
+    return m.compile(m.sweep_helix(scale, 8.*scale, 6.*scale, height, turns))
 
 
 @pytest.mark.parametrize("rise,turns", [
@@ -38,3 +40,18 @@ def test_helix_same_panel_count_replay_refuses_new_overlap(scale):
         with pytest.raises(dc.DcadError, match="sections intersect"):
             evaluate([4.002*scale, 2.])
     assert cap.export_step_bytes().startswith(b"ISO-10303-21")
+
+
+def test_doubly_normal_chord_contact():
+    # Choose the angular separation first. Solve for the rise that
+    # makes the chord perpendicular to both tangent directions.
+    u = 11*math.pi/12
+    k = -math.sin(u)*math.cos(u)/u
+    height = 4*math.pi*math.sqrt(k)
+    r = math.hypot(math.sin(u), math.sqrt(k)*u)
+    m = dc.Model()
+    wire = m.param("wire", r)
+    p = m.compile(m.sweep_helix(wire, 1., 6., height, 2.))
+    with pytest.raises(dc.CadBuildError, match="sections intersect"):
+        p.capture([r])
+    assert p.capture([r-1e-4]).volume > 0.

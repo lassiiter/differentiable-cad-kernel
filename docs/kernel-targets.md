@@ -1,4 +1,4 @@
-# Kernel development targets v1.78
+# Kernel development targets v1.79
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -145,7 +145,8 @@ Version 1.76 fixes the additional crossing sample and
 material checks for intersecting through holes.
 Version 1.77 adds independent angles and angular motion
 for crossing cutters. Version 1.78 adds a reserved sample
-for stock strip connectivity and continuous slopes.
+for stock strip connectivity and continuous slopes. Version 1.79
+records finite helix clearance and the cap layout and slope gates.
 
 ## What counts as success
 
@@ -2449,6 +2450,28 @@ for total rise. Negate rise when bit 1 is set and turns when
 bit 2 is set. Use the same independent plane witnesses and
 STEP gates. Keep near-contact pairs and any refused controls
 visible. Assess retained-handle replay separately.
+
+[Round 79](results/helix-clearance.md) rejects all 14
+self-intersecting sweeps and preserves all ten clear imports.
+Seed 791483 is now regression data. At 48 segments only 20/48
+central pairs have stable layouts. Seven slopes miss.
+
+### Helical sweep cap stability and volume derivatives
+
+Use the [motion driver](../scripts/probe_helix_motion.py).
+At 48 circle segments retain the same four clear controls,
+directions and steps. Require 96/96 layouts, all 48 fresh
+and frozen central pairs, closed oriented meshes, unchanged
+native seeding and all continuous slopes within the existing
+1% threshold. Protect the new contact and replay refusals,
+all ten accepted imports and the original SweepHelix survey.
+Keep changed triangle counts for each cap. Check the effect
+of path and section resolution separately on integration
+error, cost and vertex count. Before tuning reserve seed
+801483 for six new clear controls using the same generator
+as the previous sample, selecting only odd zero-based indices.
+Run after committing a candidate. Preserve failures in the
+denominator.
 
 ### Polygon extrusion and cap closure
 

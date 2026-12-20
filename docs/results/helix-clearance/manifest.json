@@ -1,0 +1,26 @@
+{
+  "prior": "84ab74e793c618986597f6eb9c2b294df33d6943",
+  "candidate": "9d8ca4b0581d4ed9e60b850ae9f2905492f59c3b",
+  "prior_extension": "8af2054c845f59b7dc8a9bf3e45e5f2d36a99dde7dd0159aa28c88edd4f694a0",
+  "extension": "f07a09993917db1ed9ecc0f30d20a21913d9fbc3b2304bdf3c0f5d31d988ca3f",
+  "rayon_threads": 2,
+  "openmp_threads": 1,
+  "openblas_threads": 1,
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_max": "400000 100000",
+  "files": {
+    "original.json.gz": "6d1c563f71a62597b9e417607612c19b151590d6c000aea6faea5f9c9aab56ca",
+    "reserved.json.gz": "22ca93f4868a530d9dbf92e0d6a1e500562a9a04f519324aa7661157d9fe97e5",
+    "planes.json.gz": "480f29f70cf76e9680a4cbae25cf96b39331915be6007e592b954cf462041491",
+    "oldplanes.json.gz": "970ab724e4e424882d7c97ee9cbd9777fd4063b7062e502b61331276a1483485",
+    "time.json.gz": "d8130cd73c3ba62944277b5d275e930866faf050f69fcec4c518e1dd6e095134",
+    "old-time.json.gz": "abfc6ebc2da7f9d62066c8e2135572ad029e75b533d96f97fc38109c7f0f46d0",
+    "control.json.gz": "811e294c8dd8d258b42ceca4b130230f9fe03a0936434565e6defbc01c270c12",
+    "rust.log.gz": "b2a202e4f33a4f3d2069818d07c9616d15b45016e724dd38c1545b8310bc3257",
+    "motion.log.gz": "e7d8aa252e1f0e44db65b7c8ffa78dbf361dc829c592b095d71362ab56c72ea9",
+    "survey.log.gz": "b8a39b973c948ee8e96ae692e38f102daf900aeeeb3b154898cda8460c17c340",
+    "finaltest.log.gz": "ba4a7fcf8a0cb51e22cd774b28ff79ab0740ffd673251254d1007a4a9a7404dc",
+    "finalpython.log.gz": "82e9a32f334422ca68e4a154418cf35e3287b61139be5dbcb0a9c264b9a34eb8",
+    "audit.log.gz": "7c78c4f30833892fc0257502e5be3d8ff70137c643df41ded549b7ed18c06d26"
+  }
+}

@@ -791,3 +791,53 @@ orders when repeating the comparison. The benchmark is optional.
   cases, with four changed layouts on stock 4. Rust passed 1,148 with
   four ignored. Python passed 181 with five GPU skips. See
   [commands](bore-diagonals.md#reproduce).
+
+Muse session 1 (bilinear SSI exact-mode gate) is tracked separately
+in draft PR #1 on `muse/kernel-dev`; it is not part of this branch.
+
+## Muse session 2 (2026-12-19): plane-cone exact-mode gate
+
+Branch: `muse/kernel-plane-cone-ssi`, its own draft PR into main
+(each improvement gets a new PR; session 1's bilinear SSI gate is
+separate in draft PR #1 on `muse/kernel-dev` and is not included
+here). Based on main `3e027804`
+(Codex rounds through 35; codex branch tip equals main). The session-1
+pointer to frozen-replay as next milestone is stale: round 14
+(opening-replay) resolved the four frozen replay failures, round 15
+closed the rotated f32 class, and seed 971362 was consumed as the
+reserved confirmation set and is now regression data. The current
+Codex milestone (four-bore spacing/rim identity, frozen.rs) is left
+to that loop.
+
+Chosen milestone: close the plane-cone exact-mode bypass, the same
+silent-approximation class as session 1. `plane_cone` dispatched with
+no mode check: oblique and axis-parallel planes took a fixed
+64-ruling marching sampler in exact mode too (no sag bound, open
+ellipse seam, narrow hyperbola branches can fall between rulings and
+return `Empty` for a real crossing), while plane-torus exact mode
+refuses. The pipeline's adaptive `axial_cone_section` rescue only
+replaces the sampled curve for axial planes against constant-height
+cone bands, and only after SSI returns a sampled curve.
+
+Acceptance criteria, frozen before implementation: exact SSI refuses
+sampled plane-cone branches (oblique and axis-parallel) with
+`SsiError::Uncertified` in both operand orders; analytic branches
+(apex rulings, perpendicular circle/point/empty) unchanged in exact
+mode; best-effort still samples; the pipeline axial-band rescue still
+serves supported axial cone-band cuts in exact mode (rescue applied
+on the refusal path, not only after a sampled curve); regression
+tests at SSI unit level and pipeline level; existing suites pass with
+no tolerance loosening; CUDA/nvdiffrast checks remain outstanding
+(CPU-only session).
+
+Outcome: implemented and verified on base `3e027804`, independent of
+PR #1. Exact SSI refuses sampled plane-cone branches
+(`SsiError::Uncertified`, both operand orders); analytic apex/circle
+branches unchanged; best-effort still samples; axial cone-band cuts
+stay exact via the pipeline rescue on the refusal path. Evidence:
+[plane-cone-ssi.md](plane-cone-ssi.md). Verification (CPU-only,
+extension rebuilt, SHA-256 prefix `07183b67a7f3d977`): Rust
+`cargo test --locked` 1,160 passed / 0 failed / 4 ignored; Python
+`pytest -q -rs tests` 266 passed / 5 skipped (CUDA/nvdiffrast).
+Next concrete action: review/merge decision on this session's draft
+PR; general certified conic-section SSI remains open.

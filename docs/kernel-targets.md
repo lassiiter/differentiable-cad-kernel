@@ -1,4 +1,4 @@
-# Kernel development targets v1.133
+# Kernel development targets v1.134
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3447,19 +3447,45 @@ and the position and normal replay refusals.
 
 ##### Small edits around contact
 
-Reproduce the [280 edits](results/arc-contact.md#smaller-edits)
-at 2 × 10⁻⁹ to 2 × 10⁻⁶ mm. Six of the 26 open meshes return
-gradients. First ensure every invalid boundary fails before
-differentiation. Keep explicit refusals for ambiguous events.
-Full support requires closed oriented meshes, both STEP paths,
-correct wall and endpoint incidence, and the volume, centroid
-and slope limits above. Track clipped chords, intact profiles
-and complete segment removals separately. Preserve rejection of
-all 280 attempts to reuse a plan across contact. Compare fresh
-and frozen motion only within the same topology. Include tests
-around actual weld and precision limits, both windings and
-swapped operands. Preserve the 21 profile studies, 654 prior
-cuts and 188 moment Jacobians.
+[Round 134](results/clip-clearance.md) closes all 280 original
+edits and passes both slopes. Keep the 1,120 expanded meshes,
+distinct cap stations, 10⁻⁸ scaled velocity and pullback gates,
+560 bounded derivative checks within 10⁻⁴ and explicit diagnostic
+on a change in sampling. Preserve the original 56 refusals and
+eight finite-step misses as evidence of sensitivity to probe size.
+Maintain the 156 larger edits, 336 contact probes, 24 other
+profile studies, 654 previous cuts and 188 moment Jacobians.
+
+The verified reader transfers 1,024 direct and retained pairs.
+The other 96 have a clip edge below 10⁻⁷ mm. Preserve explicit
+refusal until correct exchange at original size is demonstrated.
+Require identical edge and support counts, incidence, 10⁻⁸ mm
+endpoint and interval accuracy, 10⁻⁶ relative volume and 10⁻⁵ mm
+centroid limits. Keep the 120 threshold probes, 96 enlarged builds
+and 560 resolution probes. Of the latter, 464 have an unresolved
+wall classification. Separate valid native derivatives from
+successful STEP transfer.
+
+##### Continuous intersection moments
+
+Start from the [1,288 unsupported inputs](results/clip-clearance.md#continuous-moments).
+For the 1,120 smooth edits require analytical volume and first
+moments and a full 4 × 2 Jacobian with respect to radius and
+horizontal center. Use 10⁻⁸ absolute error scaled by the larger
+of one and reference magnitude. Compare independent formulas,
+fresh and retained captures and at least two resolutions.
+Check both operand orders, both windings and mirrors. Include
+the 96 valid native solids with short STEP edges. Require finite,
+stable derivatives without local reconstruction probes. Extend
+to offset chords, rigid placements and additional dimensions.
+
+Check continuity and both one-sided rates independently at the
+168 exact contacts before accepting any integral derivative.
+Keep the vertex diagnostic where the two motions disagree.
+Do not accept an unsupported region as zero area or a mesh
+volume as the continuous integral. Preserve existing supported
+through cuts, cavities and negative controls. Maintain explicit
+refusal outside verified geometry and provenance.
 
 ##### Signed mesh volume
 

@@ -77,8 +77,10 @@ intersections](intersection-volumes.md) also pass for the tested
 placements with an intact closing edge. [Clipping the straight
 edge](chord-intersections.md) now passes on the transverse cases.
 [Exact endpoint contacts](arc-contact.md) close on all 168 placements.
-Mesh derivatives at the event are ambiguous. The [smallest
-edits](arc-contact.md#smaller-edits) still expose open boundaries.
+Mesh derivatives at the event are ambiguous. [Fine edits](clip-clearance.md)
+now pass on 1,120 meshes. Checked STEP refuses 96 transfers
+below the reader's resolution. Continuous moment derivatives
+for intersections remain open.
 
 ## Results by study
 
@@ -86,6 +88,8 @@ These entries run from newest to oldest. Each result describes
 its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
+
+- [Fine edits near contact](clip-clearance.md) close all 26 open meshes and recover 176 flattened arcs on the larger grid. All 560 bounded endpoint probes pass after 48 sampling retries. At the original scale 1,024 of 1,120 direct and retained pairs transfer.
 
 - [Endpoint contacts](arc-contact.md) restore all 28 original contacts and pass 168 direct and retained STEP pairs. The endpoint velocity changes across contact. All 336 nearby edits pass both slope gates, while six open meshes in a finer sweep still return gradients.
 

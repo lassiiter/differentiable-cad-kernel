@@ -86,7 +86,7 @@ pub(super) fn enclosed(
     }
     section
         .assemble(
-            stock,
+            stock.geometry.surfaces.len(),
             geometry,
             [side(-z)?, side(z)?],
             perimeter,

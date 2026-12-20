@@ -187,7 +187,21 @@ pub(super) fn apply(
     op: BooleanOp,
     segments: u32,
 ) -> Option<Result<BRepSolid, crate::ssi::SsiError>> {
-    if op != BooleanOp::Difference || stock.topology.faces.len() != 6 {
+    let (stock, tool) = match op {
+        BooleanOp::Difference => (stock, tool),
+        BooleanOp::Intersection
+            if stock
+                .topology
+                .faces
+                .values()
+                .any(|f| f.sketch_arc_steps.is_some()) =>
+        {
+            (tool, stock)
+        }
+        BooleanOp::Intersection => (stock, tool),
+        _ => return None,
+    };
+    if stock.topology.faces.len() != 6 {
         return None;
     }
     let first = tool
@@ -204,8 +218,12 @@ pub(super) fn apply(
         .values()
         .map(|f| f.surface_index)
         .collect();
-    tangent::enclosed(stock, tool, c, &faces)
-        .or_else(|| chord_opening(stock, tool, c, &faces, segments).map(Ok))
+    if op == BooleanOp::Difference {
+        if let Some(result) = tangent::enclosed(stock, tool, c, &faces) {
+            return Some(result);
+        }
+    }
+    chord_opening(stock, tool, c, &faces, segments, op).map(Ok)
 }
 
 fn chord_opening(
@@ -214,6 +232,7 @@ fn chord_opening(
     c: &CylinderSurface,
     faces: &[usize],
     segments: u32,
+    op: BooleanOp,
 ) -> Option<BRepSolid> {
     let z = *c.axis.as_ref();
     let r = c.radius;
@@ -262,7 +281,16 @@ fn chord_opening(
         // strictly inside all four lateral planes. Keep the two
         // contours separate even below the ordinary weld tolerance.
         if gap > TANGENCY {
-            return section.build(stock, tool, walls, line, &arcs, Opening::Enclosed, segments);
+            return section.build(
+                stock,
+                tool,
+                walls,
+                line,
+                &arcs,
+                Opening::Enclosed,
+                segments,
+                op,
+            );
         }
         // Weld clearance applies to distinct intersection points. Even
         // a very shallow overlap can leave a wide gap between them.
@@ -317,7 +345,13 @@ fn chord_opening(
             (true, true) => {
                 let lo = owner(-beta)?;
                 let hi = owner(beta)?;
-                if !narrow_mouth && (arcs[hi].end - beta).min(-beta - arcs[lo].start) > limit {
+                // The difference contour also has to mesh the outside
+                // corners of the stock. The intersection consists only
+                // of the clipped circular segment, which stays convex.
+                if op == BooleanOp::Difference
+                    && !narrow_mouth
+                    && (arcs[hi].end - beta).min(-beta - arcs[lo].start) > limit
+                {
                     return None;
                 }
                 (Crossing::Arc(lo), Crossing::Arc(hi))
@@ -336,6 +370,7 @@ fn chord_opening(
             &arcs,
             Opening::Notch { lower, upper, beta },
             segments,
+            op,
         );
     }
     None
@@ -352,21 +387,23 @@ impl Section {
         arcs: &[Arc],
         opening: Opening,
         segments: u32,
+        op: BooleanOp,
     ) -> Option<BRepSolid> {
         let [bottom, right, top, left, base, lid] = walls;
         let [u, v, _] = self.low;
         let [w, d, _] = self.high;
         let mut geometry = GeometryStore::new();
         geometry.surfaces = stock.geometry.surfaces.clone();
-        let mut path = vec![
-            (bottom, vec![self.point(u, v)]),
-            (right, vec![self.point(w, v)]),
-        ];
-        // The stock perimeter is CCW. Traverse the cutter in reverse.
+
         // Each run owns its first point and borrows the next run's start.
         let arc = |i: usize, from: f64, to: f64| {
-            let delta = from - to;
-            let steps = if delta <= PI / 16. {
+            let delta = (from - to).abs();
+            // Short rails on an opening can share a single chord with
+            // the stock. A standalone segment needs interior samples
+            // to separate the rim from its own closing line.
+            let steps = if delta <= PI / 16.
+                && (op == BooleanOp::Difference || delta * self.radius < 4. * CLEAR)
+            {
                 1
             } else {
                 // Summed rail angles can put an exact integer count a
@@ -382,7 +419,7 @@ impl Section {
                 (stable as usize).max(4)
             };
             let points = (0..steps)
-                .map(|j| self.circle(from - delta * j as f64 / steps as f64))
+                .map(|j| self.circle(from - (from - to) * j as f64 / steps as f64))
                 .collect::<Vec<_>>();
             (i, points)
         };
@@ -391,6 +428,53 @@ impl Section {
             *ids.entry(i)
                 .or_insert_with(|| geometry.add_surface(tool.geometry.surfaces[i].clone()))
         };
+        if op == BooleanOp::Intersection {
+            // Walk the retained tool boundary CCW. One stock segment
+            // bridges the discarded interval, even if both crossings
+            // belong to the same original arc. Keep both chord endpoints
+            // at their sketch stations instead of sewing sampled circles.
+            let mut contour = Vec::new();
+            match opening {
+                Opening::Enclosed => {
+                    for a in arcs {
+                        contour.push(arc(surface(a.surface), a.start, a.end));
+                    }
+                }
+                Opening::Notch {
+                    lower: Crossing::Arc(lo),
+                    upper: Crossing::Arc(hi),
+                    beta,
+                } => {
+                    for a in &arcs[..=lo] {
+                        contour.push(arc(surface(a.surface), a.start, a.end.min(-beta)));
+                    }
+                    contour.push((right, vec![self.circle(-beta)]));
+                    for a in &arcs[hi..] {
+                        contour.push(arc(surface(a.surface), a.start.max(beta), a.end));
+                    }
+                }
+                // A crossing on the closing line needs a shortened chord.
+                _ => return None,
+            }
+            contour.push((surface(line), vec![self.circle(arcs.last()?.end)]));
+            if contour.iter().map(|(_, run)| run.len()).sum::<usize>() < 3 {
+                return None;
+            }
+            // The intersection keeps every support facing outwards.
+            return self.assemble(
+                geometry.surfaces.len(),
+                geometry,
+                [base, lid],
+                contour,
+                Vec::new(),
+            );
+        }
+
+        // The stock perimeter is CCW. Traverse the cutter in reverse.
+        let mut path = vec![
+            (bottom, vec![self.point(u, v)]),
+            (right, vec![self.point(w, v)]),
+        ];
         let mut hole = Vec::new();
         if let Opening::Notch { lower, upper, beta } = opening {
             let from = match lower {
@@ -440,14 +524,20 @@ impl Section {
             (top, vec![self.point(w, d)]),
             (left, vec![self.point(u, d)]),
         ]);
-        self.assemble(stock, geometry, [base, lid], path, hole)
+        self.assemble(
+            stock.geometry.surfaces.len(),
+            geometry,
+            [base, lid],
+            path,
+            hole,
+        )
     }
 
     // Pair each cap edge with the same station on the adjacent wall.
     // The stock path is counterclockwise and the inner wire clockwise.
     fn assemble(
         &self,
-        stock: &BRepSolid,
+        forward_surfaces: usize,
         geometry: GeometryStore,
         [base, lid]: [usize; 2],
         path: Vec<(usize, Vec<Point3>)>,
@@ -515,7 +605,7 @@ impl Section {
         };
         for (s, ring, steps) in loops {
             let l = wire(&mut t, &ring)?;
-            let orientation = if s < stock.geometry.surfaces.len() {
+            let orientation = if s < forward_surfaces {
                 Orientation::Forward
             } else {
                 Orientation::Reversed

@@ -11,6 +11,7 @@
 
 mod blend_loft;
 mod box_chamfer;
+mod bore;
 mod chamfer;
 mod closest_point;
 mod fillet_curved;

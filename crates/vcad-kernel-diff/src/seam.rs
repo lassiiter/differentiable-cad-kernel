@@ -677,7 +677,7 @@ pub(crate) fn vertex_incident_surfaces(
     // a nearby tangent blend can lie within the residual tolerance
     // even when the actual fillet is separated by a clear gap.
     let topo = &brep.topology;
-    if topo.rounded_bore.is_some() && incident.iter().any(|&i| !topo.follows_rounded_stock(i)) {
+    if (topo.rounded_bore.is_some() || topo.bore_finish.is_some()) && incident.iter().any(|&i| !topo.follows_rounded_stock(i)) {
         return incident;
     }
     // Intact sectors have paired rims. The opposite meridian at a
@@ -693,7 +693,7 @@ pub(crate) fn vertex_incident_surfaces(
             continue;
         }
         // Likewise a stock vertex cannot belong to a disjoint bore.
-        if topo.rounded_bore.is_some() && !topo.follows_rounded_stock(sidx) {
+        if (topo.rounded_bore.is_some() || topo.bore_finish.is_some()) && !topo.follows_rounded_stock(sidx) {
             continue;
         }
         // Both meridians of a half turn occupy one infinite plane.

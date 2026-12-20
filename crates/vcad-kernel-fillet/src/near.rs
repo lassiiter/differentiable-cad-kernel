@@ -63,6 +63,21 @@ pub(super) fn planar_near(
     edges: &[EdgeInfo],
     point: Point3,
 ) -> Result<Vec<ResolvedEdge>, &'static str> {
+    let (best, distance, curved) = nearest(brep, edges, point, None)?;
+    if curved.is_finite() && curved <= distance + 1e-9 {
+        return Err("near selection reaches a curved boundary at least as close as any planar edge. This blend cannot finish that boundary");
+    }
+    Ok(best.into_iter().collect())
+}
+
+/// Ignore the two rims of a certified bore when comparing them with
+/// the exterior. All remaining candidates obey the same distance rule.
+pub(super) fn nearest(
+    brep: &BRepSolid,
+    edges: &[EdgeInfo],
+    point: Point3,
+    skip_wall: Option<usize>,
+) -> Result<(Option<ResolvedEdge>, f64, f64), &'static str> {
     const UNKNOWN: &str = "near selection cannot certify the distance to a curved boundary";
     let t = &brep.topology;
     if edges.len() != t.edges.len() || 2 * edges.len() != t.half_edges.len() {
@@ -73,7 +88,11 @@ pub(super) fn planar_near(
     let mut distance = f64::INFINITY;
     let mut curved = f64::INFINITY;
     for e in edges {
-        if e.face_a == e.face_b {
+        if e.face_a == e.face_b
+            || [e.face_a, e.face_b]
+                .iter()
+                .any(|&face| Some(t.faces[face].surface_index) == skip_wall)
+        {
             continue; // periodic seam
         }
         let a = t.vertices[e.v_start].point;
@@ -109,8 +128,5 @@ pub(super) fn planar_near(
             .ok_or(UNKNOWN)?;
         curved = curved.min(d);
     }
-    if curved.is_finite() && curved <= distance + 1e-9 {
-        return Err("near selection reaches a curved boundary at least as close as any planar edge. This blend cannot finish that boundary");
-    }
-    Ok(best.into_iter().collect())
+    Ok((best, distance, curved))
 }

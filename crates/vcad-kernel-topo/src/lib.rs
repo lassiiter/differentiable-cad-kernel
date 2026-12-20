@@ -187,6 +187,8 @@ pub struct Topology {
     pub rounded_bore: Option<usize>,
     /// Other through-tools sharing the same two intact planar caps.
     pub additional_rounded_bores: Vec<usize>,
+    /// Surface indices of an intact single-bore finish (cap, wall, transition).
+    pub bore_finish: Option<[usize; 3]>,
 }
 
 impl Topology {
@@ -204,7 +206,9 @@ impl Topology {
 
     /// Whether this surface belongs to a preserved rounded stock frame.
     pub fn follows_rounded_stock(&self, surface: usize) -> bool {
-        self.rounded_box || self.rounded_bore.is_some_and(|bore| {
+        self.rounded_box || self.bore_finish.is_some_and(|[_, wall, band]| {
+            surface != wall && surface != band
+        }) || self.rounded_bore.is_some_and(|bore| {
             bore != surface && !self.additional_rounded_bores.contains(&surface)
         })
     }
@@ -223,6 +227,7 @@ impl Topology {
             material_rims: false,
             rounded_box: false,
             rounded_bore: None,
+            bore_finish: None,
             additional_rounded_bores: Vec::new(),
             trim_stations: Default::default(),
             transverse_drill: None,
@@ -252,6 +257,7 @@ impl Topology {
         self.material_rims = false;
         self.rounded_box = false;
         self.rounded_bore = None;
+        self.bore_finish = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;
@@ -332,6 +338,7 @@ impl Topology {
         self.material_rims = false;
         self.rounded_box = false;
         self.rounded_bore = None;
+        self.bore_finish = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;

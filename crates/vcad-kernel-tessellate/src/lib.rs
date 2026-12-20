@@ -3568,7 +3568,7 @@ fn tessellate_planar_face_with_holes(
             return mesh;
         }
     }
-    if topo.rounded_bore.is_some() && inner_2d.len() == 1 {
+    if (topo.rounded_bore.is_some() || topo.bore_finish.is_some()) && inner_2d.len() == 1 {
         if let Some(mesh) = convex_ring::triangulate(
             &outer_2d, &inner_2d[0], &outer_verts, &inner_loops[0], reversed,
         ) {
@@ -8410,11 +8410,18 @@ fn tessellate_cone_sector_two_chain(
         .map(|(&i, &u)| push_vert(&verts[i], u))
         .collect();
 
+    // When the rails share angular stations, the generator pairs
+    // determine the diagonal. Independent projections can move either
+    // endpoint ahead by a few ulps during an otherwise smooth edit.
+    let paired = bot_u.len() == top_u.len()
+        && bot_u.iter().zip(&top_u).all(|(a, b)| (a - b).abs() < 1e-11);
     // Zipper triangulation marching by ascending u, using only the loop's
     // own vertices (no interpolation → no T-junctions against neighbors).
     let (mut i, mut j) = (0usize, 0usize);
     while i < bot_m.len() - 1 || j < top_m.len() - 1 {
-        let advance_bottom = if j == top_m.len() - 1 {
+        let advance_bottom = if paired {
+            i == j
+        } else if j == top_m.len() - 1 {
             true
         } else if i == bot_m.len() - 1 {
             false
@@ -8933,10 +8940,14 @@ fn toroidal_face_grid(
         .as_any()
         .downcast_ref::<vcad_kernel_geom::TorusSurface>()
     {
-        let verts: Vec<_> = topo
-            .loop_half_edges(face.outer_loop)
-            .map(|he| topo.vertices[topo.half_edges[he].origin].point)
-            .collect();
+        let finished_rim = topo.bore_finish.is_some_and(|[_, _, band]| band == face.surface_index);
+        let verts = if finished_rim {
+            edge_samples::loop_points(topo, geom, face.outer_loop, params)
+        } else {
+            topo.loop_half_edges(face.outer_loop)
+                .map(|he| topo.vertices[topo.half_edges[he].origin].point)
+                .collect()
+        };
         // Subdivision across the tube, scaled to how much of the tube this
         // face actually covers. A fillet blend is already split into
         // several faces along v, so each patch needs little or no interior
@@ -8956,6 +8967,14 @@ fn toroidal_face_grid(
         let v_span = bounds.1 - bounds.0;
         let n_full = params.circle_segments_for_radius(torus.minor_radius.abs().max(1e-6)) as f64;
         let n_v = ((n_full * v_span / (2.0 * PI) - 1e-9).ceil() as usize).max(1);
+        // The volume removed at a rounded bore is a small difference
+        // of two swept areas. Resolve its quarter arc to at least 16
+        // intervals to limit the relative bias in the setback derivative.
+        let n_v = if finished_rim {
+            n_v.max(16)
+        } else {
+            n_v
+        };
         let two_chain = if seam_band.is_none() {
             rim::grid(topo, geom, face_id, n_v, reversed, precise.as_deref_mut()).or_else(|| {
                 tessellate_torus_two_chain(torus, &verts, reversed, n_v, precise.as_deref_mut())

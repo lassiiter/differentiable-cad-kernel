@@ -1,24 +1,103 @@
-"""A drilled plate must never silently finish a different edge."""
+"""Bounded selection, bore finish geometry and gradients on drilled plates."""
 
+import math
+
+import cadquery as cq
 import pytest
+import torch
 
 import dcad as dc
 
 
-@pytest.mark.parametrize("rounded", [False, True])
-@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
-@pytest.mark.parametrize("near", [(10., 7., 10.), (6.25, 6., -.1), (8., 2.5, 10.)])
-def test_unsupported_bore_rim_or_tie_refuses_capture_and_step(tmp_path, rounded, method, near):
+def plate(rounded, method, near, second=False):
     m = dc.Model()
     r = m.param("radius", 2.)
+    size = m.param("finish", .25)
     stock = m.cube(20., 15., 10.)
     if rounded:
         stock = stock.fillet_edges(1.5, direction=(0., 0., 1.))
     drilled = stock - m.cylinder(r, 12.).translate(8., 7., -1.)
-    part = m.compile(getattr(drilled, method)(.25, near=near))
-    path = tmp_path / "wrong.step"
-    with pytest.raises(dc.CadBuildError, match="curved boundary"):
-        part.capture([2.])
-    with pytest.raises(dc.CadBuildError, match="curved boundary"):
-        part.export_step([2.], path)
+    if second:
+        drilled = drilled - m.cylinder(2., 12.).translate(12.5, 7., -1.)
+    return m.compile(getattr(drilled, method)(size, near=near))
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+@pytest.mark.parametrize("near", [(10., 7., 10.), (6.25, 6., -.1)])
+def test_finish_drilled_rim(tmp_path, rounded, method, near):
+    part = plate(rounded, method, near)
+    r, c = 2., .25
+    t = part.initial_theta(dtype=torch.float64)
+    v, f, _, _, _, meta = part.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    stats = meta.handle.analytical_seeding_stats()
+    assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
+    a, b, d = v[f.long()].unbind(1)
+    volume = (a*torch.cross(b, d, dim=1)).sum()/6
+    rates, = torch.autograd.grad(volume, t)
+    chamfer = method == "chamfer_edges"
+    alpha, beta = (1., 1./3.) if chamfer else (2.-math.pi/2., 5./3.-math.pi/2.)
+    loss = math.pi*(alpha*r*c*c + beta*c**3)
+    base = 3000. - math.pi*r*r*10. - (4.-math.pi)*1.5**2*10.*rounded
+    assert rates.tolist() == pytest.approx(
+        [-math.pi*(20*r+alpha*c*c), -math.pi*(2*alpha*r*c+3*beta*c*c)], rel=.01)
+    path = tmp_path/"finish.step"
+    for retained in (False, True):
+        if retained:
+            path.write_bytes(meta.handle.export_step_bytes())
+        else:
+            part.export_step(t, path)
+        solid = cq.importers.importStep(str(path)).val()
+        assert solid.isValid() and len(solid.Solids()) == 1
+        assert solid.Volume(1e-10) == pytest.approx(base-loss, rel=1e-6)
+        band, = [face for face in solid.Faces()
+                 if face.geomType() == ("CONE" if chamfer else "TORUS")]
+        lower, = [e for e in band.Edges() if e.geomType() == "CIRCLE"
+                  and abs(e.radius()-r) < 1e-8]
+        assert lower.Length() == pytest.approx(math.tau*r, abs=1e-8)
+        assert lower.Center().z == pytest.approx(10.-c if near[2] > 5. else c, abs=1e-8)
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+@pytest.mark.parametrize("near,size,second", [
+    ((8., 2.5, 10.), .25, False),   # tied with outside
+    ((10., 7., 5.), .25, False),    # tied between caps
+    ((10., 7., 10.), 10., False),   # reaches other cap
+    ((10., 7., 10.), 5., False),    # reaches stock perimeter
+    ((10., 7., 10.), .5, True),     # reaches second opening
+])
+def test_unsupported_bore_rim_or_tie_refuses_capture_and_step(
+        tmp_path, rounded, method, near, size, second):
+    part = plate(rounded, method, near, second)
+    path = tmp_path/"wrong.step"
+    with pytest.raises(dc.CadBuildError):
+        part.capture([2., size])
+    with pytest.raises(dc.CadBuildError):
+        part.export_step([2., size], path)
     assert not path.exists()
+
+
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+def test_moving_stock_can_change_the_selected_cap(method):
+    m = dc.Model()
+    height = m.param("height", 4.)
+    plate = m.cube(20., 15., height) - m.cylinder(2., 12.).translate(8., 7., -1.)
+    part = m.compile(getattr(plate, method)(.25, near=(10., 7., 2.5)))
+    upper = part.capture([4.])
+    lower = part.capture([6.])
+    assert lower.signature != upper.signature
+    with pytest.raises(dc.DcadError):
+        upper.evaluate_frozen_f64_bytes([6.])
+
+
+@pytest.mark.parametrize("segments", [128, 256])
+def test_dense_fillet_has_matching_rails(segments):
+    part = plate(True, "fillet_edges", (10., 7., 10.))
+    t = part.initial_theta(dtype=torch.float64)
+    _, f, _, _, _, _ = part.forward_with_normals(
+        t, circle_segments=segments, mesh_dtype=t.dtype, retain_handle=True)
+    edges = torch.cat((f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]))
+    assert torch.equal(torch.sort(edges[:, 0]*len(edges) + edges[:, 1]).values,
+                       torch.sort(edges[:, 1]*len(edges) + edges[:, 0]).values)

@@ -48,6 +48,7 @@ use crate::expr::eval_vec3_dual;
 use crate::program::{panic_message, NodeOp, Program};
 
 pub(crate) mod extrude;
+mod bore;
 mod chamfer;
 mod fillet;
 mod loft;
@@ -1877,7 +1878,16 @@ fn synthesize_param_analytical(
                 query.collect_params(&mut used);
                 shape.collect_params(&mut used);
                 let section = shape.eval(theta)?;
-                let result = if used.is_empty() && chamfer::rigid_box(program, *target) {
+                let result = if used.is_empty() && brep.topology.bore_finish.is_some() {
+                    size.eval_dual(theta, k)?.and_then(|d| {
+                        bore::derivatives(
+                            base_solids[*target].as_brep()?,
+                            brep,
+                            node_derivs[*target].as_deref(),
+                            d,
+                        )
+                    })
+                } else if used.is_empty() && chamfer::rigid_box(program, *target) {
                     size.eval_dual(theta, k)?.and_then(|d| {
                         if section == 1. {
                             let stock = base_solids[*target].as_brep()?;

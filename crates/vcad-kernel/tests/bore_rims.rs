@@ -74,7 +74,7 @@ fn a_rounded_corner_ends_at_its_tangency_points() {
 }
 
 #[test]
-fn checked_blend_does_not_fall_back_to_the_outside_edge() {
+fn checked_blend_splices_one_closed_analytic_band() {
     for rounded in [false, true] {
         let plate = drilled(rounded);
         for shape in [0., 1.] {
@@ -87,11 +87,40 @@ fn checked_blend_does_not_fall_back_to_the_outside_edge() {
                     section: BlendSection { size: 1., shape },
                 }],
             );
-            assert!(
-                matches!(out, Err(vcad_kernel::BlendError::DoesNotFit(message))
-                    if message.contains("curved boundary"))
+            let solid = out.unwrap();
+            assert_eq!((report.requested, report.applied), (1, 1));
+            let b = solid.as_brep().unwrap();
+            let t = &b.topology;
+            let [cap, wall, band] = t.bore_finish.unwrap();
+            assert_eq!(t.rounded_bore, None);
+            use vcad_kernel::vcad_kernel_geom::SurfaceKind;
+            let kind = |i: usize| b.geometry.surfaces[i].surface_type();
+            assert_eq!(kind(cap), SurfaceKind::Plane);
+            assert_eq!(kind(wall), SurfaceKind::Cylinder);
+            assert_eq!(
+                kind(band),
+                if shape == 0. {
+                    SurfaceKind::Cone
+                } else {
+                    SurfaceKind::Torus
+                }
             );
-            assert_eq!(report.applied, 0);
+            assert_eq!(
+                t.faces.len(),
+                plate.as_brep().unwrap().topology.faces.len() + 1
+            );
+            assert_eq!(t.half_edges.len(), 2 * t.edges.len());
+            for (v, vertex) in &t.vertices {
+                assert_eq!(t.half_edges[vertex.half_edge.unwrap()].origin, v);
+            }
+            for (h, edge) in &t.half_edges {
+                let twin = &t.half_edges[edge.twin.unwrap()];
+                assert_eq!(twin.twin, Some(h));
+                assert_eq!(twin.origin, t.half_edge_dest(h));
+                assert_eq!(edge.edge, twin.edge);
+                let primary = t.edges[edge.edge.unwrap()].half_edge;
+                assert!(primary == h || primary == edge.twin.unwrap());
+            }
         }
     }
 }

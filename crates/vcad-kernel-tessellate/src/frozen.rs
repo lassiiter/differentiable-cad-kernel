@@ -1761,6 +1761,18 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
     for fh in face_hashes {
         fnv(&mut hash, &fh.to_le_bytes());
     }
+    // Switching the chosen cap preserves face counts but transfers
+    // the transition to the opposite end. A frozen plan must rebuild.
+    if let Some([_, wall, band]) = topo.bore_finish {
+        let support = brep.geometry.surfaces[wall].as_any().downcast_ref::<CylinderSurface>();
+        let patch = brep.geometry.surfaces[band].as_any();
+        let axis = patch.downcast_ref::<ConeSurface>().map(|s| s.axis)
+            .or_else(|| patch.downcast_ref::<TorusSurface>().map(|s| s.axis));
+        if let (Some(c), Some(n)) = (support, axis) {
+            fnv(&mut hash, b"bore-finish");
+            fnv(&mut hash, &[(n.as_ref().dot(*c.axis.as_ref()) > 0.) as u8]);
+        }
+    }
     // Intact partial turns also have a material ordering. Fingerprint
     // every rail's canonical indices so a close pair can be resolved by
     // station without weakening the ambiguity guard on other solids.

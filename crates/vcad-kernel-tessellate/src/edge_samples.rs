@@ -107,7 +107,8 @@ fn carrier(surface: &dyn Surface) -> Option<Carrier> {
             sphere: None,
         });
     }
-    // Tori are deliberately absent: the torus paths build their own rings
+    // Apart from the certified bore handled in edge_interior_samples,
+    // tori are deliberately absent: the torus paths build their own rings
     // (two-chain blends, full tubes) and do not read `loop_points`, so a
     // neighbour that threaded samples into a shared edge would open it.
     // An edge on a torus therefore stays as its chain.
@@ -356,6 +357,24 @@ pub(crate) fn edge_interior_samples(
         return Vec::new();
     };
     let (a, b) = (a.point, b.point);
+    // A finished hole has three coaxial circles. Use the expanded
+    // radius to choose the same angular subdivisions for all three,
+    // including a tangent torus where generic carrier inference fails.
+    if let Some([_, wall, band]) = topo.bore_finish {
+        if i1 != i2 && [i1, i2].iter().any(|&i| i == wall || i == band) {
+            if let Some(torus) = geom.surfaces[band].as_any().downcast_ref::<vcad_kernel_geom::TorusSurface>() {
+                if let Some(circle) = axial_circle(torus.center, *torus.axis.as_ref(), a, b) {
+                    let mut sampling = *params;
+                    sampling.circle_segments = params.circle_segments_for_radius(torus.major_radius);
+                    let mut pts = sample_arc_grid(circle, a, b, &sampling, Some(0));
+                    if flip {
+                        pts.reverse();
+                    }
+                    return pts;
+                }
+            }
+        }
+    }
     // Order the face pair canonically too: the carrier match is symmetric,
     // but the float path through it should not depend on which side asks.
     let (ia, ib) = if f1 < f2 { (i1, i2) } else { (i2, i1) };

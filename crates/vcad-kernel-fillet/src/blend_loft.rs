@@ -575,6 +575,17 @@ pub fn apply_edge_blend_checked(
     query: &EdgeQuery,
     keys: &[BlendKey],
 ) -> (Result<BRepSolid, &'static str>, BlendOutcome) {
+    if let Some(result) = crate::bore::try_finish(brep, query, keys) {
+        let blended = usize::from(result.is_ok());
+        return (
+            result,
+            BlendOutcome {
+                matched: 1,
+                blended,
+                skipped: 1 - blended,
+            },
+        );
+    }
     let resolved = match resolve_checked(brep, query) {
         Ok(edges) => edges,
         Err(reason) => return (Err(reason), BlendOutcome::default()),

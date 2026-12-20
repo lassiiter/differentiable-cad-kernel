@@ -110,7 +110,7 @@ def replay(folder, accepted):
     print(folder.name, "unedited positions and normals", len(seen), "max error", max(errors))
 
 
-def whole_mesh(folder, accepted):
+def whole_mesh(folder, accepted, *, complete=False):
     """Separate whole-mesh correspondence from agreement at a few endpoints."""
     previous = folder.name == "before"
     stable, partial, hidden = set(), set(), set()
@@ -148,12 +148,13 @@ def whole_mesh(folder, accepted):
     print(folder.name, "whole mesh, two stable edits", len(stable), "both pass", len(full),
           "wall differences", len(hidden))
     print("frozen", len(frozen), "max", max(frozen), "fresh", len(rebuilt), "max", max(rebuilt))
-    require((len(stable), len(hidden), len(full)) == (277, 158 if previous else 0, 119 if previous else 277), "mesh coverage")
-    require(len(frozen) == 561 and len(rebuilt) == 557, "edit coverage")
+    expected = (288, 0, 288) if complete else (277, 158 if previous else 0, 119 if previous else 277)
+    require((len(stable), len(hidden), len(full)) == expected, "mesh coverage")
+    require((len(frozen), len(rebuilt)) == ((576, 576) if complete else (561, 557)), "edit coverage")
     return hidden
 
 
-def centers(folder, hidden):
+def centers(folder, hidden, *, complete=False):
     old = folder.name == "before"
     rows = read(folder, "centers")["rows"] + read(folder, "cutcenters")["rows"]
     errors = {name: [] for name in ("mesh", "normal", "projected", "direction", "frozen", "frozen_normal")}
@@ -199,17 +200,18 @@ def centers(folder, hidden):
                     if name in a and name in b:
                         fd = (b[name]-a[name])/(2*trial["step"])
                         errors[name].append(abs(fd-value))
-    require(len(seen) == 158 and seen == hidden, "location of wall discrepancy")
+    require(len(seen) == (190 if complete else 158) and seen == hidden, "location of wall discrepancy")
     for name, values in errors.items():
         print(name, len(values), "above 1e-6", sum(e > 1e-6 for e in values), "max", max(values))
-        require(len(values) == (948 if name.startswith("frozen") else 944), name)
+        expected = 948 if name.startswith("frozen") else 944
+        require(len(values) == (1140 if complete else expected), name)
         if old and name in ("mesh", "normal"):
             require(sum(e > 1e-6 for e in values) == 928, name)
         else:
             require(max(values) < 1e-6, name)
 
 
-def posed(folder):
+def posed(folder, *, complete=False):
     rows = read(folder, "posed")["rows"]
     require(len(rows) == 8, "pose coverage")
     errors = {key: [] for key in ("frozen", "fresh", "target")}
@@ -232,7 +234,7 @@ def posed(folder):
                 w = [.23, -.57, .42]
                 errors[key].append(max(math.dist(v, s["velocity"]), abs(v@w-s["reverse"]),
                                        abs(n@w-s["normal_reverse"])))
-    require(changes == 7, changes)
+    require(changes == (0 if complete else 7), changes)
     for key, values in errors.items():
         misses = sum(q > 1e-6 for q in values)
         print(folder.name, key, "pose misses", misses, "of", len(values), "max", max(values))

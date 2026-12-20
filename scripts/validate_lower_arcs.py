@@ -45,7 +45,7 @@ def arc_errors(row, path):
             yield abs(sum(p[2] for p in pieces)-r*(stop-start))
 
 
-def derivatives(row, errors):
+def derivatives(row, errors, *, upper=False):
     k = row["spec"]["scale"]
     r = 1.7*k
     d = r+row["spec"]["gap"]
@@ -54,6 +54,8 @@ def derivatives(row, errors):
     dn = np.zeros((2, 12, 3))
     dn[0, [5, 11]] = [d/r**2, d*d/(s*r*r), 0.]
     dn[1, [5, 11]] = [1./r, d/(s*r), 0.]
+    if upper:
+        dn[:, :, 1] *= -1.
     require(len(set(row["idx"])) == 4 and len(set(row["loc"])) == 12, row["index"])
     require(max(row["distance"]) < 1e-8, row["index"])
     errors["normal"].append(error(row["normal"], np.array(row["target"])))
@@ -138,14 +140,15 @@ def meshes(root):
                 require(complete == 56, key)
 
 
-def moments(root):
+def moments(root, *, previous=None):
+    baseline = root/"before" if previous is None else previous
     folder = root/"after"
     refs = read(folder, "precise")["rows"]
     studies = {k: read(folder, k)["rows"] for k in ("integrals", "extended", "endpoint")}
     available = {(k, i) for k, rows in studies.items() for i, r in enumerate(rows) if "jacobian" in r}
     require(len(available) == len(refs) == 182, len(refs))
     for k, rows in studies.items():
-        for i, (old, r) in enumerate(zip(read(root/"before", k)["rows"], rows, strict=True)):
+        for i, (old, r) in enumerate(zip(read(baseline, k)["rows"], rows, strict=True)):
             require(old["spec"] == r["spec"], (k, i))
             if "jacobian" not in r:
                 require(old == r, (k, i))
@@ -170,7 +173,7 @@ def moments(root):
             require("error" in r and "gradient" not in r, i)
 
 
-def corpus(root, *, previous=None, build="after", captures=651, passes=463):
+def corpus(root, *, previous=None, build="after", captures=651, passes=463, chord_wall=False):
     groups = ("chord", "extra", "stations", "threshold", "more", "adjacent", "cutoff")
     folder = root/build
     baseline = root/"before" if previous is None else previous
@@ -188,7 +191,10 @@ def corpus(root, *, previous=None, build="after", captures=651, passes=463):
             require(error(r["gradient"], np.array(r["expected"])) < 1e-6, (k, i))
             require(abs(r["moments"][0]/r["volume"]-1.) < 1e-6, (k, i))
             if x != r:
-                require(k in ("chord", "extra") and r["offset"] < 0., (k, i))
+                if chord_wall:
+                    require(r["offset"] > 0., (k, i))
+                else:
+                    require(k in ("chord", "extra") and r["offset"] < 0., (k, i))
     require(len(accepted) == captures, len(accepted))
     for path in ("direct", "retained"):
         print(path, len(accepted), "max volume and centroid errors",
@@ -198,7 +204,7 @@ def corpus(root, *, previous=None, build="after", captures=651, passes=463):
     require(len(replay) == len(accepted) and {(r["group"], r["index"]) for r in replay} == set(accepted), "replay")
     for r in replay:
         require(max(r["normal"], r["position"]) < 1e-8, r)
-    whole_mesh(folder, accepted)
+    whole_mesh(folder, accepted, complete=chord_wall)
     singular = read(folder, "singular")["rows"]
     require(len(singular) == 70, "contacts")
     for r in singular:
@@ -233,7 +239,10 @@ def corpus(root, *, previous=None, build="after", captures=651, passes=463):
         if reason != "ok":
             require(r == old[k], (k, reason))
     print("smooth", outcomes, "contact edits", contact_edits)
-    require(outcomes == {"ok": passes, "frozen": 11, "layout or geometry": 11}, outcomes)
+    if chord_wall:
+        require(outcomes == {"ok": 488} and contact_edits == {"pass": 840}, outcomes)
+    else:
+        require(outcomes == {"ok": passes, "frozen": 11, "layout or geometry": 11}, outcomes)
 
 
 def controls(root):
@@ -245,10 +254,14 @@ def controls(root):
                 "planes", "planar110", "planar111", "full", "adjfull", "cutfull",
                 "centers", "cutcenters", "posed", "adjself", "cutself", "rims112", "step112", "spans"):
         require(rows("before", key) == rows("after", key), key)
-    caps(root/"after")
+    trims(root/"after")
+
+
+def trims(folder):
+    caps(folder)
     for path in ("direct", "retained"):
         counts = Counter()
-        for row in rows("after", "spans"):
+        for row in read(folder, "spans")["rows"]:
             s = row[path]
             require(s["valid"] and s["solids"] == 1, path)
             if row["group"] == "polygon":

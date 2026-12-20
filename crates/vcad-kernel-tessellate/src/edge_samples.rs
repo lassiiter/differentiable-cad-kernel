@@ -564,7 +564,9 @@ pub(crate) fn edge_interior_samples(
                 let (x, y) = (u.dot(d) / r, v.dot(d) / r);
                 let reach = if x > 0. && y > 0. { x.hypot(y) } else { x.max(y) };
                 if reach + c.radius < r {
-                    holes.push((x, y, c.radius));
+                    // Keep at least half the analytic gap in the
+                    // inscribed polygon as the drill approaches the arc.
+                    holes.push((x, y, c.radius + 0.5 * (r - reach - c.radius)));
                 }
             }
             if !holes.is_empty() {

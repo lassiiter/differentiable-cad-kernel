@@ -18,7 +18,7 @@ pub(crate) fn moments(b: &BRepSolid, seed: Option<&ParamSeeding>) -> Result<[D; 
     integrate(b, rates.as_deref())
         .filter(|v| v[0].real > 0. && v.iter().all(|x| x.real.is_finite() && x.dual.is_finite()))
         .ok_or_else(|| CoreError::InvalidSpec(
-            "plate_moments requires a certified rectangular or vertically rounded plate with one or two independent through bores and at most one supported rim finish".into(),
+            "plate_moments requires a certified rectangular or vertically rounded plate with one or two independent through bores and at most one supported rim finish per bore".into(),
         ))
 }
 
@@ -36,7 +36,7 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
     let mut corners = Vec::new();
     for face in t.faces.values() {
         let i = face.surface_index;
-        if walls().any(|j| i == j) || t.bore_finish.is_some_and(|f| i == f[2]) {
+        if walls().any(|j| i == j) || t.bore_finishes().any(|f| i == f[2]) {
             continue;
         }
         if let Some(p) = surface(i).downcast_ref::<Plane>() {
@@ -123,7 +123,7 @@ fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
         let dp = on_line + axis * (velocity + d.omega.cross(p - center) - on_line).dot(axis);
         let r = D::new(c.radius, d.cyl_r);
         let mut removed = scalar(PI) * r * r * height;
-        if let Some([_, _, band]) = t.bore_finish.filter(|f| f[1] == i) {
+        if let Some([_, _, band]) = t.bore_finishes().find(|f| f[1] == i) {
             let db = rate(band);
             let (n, size, round) = if let Some(torus) = surface(band).downcast_ref::<TorusSurface>()
             {

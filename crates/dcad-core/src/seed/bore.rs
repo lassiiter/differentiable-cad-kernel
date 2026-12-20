@@ -10,6 +10,7 @@ pub(super) fn derivatives(
     let [cap, wall, band] = result.topology.bore_finish?;
     let input = &stock.geometry.surfaces;
     if band != input.len()
+        || result.topology.prior_bore_finish != stock.topology.bore_finish
         || !(stock.topology.rounded_bore == Some(wall)
             || stock.topology.additional_rounded_bores.contains(&wall))
     {

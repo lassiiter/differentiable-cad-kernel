@@ -360,7 +360,7 @@ pub(crate) fn edge_interior_samples(
     // A finished hole has three coaxial circles. Use the expanded
     // radius to choose the same angular subdivisions for all three,
     // including a tangent torus where generic carrier inference fails.
-    if let Some([_, wall, band]) = topo.bore_finish {
+    for [_, wall, band] in topo.bore_finishes() {
         if i1 != i2 && [i1, i2].iter().any(|&i| i == wall || i == band) {
             if let Some(torus) = geom.surfaces[band].as_any().downcast_ref::<vcad_kernel_geom::TorusSurface>() {
                 if let Some(circle) = axial_circle(torus.center, *torus.axis.as_ref(), a, b) {

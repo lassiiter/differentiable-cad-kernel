@@ -1308,7 +1308,7 @@ class CompiledProgram:
 
         Divide the last three components by volume for the centroid. Supports
         certified rectangular or vertically rounded plates with one or two
-        independent through bores and at most one rim chamfer or fillet.
+        independent through bores and at most one rim finish per bore.
         Raises on unsupported geometry. First derivatives require analytic
         seeding on the current topology. Sampling controls the capture only.
         """

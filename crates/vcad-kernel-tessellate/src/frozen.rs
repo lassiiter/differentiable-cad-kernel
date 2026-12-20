@@ -1763,7 +1763,7 @@ pub fn signature_with_index(brep: &BRepSolid, ci: &CanonicalIndex) -> TopologySi
     }
     // Switching the chosen cap preserves face counts but transfers
     // the transition to the opposite end. A frozen plan must rebuild.
-    if let Some([_, wall, band]) = topo.bore_finish {
+    for [_, wall, band] in topo.bore_finishes() {
         let support = brep.geometry.surfaces[wall].as_any().downcast_ref::<CylinderSurface>();
         let patch = brep.geometry.surfaces[band].as_any();
         let axis = patch.downcast_ref::<ConeSurface>().map(|s| s.axis)

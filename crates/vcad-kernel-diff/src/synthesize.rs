@@ -956,7 +956,7 @@ pub struct PreparedSynthesis {
     base_sig: TopologySignature,
     rounded_box: bool,
     rounded_bore: Option<usize>,
-    bore_finish: Option<[usize; 3]>,
+    bore_finishes: Vec<[usize; 3]>,
     additional_rounded_bores: Vec<usize>,
     base_infos: Vec<(usize, SurfInfo)>,
     capped: Option<(usize, Vec3, Vec3)>,
@@ -973,7 +973,7 @@ pub fn prepare_synthesis(base: &BRepSolid) -> Result<PreparedSynthesis, DiffErro
         base_sig,
         rounded_box: base.topology.rounded_box,
         rounded_bore: base.topology.rounded_bore,
-        bore_finish: base.topology.bore_finish,
+        bore_finishes: base.topology.bore_finishes().collect(),
         additional_rounded_bores: base.topology.additional_rounded_bores.clone(),
         base_infos,
         capped: vcad_kernel_tessellate::frozen::capped_meridian(base),
@@ -1006,8 +1006,8 @@ pub fn synthesize_from_builds(
 
     if prepared.rounded_box != plus.topology.rounded_box
         || prepared.rounded_box != minus.topology.rounded_box
-        || prepared.bore_finish != plus.topology.bore_finish
-        || prepared.bore_finish != minus.topology.bore_finish
+        || prepared.bore_finishes.iter().copied().ne(plus.topology.bore_finishes())
+        || prepared.bore_finishes.iter().copied().ne(minus.topology.bore_finishes())
         || prepared.rounded_bore != plus.topology.rounded_bore
         || prepared.rounded_bore != minus.topology.rounded_bore
         || prepared.additional_rounded_bores != plus.topology.additional_rounded_bores
@@ -1093,7 +1093,7 @@ pub fn synthesize_from_builds(
             prepared.tols.zero_tol,
         );
     }
-    if prepared.rounded_box || prepared.rounded_bore.is_some() || prepared.bore_finish.is_some() {
+    if prepared.rounded_box || prepared.rounded_bore.is_some() || !prepared.bore_finishes.is_empty() {
         for &(index, ref info) in &prepared.base_infos {
             if !plus.topology.follows_rounded_stock(index) {
                 continue;

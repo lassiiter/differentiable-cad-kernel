@@ -185,11 +185,13 @@ pub struct Topology {
     /// A verified through-bore leaves the original outer frames intact.
     /// This index identifies the first independent inner cylinder.
     pub rounded_bore: Option<usize>,
-    /// Other unmodified through-tools sharing both planar caps with
+    /// Other independent through-tools sharing both planar caps with
     /// the primary cylinder or finished bore.
     pub additional_rounded_bores: Vec<usize>,
-    /// Surface indices of an intact bore finish (cap, wall, transition).
+    /// Surface indices of the latest intact bore finish (cap, wall, transition).
     pub bore_finish: Option<[usize; 3]>,
+    /// Preserved first finish when the other wall is finished independently.
+    pub prior_bore_finish: Option<[usize; 3]>,
 }
 
 impl Topology {
@@ -205,11 +207,16 @@ impl Topology {
         (wall == other).then_some([a, b])
     }
 
+    /// All verified (cap, wall, transition) triples in construction order.
+    pub fn bore_finishes(&self) -> impl Iterator<Item = [usize; 3]> + '_ {
+        self.prior_bore_finish.into_iter().chain(self.bore_finish)
+    }
+
     /// Whether this surface belongs to a preserved rounded stock frame.
     pub fn follows_rounded_stock(&self, surface: usize) -> bool {
-        self.rounded_box || self.bore_finish.is_some_and(|[_, wall, band]| {
-            surface != wall && surface != band && !self.additional_rounded_bores.contains(&surface)
-        }) || self.rounded_bore.is_some_and(|bore| {
+        self.rounded_box || (self.bore_finish.is_some()
+            && self.bore_finishes().all(|[_, wall, band]| surface != wall && surface != band)
+            && !self.additional_rounded_bores.contains(&surface)) || self.rounded_bore.is_some_and(|bore| {
             bore != surface && !self.additional_rounded_bores.contains(&surface)
         })
     }
@@ -229,6 +236,7 @@ impl Topology {
             rounded_box: false,
             rounded_bore: None,
             bore_finish: None,
+            prior_bore_finish: None,
             additional_rounded_bores: Vec::new(),
             trim_stations: Default::default(),
             transverse_drill: None,
@@ -259,6 +267,7 @@ impl Topology {
         self.rounded_box = false;
         self.rounded_bore = None;
         self.bore_finish = None;
+        self.prior_bore_finish = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;
@@ -340,6 +349,7 @@ impl Topology {
         self.rounded_box = false;
         self.rounded_bore = None;
         self.bore_finish = None;
+        self.prior_bore_finish = None;
         self.additional_rounded_bores.clear();
         self.trim_stations.clear();
         self.transverse_drill = None;

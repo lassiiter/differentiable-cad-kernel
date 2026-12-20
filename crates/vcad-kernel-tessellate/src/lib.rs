@@ -8940,7 +8940,7 @@ fn toroidal_face_grid(
         .as_any()
         .downcast_ref::<vcad_kernel_geom::TorusSurface>()
     {
-        let finished_rim = topo.bore_finish.is_some_and(|[_, _, band]| band == face.surface_index);
+        let finished_rim = topo.bore_finishes().any(|[_, _, band]| band == face.surface_index);
         let verts = if finished_rim {
             edge_samples::loop_points(topo, geom, face.outer_loop, params)
         } else {

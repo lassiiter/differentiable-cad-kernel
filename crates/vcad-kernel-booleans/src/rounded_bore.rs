@@ -122,8 +122,8 @@ pub(crate) fn meets_parallel_bore(stock: &BRepSolid, tool: &BRepSolid) -> bool {
         // A through tool can touch just the expanded rim and miss
         // the cylindrical stem. Reject the whole interference interval,
         // retaining disjoint tools and cuts wholly inside the void.
-        let reach = if *index == first && t.bore_finish.is_some() {
-            finished_radius(stock).unwrap_or(wall.radius)
+        let reach = if let Some([_, _, band]) = t.bore_finishes().find(|f| f[1] == *index) {
+            finished_radius(stock, *index, band).unwrap_or(wall.radius)
         } else {
             wall.radius
         };
@@ -348,9 +348,8 @@ pub(crate) fn reaches_generator(
     false
 }
 
-fn finished_radius(stock: &BRepSolid) -> Option<f64> {
+fn finished_radius(stock: &BRepSolid, wall: usize, band: usize) -> Option<f64> {
     let t = &stock.topology;
-    let [_, wall, band] = t.bore_finish?;
     let cyl = stock.geometry.surfaces[wall]
         .as_any()
         .downcast_ref::<CylinderSurface>()?;
@@ -434,7 +433,9 @@ pub(crate) fn rebind_finish(source: &BRepSolid, result: &BRepSolid) -> Option<([
         .as_any()
         .downcast_ref::<CylinderSurface>()?;
     let axis = *cyl.axis.as_ref();
-    if (prior.center - cyl.center).cross(axis).norm() <= cyl.radius + finished_radius(source)? {
+    if (prior.center - cyl.center).cross(axis).norm()
+        <= cyl.radius + finished_radius(source, finish[1], finish[2])?
+    {
         return None;
     }
     let mut count = 0;
@@ -468,13 +469,10 @@ pub(crate) fn finish_misses_cylinder(
     side: vcad_kernel_topo::FaceId,
 ) -> bool {
     let t = &stock.topology;
-    let Some([_, wall, band]) = t.bore_finish else {
+    let face = &t.faces[patch];
+    let Some([_, wall, _]) = t.bore_finishes().find(|f| f[2] == face.surface_index) else {
         return false;
     };
-    let face = &t.faces[patch];
-    if face.surface_index != band {
-        return false;
-    }
     let Some(bore) = stock.geometry.surfaces[wall]
         .as_any()
         .downcast_ref::<CylinderSurface>()

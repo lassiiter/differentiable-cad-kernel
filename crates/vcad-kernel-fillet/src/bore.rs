@@ -29,7 +29,12 @@ pub(super) fn try_finish(
         return None;
     }
     let t = &b.topology;
-    let first = t.rounded_bore?;
+    let first = t.rounded_bore.or_else(|| t.bore_finish.map(|f| f[1]))?;
+    if t.prior_bore_finish.is_some()
+        || (t.bore_finish.is_some() && t.additional_rounded_bores.is_empty())
+    {
+        return None;
+    }
     // The two-hole cap triangulator supports at most two independent
     // rings. Each can be the selected rim, in either drilling order.
     if t.additional_rounded_bores.len() > 1 {
@@ -57,6 +62,14 @@ pub(super) fn try_finish(
             let twin = t.half_edges[t.loops[ring].half_edge].twin?;
             let side = t.loops[t.half_edges[twin].loop_id?].face?;
             let wall = t.faces[side].surface_index;
+            // An existing finish has a transition on one end and an
+            // unmodified circle on the far end. Neither is a candidate.
+            // Both still compete in the exact nearest-boundary test.
+            if t.bore_finish
+                .is_some_and(|[_, old, band]| wall == old || wall == band)
+            {
+                continue;
+            }
             if !walls.clone().any(|i| i == wall) {
                 return None;
             }
@@ -112,6 +125,28 @@ pub(super) fn try_finish(
         return Some(Err(
             "bore finish reaches the stock perimeter or another bore",
         ));
+    }
+    // An expanded opening on the opposite end need not limit this
+    // rim if the setbacks are axially separated. Otherwise require
+    // disjoint projected envelopes, including both cylindrical stems.
+    if let Some([cap, old, band]) = t.bore_finish {
+        let other = b.geometry.surfaces[old]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()?;
+        let patch = b.geometry.surfaces[band].as_any();
+        let setback = if let Some(torus) = patch.downcast_ref::<TorusSurface>() {
+            torus.minor_radius
+        } else {
+            let plane = b.geometry.surfaces[cap].as_any().downcast_ref::<Plane>()?;
+            let cone = patch.downcast_ref::<ConeSurface>()?;
+            (plane.origin - cone.apex).dot(*cone.axis.as_ref()) - other.radius
+        };
+        let overlap = cap == t.faces[rim.face].surface_index || size + setback >= depth - 1e-8;
+        let reach = other.radius + if overlap { setback } else { 0. };
+        if (rim.center - other.center).cross(rim.normal).norm() <= cyl.radius + size + reach + 1e-8
+        {
+            return Some(Err("bore finish reaches the other finished opening"));
+        }
     }
     let mut result = b.clone();
     let t = &mut result.topology;
@@ -189,6 +224,7 @@ pub(super) fn try_finish(
     let shell = t.solids[b.solid_id].outer_shell;
     t.shells[shell].faces.push(face);
     t.faces[face].shell = Some(shell);
+    t.prior_bore_finish = b.topology.bore_finish;
     t.bore_finish = Some([cap, wall, surface]);
     t.additional_rounded_bores = walls.filter(|&i| i != wall).collect();
     Some(Ok(result))

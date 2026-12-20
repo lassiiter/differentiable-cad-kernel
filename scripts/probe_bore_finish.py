@@ -21,7 +21,7 @@ def motion(row):
     probe(row, p, t, target, rates, ("drill", "finish"), (.6, -.8))
 
 
-def probe(row, p, t, target, rates, names, direction):
+def probe(row, p, t, target, rates, names, direction, *, endpoint=None):
     """Common fresh and frozen probe for drill, finish and mixed directions."""
     def build(q):
         return p.forward_with_normals(q, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
@@ -53,6 +53,8 @@ def probe(row, p, t, target, rates, names, direction):
                 record["ends"].append(e)
                 try:
                     fresh = build(q)
+                    if endpoint is not None:
+                        endpoint(e, q, fresh[-1].handle)
                     e.update(layout=h.same_mesh_layout(fresh[-1].handle),
                              signature=meta.signature == fresh[-1].signature,
                              fresh=valid(measure(*fresh[:4])))
@@ -81,7 +83,8 @@ def probe(row, p, t, target, rates, names, direction):
                 for e in record["ends"])
     row["ok"] = (analytical(row["seeding"]) and valid(row["mesh"])
                  and abs(row["volume"]/target-1) < .01
-                 and all(abs(a/b-1) < .01 for a, b in zip(row["rates"], rates, strict=True))
+                 and all((abs(a/b-1) < .01 if b else abs(a) < 1e-7)
+                         for a, b in zip(row["rates"], rates, strict=True))
                  and all(q["ok"] for q in probes))
 
 

@@ -97,6 +97,26 @@ pub(super) fn nearest(
         }
         let a = t.vertices[e.v_start].point;
         let b = t.vertices[e.v_end].point;
+        // A certified band has two complete circular rails. Distances
+        // to their chords can pick a different opening. The periodic
+        // seam was excluded above. Keep the planar path conservative.
+        if skip_wall.is_some() {
+            let pair = [
+                t.faces[e.face_a].surface_index,
+                t.faces[e.face_b].surface_index,
+            ];
+            if let Some([_, wall, _]) = t.bore_finishes().find(|f| pair.contains(&f[2])) {
+                let c = brep.geometry.surfaces[wall]
+                    .as_any()
+                    .downcast_ref::<CylinderSurface>()
+                    .ok_or(UNKNOWN)?;
+                let axis = *c.axis.as_ref();
+                let v = point - a;
+                let r = (a - c.center).cross(axis).norm();
+                curved = curved.min(v.dot(axis).hypot((point - c.center).cross(axis).norm() - r));
+                continue;
+            }
+        }
         let (left, right) = (surface(e.face_a), surface(e.face_b));
         let planes = (
             left.as_any().downcast_ref::<Plane>(),

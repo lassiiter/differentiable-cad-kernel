@@ -115,3 +115,59 @@ def test_short_rim_keeps_circle_after_notch_repair(tmp_path, reverse, sign, widt
         assert edge["length"] == pytest.approx(width, abs=1e-8)
         observed = sorted(math.atan2(y, x) for x, y, _ in edge["ends"])
         assert observed == pytest.approx(sorted((sign*beta, a)), abs=1e-8)
+
+
+def competing_cut(k, width, reverse, tilt, depth=5e-7, phase=73.):
+    import dcad as dc
+
+    model = dc.Model()
+    radius = 1.7*k
+    r = model.param("radius", radius)
+    x = model.param("x", 12.*k-radius+depth)
+    beta = math.atan2(math.sqrt(depth*(2*radius-depth)), radius-depth)
+    a = beta+width/radius
+    u = math.radians(phase)
+    angles = [0., u-a, u+a, math.pi]
+    if reverse:
+        angles.reverse()
+    path = model.sketch().move_to(-r if reverse else r, 0.)
+    for angle in angles[1:]:
+        path.arc_to(r*math.cos(angle), r*math.sin(angle), center=(0., 0.), ccw=not reverse)
+    tool = path.close().extrude(12.*k).rotate(0., 0., -phase).translate(x, 5.12*k, -k)
+    return model.compile((model.cube(12.*k, 10.*k, 10.*k)-tool).rotate(tilt, 0., 0.))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("width", [1.01e-6, 1.e-5])
+def test_both_cap_junctions_keep_their_circles(tmp_path, reverse, width):
+    cq = pytest.importorskip("cadquery")
+    p = competing_cut(1., width, reverse, 13.)
+    t = p.initial_theta(dtype=torch.float64)
+    path = tmp_path/"paired.step"
+    p.export_step(t, path)
+    assert p.capture(t, circle_segments=48).export_step_bytes() == path.read_bytes()
+    solid = cq.importers.importStep(str(path)).val()
+    assert solid.isValid() and len(solid.Solids()) == 1
+    assert sum(f.geomType() == "PLANE" for f in solid.Faces()) == 8
+    circles = [e for e in solid.Edges() if e.geomType() == "CIRCLE"]
+    assert len(circles) == 8
+    lengths = sorted(e.Length() for e in circles)
+    assert lengths[:4] == pytest.approx([width]*4, abs=1e-8)
+
+
+@pytest.mark.parametrize("sign", [-1., 1.])
+def test_shared_vertex_stays_on_original_trim(tmp_path, sign):
+    from test_trimmed_moments import program
+
+    cq = pytest.importorskip("cadquery")
+    beta, clearance = .02, 9.9e-8
+    gap = -3.4*math.sin(beta/2)**2
+    a = sign*math.acos(1.+(gap-clearance)/1.7)
+    p = program(gap, False, angle=math.degrees(a)-73., tilt=0.)
+    path = tmp_path/"vertex.step"
+    p.export_step(p.initial_theta(dtype=torch.float64), path)
+    solid = cq.importers.importStep(str(path)).val()
+    assert solid.isValid()
+    for z in (0., 10.):
+        target = (14.-clearance, 5.+1.7*math.sin(a), z)
+        assert min(math.dist(target, v.Center().toTuple()) for v in solid.Vertices()) < 1e-8

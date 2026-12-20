@@ -133,11 +133,22 @@ fn write_bodies(
     let mut entities: Vec<String> = Vec::new();
     let mut next_id = 1;
     let mut solid_ids: Vec<u64> = Vec::new();
+    let mut uncertainty = 1e-6;
     for (solid, name, _) in solids {
         let joined = sketch::original_arc(solid);
         let mut writer = StepWriter::with_start_id(joined.as_ref().unwrap_or(solid), next_id);
         writer.check_incidence = check_incidence;
+        if let Some(order) = sketch::notch_order(writer.solid) {
+            writer.reversed_cap = order.reverse;
+            // The representation context covers every body in the file.
+            if solids.len() == 1 {
+                writer.first_wall = Some(order.wall);
+            }
+        }
         solid_ids.push(writer.write_entities(name)?);
+        if writer.first_wall.is_some() {
+            uncertainty = sketch::FINE;
+        }
         next_id = writer.next_id;
         entities.extend(writer.output);
     }
@@ -154,7 +165,9 @@ fn write_bodies(
         [(_, name, _)] if !name.trim().is_empty() => step_string(name),
         _ => "vcad_part".to_string(),
     };
-    let ctx = write_product_anchor(&mut entities, &mut next_id, &solid_ids, &product_name);
+    let ctx = write_product_anchor(
+        &mut entities, &mut next_id, &solid_ids, &product_name, uncertainty,
+    );
     let colors: Vec<(u64, [f64; 3])> = solid_ids
         .iter()
         .zip(solids)
@@ -247,6 +260,7 @@ fn write_product_anchor(
     next_id: &mut u64,
     solid_ids: &[u64],
     product_name: &str,
+    uncertainty: f64,
 ) -> u64 {
     let mut id = || {
         let v = *next_id;
@@ -305,7 +319,7 @@ fn write_product_anchor(
     // exactly instead of deviating by the tessellation chord sagitta.
     let unc = id();
     entities.push(format!(
-        "#{unc} = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.0E-6),#{len_u},'distance_accuracy_value','');"
+        "#{unc} = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE({uncertainty:.1E}),#{len_u},'distance_accuracy_value','');"
     ));
     let ctx = id();
     entities.push(format!(
@@ -380,6 +394,8 @@ struct StepWriter<'a> {
     surface_map: HashMap<usize, u64>,
     /// Plane axis and ADVANCED_FACE sense must change together.
     reversed_cap: Option<usize>,
+    /// Start a tightly toleranced shell on a straight lateral wall.
+    first_wall: Option<FaceId>,
     /// Straight seams with explicit traces at both ends of the angular domain.
     seams: HashMap<EdgeId, seam::Seam>,
     /// Unambiguous seam endpoints, indexed by STEP vertex id.
@@ -441,7 +457,8 @@ impl<'a> StepWriter<'a> {
             edge_map: HashMap::new(),
             oriented_edge_map: HashMap::new(),
             surface_map: HashMap::new(),
-            reversed_cap: sketch::reverse_cap(solid),
+            reversed_cap: None,
+            first_wall: None,
             seams: HashMap::new(),
             seam_vertices: HashMap::new(),
             loop_map: HashMap::new(),
@@ -481,6 +498,9 @@ impl<'a> StepWriter<'a> {
         // Reconstruct analytic edges (chord chains → lines, arcs or splines) up front so
         // write_edges/write_loops can consult the plan.
         self.plan = plan_edge_merges(self.solid)?;
+        if self.first_wall.is_some() && !sketch::fine_supports(self.solid, &self.plan) {
+            self.first_wall = None;
+        }
         self.junctions = junction_vertices(self.solid, &mut self.orphan_faces);
         self.seams = self.distant_seams();
         // Write all geometry and topology
@@ -2243,7 +2263,12 @@ impl<'a> StepWriter<'a> {
 
     fn write_shell(&mut self, id: vcad_kernel_topo::ShellId) -> u64 {
         let shell = &self.solid.topology.shells[id];
-        let face_ids: Vec<u64> = shell.faces.iter().map(|fid| self.face_map[fid]).collect();
+        let mut face_ids: Vec<u64> = shell.faces.iter().map(|fid| self.face_map[fid]).collect();
+        if let Some(first) = self.first_wall {
+            if let Some(i) = shell.faces.iter().position(|&id| id == first) {
+                face_ids[..=i].rotate_right(1);
+            }
+        }
 
         let shell_id = self.alloc_id();
         let entity = write_closed_shell("", &face_ids);

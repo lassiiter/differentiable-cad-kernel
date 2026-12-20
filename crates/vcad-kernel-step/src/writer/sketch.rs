@@ -1,7 +1,7 @@
 //! Rejoin two strips of one original cylinder for STEP. The extra
 //! generator locates minimum stock thickness during tessellation.
 
-use super::{BRepSolid, CylinderSurface};
+use super::{BRepSolid, ChainGeom, CylinderSurface, EdgeMergePlan, FaceId, Plane, Point3};
 
 pub(super) fn original_arc(solid: &BRepSolid) -> Option<BRepSolid> {
     let t = &solid.topology;
@@ -72,12 +72,17 @@ pub(super) fn original_arc(solid: &BRepSolid) -> Option<BRepSolid> {
     Some(export)
 }
 
+pub(super) struct NotchOrder {
+    pub reverse: Option<usize>,
+    pub wall: FaceId,
+}
+
 /// A very short arc followed by a nearly coincident straight edge can
 /// be converted into a line by OCCT's FixNotchedEdges. Use the equivalent
 /// plane with opposite axis and face sense to put the straight edge first
 /// in the support's positive traversal. Keep the oriented wire intact.
-pub(super) fn reverse_cap(solid: &BRepSolid) -> Option<usize> {
-    use super::{HalfEdgeId, Orientation, Plane};
+pub(super) fn notch_order(solid: &BRepSolid) -> Option<NotchOrder> {
+    use super::{HalfEdgeId, Orientation};
 
     let t = &solid.topology;
     if !t.split_arc_opening {
@@ -89,6 +94,8 @@ pub(super) fn reverse_cap(solid: &BRepSolid) -> Option<usize> {
     };
     let point = |h| t.vertices[t.half_edges[h].origin].point;
     let mut candidate = None;
+    let mut first = None;
+    let mut competing = false;
     for face in t.faces.values() {
         if face.orientation != Orientation::Forward || !face.inner_loops.is_empty() {
             continue;
@@ -122,18 +129,107 @@ pub(super) fn reverse_cap(solid: &BRepSolid) -> Option<usize> {
                 && along < side.dot(side)
                 && chord.cross(side).norm() <= 1e-7 * side.norm()
             {
-                // Two competing notches can require opposite directions.
-                if candidate.replace(index).is_some() {
-                    return None;
-                }
+                // On a cap with two opposite notches neither sense
+                // protects both. OCCT also repairs the first face of
+                // the shell differently. Lead with a straight wall so
+                // both caps get the declared model precision.
+                let twin = t.half_edges[line].twin?;
+                let id = t.loops[t.half_edges[twin].loop_id?].face?;
+                first.get_or_insert(id);
+                competing |= candidate.replace(index).is_some();
             }
         }
     }
     let index = candidate?;
-    (t.faces
+    let unique = t
+        .faces
         .values()
         .filter(|f| f.surface_index == index)
         .count()
-        == 1)
-        .then_some(index)
+        == 1;
+    Some(NotchOrder {
+        reverse: (!competing && unique).then_some(index),
+        wall: first?,
+    })
+}
+
+/// A product-wide distance uncertainty in millimetres. Only advertise
+/// this on a paired opening whose actual supports and fitted chains fit
+/// inside it with headroom for decimal serialization and frame arithmetic.
+pub(super) const FINE: f64 = 1e-10;
+
+pub(super) fn fine_supports(solid: &BRepSolid, plan: &EdgeMergePlan) -> bool {
+    let t = &solid.topology;
+    let tol = FINE / 4.;
+    let small = |p: Point3| (p - Point3::origin()).norm() * (128. * f64::EPSILON) < tol;
+    if t.shells.len() != 1 || !t.vertices.values().all(|v| small(v.point)) {
+        return false;
+    }
+    for face in t.faces.values() {
+        if !face.inner_loops.is_empty() {
+            return false;
+        }
+        let surf = solid.geometry.surfaces[face.surface_index].as_any();
+        let points = t.loop_vertices(face.outer_loop);
+        if let Some(plane) = surf.downcast_ref::<Plane>() {
+            if !small(plane.origin)
+                || !points.iter().all(|&v| {
+                    (t.vertices[v].point - plane.origin)
+                        .dot(*plane.normal_dir.as_ref())
+                        .abs()
+                        < tol
+                })
+            {
+                return false;
+            }
+        } else if let Some(c) = surf.downcast_ref::<CylinderSurface>() {
+            if !small(c.center)
+                || !points.iter().all(|&v| {
+                    let u = t.vertices[v].point - c.center;
+                    (u.cross(*c.axis.as_ref()).norm() - c.radius).abs() < tol
+                })
+            {
+                return false;
+            }
+        } else {
+            return false;
+        }
+    }
+    for chain in &plan.chains {
+        let ChainGeom::Arc {
+            center,
+            radius,
+            normal,
+        } = chain.geom
+        else {
+            return false;
+        };
+        if !small(center) || chain.closed || !chain.synth_points.is_empty() {
+            return false;
+        }
+        let (Some(a), Some(b)) = t.edge_faces(chain.edges[0]) else {
+            return false;
+        };
+        let axis = *normal.as_ref();
+        for id in [a, b] {
+            let surf = solid.geometry.surfaces[t.faces[id].surface_index].as_any();
+            // Bound the deviation of the entire fitted circle, including
+            // between samples, from both of its analytic supports.
+            let error = if let Some(p) = surf.downcast_ref::<Plane>() {
+                let n = *p.normal_dir.as_ref();
+                (center - p.origin).dot(n).abs() + radius * n.cross(axis).norm()
+            } else if let Some(c) = surf.downcast_ref::<CylinderSurface>() {
+                let n = *c.axis.as_ref();
+                (center - c.center).cross(n).norm()
+                    + (radius - c.radius).abs()
+                    + radius * n.cross(axis).norm()
+            } else {
+                return false;
+            };
+            if !error.is_finite() || error > tol {
+                return false;
+            }
+        }
+    }
+    true
 }

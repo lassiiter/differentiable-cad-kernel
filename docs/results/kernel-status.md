@@ -19,7 +19,9 @@ lacks a broad comparison with production kernels.
 | Cost | [CPU timings](stepped-cavities.md#cost-and-regressions) for capture and first derivatives | Large models, many parameters and matched external workloads. GPU integration checks remain open. |
 
 The [slot study](slot-incidence.md) fixes the radius velocity
-on all 41 original angles. During rotation, intermediate arc
+on all 41 original angles. [Native wall derivatives](arc-seeding.md)
+remove the two local probes on each of the 16 development
+programs. During rotation, intermediate arc
 samples can still move incorrectly even when both junctions
 follow the sketch exactly.
 
@@ -30,6 +32,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Native line and arc derivatives](arc-seeding.md) preserve all measured slot motion. All 160 STEP reimports pass. Fourteen of 80 nominal and edited meshes show angular volume bias.
 - The [slot incidence repair](slot-incidence.md) restores the eight missed through-cut pairs. The four-variable study passes 75 of 160 pairs. Four probes close to a sampling transition still refuse a topology change.
 - The [stepped cavity study](stepped-cavities.md) restores continuous moments in 16 counterbores. Blind and stepped holes pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 noiseless fits. In a separate [slot pilot](stepped-cavities.md#lines-and-arcs), 44 of 96 motion pairs pass. A nearby straight wall incorrectly constrains samples on the curved end.
 - The [mounting pattern study](mounting-rims.md) restores all 24 refused plates and passes 936 STEP checks, 648 derivative pairs and all 36 full moment Jacobians. At that revision the counterbore screen passed 128 mesh motion checks but lacked continuous moments in all 16 cases.

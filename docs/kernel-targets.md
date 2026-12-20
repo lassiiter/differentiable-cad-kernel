@@ -1,4 +1,4 @@
-# Kernel development targets v1.97
+# Kernel development targets v1.98
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -166,6 +166,7 @@ Version 1.94 records actual corner clearance and opens multiple independent rim 
 Version 1.95 records complete mounting patterns and adds stepped cavity moments.
 Version 1.96 verifies stepped cavity moments and adds line and arc extrusion motion.
 Version 1.97 records the tangent junction repair and the remaining angular motion failures.
+Version 1.98 adds native wall derivatives for verified mixed profiles and measures rotation bias after dimension edits.
 
 ## What counts as success
 
@@ -219,7 +220,7 @@ establish solid validity, shape fidelity or gradient correctness.
 | Physical arc clearance | Preserve a full drill disk near a rounded corner, including both caps and their gradients. | [70 programs](results/arc-clearance.md) pass 140 STEP imports and 980 derivative pairs. Three wrong-volume cases are fixed. After lip expansion, 44 of 252 pairs still need recapture. |
 | Multiple finishes | Retain all independent rims through edits, replay, differentiation and STEP. | [Mounting plates](results/mounting-rims.md) pass 48 regular patterns, 468 detailed builds and 648 derivative pairs. The initial [counterbore screen](results/mounting-rims.md#counterbores) found 16 refusals. |
 | Blind holes and counterbores | Integrate each cylindrical section between moving planes. Verify derivative and STEP fidelity on both cap sides and drill orders. | [Stepped cavities](results/stepped-cavities.md) pass 376 builds, 752 STEP imports, 768 derivative pairs and 16 recovery runs. The two seeded cohorts are regression data. |
-| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The two-variable screen passes 52/96 pairs and the four-variable screen 75/160. All models still use local numerical probes. |
+| Line and arc extrusions | Preserve trimmed walls, stable mesh motion and analytical seeds on extrusions and through cuts. | [Slot junctions](results/slot-incidence.md) pass the 41-angle radius sweep. The two-variable screen passes 52/96 pairs and the four-variable screen 75/160. [All 16](results/arc-seeding.md) now use native surface derivatives. Fourteen of 80 nominal and edited meshes have a spurious angular volume slope. |
 | Paired finishes | Keep the first treatment intact through drilling and finishing a second hole. | [64 histories](results/paired-finishes.md) pass 576 builds and 896 directional checks. One treated end per independent hole. |
 | Continuous plate moments | Fit two radii and a finish, then export and edit at 48 and 128 segments. | [Plate study](results/plate-moments.md) passes all 32 fits and 64 STEP checks on 16 programs with known stock and pose. Noisy measurements and general trimmed solids remain open. |
 | Recovery | Evaluate known dimensions and pose on new mechanical parts, including faithful edits and exports after fitting. | Extend the [controlled recovery experiments](results/occt_inner/README.md). Separate ambiguity and optimization failure from a wrong geometry derivative. |
@@ -3318,6 +3319,12 @@ topology changes visible. Check the angular motion of intermediate
 stations on split arcs as well as the eight line junctions.
 Compare mesh volume differences against both the analytical zero
 and autograd. The original criteria and unopened seed still apply.
+
+Keep the [80 edited measurements](results/arc-seeding.md#edited-solids)
+and both construction variants. Check the motion of the common
+generator of two consecutive arcs on one cylinder before checking
+the interpolated samples. Verify the exact pose invariants and
+keep all 16 programs free of local and full numerical probes.
 
 ### Polygon extrusion and cap closure
 

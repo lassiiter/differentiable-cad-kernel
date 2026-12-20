@@ -3,41 +3,39 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.97 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.98 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 97](slot-incidence.md), a partial checkpoint of the
-line and arc extrusion study. Native commits `5fab46a69` and
-`3b7cfd393`, drivers `79340bd27`. See the
-[manifest](slot-incidence/manifest.json) and
-[commands](slot-incidence.md#reproduction). The through-slot
-radius failures are fixed. All 41 original angles, 42 finer
-probes and 80 edited STEP imports pass. Four of 40 probes nearer
-a grid collision still refuse a topology change. Rust passed
-1,203 with four ignored, Python 650 with 18 skipped, the optional
-build 24 joined tests and the separate OCCT reader check passed.
+[Round 98](arc-seeding.md), native `e4c9689ce` and driver
+`ec29c2aa4`. The [manifest](arc-seeding/manifest.json) and
+[reproduction commands](arc-seeding.md#reproduction) cover both
+builds. All 16 slot programs now use native surface derivatives
+and all 160 edited STEP imports pass. The 41-angle radius sweep,
+42 finer cases and four existing refusals are unchanged.
+Rust passed 1,203 with four ignored, Python 660 with 18 skipped,
+the optional build 24 joined tests and the OCCT void check passed.
 
 ## Next milestone
 
 1. Continue [line and arc extrusions](../kernel-targets.md#native-motion-of-line-and-arc-extrusions).
    Run `python scripts/probe_slot_pose.py target/pose.json`.
-   Only 75 of 160 pairs pass. Junctions are correct, but
-   intermediate arc samples miss angular velocity and two cut
-   meshes have spurious angular volume slopes. Inspect
-   `vcad-kernel-tessellate/src/frozen.rs` and
-   `vcad-kernel-diff/src/seam.rs` for cylinder phase transport.
-   Compare the semicircle and quarter-arc cases 10 and 14.
-   Verify analytic wall rates and winding in
-   `dcad-core/src/seed/extrude.rs` before replacing the two local
-   probes. Preserve polygon and radius regressions. Standalone
-   cap indexing still changes on 77 two-variable edits.
-   Profile the [backward slowdown](slot-incidence.md#cost-and-tests)
-   of 6.8–11.5% on cuts in two timing comparisons. Keep
-   seed 973417 unopened until the full development gate passes.
+   Only 75/160 pairs pass, and only one complete four-variable
+   program. [Cases 4 and 14](arc-seeding/phase98.log.gz) lose
+   0.0174533 mm/degree on the common generator between quarter
+   arcs. Resolve the missing spin there before interpolating either rail.
+   Compare standalone cases 0 and 4 and through cuts 10 and 14.
+   Inspect `sketch_rims` in `vcad-kernel-tessellate/src/frozen.rs`,
+   `cylinder_phase` in `vcad-kernel-diff/src/seam.rs` and the
+   spin removal in `dcad-core/src/seed.rs`. Recheck forward,
+   adjoint, frozen and fresh motion separately. Preserve native
+   rates on all 16. Two nominal and 14 of 80 edited meshes have
+   angular volume bias. Standalone cap indexing changes on 77
+   two-variable edits. Keep seed 973417 unopened until the full
+   development gate passes.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and
@@ -67,6 +65,11 @@ build 24 joined tests and the separate OCCT reader check passed.
    checks.
 
 ## Earlier results
+
+- [Round 97](slot-incidence.md) restored through-slot radial motion
+  across 41 angles and 42 finer probes. Four of 40 very close
+  probes still encounter a topology change. Recheck the
+  [timings](slot-incidence.md#cost-and-tests) after further changes.
 
 - [Round 96](stepped-cavities.md) restored 16 counterbore
   moment requests. Blind and stepped holes passed 376 builds,

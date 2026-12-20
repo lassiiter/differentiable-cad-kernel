@@ -99,15 +99,7 @@ def test_floor_at_wall_and_near_stock_cap(tmp_path, tilt, side, reverse):
     v, f, normals, attr, _, meta = sample(t)
     handle = meta.handle
     assert b"B_SPLINE_CURVE_WITH_KNOTS" in handle.export_step_bytes()
-    directed = torch.cat([f[:, [i, (i+1) % 3]] for i in range(3)]).long()
-    ids = directed[:, 0]*len(v)+directed[:, 1]
-    opposite = directed[:, 1]*len(v)+directed[:, 0]
-    assert len(ids.unique()) == len(ids)
-    assert torch.equal(ids.sort().values, opposite.sort().values)
-    a, b, d = v[f.long()].unbind(1)
-    area = torch.cross(b-a, d-a, dim=1)
-    assert ((area[:, None]*normals[attr.long()]).sum(-1) > 0.).all()
-    grad, = torch.autograd.grad((a*area).sum()/6, t)
+    grad, = torch.autograd.grad(checked_volume(v, f, normals, attr), t)
     # Integrate the stock half-chord over the cutter circumference.
     mean = sum(math.sqrt(25.-(1.5*math.sin(math.tau*i/256))**2) for i in range(256))/256
     expected = -math.tau*1.5*(mean/c+float(t[0].detach()))
@@ -121,3 +113,48 @@ def test_floor_at_wall_and_near_stock_cap(tmp_path, tilt, side, reverse):
                        lambda: handle.evaluate_frozen_normals_f64_bytes(u.tolist())):
             with pytest.raises(dc.CadBuildError, match="uncertified surface-surface intersection"):
                 action()
+
+
+@pytest.mark.parametrize("offset", [0., .35])
+def test_shallow_stock_and_trim_stay_sewn(offset):
+    # Tripling only the opening grid left the stock open at both offsets.
+    m = dc.Model()
+    r = m.param("radius", 1.75)
+    depth = -math.sqrt(4.**2-(offset+1.75)**2)+.001
+    floor = m.param("floor", depth)
+    tool = m.cylinder(r, 10.+floor, segments=48).translate(0., 0., -10.)
+    tool = tool.rotate(0., 90., 19.).translate(0., offset, 8.)
+    part = (m.cylinder(4., 16., segments=48)-tool).rotate(13., 0., 0.)
+    p = m.compile(part.translate(-2., 0., 0.))
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, n, a, _, meta = p.forward_with_normals(
+        t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
+    grad, = torch.autograd.grad(checked_volume(v, f, n, a), t)
+    mean = sum(math.sqrt(16.-(offset+1.75*math.sin(math.tau*i/256))**2) for i in range(256))/256
+    assert abs(float(grad[0])/(-math.tau*1.75*(mean+depth))-1.) < .01
+    # A substantially deeper edit changes the sampling level. Never
+    # reuse an old tensor layout if the new signature differs.
+    u = t.detach().clone()
+    u[1] = 0.
+    fresh_values = p.forward_with_normals(
+        u, circle_segments=48, height_segments=1, mesh_dtype=u.dtype, retain_handle=True)
+    for evaluate, actual in ((meta.handle.evaluate_frozen_f64_bytes, fresh_values[0]),
+                             (meta.handle.evaluate_frozen_normals_f64_bytes, fresh_values[2])):
+        if meta.signature != fresh_values[-1].signature:
+            with pytest.raises(dc.TopologyChangedError):
+                evaluate(u.tolist())
+        else:
+            replay = torch.frombuffer(bytearray(evaluate(u.tolist())), dtype=t.dtype).reshape_as(actual)
+            torch.testing.assert_close(replay, actual, atol=1e-7, rtol=0.)
+
+
+def checked_volume(v, f, normals, attr):
+    directed = torch.cat([f[:, [i, (i+1) % 3]] for i in range(3)]).long()
+    ids = directed[:, 0]*len(v)+directed[:, 1]
+    opposite = directed[:, 1]*len(v)+directed[:, 0]
+    assert len(ids.unique()) == len(ids)
+    assert torch.equal(ids.sort().values, opposite.sort().values)
+    a, b, d = v[f.long()].unbind(1)
+    area = torch.cross(b-a, d-a, dim=1)
+    assert ((area[:, None]*normals[attr.long()]).sum(-1) > 0.).all()
+    return (a*area).sum()/6

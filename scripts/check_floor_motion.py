@@ -13,6 +13,7 @@ from check_blind_motion import motion, slopes
 from check_bore_study import require
 from probe_blind_drill import analytical, valid
 from probe_blind_limits import cases
+from probe_floor_sampling import SEED as SIZE_SEED, sizes, switches, varied
 from probe_floor_slopes import inputs
 from validate_blind_motion import target
 from validate_floor_motion import SEED, cohort
@@ -92,6 +93,52 @@ def rates(rows, first):
     print("initial" if first else "current", len(rows), "radius max", max(errors), "failed", len(failures))
 
 
+def sampling(data, *, trial=False, original=False):
+    failures, open_mesh, errors = [], [], []
+    specs = list(sizes())
+    if not trial:
+        require(data["seed"] == SIZE_SEED, "size seed")
+        specs.extend(varied())
+    for i, (x, row) in enumerate(zip(specs, data["sizes"], strict=True)):
+        require((x, 1, False) == tuple(row[k] for k in ("x", "sign", "reverse")), i)
+        ref = target(x)
+        require(row["target"] == ref and analytical(row["seeding"]), i)
+        require(row["valid"] == valid(row["mesh"]), i)
+        if not row["valid"]:
+            open_mesh.append(i)
+            require(not row["mesh"]["closed"] and not row["ok"], i)
+            continue
+        err = abs(row["rates"]["radius"]/ref["radius"]-1.)
+        errors.append(err)
+        if err >= .01:
+            failures.append(i)
+            require(not row["ok"], i)
+        else:
+            require(row["ok"], i)
+            slopes(row, ref, i)
+    require(open_mesh == ([6, 7] if trial else []), open_mesh)
+    if not (trial or original):
+        require(failures == [0, 26, 32, 34, 48, 60, 68, 83, 90], failures)
+    print("size inputs", len(specs), "open", len(open_mesh), "slope misses", len(failures), "max closed", max(errors))
+    jumps = []
+    for spec, row in zip(switches(), data["switches"], strict=True):
+        require(spec == tuple(row[k] for k in ("x", "sign", "reverse")), spec)
+        require(row["signature"] == row["layout"] == original, spec)
+        for side, end, replay in zip((-1, 1), row["ends"], row["replay"], strict=True):
+            require(side == end["side"] and valid(end["mesh"]) and end["valid"], spec)
+            require(abs(end["floor_rate"]/(-math.pi*2.25)-1.) < .01, spec)
+            for key in ("positions", "normals"):
+                if original:
+                    require(replay["valid"] and replay[key]["size"] > 0, spec)
+                else:
+                    require(replay[key]["kind"] == "TopologyChangedError" and "size" not in replay[key], spec)
+        a, b = row["ends"]
+        require((a["vertices"] == b["vertices"]) == original, spec)
+        jumps.append(abs(a["mesh"]["signed_mm3"]-b["mesh"]["signed_mm3"]))
+    print("threshold pairs", len(jumps), "same layout", original, "largest volume change", max(jumps))
+
+
+
 def check(folder, static=False):
     def read(key):
         path = folder/f"{key}.json"
@@ -105,9 +152,20 @@ def check(folder, static=False):
         require(all(data[k] == expected[k] for k in ("extension", "revision")), name)
         return data
 
-    for data, name, initial in ((first, "initial-slopes", True), (current, "slopes", False)):
-        boundaries(old["rows"], data["rows"], matched("replay")["rows"])
+    trial = read("rim-limits")
+    require(trial["extension"] not in {first["extension"], old["extension"], current["extension"]}, "rim build")
+    for data, name, initial in ((first, "initial-slopes", True), (trial, "rim-slopes", False),
+                                (current, "slopes", False)):
+        replay = matched("rim-replay", trial) if data is trial else matched("replay")
+        boundaries(old["rows"], data["rows"], replay["rows"])
         rates(matched(name, data)["rows"], initial)
+    before, after = read("grid-first"), matched("switch")
+    require(before["extension"] == first["extension"], "initial sampler")
+    sampling(before, original=True)
+    sampling(matched("rim-switch", trial), trial=True)
+    sampling(after)
+    for a, b in zip(before["sizes"], after["sizes"], strict=True):
+        require(not a["ok"] or b["ok"], a["x"])
     if not static:
         for reserved, reverse in product((False, True), repeat=2):
             key = ("near" if reserved else "depth")+("-reverse" if reverse else "")

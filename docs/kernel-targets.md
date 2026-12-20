@@ -131,6 +131,8 @@ Version 1.69 records [finite end clearance](results/finite-drill.md)
 and adds blind cuts on round stock.
 Version 1.70 records [blind drilling](results/blind-drill.md)
 and adds tests of floor clearance and contact.
+Version 1.71 records [floor clearance](results/blind-clearance.md)
+and adds shallow-cut size and sampling checks.
 
 ## What counts as success
 
@@ -2036,6 +2038,47 @@ Start all signs positive and alternate direction every
 case, offset every two, tilt every four and depth every
 eight. Rotate the result a further 37° around Z. Keep both
 parameterizations, both resolutions and all failures.
+
+The [round 71 measurements](results/blind-clearance.md)
+include the guarded disk bound and sampling experiments.
+Keep seed 719023 for regression.
+
+#### Shallow penetration and sampling changes
+
+Start with the [96-case size screen](results/blind-clearance.md#wider-shallow-cuts-and-changes-of-layout)
+at `fc31f33b`. These are development cases. Preserve the
+nine misses and the 16 threshold pairs as distinct problems.
+
+1. Recover the nine radius derivatives above 1% relative
+   error while retaining all 87 previous passes and 96
+   closed meshes. Preserve all earlier finite-end, shallow,
+   inclined, blind and through-cut controls. Include the
+   two 4 mm stock cases that opened during the rim-only trial.
+   Do not change the slope denominator, remove the centered
+   cases or substitute a continuous rate for the actual
+   mesh derivative. Report both rates separately.
+2. Compare the nine misses at both resolutions, in both
+   cutter parameterizations and with fresh STEP reimport.
+   Distinguish motion of each curved support, the planar
+   floor and the tessellation on the two caps. Check the
+   derivative against the independent circumference integral
+   and the same native, frozen, fresh and adjoint gates as the
+   [blind drill study](#blind-drills-on-round-stock).
+3. Check each sampling decision by signed changes of
+   10⁻⁶ and 5×10⁻⁶ mm, including a cap interval entering
+   or leaving the refinement region. Verify both end
+   meshes and report volume jumps, changes in connectivity,
+   layout and signature. Require explicit refusal of
+   incompatible replay. Seek a stable mesh over these
+   changes without moving the switch into another tested
+   neighborhood. A guarded refusal is a safety pass only.
+4. Record the cost and peak memory for both shallow and
+   ordinary cases. Compare equivalent operations against
+   the previous implementation. Before new independent
+   evaluation, freeze the candidate and predeclare a new
+   sample with variable radii, offsets, spins and poses.
+   Retain the size-screen seed 479105 as development data.
+
 
 ### Polygon extrusion and cap closure
 

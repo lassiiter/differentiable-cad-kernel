@@ -77,9 +77,10 @@ def transition(row):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--grid-only", action="store_true", help="reproduce the initial size grid")
     args = parser.parse_args()
     data = dict(**header(), seed=SEED, sizes=[], switches=[])
-    for x in (*sizes(), *varied()):
+    for x in sizes() if args.grid_only else (*sizes(), *varied()):
         row = dict(x=x, sign=1, reverse=False, ok=False)
         try:
             sample(row)

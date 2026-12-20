@@ -18,7 +18,7 @@ pub(crate) fn moments(b: &BRepSolid, seed: Option<&ParamSeeding>) -> Result<[D; 
     integrate(b, rates.as_deref())
         .filter(|v| v[0].real > 0. && v.iter().all(|x| x.real.is_finite() && x.dual.is_finite()))
         .ok_or_else(|| CoreError::InvalidSpec(
-            "plate_moments requires a certified rectangular or vertically rounded plate with one or two independent through bores and at most one supported rim finish per bore".into(),
+            "plate_moments requires a certified rectangular or vertically rounded plate with independent through bores and at most one supported rim finish per bore".into(),
         ))
 }
 

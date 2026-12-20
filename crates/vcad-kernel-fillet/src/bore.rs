@@ -35,11 +35,8 @@ pub(super) fn try_finish(
     {
         return None;
     }
-    // The two-hole cap triangulator supports at most two independent
-    // rings. Each can be the selected rim, in either drilling order.
-    if t.additional_rounded_bores.len() > 1 {
-        return None;
-    }
+    // Every intact wall contributes one ring per cap. Resolve by
+    // surface identity even when sewing has permuted the loops.
     let walls = std::iter::once(first).chain(t.additional_rounded_bores.iter().copied());
     let mut rims = Vec::new();
     for (id, face) in &t.faces {

@@ -2119,7 +2119,7 @@ fn weld_coincident_vertices(mesh: &mut TriangleMesh) {
 // trimmed mesher still copies the boundary vertices from the same
 // loops as the walls. Coarse welding can fuse two different rims.
 fn shared_trim_seams(topo: &Topology, interiors: &[std::ops::Range<usize>]) -> bool {
-    topo.rounded_bore.is_some() || topo.trimmed_patch.is_some_and(|id| {
+    edge_samples::bore_grid(topo) || topo.trimmed_patch.is_some_and(|id| {
         !interiors.is_empty()
             || (topo.trim_stations.is_empty() && topo.faces[id].inner_loops.len() >= 4)
     })
@@ -8096,7 +8096,12 @@ fn conical_face_grid(
         }
         // Use the rail positions directly for analytic quarter arcs.
         // A round trip through f32 would perturb their azimuth.
-        let rails = precise.as_deref_mut().filter(|_| topo.drilled_chain.is_some());
+        // Certified bore chamfers share both rings with the wall and
+        // cap. Preserve the same f64 points through a rigid placement.
+        let rails = precise.as_deref_mut().filter(|_| {
+            topo.drilled_chain.is_some()
+                || topo.bore_finishes().any(|[_, _, band]| band == topo.faces[face_id].surface_index)
+        });
         if let Some(mesh) = tessellate_cone_sector_two_chain(cone, &verts, reversed, rails) {
             return mesh;
         }

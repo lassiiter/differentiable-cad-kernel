@@ -96,6 +96,13 @@ fn refine_quarter(n: usize, inset: f64, holes: &[(f64, f64, f64)]) -> Vec<f64> {
     angles
 }
 
+/// These histories retain the two original cap boundaries. A drilled
+/// exterior chain uses the separate inset-corner schedule above.
+pub(crate) fn bore_grid(t: &Topology) -> bool {
+    t.rounded_bore.is_some()
+        || (t.bore_finish.is_some() && t.drilled_chain.is_none() && t.exterior_blend.is_none())
+}
+
 /// Recover the two radial directions of a certified corner in positive
 /// angular order. The same frame describes both cap arcs, even if the
 /// edge keys or the first half-edge change when rebuilding.
@@ -108,7 +115,7 @@ pub(crate) fn bore_corner(
     let face = topo.faces.get(wall)?;
     let surface = |k: usize| geom.surfaces.get(k)?.as_any().downcast_ref::<CylinderSurface>();
     let corner = surface(face.surface_index)?;
-    if topo.rounded_bore.is_none() || !topo.follows_rounded_stock(face.surface_index)
+    if !bore_grid(topo) || !topo.follows_rounded_stock(face.surface_index)
         || topo.loop_len(face.outer_loop) != 4
     {
         return None;
@@ -125,17 +132,33 @@ pub(crate) fn bore_corner(
     })?;
     let sag = r * (1. - (0.25 * PI / n as f64).cos());
     let mut holes = Vec::new();
-    for &i in topo.rounded_bore.iter().chain(&topo.additional_rounded_bores) {
-        let c = surface(i)?;
+    let mut include = |c: &CylinderSurface, radius: f64| {
         let d = c.center - corner.center;
         let (x, y) = (u.dot(d), v.dot(d));
         let reach = if x > 0. && y > 0. { x.hypot(y) } else { x.max(y) };
-        let gap = r - reach - c.radius;
+        let gap = r - reach - radius;
         if gap > 0. && gap <= 2. * sag {
             // Leave at least half the clearance between each chord and
             // the full bore disk, independently of the tool seam.
-            holes.push((x, y, c.radius + 0.5 * gap));
+            holes.push((x, y, radius + 0.5 * gap));
         }
+    };
+    for &i in topo.rounded_bore.iter().chain(&topo.additional_rounded_bores) {
+        let c = surface(i)?;
+        include(c, c.radius);
+    }
+    // Both rails of the upright follow the wider opening. Its band
+    // is a quarter torus or a 45-degree cone ending at the cap.
+    for [cap, wall, band] in topo.bore_finishes() {
+        let patch = geom.surfaces.get(band)?.as_any();
+        let radius = if let Some(t) = patch.downcast_ref::<vcad_kernel_geom::TorusSurface>() {
+            t.major_radius
+        } else {
+            let c = patch.downcast_ref::<ConeSurface>()?;
+            let plane = geom.surfaces.get(cap)?.as_any().downcast_ref::<Plane>()?;
+            (plane.origin - c.apex).dot(*c.axis.as_ref()).abs()
+        };
+        include(surface(wall)?, radius);
     }
     let mut angles = Vec::new();
     if !holes.is_empty() {
@@ -608,7 +631,7 @@ pub(crate) fn edge_interior_samples(
         None
     });
     let mut pts = sample_arc_grid(circle, a, b, params, floor);
-    if topo.rounded_bore.is_some() {
+    if bore_grid(topo) {
         let wall = if geom.surfaces[i1].as_any().is::<Plane>() { f2 } else { f1 };
         let (u, v) = (a - circle.center, b - circle.center);
         if u.dot(v).abs() < 1e-9 * circle.radius * circle.radius {

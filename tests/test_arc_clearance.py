@@ -52,3 +52,32 @@ def test_contact_does_not_create_independent_bore():
     p = program(45., 0.)
     with pytest.raises(dc.CadBuildError):
         p.capture(p.initial_theta(dtype=torch.float64), circle_segments=48)
+
+
+def test_frozen_corner_requires_recapture_after_subdivision_change():
+    p = program(30., .001)
+    t = p.initial_theta(dtype=torch.float64)
+    h = p.capture(t, circle_segments=48)
+    moved = t.detach().clone()
+    moved[0] += .0009
+    fresh = p.capture(moved, circle_segments=48)
+    assert not h.same_mesh_layout(fresh)
+    with pytest.raises(dc.DcadError, match="corner subdivision changed"):
+        h.evaluate_frozen_f64_bytes(moved.tolist())
+
+
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+def test_wider_opening_survives_a_rigid_motion(method):
+    m = dc.Model()
+    d = 3.-1.6/math.sqrt(2.)
+    stock = m.cube(12., 12., 10.).fillet_edges(3., direction=(0., 0., 1.))
+    stock = stock-m.cylinder(1., 12.).translate(d, d, -1.)
+    shape = getattr(stock, method)(.399, near=(d+1., d, 10.))
+    p = m.compile(shape.rotate(0., 0., m.param("yaw", 24.)))
+    t = p.initial_theta(dtype=torch.float64)
+    v, f, _, _, _, meta = p.forward_with_normals(
+        t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
+    assert meta.handle.same_mesh_layout(p.capture(t.detach()+1e-5, circle_segments=48))
+    a, b, c = v[f.long()].unbind(1)
+    vol = (a*torch.cross(b, c, dim=1)).sum()/6.
+    assert abs(torch.autograd.grad(vol, t)[0].item()) < 1e-7

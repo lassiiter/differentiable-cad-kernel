@@ -1421,7 +1421,7 @@ fn capture_rim_samples(
                     // near the opening. Capture the actual angular
                     // fraction for the velocity and replay rules.
                     let mut fraction = (j + 1) as f64 / (points.len() + 1) as f64;
-                    if topo.rounded_bore.is_some() && topo.follows_rounded_stock(topo.faces[wall].surface_index) {
+                    if crate::edge_samples::bore_grid(topo) && topo.follows_rounded_stock(topo.faces[wall].surface_index) {
                         let axis = *cylinder.axis.as_ref();
                         let center = cylinder.center + axis * (positions[a] - cylinder.center).dot(axis);
                         let u = positions[a] - center;
@@ -2361,7 +2361,7 @@ fn plate_corners(
     params: &TessellationParams,
 ) -> Result<Vec<PlateCorner>, FrozenError> {
     let topo = &brep.topology;
-    if topo.rounded_bore.is_some() {
+    if crate::edge_samples::bore_grid(topo) {
         let geom = &brep.geometry;
         let mut quarters = Vec::new();
         for (id, face) in &topo.faces {
@@ -2681,7 +2681,7 @@ fn capture_plan_inner(
         let chain = topo.drilled_chain.is_some();
         // Paired cap and corner samples use the same f64 rails. A
         // close drill can sit inside the ordinary 1e-3 mm weld cell.
-        let exact_grid = chain || topo.rounded_bore.is_some() || topo.transverse_drill.is_some()
+        let exact_grid = chain || crate::edge_samples::bore_grid(topo) || topo.transverse_drill.is_some()
             || shared_outer || corner_grid || !rims.is_empty()
             || (face.bezier_grid.is_none() && !coords.is_empty());
         let vertex_tol = if chain { 1e-10 } else if exact_grid { 1e-8 } else { VERTEX_MATCH_TOL };

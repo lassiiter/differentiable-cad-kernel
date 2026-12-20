@@ -35,9 +35,10 @@ def solids(folder, label, inputs):
     return accepted
 
 
-def motion(folder, clear):
-    rows = read(folder, "planes")["rows"]
-    require(rows == read(folder, "oldplanes")["rows"], "control change")
+def motion(folder, clear, label="planes"):
+    rows = read(folder, label)["rows"]
+    if label == "planes":
+        require(rows == read(folder, "oldplanes")["rows"], "control change")
     edits = switches = checks = comparable = 0
     failures = dict.fromkeys(NAMES, 0)
     maxima = {}
@@ -72,6 +73,7 @@ def motion(folder, clear):
             checks += 1
     print("changed layouts", switches, "/", edits, "comparable pairs", comparable, "/", checks)
     print("maxima", maxima, "slope misses", failures)
+    return edits, switches, checks, comparable, failures
 
 
 def timings(folder, clear):

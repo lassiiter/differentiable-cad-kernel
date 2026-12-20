@@ -2474,6 +2474,11 @@ as the previous sample, selecting only odd zero-based indices.
 Run after committing a candidate. Preserve failures in the
 denominator.
 
+[Round 80](results/helix-layout.md) passes 96/96 original
+and 144/144 reserved edits. All 40 nonzero volume derivatives
+pass at 48 segments. Seed 801483 is now regression data.
+CPU forward and reverse costs rose 27% and 25%.
+
 ### Operation survey beyond the original dimensions
 
 Include BicubicBlock in the [public node survey](../validation/occt_inner/operations.py).
@@ -2492,6 +2497,34 @@ gates. Use frozen steps 10⁻⁵ and 5 × 10⁻⁶ and fresh and OCCT
 steps 10⁻⁴ and 5 × 10⁻⁵. Retain all failures. This measures
 neighboring scalar values on the same designs. It is separate
 from a held-out evaluation on new designs or feature histories.
+
+[Round 80](results/helix-layout.md#operation-survey) passed
+all 28 examples and 56 variations. Seed 807024 is now public
+regression data.
+
+### Circular edge selection after a through bore
+
+Start with the [ten plate cases](results/helix-layout.md#finishing-a-bore-after-drilling).
+A query on the circular rim must never select a more distant
+straight edge. Require zero silent wrong results in capture
+and direct STEP. Report explicit refusals separately. Keep
+both plain controls, existing planar near queries and revolved
+rim tests. Probe displaced points, both caps and outer edges,
+including the distance tie. Use actual bounded edges, avoiding
+infinite support extensions and endpoint-only distance.
+
+For full modeling coverage require eight finished plates and
+successful radius and finish edits. Require one valid STEP solid
+with a coaxial cone or torus at the intended rim, correct
+radii, tangency where applicable and no unexpected split walls.
+Check direct and retained STEP volume to 10⁻⁶ relative and
+centroid to 10⁻⁵ mm against an independent OCCT construction.
+At 48 circle segments require oriented closure and volume
+and both nonzero slope errors below 1%. Check direct and
+mixed position and normal contractions against fresh and
+frozen differences at 10⁻⁵ and 5 × 10⁻⁶, with 10⁻⁶ scaled
+error, stable layout and native seeding. Freeze an additional
+sample before tuning the construction.
 
 ### Polygon extrusion and cap closure
 

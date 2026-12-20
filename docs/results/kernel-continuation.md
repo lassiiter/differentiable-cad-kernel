@@ -3,34 +3,33 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.79 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.80 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 79](helix-clearance.md), native `9d8ca4b0`, protocol
-`84ab74e7`. All 14 unsafe sweeps refuse capture and export.
-All ten clear STEP imports pass OCCT self-intersection and
-volume checks. Keep seed 791483 as regression data. See
-[reproduction](helix-clearance.md#reproduction) and the
-[manifest](helix-clearance/manifest.json).
+[Round 80](helix-layout.md), native `dc5a54b2`, survey
+`ac63051a`. The 240 edits and 120 helix derivative pairs
+pass, as do the 28 operation examples and 56 variations.
+Keep seeds 801483 and 807024 as regression data. The denser
+helix raises forward and reverse cost by 27% and 25%.
+See [commands](helix-layout.md#checks-and-reproduction)
+and [manifest](helix-layout/manifest.json).
 
 ## Next milestone
 
-1. [Helix cap stability and slope accuracy](../kernel-targets.md#helical-sweep-cap-stability-and-volume-derivatives).
-   Reproduce via `python scripts/probe_helix_motion.py target/caps.json`.
-   Fifty signed edits change 46 or 92 triangles, all on the end
-   planes. Inspect the cap loops created by `helical_tube`
-   and the dispatch in `planar_face_grid`. Test a deterministic
-   rim fan tied to the panel seam on verified convex caps.
-   Separately measure convergence of height and turn derivatives
-   under refinement along the path. Four rise slopes and three
-   turn slopes miss at 48. Never count frozen success as fresh
-   compatibility. Reserve seed 801483 until the next candidate.
-   The survey launcher also needs a BicubicBlock case before
-   rerunning the full operation matrix.
+1. [Circular edge selection](../kernel-targets.md#circular-edge-selection-after-a-through-bore).
+   Reproduce via `python scripts/probe_bore_rims.py target/rims.json`.
+   Four plain plates finish the wrong edge. Four rounded
+   plates refuse. Inspect `closest_planar_edge_endpoints`
+   in dcad-core and `resolve_edge_query` in vcad-kernel-fillet.
+   Prove which edge is closest on bounded curves and ensure
+   seeding uses the same selection. If the requested blend
+   is unsupported, explicitly refuse before attempting
+   construction on another edge. Retain the exact analytic
+   chamfer and fillet targets for the full modeling fix.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -63,6 +62,12 @@ volume checks. Keep seed 791483 as regression data. See
 
 ## Earlier results
 
+- [Round 79](helix-clearance.md), native `9d8ca4b0`, protocol
+  `84ab74e7`. All 14 unsafe sweeps refuse capture and export.
+  All ten clear STEP imports pass OCCT self-intersection and
+  volume checks. Keep seed 791483 as regression data. See
+  [reproduction](helix-clearance.md#reproduction) and the
+  [manifest](helix-clearance/manifest.json).
 - [Round 78](drill-stations.md), native `feb4994c`, protocol
   `b77f8623`. Stable station pairing restores 8/8 switched
   edits, passes all 183 two-row angle derivatives and preserves

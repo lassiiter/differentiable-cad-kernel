@@ -1,4 +1,4 @@
-# Kernel development targets v1.113
+# Kernel development targets v1.114
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3611,6 +3611,28 @@ nearby randomized scales, angles and offsets. Preserve the
 passes, full moment and mesh results, the 86 split rim
 checks and straight polygon controls. Record the cost of
 any new construction or repair.
+
+[Round 114](results/lower-arcs.md) passes all 24 original
+and 32 randomized gaps in this family. The full sweep has
+651/654 successful captures and 463/488 passing smooth edits.
+
+#### Crossings on different sketch arcs
+
+Recover [extra rows 21, 27 and 87](results/lower-arcs.md#broader-checks-and-open-issues)
+without losing the 651 accepted solids. Require 654/654 closed,
+oriented meshes and single valid STEP solids through both paths
+with relative volume error below 10⁻⁶ and centroid distance below
+10⁻⁵ mm. Compare trim endpoints, lengths and contiguous circular
+coverage within 10⁻⁸ mm on both caps. Sweep the sketch junction
+across the stock side at multiple scales and both windings.
+Include new randomized inputs. Check that removing the original
+junction does not swap support ownership or lose analytic seeding.
+At smooth inputs require scaled error under 10⁻⁷ for analytic endpoint
+rates and volume gradients, under 10⁻⁶ for same-plan and fresh
+differences at three probe sizes. Report any changed mesh layout
+and any rejected topology transition. Preserve the 70 contact
+safeguards, 182 full Jacobians, 56 eight-parameter checks and 277
+stable whole meshes. Compare runtime and ordinary mesh closure.
 
 ### Polygon extrusion and cap closure
 

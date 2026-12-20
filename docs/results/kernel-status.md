@@ -46,10 +46,10 @@ derivatives. [Three-point welds](weld-corners.md) restore
 restored all 544 unedited captures. [Moving cylindrical
 fans](cylinder-fans.md) correct 158 whole-mesh derivative
 failures. Eleven of 288 inputs still change layout. [Circular STEP
-trims](short-rims.md) now pass the volume checks on
-both export paths for all 640 captures. Three small
-arcs still collapse before export and prevent correct
-endpoint motion.
+trims](short-rims.md) and [paired openings](lower-arcs.md)
+now pass volume and centroid checks on both export paths
+for 651 of 654 cuts. Three wider-angle cuts still refuse
+capture. Smooth endpoint motion passes 463 of 488 cases.
 
 ## Results by study
 
@@ -58,6 +58,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Split sketch arcs](lower-arcs.md) keep both endpoints for 56 cuts and pass 448 whole-mesh parameter checks. The 182 available full moment Jacobians agree with high-precision derivatives.
 - [Short STEP rims](short-rims.md) recover 52 circular trims in 86 tests per path, including 28 hidden by the volume tolerance. Nine of 24 lower-arc cases still refuse capture and three lose an endpoint.
 - [Cylindrical fans](cylinder-fans.md) raise whole-mesh passes from 119 to 277 out of 288. All 640 unedited captures replay. Twenty STEP imports miss the volume threshold on each path.
 - [Cap replay](cap-replay.md) restores eight unedited captures. 449/488 smooth cuts pass endpoint checks. Whole-mesh motion agrees on 67/192 in the two newest groups.

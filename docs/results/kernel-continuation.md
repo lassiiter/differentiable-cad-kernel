@@ -3,40 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.113 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.114 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 113](short-rims.md), code `83885db5b`. See the
-[manifest](short-rims/manifest.json) and [commands](short-rims.md#reproduction).
-Both STEP paths now pass volume and centroid on 640/640
-captures, up from 620. The separate circular edge check
-passes 86/86 per path, up from 34. Rust passed 1,215
-with four ignored and the separate OCCT void check passed.
-Python passed 756 with 18 skipped plus six new tests run
-separately. The optional build passed 24 joined tests.
+[Round 114](lower-arcs.md) uses `207fd3d10` for the
+paired construction and `913b89329` for the ordinary mesh
+export guard. See the [manifest](lower-arcs/manifest.json)
+and [commands](lower-arcs.md#reproduction). Both STEP paths
+and unedited mesh replay pass on 651 of 654 cuts. All 24
+original and 32 randomized lower arcs pass eight-parameter
+fresh and frozen motion. Smooth endpoint checks pass 463/488.
+Rust passed 1,215 with four ignored, Python 773 with 18
+skipped and the optional joined build 24. The separate OCCT
+void check passed. After the export guard, 15 focused Rust
+and 96 Python tests passed and the two motion sweeps matched.
 
 ## Next milestone
 
-1. Recover [missing lower arcs](../kernel-targets.md#lower-arc-at-a-stock-opening).
-   Reproduce original chord rows 6, 24 and 42 with
-   `chord.py` and `lower.py` from the [endpoint study](short-rims.md#where-the-arc-is-already-missing).
-   Each pair of distinct endpoints maps to a single node.
-   Reverse windings fail earlier. Disabling coarse repair
-   or just welding loses exports and still collapses
-   those three pairs. Trace both ends through the Boolean
-   split, surface correction, initial vertex merging,
-   fine repair and mesh capture. Check the actual B-rep
-   loops and independent OCCT boundaries before changing
-   any derivative path. Preserve the other 12 native
-   passes in this group, all prior volume and STEP
-   checks, 640 replay checks, 277 whole meshes, 471 native
-   endpoint passes, 70 contact safeguards and 175 full
-   moment Jacobians. Follow with the 11 whole-mesh layout
-   changes and the remaining endpoint failures.
+1. Recover [openings across two arcs](../kernel-targets.md#crossings-on-different-sketch-arcs).
+   Start with `extra.py` from [round 114](lower-arcs.md#reproduction),
+   rows 21, 27 and 87. The 73° partition lies in the removed
+   part of the cutter. Compare to the passing opposite winding.
+   Check `arc_opening.rs`, which currently requires both
+   crossings inside a single sketch arc. Verify which supports
+   survive and test the loss of the partition before extending
+   ordered replay. Preserve [all earlier results](lower-arcs.md#broader-checks-and-open-issues).
+   Follow with the 11 whole-mesh layout changes, the 22
+   endpoint replay or layout failures and 57 failed one-sided
+   contact edits. Keep testing ordinary f32 mesh export.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion

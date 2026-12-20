@@ -3,35 +3,38 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.107 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.108 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 107](chord-endpoint.md), code `2e294a15b`. See the
-[manifest](chord-endpoint/manifest.json) and [commands](chord-endpoint.md#reproduction).
-All 46 exact chord contacts now close with positive volume on
-both STEP paths. The original sweep passes 45/54 mesh checks,
-40/54 continuous volume checks and 28/48 smooth motion checks.
-The prior 169 Jacobians and six new ones pass. Rust passed
-1,206 with four ignored, Python 732 with 18 skipped, the
-optional build 24 joined tests and the OCCT void check passed.
+[Round 108](chord-motion.md), code `f3c53e6e6`. See the
+[manifest](chord-motion/manifest.json) and [commands](chord-motion.md#reproduction).
+Recovered 46 incorrect velocities at a close planar
+subdivision. 173/200 smooth cuts pass. 14 refuse capture
+and 13 refuse velocity. All 175 full Jacobians and 350
+associated STEP checks hold. Four of 72 additional STEP
+volumes miss the threshold on both paths. Rust passed
+1,206 with four ignored, Python 736 with 18 skipped,
+the optional build 24 joined tests and the OCCT void
+check passed.
 
 ## Next milestone
 
-1. Address [motion near the chord](../kernel-targets.md#motion-near-the-chord).
-   Reproduce rows 12 and 13 of `chord.py` using `edits.py`.
-   With scale 0.5 and offset +0.0005 mm, the top endpoint
-   incorrectly follows the circle instead of the chord.
-   Compare the two caps before and after `repair_boundary_gaps`
-   in `vcad-kernel-booleans/src/repair.rs`. Trace the
-   intersections on the polygonized arc and the matching of
-   the two vertical edges. Disabling welding alone fails all
-   144 placements. Keep all 46 exact contacts and distinguish
-   the nine velocity refusals from the two wrong rates.
-   Preserve 175 continuous Jacobians and 350 STEP checks.
+1. Address [nearby surface constraints](../kernel-targets.md#nearby-surface-constraints).
+   Replay `stations.py` rows 24, 25, 48 and 49. Read
+   `incidenceTrace.log.gz` and inspect `vertex_incident_surfaces`
+   in `vcad-kernel-diff/src/seam.rs`. All three planes
+   intersect the corner exactly but additional cylinder
+   rows miss by about 0.0000827 mm. Verify true trim
+   incidence for complete triples and preserve rejection
+   at ambiguous or inconsistent junctions. Check the
+   nine earlier velocity errors separately. For STEP
+   see [short spans](chord-motion.md#short-spans-in-step)
+   and `step108.py` on rows 6–11. Keep the 46 exact
+   contacts and previous gap and derivative checks.
    The [mesh
    slope](wall-crossings.md#chord-error) target stays open.
    Five of ten intersection STEP volumes miss. Slot motion
@@ -67,6 +70,9 @@ optional build 24 joined tests and the OCCT void check passed.
    checks.
 
 ## Earlier results
+
+- [Round 107](chord-endpoint.md) fixed 37 exact contacts.
+  Both STEP paths now have positive volume on all 46.
 
 - [Round 106](partial-gaps.md) restored nine open meshes.
   71/84 overlaps pass and all six exact tangencies refuse.

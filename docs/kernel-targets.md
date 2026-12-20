@@ -1,4 +1,4 @@
-# Kernel development targets v1.107
+# Kernel development targets v1.108
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3504,6 +3504,24 @@ pass the geometric and continuous checks and extend the
 motion check to the 80 with nonzero offsets. Report layout
 changes separately. Check one-sided limits at exact contact.
 Preserve prior gap, tangent, mesh slope and cost controls.
+
+#### Nearby surface constraints
+
+Preserve the [173 smooth passes](results/chord-motion.md#motion-checks)
+and recover all 13 velocity refusals and 14 build refusals.
+Use the prior motion thresholds and require all 200 to
+pass. First address the four velocity failures in the
+72 new cuts. Check true incidence at the chord, circle
+and wall, including both caps and both windings. Preserve
+all 296 fresh and frozen normal checks. Require all 74
+weighted normal derivatives to pass. Add nearby cases that
+straddle the incidence tolerance and reject ambiguous
+matches. Preserve the 46 exact contacts and report the 60
+failed one-sided edits. Require the same STEP thresholds
+on all new cuts. Recover both exports on rows 6, 7, 8 and
+10 in [the cap study](results/chord-motion.md#short-spans-in-step),
+checking both the cap areas and boundary types. Retain all
+previous controls, performance thresholds and reserve policy.
 
 ### Polygon extrusion and cap closure
 

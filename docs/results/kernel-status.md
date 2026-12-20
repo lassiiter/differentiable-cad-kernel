@@ -38,8 +38,9 @@ original openings. A broader sweep exposes nine more open
 meshes near the end of the chord. [Short line crossings](partial-gaps.md)
 fix those nine. [Chord endpoint contact](chord-endpoint.md)
 restores all 46 exact wall contacts across two sweeps.
-At small offsets the top and bottom of the same opening
-can still move differently.
+[Planar corners](chord-motion.md) now keep both ends moving
+together on 46 previously incorrect cases. Close trims can
+still cause a refusal or export a straight edge for an arc.
 
 ## Results by study
 
@@ -48,6 +49,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Corner motion](chord-motion.md) passes 173/200 smooth cuts. Fourteen fail construction and 13 refuse velocity. A new 72-cut study finds four STEP volume misses.
 - [Chord endpoints](chord-endpoint.md) restore 37 cuts, including 14 inverted solids. All 175 full Jacobians pass. At nonzero offsets 28/48 original cuts pass the complete motion check.
 - [Partial gaps](partial-gaps.md) raise additional overlap coverage to 71/84 with all six tangencies refused. The new transition study passes geometry on 39/54 and continuous derivatives on 34/54.
 - [Stock trim closure](stock-trim.md) reaches 98/98 original through cuts and 62/84 additional overlaps. All 160 native Jacobians pass a high-precision comparison. Mesh volume bias and partial gaps remain.

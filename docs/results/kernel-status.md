@@ -35,7 +35,9 @@ still give the wrong sign for the translation gradient.
 now recover the solid derivatives for the closed cuts.
 [Cap splitting](stock-trim.md) closes the remaining seven
 original openings. A broader sweep exposes nine more open
-meshes near the end of the chord.
+meshes near the end of the chord. [Short line crossings](partial-gaps.md)
+fix those nine. When a chord endpoint sits exactly on the
+wall the mesh can still open and STEP can invert the solid.
 
 ## Results by study
 
@@ -44,6 +46,7 @@ its own revision. Later changes can resolve earlier failures.
 
 ### Plate features and finishes
 
+- [Partial gaps](partial-gaps.md) raise additional overlap coverage to 71/84 with all six tangencies refused. The new transition study passes geometry on 39/54 and continuous derivatives on 34/54.
 - [Stock trim closure](stock-trim.md) reaches 98/98 original through cuts and 62/84 additional overlaps. All 160 native Jacobians pass a high-precision comparison. Mesh volume bias and partial gaps remain.
 - [Trimmed plate moments](trimmed-moments.md) pass 91 eight-parameter programs and 182 STEP imports. Seven valid solids still fail to build. Six of 112 finest finite differences miss the derivative threshold.
 - [Wall crossings](wall-crossings.md) restore 6 shallow openings and 18 additional variants. A further 7 openings explicitly refuse an open boundary. Mesh volume bias and 5 intersection export errors remain.

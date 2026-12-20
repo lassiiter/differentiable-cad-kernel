@@ -1,4 +1,4 @@
-# Kernel development targets v1.105
+# Kernel development targets v1.106
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3466,6 +3466,25 @@ where the chord itself starts crossing the stock wall, and
 check static geometry, cap agreement and both derivatives
 under scaling. Keep the stock trim limits and cost checks
 above. Retain the previous near-wall and slot studies.
+
+#### Chord endpoint contact
+
+In [the 54-case transition study](results/partial-gaps.md#when-the-chord-endpoint-reaches-the-wall)
+require all 54 cuts to produce one closed oriented solid.
+Repair the three open meshes and six negative STEP volumes
+first. Refuse unsafe results while unsupported. Compare both
+cap loops and endpoints against the analytical section. Check
+each STEP path for validity, solid count, positive signed
+volume within 10⁻⁶ relative error and centroid distance under
+10⁻⁵ mm. Preserve all 39 successful mesh outcomes and 34
+continuous checks. Require all 48 smooth cases to meet the
+same motion and derivative criteria. At exact contact evaluate
+one-sided behavior and distinguish topology changes from
+a smooth local derivative. Probe additional rotations,
+translations and scales. Preserve 169 continuous Jacobians
+and 338 STEP imports in the previous two studies. Keep the
+13 remaining overlap refusals, mesh bias, other Boolean
+targets and reserve policy visible until resolved.
 
 ### Polygon extrusion and cap closure
 

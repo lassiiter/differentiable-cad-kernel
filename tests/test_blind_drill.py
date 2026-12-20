@@ -439,3 +439,61 @@ def test_blind_drill_translated_partition_rejects_stale_geometry():
             old.evaluate_frozen_f64_bytes(theta)
         with pytest.raises(dc.TopologyChangedError):
             old.evaluate_frozen_normals_f64_bytes(theta)
+
+
+@pytest.mark.parametrize("motion", ["stock", "grid", "tool", "tilt"])
+def test_blind_drill_stock_meridian(motion):
+    m = dc.Model()
+    angle = m.param("angle", 0.)
+    stock = m.cylinder(5., 16., segments=48)
+    tool = m.cylinder(1.5, 10., segments=48).translate(0., 0., -10.)
+    tool = tool.rotate(0., 73., 19.).translate(0., .35, 8.)
+    if motion == "stock":
+        stock = stock.rotate(0., 0., angle)
+    elif motion == "tilt":
+        stock = stock.rotate(angle, 0., 0.)
+    else:
+        tool = tool.rotate(0., 0., -angle)
+    cut = stock.blind_drill(tool)
+    if motion == "grid":
+        cut = cut.rotate(0., 0., angle)
+    p = m.compile(cut)
+    t = p.initial_theta(dtype=torch.float64, requires_grad=True)
+
+    def sample(u):
+        return p.forward_with_normals(u, circle_segments=48, height_segments=1,
+                                      mesh_dtype=t.dtype, retain_handle=True)
+
+    v, f, n, a, _, meta = sample(t)
+    h = meta.handle
+    assert h.analytical_seeding_stats()["full_fallback_params"] == 0
+    assert h.analytical_seeding_stats()["local_probe_steps"] == 0
+    dv = torch.frombuffer(bytearray(h.forward_velocities_bytes(0)), dtype=t.dtype).reshape_as(v)
+    rng = torch.Generator().manual_seed(289)
+    w, z = [torch.randn(q.shape, generator=rng, dtype=t.dtype)/len(q) for q in (v, n)]
+    gv, = torch.autograd.grad((v*w).sum(), t, retain_graph=True)
+    gn, = torch.autograd.grad((n*z).sum(), t)
+    torch.testing.assert_close(gv[0], (dv*w).sum(), atol=1e-9, rtol=0.)
+    invariant = motion in ("stock", "grid")
+    if invariant:
+        assert dv.abs().max() < 1e-10
+    else:
+        assert dv.abs().max() > .01
+    step = 1e-5
+    ends = []
+    for delta in ([-step, step, 19., 91.] if invariant else [-step, step]):
+        u = t.detach()+delta
+        q, g, r, b, _, fresh = sample(u)
+        assert meta.signature == fresh.signature and h.same_mesh_layout(fresh.handle)
+        assert torch.equal(f, g) and torch.equal(a, b)
+        if invariant:
+            torch.testing.assert_close(v, q, atol=1e-8, rtol=0.)
+            torch.testing.assert_close(n, r, atol=1e-8, rtol=0.)
+        for raw, actual in ((h.evaluate_frozen_f64_bytes(u.tolist()), q),
+                            (h.evaluate_frozen_normals_f64_bytes(u.tolist()), r)):
+            replay = torch.frombuffer(bytearray(raw), dtype=t.dtype).reshape_as(actual)
+            torch.testing.assert_close(replay, actual, atol=1e-7, rtol=0.)
+        ends.append((q, r))
+    (lo, nl), (hi, nh) = ends[:2]
+    torch.testing.assert_close(dv, (hi-lo)/(2*step), atol=1e-6, rtol=0.)
+    torch.testing.assert_close(gn[0], ((nh-nl)*z).sum()/(2*step), atol=1e-6, rtol=0.)

@@ -1517,8 +1517,13 @@ pub(crate) fn brep_boolean(
         } else {
             crate::freeze::freeze_circle_loops(&mut b, segments);
         }
-        crate::freeze::freeze_arc_chains(&mut a, solid_b, segments);
-        crate::freeze::freeze_arc_chains(&mut b, solid_a, segments);
+        // Both fixed blind rims already have shared material stations.
+        // The partial-arc pass would replace full rings with a world
+        // grid whenever the opposite seam spans all three coordinates.
+        if !fixed_blind {
+            crate::freeze::freeze_arc_chains(&mut a, solid_b, segments);
+            crate::freeze::freeze_arc_chains(&mut b, solid_a, segments);
+        }
     }
 
     // 1. Find candidate face pairs via AABB filtering

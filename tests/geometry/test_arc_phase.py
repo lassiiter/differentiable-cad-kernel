@@ -68,10 +68,20 @@ def test_near_grid_seam_replays_both_points(spin):
 
     speed = vectors(cap.forward_velocities_bytes(0))
     assert float(speed.norm(dim=1).max()) == pytest.approx(2. * math.pi / 180., abs=1e-9)
+    # A normal-only loss sees the cylinder rotation independently of
+    # the position terms. Include all split corners with nonuniform weights.
+    weights = torch.cos(0.37 * torch.arange(
+        len(cap.corner_normals_f64_bytes()) // 8, dtype=torch.float64))
+    adj, _ = cap.backward_with_normals_bytes(
+        bytes(3 * cap.num_vertices * 8), weights.numpy().tobytes())
     for h in [1e-7, 1e-6]:
         plus, minus = (vectors(cap.evaluate_frozen_f64_bytes([math.degrees(spin) + sign * h]))
                        for sign in [1, -1])
         torch.testing.assert_close((plus - minus) / (2. * h), speed, atol=1e-7, rtol=0.)
+        a, b = (vectors(cap.evaluate_frozen_normals_f64_bytes([math.degrees(spin) + sign * h]))
+                for sign in [1, -1])
+        normal_rate = weights @ ((a - b) / (2. * h)).flatten()
+        assert normal_rate.item() == pytest.approx(adj[0], abs=1e-7)
 
 
 @pytest.mark.parametrize("start,end", [(0., 1e-7), (-1e-7, 0.), (-1e-5, 1e-5)])

@@ -179,7 +179,7 @@ pub(super) fn join(
     }
     blank.geometry.curves_3d[2] = Box::new(Line3d::from_points(seam[0], seam[1]));
     let BooleanResult::BRep(mut other) =
-        brep_boolean(&blank, b, op, segments, mode, &mut false).ok()?;
+        brep_boolean(&blank, b, op, segments, mode, &mut false, false).ok()?;
     other.topology.transverse_drill?;
     if other.topology.shallow_drill {
         return None;
@@ -360,7 +360,7 @@ mod tests {
         let op = BooleanOp::Difference;
         let mode = ssi::SsiMode::Exact;
         let BooleanResult::BRep(one) =
-            brep_boolean(&stock, &drill(7. - 0.001, 7.), op, 48, mode, &mut false).unwrap();
+            brep_boolean(&stock, &drill(7. - 0.001, 7.), op, 48, mode, &mut false, false).unwrap();
         for z in [6.999, 8., 8.999, 8.999019, 15., 15.2] {
             assert!(join(&one, &drill(z, 7.), op, 48, mode).is_none(), "{z}");
         }

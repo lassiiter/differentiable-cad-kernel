@@ -27,6 +27,7 @@ pub(super) struct Drill {
     lateral: Vec3,
     half_gap: f64,
     pub(super) shallow: Option<Vec3>,
+    fixed_blind: bool,
 }
 
 // An axial span bounds the entire cylinder only for planar caps
@@ -71,6 +72,7 @@ pub(super) fn classify(
     b: &BRepSolid,
     op: BooleanOp,
     segments: u32,
+    fixed_blind: bool,
 ) -> Option<Decision> {
     if op != BooleanOp::Difference {
         return None;
@@ -118,10 +120,11 @@ pub(super) fn classify(
         let half_chord = ((stock.radius - offset) * (stock.radius + offset)).sqrt();
         let station = (f.center - frame.origin).dot(frame.x);
         let depth = half_chord + if f.positive_rim { -station } else { station };
-        (depth < 0.5 * tool.radius).then_some(if f.positive_rim { frame.x } else { -frame.x })
+        (fixed_blind || depth < 0.5 * tool.radius).then_some(if f.positive_rim { frame.x } else { -frame.x })
     });
     Some(Decision::Complete(Drill {
         shallow,
+        fixed_blind,
         floor,
         wall,
         drill,
@@ -148,22 +151,32 @@ fn refine_opening(
     toward: Vec3,
     floor: Floor,
     lateral: Vec3,
+    fixed_blind: bool,
 ) -> Vec<Point3> {
     let offset = (floor.center - center).dot(lateral);
     let mut refined = vec![ring[0]];
     for pair in ring.windows(2) {
         let (a, b) = (pair[0] - center, pair[1] - center);
         let mid = (a + b) * 0.5;
-        if mid.dot(toward) > 0.
-            && (mid.dot(lateral) - offset).abs() < floor.radius + 2. * radius * pitch
-        {
+        // A fixed plan refines the whole entrance half of the stock.
+        // Lateral edits no longer add or remove five stations each
+        // time a chord midpoint enters the moving footprint.
+        let selected = if fixed_blind {
+            // Include a chord centered at either quarter turn even
+            // if rigid motion changes the sign of the last bit.
+            mid.dot(toward) >= -1e-12 * radius
+        } else {
+            mid.dot(toward) > 0. && (mid.dot(lateral) - offset).abs() < floor.radius + 2. * radius * pitch
+        };
+        if selected {
             let x = a.normalize();
             let tangent = b - x * b.dot(x);
             let angle = tangent.norm().atan2(b.dot(x));
             if angle > 1e-12 {
                 let y = tangent.normalize();
-                for i in 1..6 {
-                    let (s, c) = (angle * i as f64 / 6.).sin_cos();
+                let count = if fixed_blind { 24 } else { 6 };
+                for i in 1..count {
+                    let (s, c) = (angle * i as f64 / count as f64).sin_cos();
                     refined.push(center + radius * (x * c + y * s));
                 }
             }
@@ -185,7 +198,7 @@ pub(super) fn freeze_stock(a: &mut BRepSolid, cut: Option<&Drill>, segments: u32
         let ring = crate::split::canonical_arc_points(center, radius, normal, seam, seam, segments);
         let pitch = std::f64::consts::TAU / crate::split::arc_segments(radius, segments) as f64;
         if let (Some(toward), Some(floor)) = (cut.shallow, cut.floor) {
-            return refine_opening(&ring, center, radius, pitch, toward, floor, cut.lateral);
+            return refine_opening(&ring, center, radius, pitch, toward, floor, cut.lateral, cut.fixed_blind);
         }
         if 4. * pitch <= cut.half_gap {
             return ring;
@@ -421,7 +434,7 @@ mod tests {
     use vcad_kernel_primitives::make_cylinder;
 
     fn certified(a: &BRepSolid, b: &BRepSolid, op: BooleanOp) -> Option<Drill> {
-        match classify(a, b, op, 48)? {
+        match classify(a, b, op, 48, false)? {
             Decision::Complete(cut) => Some(cut),
             Decision::UnresolvedCap => None,
         }

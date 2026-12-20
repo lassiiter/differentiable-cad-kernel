@@ -385,6 +385,9 @@ fn resolve_segments(segments: u32) -> u32 {
     }
 }
 
+type BooleanFn = fn(&BRepSolid, &BRepSolid, BooleanOp, u32)
+    -> Result<(BooleanResult, BooleanReport), BooleanError>;
+
 impl Solid {
     // =========================================================================
     // Constructors
@@ -655,7 +658,7 @@ impl Solid {
         other: &Solid,
         op: BooleanOp,
     ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
-        self.try_boolean_reported_impl(other, op, false)
+        self.try_boolean_reported_impl(other, op, boolean_op_reported)
     }
 
     /// Reported boolean that rejects candidate face pairs that require
@@ -665,17 +668,32 @@ impl Solid {
         other: &Solid,
         op: BooleanOp,
     ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
-        self.try_boolean_reported_impl(other, op, true)
+        self.try_boolean_reported_impl(other, op, boolean_op_reported_exact)
+    }
+
+    /// Drill a single blind transverse hole, keeping the entrance
+    /// sampling independent of depth and lateral displacement.
+    pub fn try_blind_drill(
+        &self,
+        other: &Solid,
+    ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
+        if self.as_brep().is_none() || other.as_brep().is_none() {
+            return Err(vcad_kernel_booleans::SsiError::Uncertified {
+                a: vcad_kernel_geom::SurfaceKind::Cylinder,
+                b: vcad_kernel_geom::SurfaceKind::Cylinder,
+            }.into());
+        }
+        self.try_boolean_reported_impl(other, BooleanOp::Difference, vcad_kernel_booleans::blind_drill_reported)
     }
 
     fn try_boolean_reported_impl(
         &self,
         other: &Solid,
         op: BooleanOp,
-        exact_ssi: bool,
+        boolean: BooleanFn,
     ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
         let before = self.provenance.len() + other.provenance.len();
-        let result = self.try_boolean_impl(other, op, exact_ssi)?;
+        let result = self.try_boolean_impl(other, op, boolean)?;
         // Anything appended beyond the two operands' inherited ledgers was
         // caused by this operation.
         let event = result.provenance.get(before).cloned();
@@ -821,14 +839,14 @@ impl Solid {
     }
 
     fn try_boolean(&self, other: &Solid, op: BooleanOp) -> Result<Solid, BooleanError> {
-        self.try_boolean_impl(other, op, false)
+        self.try_boolean_impl(other, op, boolean_op_reported)
     }
 
     fn try_boolean_impl(
         &self,
         other: &Solid,
         op: BooleanOp,
-        exact_ssi: bool,
+        boolean: BooleanFn,
     ) -> Result<Solid, BooleanError> {
         // Both operands' histories carry forward regardless of which path
         // runs — a loss upstream stays visible downstream.
@@ -851,11 +869,6 @@ impl Solid {
                 // raw `0` sentinel (e.g. a BRep built outside the primitive
                 // constructors) must not drive a 0-vertex circle loop.
                 let segments = resolve_segments(self.segments.max(other.segments));
-                let boolean = if exact_ssi {
-                    boolean_op_reported_exact
-                } else {
-                    boolean_op_reported
-                };
                 let (result, report) = boolean(a.as_ref(), b.as_ref(), op, segments)?;
                 let BooleanResult::BRep(brep) = result;
                 let names = match (&self.names, &other.names) {

@@ -433,6 +433,11 @@ pub enum NodeOp {
         a: usize,
         b: usize,
     },
+    /// Single blind transverse difference with fixed entrance sampling.
+    BlindDrill {
+        a: usize,
+        b: usize,
+    },
     Difference {
         a: usize,
         b: usize,
@@ -620,7 +625,7 @@ impl NodeOp {
                 height.collect_params(used);
                 turns.collect_params(used);
             }
-            NodeOp::Union { .. } | NodeOp::Difference { .. } | NodeOp::Intersection { .. } => {}
+            NodeOp::Union { .. } | NodeOp::BlindDrill { .. } | NodeOp::Difference { .. } | NodeOp::Intersection { .. } => {}
             NodeOp::Fillet { radius, .. } => radius.collect_params(used),
             NodeOp::Chamfer { distance, .. } => distance.collect_params(used),
             NodeOp::Shell { thickness, .. } => thickness.collect_params(used),
@@ -753,6 +758,7 @@ impl Program {
             node.collect_params(&mut deps);
             match node {
                 NodeOp::Union { a, b }
+                | NodeOp::BlindDrill { a, b }
                 | NodeOp::Difference { a, b }
                 | NodeOp::Intersection { a, b } => {
                     check_ref(*a)?;
@@ -1208,6 +1214,15 @@ impl Program {
                     Solid::from_brep(tube)
                 }
                 NodeOp::Union { a, b } => run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Union)?,
+                NodeOp::BlindDrill { a, b } => {
+                    let (part, loss) = solids[*a].try_blind_drill(&solids[*b]).map_err(|e| {
+                        CoreError::CadBuild(format!("node {i} blind_drill requires a certified transverse blind cut with stock clearance: {e}"))
+                    })?;
+                    if loss.is_some() || part.as_brep().is_none() {
+                        return Err(CoreError::DegradedToMesh(format!("node {i} blind_drill lost the analytic cut")));
+                    }
+                    part
+                }
                 NodeOp::Difference { a, b } => {
                     run_boolean(i, &solids[*a], &solids[*b], BooleanOp::Difference)?
                 }

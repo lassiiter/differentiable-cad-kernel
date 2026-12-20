@@ -40,7 +40,7 @@ def switches():
 
 
 def transition(row):
-    p = model(row["x"], row["sign"], row["reverse"])
+    p = model(row["x"], row["sign"], row["reverse"], fixed=row.get("fixed", False))
     t = p.initial_theta(dtype=torch.float64)
 
     def capture(side):
@@ -78,10 +78,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--grid-only", action="store_true", help="reproduce the initial size grid")
+    parser.add_argument("--fixed", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), seed=SEED, sizes=[], switches=[])
     for x in sizes() if args.grid_only else (*sizes(), *varied()):
-        row = dict(x=x, sign=1, reverse=False, ok=False)
+        row = dict(x=x, sign=1, reverse=False, ok=False, fixed=args.fixed)
         try:
             sample(row)
         except Exception as exc:
@@ -89,6 +90,7 @@ if __name__ == "__main__":
         data["sizes"].append(row)
     for x, sign, reverse in switches():
         row = dict(x=x, sign=sign, reverse=reverse)
+        row["fixed"] = args.fixed
         try:
             transition(row)
         except Exception as exc:

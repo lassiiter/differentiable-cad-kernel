@@ -43,7 +43,7 @@ def boundaries():
 
 def capture(row, path):
     x, sign = row["x"], row["sign"]
-    p = model(x, sign, row["reverse"])
+    p = model(x, sign, row["reverse"], fixed=row.get("fixed", False))
     t = p.initial_theta(dtype=torch.float64)
     ref = row["target"] = target(x)
     v, f, n, a, _, meta = p.forward_with_normals(
@@ -59,11 +59,12 @@ def capture(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--fixed", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), rows=[], boundaries=[])
     with tempfile.TemporaryDirectory() as work:
         for (kind, i, x), sign, reverse in product(configurations(), (1, -1), (False, True)):
-            row = dict(kind=kind, id=i, x=x, sign=sign, reverse=reverse)
+            row = dict(kind=kind, id=i, x=x, sign=sign, reverse=reverse, fixed=args.fixed)
             try:
                 capture(row, Path(work)/"opening.step")
             except Exception as exc:
@@ -71,6 +72,7 @@ if __name__ == "__main__":
                 print(kind, i, sign, reverse, row["error"], flush=True)
             data["rows"].append(row)
     for row in boundaries():
+        row["fixed"] = args.fixed
         try:
             transition(row)
         except Exception as exc:

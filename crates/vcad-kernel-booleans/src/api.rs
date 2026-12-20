@@ -379,7 +379,7 @@ pub fn boolean_op_reported(
     op: BooleanOp,
     segments: u32,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
-    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::BestEffort)
+    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::BestEffort, false)
 }
 
 /// Reported boolean for exact-mode callers. Candidate face pairs that need
@@ -391,7 +391,36 @@ pub fn boolean_op_reported_exact(
     op: BooleanOp,
     segments: u32,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
-    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::Exact)
+    boolean_op_with_ssi_mode(solid_a, solid_b, op, segments, SsiMode::Exact, false)
+}
+
+/// Exact difference with a depth-independent sampling schedule for
+/// one transverse blind cut. Verify the resulting drill certificate
+/// even when an early Boolean shortcut bypasses the splitter.
+pub fn blind_drill_reported(
+    stock: &BRepSolid,
+    tool: &BRepSolid,
+    op: BooleanOp,
+    segments: u32,
+) -> Result<(BooleanResult, BooleanReport), BooleanError> {
+    let uncertified = || SsiError::Uncertified {
+        a: vcad_kernel_geom::SurfaceKind::Cylinder,
+        b: vcad_kernel_geom::SurfaceKind::Cylinder,
+    };
+    // A disjoint tool can return its input untouched. Never accept an
+    // existing certificate on that input as proof of a new cut.
+    if op != BooleanOp::Difference
+        || cyl_cyl::detect_simple_cylinder(stock).is_none()
+        || cyl_cyl::detect_simple_cylinder(tool).is_none()
+    {
+        return Err(uncertified().into());
+    }
+    let result = boolean_op_with_ssi_mode(stock, tool, op, segments, SsiMode::Exact, true)?;
+    let BooleanResult::BRep(b) = &result.0;
+    if !b.topology.shallow_drill || result.1.missed_cut || result.1.reason.is_some() {
+        return Err(uncertified().into());
+    }
+    Ok(result)
 }
 
 fn boolean_op_with_ssi_mode(
@@ -400,10 +429,11 @@ fn boolean_op_with_ssi_mode(
     op: BooleanOp,
     segments: u32,
     ssi_mode: SsiMode,
+    fixed_blind: bool,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
     crate::timing::timed(crate::timing::Kind::Boolean, || {
         let (mut result, report) =
-            boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode)?;
+            boolean_op_reported_untimed(solid_a, solid_b, op, segments, ssi_mode, fixed_blind)?;
         let BooleanResult::BRep(brep) = &mut result;
         if op == BooleanOp::Difference && report.reason.is_none() && brep.topology.partial_turn.is_none() {
             if !report.missed_cut {
@@ -428,6 +458,7 @@ fn boolean_op_reported_untimed(
     op: BooleanOp,
     segments: u32,
     ssi_mode: SsiMode,
+    fixed_blind: bool,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
     // Analytic surfaces of both operands, kept so the mesh fallback's
     // result can be re-projected onto them (defect D: BSP splitting and
@@ -530,6 +561,7 @@ fn boolean_op_reported_untimed(
         segments,
         ssi_mode,
         &mut sphere_unrepresentable,
+        fixed_blind,
     )?;
     let result_mesh = result.to_mesh(segments);
 

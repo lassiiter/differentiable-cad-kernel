@@ -1463,6 +1463,7 @@ fn synthesize_param_analytical(
                 }
             }
             NodeOp::Union { a, b }
+            | NodeOp::BlindDrill { a, b }
             | NodeOp::Difference { a, b }
             | NodeOp::Intersection { a, b } => {
                 // Exact zero-rebuild Boolean surface provenance lookup.
@@ -1993,7 +1994,7 @@ fn synthesize_param_analytical(
             | NodeOp::RotateAxis { target, .. }
             | NodeOp::Scale { target, .. }
             | NodeOp::Mirror { target, .. } => source = *target,
-            NodeOp::Union { .. } | NodeOp::Difference { .. } | NodeOp::Intersection { .. } => break true,
+            NodeOp::Union { .. } | NodeOp::BlindDrill { .. } | NodeOp::Difference { .. } | NodeOp::Intersection { .. } => break true,
             _ => break false,
         }
     };

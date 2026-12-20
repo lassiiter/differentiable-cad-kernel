@@ -211,3 +211,56 @@ def test_shallow_radius_flux_and_stock_motion(reverse, case):
             torch.testing.assert_close(replay, actual, atol=1e-7, rtol=0.)
         samples.append(points)
     torch.testing.assert_close((samples[1]-samples[0])/2e-6, dv, atol=1e-6, rtol=0.)
+
+
+def local_drill():
+    model = dc.Model()
+    y = model.param("offset", 0.)
+    floor = model.param("floor", -4.25)
+    stock = model.cylinder(5., 16., segments=48)
+    tool = model.cylinder(1.5, 10.+floor, segments=48).translate(0., 0., -10.)
+    tool = tool.rotate(0., 90., 19.).translate(0., y, 8.)
+    return model.compile(stock.blind_drill(tool))
+
+
+@pytest.mark.parametrize("lateral", [False, True])
+def test_blind_drill_local_sampling(lateral):
+    p = local_drill()
+    pitch = math.tau/math.ceil(math.pi/math.acos(1.-.001/5.))
+    y = 5.*math.sin(10.5*pitch)*math.cos(.5*pitch)-1.5-10.*pitch
+    x = (y, -4.4) if lateral else (0., -4.25)
+    builds = []
+    for sign in (-1., 1.):
+        t = torch.tensor(x, dtype=torch.float64)
+        t[0 if lateral else 1] += sign*5e-6
+        t.requires_grad_()
+        v, f, n, a, _, meta = p.forward_with_normals(
+            t, circle_segments=48, height_segments=1, mesh_dtype=t.dtype, retain_handle=True)
+        v0, v1, v2 = v[f.long()].unbind(1)
+        volume = (v0*torch.cross(v1, v2, dim=1)).sum()/6.
+        grad, = torch.autograd.grad(volume, t)
+        assert abs(float(grad[1])/(-math.pi*1.5**2)-1.) < .01
+        builds.append((t.tolist(), v, n, f, a, meta, volume.item()))
+    left, right = builds
+    assert left[5].signature == right[5].signature
+    assert left[5].handle.same_mesh_layout(right[5].handle)
+    assert torch.equal(left[3], right[3]) and torch.equal(left[4], right[4])
+    for (q, v, n, *_), other in zip(builds, reversed(builds), strict=True):
+        h = other[5].handle
+        for expected, evaluate in ((v, h.evaluate_frozen_f64_bytes), (n, h.evaluate_frozen_normals_f64_bytes)):
+            replay = torch.frombuffer(bytearray(evaluate(q)), dtype=v.dtype).reshape_as(expected)
+            torch.testing.assert_close(replay, expected, atol=1e-7, rtol=0.)
+    # Lateral rate from integration of the stock chord over the tool disk.
+    slope = .1897824767116746 if lateral else -math.pi*1.5**2
+    assert abs((right[6]-left[6])/1e-5/slope-1.) < .01
+
+
+def test_blind_drill_rejects_through_or_unresolved_floor(tmp_path):
+    p = local_drill()
+    handle = p.capture([0., -4.25])
+    for values in ([0., -5.1], [0., 10.], [3.49, 0.]):
+        with pytest.raises(dc.CadBuildError, match="blind_drill"):
+            p.export_step(values, tmp_path/"bad.step")
+        assert not (tmp_path/"bad.step").exists()
+        with pytest.raises(dc.DcadError):
+            handle.evaluate_frozen_f64_bytes(values)

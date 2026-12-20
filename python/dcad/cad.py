@@ -115,6 +115,17 @@ class SolidRef:
         self._check_same_model(other)
         return self._model._add_node({"op": "difference", "a": self._node_id, "b": other._node_id})
 
+    def blind_drill(self, other: "SolidRef") -> "SolidRef":
+        """Subtract one transverse cylinder with a fully interior floor.
+
+        Use on cylindrical stock for local depth and offset edits. The
+        entrance grid stays refined independently of those dimensions.
+        Thin walls, through cuts and uncertified intersections raise a
+        build error. Check layout before reusing a captured mesh.
+        """
+        self._check_same_model(other)
+        return self._model._add_node({"op": "blind_drill", "a": self._node_id, "b": other._node_id})
+
     def intersection(self, other: "SolidRef") -> "SolidRef":
         """Exact B-rep Boolean intersection (`self & other`)."""
         self._check_same_model(other)

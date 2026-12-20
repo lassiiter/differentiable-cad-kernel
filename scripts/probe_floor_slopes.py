@@ -19,7 +19,7 @@ def inputs():
 
 def sample(row):
     x, sign, reverse = row["x"], row["sign"], row["reverse"]
-    p = model(x, sign, reverse)
+    p = model(x, sign, reverse, fixed=row.get("fixed", False))
     t = p.initial_theta(dtype=torch.float64)
     ref = row["target"] = target(x)
     v, f, m, a, _, meta = p.forward_with_normals(

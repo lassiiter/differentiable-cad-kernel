@@ -43,7 +43,7 @@ def configurations(reserved=False):
         yield [5., 1.5, state["y"], 8., 19., 13., -2., state["tilt"], state["floor"], 10.], state["sign"]
 
 
-def model(x, sign, reverse, turned=False):
+def model(x, sign, reverse, turned=False, *, fixed=False):
     m = dc.Model()
     stock, r, y, z, spin, pose, tx, tilt, floor, entrance = [
         m.param(k, v) for k, v in zip(NAMES, x, strict=True)]
@@ -52,7 +52,8 @@ def model(x, sign, reverse, turned=False):
     tool = tool.translate(0., 0., -floor if reverse else -entrance)
     axis = -sign if reverse else sign
     tool = tool.rotate(0., axis*90.-tilt, spin).translate(0., y, z)
-    part = (bar-tool).rotate(pose, 0., 0.).translate(tx, 0., 0.)
+    cut = bar.blind_drill(tool) if fixed else bar-tool
+    part = cut.rotate(pose, 0., 0.).translate(tx, 0., 0.)
     return m.compile(part.rotate(0., 0., 37.) if turned else part)
 
 

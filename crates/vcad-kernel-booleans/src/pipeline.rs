@@ -1454,6 +1454,7 @@ pub(crate) fn brep_boolean(
     segments: u32,
     ssi_mode: ssi::SsiMode,
     sphere_unrepresentable: &mut bool,
+    fixed_blind: bool,
 ) -> Result<BooleanResult, BooleanError> {
     debug_bool!("\n========== BREP BOOLEAN START ==========");
     debug_bool!("Operation: {:?}", op);
@@ -1477,7 +1478,7 @@ pub(crate) fn brep_boolean(
     // crate::freeze). Without this, results that keep an untouched analytic
     // face are watertight only by resolution coincidence, and any further
     // boolean on them cannot conform.
-    let cut = match transverse::classify(solid_a, solid_b, op, segments) {
+    let cut = match transverse::classify(solid_a, solid_b, op, segments, fixed_blind) {
         Some(transverse::Decision::Complete(cut)) => Some(cut),
         Some(transverse::Decision::UnresolvedCap) if matches!(ssi_mode, ssi::SsiMode::Exact) => {
             return Err(ssi::SsiError::Uncertified {
@@ -1492,6 +1493,13 @@ pub(crate) fn brep_boolean(
     let walls = cut.as_ref().map(transverse::Drill::pair);
     let shallow = cut.as_ref().is_some_and(|c| c.shallow.is_some());
     let floor = cut.as_ref().and_then(|c| c.floor);
+    let refinement = if fixed_blind { 8 } else if shallow { 2 } else { 1 };
+    if fixed_blind && !shallow {
+        return Err(ssi::SsiError::Uncertified {
+            a: SurfaceKind::Cylinder,
+            b: SurfaceKind::Cylinder,
+        }.into());
+    }
     if std::env::var("VCAD_NO_FREEZE").is_err() {
         transverse::freeze_stock(&mut a, cut.as_ref(), segments);
         if floor.is_some() {
@@ -1612,7 +1620,7 @@ pub(crate) fn brep_boolean(
                 surf_a.as_any()
                     .downcast_ref()
                     .zip(surf_b.as_any().downcast_ref())
-                    .and_then(|(stock, drill)| ssi::crossing_rings(stock, drill, shallow))
+                    .and_then(|(stock, drill)| ssi::crossing_rings(stock, drill, refinement))
             } else {
                 None
             };

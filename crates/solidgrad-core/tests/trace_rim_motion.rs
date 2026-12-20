@@ -297,4 +297,30 @@ fn branches(square: bool) {
         "joint,{square},{count},{expressions},{},{},{},{}",
         g[0], g[1], grad[0], grad[1]
     );
+
+    let mesh = build
+        .mesh_graph(
+            5,
+            &solidgrad_tessellate::TessellationParams {
+                circle_segments: 128,
+                height_segments: 4,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    let query = mesh.with_moments().unwrap();
+    let n = mesh.plan().nodes.len();
+    assert_eq!(n, 1748);
+    let w: Vec<_> = (0..n)
+        .map(|i| Vec3::new((i as f64).sin(), 0.2, -0.4))
+        .collect();
+    assert_eq!(trace::take(), trace::Work::default());
+    let (dm, dp) = query.jvp(&direction).unwrap();
+    let total = query.vjp(&w, load).unwrap();
+    assert_eq!(trace::take(), shared);
+    let dot = dm.into_iter().zip(load).map(|(a, b)| a * b).sum::<f64>()
+        + w.iter().zip(dp).map(|(&a, b)| a.dot(b)).sum::<f64>();
+    let error = (dot - total.contract_checked(&direction).unwrap()).abs();
+    assert!(error < 1e-10);
+    println!("full,{square},{n},{count},{expressions},{error:e}");
 }

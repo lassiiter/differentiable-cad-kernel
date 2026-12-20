@@ -5,7 +5,7 @@
 
 mod graph;
 mod parameters;
-pub use graph::{PlateGraph, PlateWithRims, RimGraph};
+pub use graph::{MeshGraph, MeshWithMoments, PlateGraph, PlateWithRims, RimGraph};
 pub use parameters::{ParameterPullback, ParameterRim};
 
 use super::history::{Input, RecordedBuild, ResolvedRim};
@@ -54,8 +54,10 @@ pub enum RimError {
     RestrictedGradient(VertexId),
     #[error("expected {expected} rim weight arrays, got {got}")]
     RimCount { expected: usize, got: usize },
-    #[error("expected {expected} station cotangents, got {got}")]
+    #[error("expected {expected} position cotangents, got {got}")]
     Length { expected: usize, got: usize },
+    #[error("unverified frozen through-cut mesh: {0}")]
+    InvalidMesh(&'static str),
     #[error("cannot verify continuous moments for this through-cut plate")]
     UnverifiedMoments,
     #[error("non-finite through-cut motion or cotangent")]

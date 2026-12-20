@@ -33,10 +33,7 @@ impl RecordedBuild<'_> {
         let body = self.solids()[output]
             .as_brep()
             .ok_or(HistoryError::InvalidResult)?;
-        let values = crate::seed::plate::moments(body, None, None)
-            .map_err(|_| RimError::UnverifiedMoments)?
-            .map(|v| v.real);
-        moments.verify(values)?;
+        let values = moments.values(body)?;
         Ok(PlateGraph {
             build: self,
             output,
@@ -58,7 +55,9 @@ impl PlateGraph<'_> {
     }
 
     pub fn vjp(&self, load: [f64; 4]) -> Result<ParameterPullback<'_>> {
-        self.graph.reverse(&[], &[], Some((&self.moments, load)))
+        let mut adj = self.graph.adjoints();
+        self.moments.seed(load, &mut adj)?;
+        self.graph.reverse(&[], &[], adj)
     }
 
     /// Only bind final rim stations when the objective needs them.
@@ -87,9 +86,9 @@ impl<'a> PlateWithRims<'a> {
     }
 
     pub fn vjp(&self, load: [f64; 4], weights: &[Vec<Vec3>]) -> Result<ParameterPullback<'_>> {
-        self.plate
-            .graph
-            .reverse(&self.rules, weights, Some((&self.plate.moments, load)))
+        let mut adj = self.plate.graph.adjoints();
+        self.plate.moments.seed(load, &mut adj)?;
+        self.plate.graph.reverse(&self.rules, weights, adj)
     }
 }
 
@@ -101,11 +100,22 @@ struct Hole {
 
 #[derive(Default)]
 pub(super) struct Moments {
-    stock: State,
+    pub(super) stock: State,
     holes: Vec<Hole>,
 }
 
 impl Moments {
+    pub(super) fn tool(&self, rim: usize) -> usize {
+        self.holes[rim / 2].tool
+    }
+
+    pub(super) fn values(&self, body: &solidgrad_brep::BRepSolid) -> Result<[f64; 4]> {
+        let values = crate::seed::plate::moments(body, None, None)
+            .map_err(|_| RimError::UnverifiedMoments)?
+            .map(|x| x.real);
+        self.verify(values)?;
+        Ok(values)
+    }
     pub(super) fn cut(
         &mut self,
         build: &RecordedBuild<'_>,
@@ -145,7 +155,7 @@ impl Moments {
     // Each term has volume A h and first moments A h c. The centers
     // share the same midplane. Axial motion of a through tool is free.
     fn sections(&self) -> impl Iterator<Item = (Option<usize>, State, f64)> + '_ {
-        std::iter::once((None, self.stock, self.stock.area)).chain(
+        std::iter::once((None, self.stock, self.stock.span[0] * self.stock.span[1])).chain(
             self.holes
                 .iter()
                 .map(|h| (Some(h.tool), h.state, -PI * h.state.radius * h.state.radius)),
@@ -179,7 +189,7 @@ impl Moments {
         Ok(())
     }
 
-    fn rates(&self, states: &[State]) -> Result<[f64; 4]> {
+    pub(super) fn rates(&self, states: &[State]) -> Result<[f64; 4]> {
         let stock = states[states.len() - 1];
         let [lo, hi] = self.stock.caps;
         let [dl, dh] = stock.caps;
@@ -190,7 +200,7 @@ impl Moments {
             let da = if tool.is_some() {
                 -2. * PI * s.radius * ds.radius
             } else {
-                ds.area
+                ds.span[0] * s.span[1] + ds.span[1] * s.span[0]
             };
             let dc = Vec3::new(ds.center.x, ds.center.y, (dl + dh) / 2.);
             let dv = da * (hi - lo) + area * (dh - dl);
@@ -223,7 +233,8 @@ impl Moments {
             if tool.is_some() {
                 g.radius -= 2. * PI * s.radius * da;
             } else {
-                g.area += da;
+                g.span[0] += da * s.span[1];
+                g.span[1] += da * s.span[0];
             }
         }
         Ok(())

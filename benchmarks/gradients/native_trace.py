@@ -5,17 +5,20 @@ import json
 from pathlib import Path
 import subprocess
 
+import numpy as np
 import solidgrad as sg
 from .architecture import CONTROLS, control, scaled, scaling_programs, weights
 
 
-def trace(binary, program, *, moments, faces=False):
+def trace(binary, program, *, moments, faces=False, recorded=False):
     theta = program.initial_theta().tolist()
     cap = program.capture(theta)
     w = weights(cap)
     payload = dict(spec=json.loads(program.spec_json), theta=theta,
                    weights=w.reshape(-1, 3).tolist(), moments=moments)
     cmd = [binary, "--once"] if faces else [binary]
+    if recorded:
+        cmd.append("--recorded-mesh")
     result = subprocess.run(cmd, input=json.dumps(payload), text=True, stdout=subprocess.PIPE,
                             stderr=None if faces else subprocess.PIPE)
     if result.returncode or result.stderr:
@@ -24,7 +27,12 @@ def trace(binary, program, *, moments, faces=False):
     mesh, _ = cap.backward_bytes(w.tobytes())
     if scaled(data["mesh"], mesh) > 1e-10:
         raise AssertionError("mesh pullback changed under instrumentation")
-    if moments and scaled(data["moments"], cap.plate_moments_jacobian()) > 1e-10:
+    if recorded:
+        load = [0.3, 0.02, -0.04, 0.07]
+        expected = mesh + np.asarray(cap.plate_moments_jacobian()) @ load
+        if scaled(data["combined"], expected) > 1e-10:
+            raise AssertionError("joint gradient disagrees with separate checked references")
+    elif moments and scaled(data["moments"], cap.plate_moments_jacobian()) > 1e-10:
         raise AssertionError("plate derivatives changed under instrumentation")
     return data
 
@@ -34,7 +42,10 @@ def verify(name, result):
     if len(samples) != 3:
         raise AssertionError("expected three warmed samples")
     for sample in samples:
-        for phase in ("capture", "first", "cached", "moments"):
+        if "joint" in sample:
+            if sample["after_drop_bytes"] or sample["reverse_visits"] != sample["capture"]["work"]["built_nodes"]:
+                raise AssertionError(f"{name} retained allocations or missed reverse visits")
+        for phase in ("capture", "first", "cached", "joint" if "joint" in sample else "moments"):
             if sample[phase] is None:
                 continue
             record = sample[phase]
@@ -62,7 +73,9 @@ def verify(name, result):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    parser.add_argument("--faces", action="store_true", help="trace the single through-cut on stderr")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--recorded-mesh", action="store_true", help="trace the nine A4 plate cases")
+    mode.add_argument("--faces", action="store_true", help="trace the single through-cut on stderr")
     args = parser.parse_args()
     if args.faces:
         trace(args.binary, control("bool_diff_hole"), moments=True, faces=True)
@@ -74,7 +87,10 @@ def main():
     programs["probe_control"] = model.compile(model.prism(6, model.param("radius", 3.0), 4.0))
     results = {}
     for name, program in programs.items():
-        result = trace(args.binary, program, moments=name not in ("fillet_all", "probe_control"))
+        plate = name not in ("fillet_all", "probe_control")
+        if args.recorded_mesh and not plate:
+            continue
+        result = trace(args.binary, program, moments=plate, recorded=args.recorded_mesh)
         verify(name, result)
         results[name] = result
     print(json.dumps(results, allow_nan=False))

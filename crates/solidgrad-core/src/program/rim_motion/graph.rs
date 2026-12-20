@@ -1,26 +1,29 @@
 //! Shared construction traversal for fixed-axis through cuts. A position
 //! query attaches each pair of final rims to its creating difference.
 //! The continuous observation consumes stock and tool supports directly.
+mod mesh;
 mod moments;
 use super::parameters::{axial, check_direction, scalar};
 use super::{HistoryError, ParameterPullback, RecordedBuild, Rim, RimError, RimMotion, RimRule};
 use crate::program::linear::{Linearization, Value};
 use crate::NodeOp;
+pub use mesh::{MeshGraph, MeshWithMoments};
 use moments::Moments;
 pub use moments::{PlateGraph, PlateWithRims};
 use solidgrad_math::{Point3, Vec3};
 
 type Result<T> = std::result::Result<T, RimError>;
 
-/// A stock carries cap heights and optionally a footprint (area and XY
-/// center). A cylindrical tool carries axis origin and radius.
+/// A stock carries cap heights and optionally a footprint (dimensions,
+/// yaw and XY center). A cylindrical tool carries axis origin and radius.
 /// The angle is an independent scalar since its admissibility must survive
 /// a zero objective gradient.
 #[derive(Clone, Copy, Default)]
 struct State {
     center: Vec3,
     radius: f64,
-    area: f64,
+    span: [f64; 2],
+    yaw: f64,
     caps: [f64; 2],
 }
 
@@ -28,7 +31,9 @@ impl State {
     fn accumulate(&mut self, other: Self) {
         self.center += other.center;
         self.radius += other.radius;
-        self.area += other.area;
+        self.span[0] += other.span[0];
+        self.span[1] += other.span[1];
+        self.yaw += other.yaw;
         for (z, dz) in self.caps.iter_mut().zip(other.caps) {
             *z += dz;
         }
@@ -36,7 +41,8 @@ impl State {
     fn finite(self) -> bool {
         super::finite(self.center)
             && self.radius.is_finite()
-            && self.area.is_finite()
+            && self.span.iter().all(|v| v.is_finite())
+            && self.yaw.is_finite()
             && self.caps.iter().all(|z| z.is_finite())
     }
 }
@@ -170,7 +176,7 @@ impl RecordedBuild<'_> {
                     let [x, y] = xy.map(|v| v.value);
                     let state = State {
                         caps: [0., height.value],
-                        area: x * y,
+                        span: [x, y],
                         center: Vec3::new(x / 2., y / 2., 0.),
                         ..State::default()
                     };
@@ -223,6 +229,7 @@ impl RecordedBuild<'_> {
                         let (sin, cos) = angle.value.sin_cos();
                         let rotation = Rotation { sin, cos };
                         body.state.center = rotation.apply(body.state.center);
+                        body.state.yaw += angle.value;
                         let arm = Vec3::z().cross(body.state.center);
                         body.spin = body.spin.map(|spin| scalars.add(spin, angle));
                         (
@@ -325,7 +332,8 @@ impl<'a> RimGraph<'a> {
     }
 
     pub fn vjp(&self, weights: &[Vec<Vec3>]) -> Result<ParameterPullback<'_>> {
-        self.graph.reverse(&self.rules, weights, None)
+        self.graph
+            .reverse(&self.rules, weights, self.graph.adjoints())
     }
 }
 
@@ -346,7 +354,7 @@ impl Traversal {
             let state = match op {
                 Op::Stock { height, xy } => State {
                     caps: [0., rate(height)],
-                    area: rate(xy[0]) * xy[1].value + xy[0].value * rate(xy[1]),
+                    span: xy.map(rate),
                     center: Vec3::new(rate(xy[0]) / 2., rate(xy[1]) / 2., 0.),
                     ..State::default()
                 },
@@ -375,6 +383,7 @@ impl Traversal {
                 } => {
                     let mut s = states[source];
                     s.center = rotation.apply(s.center) + arm * rate(angle);
+                    s.yaw += rate(angle);
                     s
                 }
                 Op::Difference {
@@ -402,6 +411,10 @@ impl Traversal {
         Ok((states, out))
     }
 
+    fn adjoints(&self) -> Vec<State> {
+        vec![State::default(); self.nodes.len()]
+    }
+
     /// Transpose each cut once, including both the newly created rims and
     /// the cap loads received from later cuts. All consumers contribute to
     /// a placement or primitive before its pullback runs.
@@ -409,17 +422,13 @@ impl Traversal {
         &self,
         rules: &[RimRule<'_>],
         weights: &[Vec<Vec3>],
-        moments: Option<(&Moments, [f64; 4])>,
+        mut adj: Vec<State>,
     ) -> Result<ParameterPullback<'_>> {
         if weights.len() != rules.len() {
             return Err(RimError::RimCount {
                 expected: rules.len(),
                 got: weights.len(),
             });
-        }
-        let mut adj = vec![State::default(); self.nodes.len()];
-        if let Some((obs, load)) = moments {
-            obs.seed(load, &mut adj)?;
         }
         let mut seeds = Vec::new();
         let mut constraints = Vec::new();
@@ -433,8 +442,8 @@ impl Traversal {
             match op {
                 Op::Stock { height, xy } => seeds.extend([
                     (height, g.caps[1]),
-                    (xy[0], g.center.x / 2. + g.area * xy[1].value),
-                    (xy[1], g.center.y / 2. + g.area * xy[0].value),
+                    (xy[0], g.center.x / 2. + g.span[0]),
+                    (xy[1], g.center.y / 2. + g.span[1]),
                 ]),
                 Op::Cylinder { radius } => seeds.push((radius, g.radius)),
                 Op::ShiftPlate { source, offset } => {
@@ -455,7 +464,7 @@ impl Traversal {
                     rotation,
                     arm,
                 } => {
-                    seeds.push((angle, g.center.dot(arm)));
+                    seeds.push((angle, g.center.dot(arm) + g.yaw));
                     g.center = rotation.transpose(g.center);
                     adj[source].accumulate(g);
                 }

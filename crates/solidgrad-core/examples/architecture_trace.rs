@@ -169,11 +169,101 @@ fn shared_history() -> Result<(), CoreError> {
     Ok(())
 }
 
+// Use the A0 payload and the same pre-capture baseline. Check the actual
+// visit sequence before dropping trace-owned storage. Keep that transient
+// allocation in the peak, but exclude it from retained and post-drop bytes.
+fn recorded_phase(base: usize, nodes: usize) -> Phase {
+    let mut work = trace::take();
+    let ids = std::mem::take(&mut work.graph_reverse);
+    assert!(ids.iter().copied().eq((0..nodes).rev()));
+    drop(ids);
+    assert_eq!(
+        work,
+        trace::Work {
+            rim_transposes: work.rim_transposes,
+            scalar_reverse: work.scalar_reverse,
+            ..Default::default()
+        }
+    );
+    assert!(work.rim_transposes > 0);
+    let live = LIVE.load(Relaxed);
+    Phase {
+        work,
+        live_bytes: live as isize - base as isize,
+        peak_bytes: PEAK.swap(live, Relaxed) as isize - base as isize,
+    }
+}
+
+fn recorded_mesh(program: &Program, input: &Input) -> Result<(), Box<dyn std::error::Error>> {
+    use solidgrad_math::Vec3;
+    use solidgrad_tessellate::TessellationParams;
+    let params = TessellationParams {
+        circle_segments: 24,
+        height_segments: 2,
+        ..Default::default()
+    };
+    let weights: Vec<_> = input
+        .weights
+        .iter()
+        .map(|&[x, y, z]| Vec3::new(x, y, z))
+        .collect();
+    let mut mesh = vec![0.; program.num_params()];
+    let mut combined = mesh.clone();
+    let nodes = program.spec().nodes.len();
+    let mut samples = Vec::new();
+    for pass in 0..5 {
+        trace::take();
+        let base = LIVE.load(Relaxed);
+        PEAK.store(base, Relaxed);
+        let build = program.build_with_history(&input.theta)?;
+        let graph = build.mesh_graph(program.spec().output, &params)?;
+        let capture = Phase::finish(base);
+        assert_eq!(
+            capture.work,
+            trace::Work {
+                full_builds: 1,
+                built_nodes: nodes,
+                ..Default::default()
+            }
+        );
+        mesh.copy_from_slice(graph.vjp(&weights)?.gradient()?);
+        let first = recorded_phase(base, nodes);
+        assert_eq!(mesh, graph.vjp(&weights)?.gradient()?);
+        let cached = recorded_phase(base, nodes);
+        combined.copy_from_slice(
+            graph
+                .with_moments()?
+                .vjp(&weights, [0.3, 0.02, -0.04, 0.07])?
+                .gradient()?,
+        );
+        let joint = recorded_phase(base, nodes);
+        assert_eq!(first.work, cached.work);
+        assert_eq!(first.work, joint.work);
+        drop(graph);
+        drop(build);
+        let after = LIVE.load(Relaxed) as isize - base as isize;
+        if pass >= 2 {
+            samples.push(serde_json::json!({
+                "capture":capture,"first":first,"cached":cached,"joint":joint,
+                "after_drop_bytes":after,"reverse_visits":nodes
+            }));
+        }
+    }
+    println!(
+        "{}",
+        serde_json::json!({"mesh":mesh,"combined":combined,"samples":samples})
+    );
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().nth(1).as_deref() == Some("--shared-history") {
         return Ok(shared_history()?);
     }
     let input: Input = serde_json::from_reader(std::io::stdin().lock())?;
+    if std::env::args().nth(1).as_deref() == Some("--recorded-mesh") {
+        return recorded_mesh(&Program::from_spec(input.spec.clone())?, &input);
+    }
     let program = Arc::new(Program::from_spec(input.spec)?);
     let mut mesh = vec![0.0; program.num_params()];
     let mut moments = input.moments.then(|| vec![[0.0; 4]; program.num_params()]);

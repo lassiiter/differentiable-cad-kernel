@@ -131,6 +131,23 @@ fn stock_dimensions_translation_rotation_and_orbit() {
     let theta = [10., 11., 6., 0.1, -0.2, 0.3, 3., 1.5, 7.];
     let build = program.build_with_history(&theta).unwrap();
     let graph = build.plate_graph(6).unwrap();
+    let mesh = build
+        .mesh_graph(
+            6,
+            &solidgrad_tessellate::TessellationParams {
+                circle_segments: 128,
+                height_segments: 4,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    let w: Vec<_> = (0..mesh.plan().nodes.len())
+        .map(|i| {
+            let t = i as f64;
+            solidgrad_math::Vec3::new(t.cos(), (t * 0.7).sin(), (t * 0.3).cos())
+        })
+        .collect();
+    let gradient = mesh.vjp(&w).unwrap();
     let weights = [0.31, 0.04, -0.02, 0.07];
     let pb = graph.vjp(weights).unwrap();
     let h = 1e-5;
@@ -139,12 +156,30 @@ fn stock_dimensions_translation_rotation_and_orbit() {
             let mut t = theta;
             t[k] += delta;
             let fresh = program.build_with_history(&t).unwrap();
-            fresh.plate_graph(6).unwrap().values()
+            (
+                fresh.plate_graph(6).unwrap().values(),
+                mesh.replay(&fresh).unwrap(),
+            )
         };
         let mut dir = [0.; 9];
         dir[k] = 1.;
         let rates = graph.jvp(&dir).unwrap();
-        let (a, b) = (edited(h), edited(-h));
+        let ((a, pa), (b, pb_mesh)) = (edited(h), edited(-h));
+        let rates_mesh = mesh.jvp(&dir).unwrap();
+        let mut worst = 0_f64;
+        let mut central = 0.;
+        let mut dot = 0.;
+        for i in 0..w.len() {
+            let fd = (pa[i] - pb_mesh[i]) / (2. * h);
+            worst = worst.max((rates_mesh[i] - fd).norm());
+            central += w[i].dot(fd);
+            dot += w[i].dot(rates_mesh[i]);
+        }
+        let derivative = gradient.gradient().unwrap()[k];
+        let fresh = (derivative - central).abs();
+        let adjoint = (derivative - dot).abs();
+        println!("moving,{k},{},{worst:e},{fresh:e},{adjoint:e}", w.len());
+        assert!(worst < 1e-7 && fresh < 1e-6 && adjoint < 1e-10);
         let error = close(
             rates,
             std::array::from_fn(|i| (a[i] - b[i]) / (2. * h)),

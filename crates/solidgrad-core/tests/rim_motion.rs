@@ -199,9 +199,35 @@ fn edited_rims_follow_their_own_witnesses() {
         let shared_loss = pb.contract_checked(&dir).unwrap();
         let shared_dot: f64 = shared.iter().zip(&loads).map(|(v, w)| dot(v, w)).sum();
         assert!((shared_dot - shared_loss).abs() < 1e-10);
+        let mesh = build
+            .mesh_graph(
+                7,
+                &TessellationParams {
+                    circle_segments: 128,
+                    height_segments: 4,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let mesh_query = mesh.with_moments().unwrap();
+        let mesh_weights = weights(mesh.plan().nodes.len(), case);
         let plate = build.plate_graph(7).unwrap();
         let joint = plate.with_rims().unwrap();
         let load = [0.3, 0.02, -0.04, 0.07];
+        let (mesh_dm, mesh_rates) = mesh_query.jvp(&dir).unwrap();
+        let mesh_loss = mesh_query
+            .vjp(&mesh_weights, load)
+            .unwrap()
+            .contract_checked(&dir)
+            .unwrap();
+        let mesh_dot = dot(&mesh_rates, &mesh_weights)
+            + mesh_dm
+                .into_iter()
+                .zip(load)
+                .map(|(a, b)| a * b)
+                .sum::<f64>();
+        let mesh_dual = (mesh_loss - mesh_dot).abs();
+        assert!(mesh_dual < 1e-10);
         let rates = plate.jvp(&dir).unwrap();
         assert_eq!(joint.jvp(&dir).unwrap(), (rates, shared.clone()));
         let continuous = plate.vjp(load).unwrap().contract_checked(&dir).unwrap();
@@ -322,6 +348,24 @@ fn edited_rims_follow_their_own_witnesses() {
             let pb = minus.plate_graph(7).unwrap().values();
             let fresh_moments = product(std::array::from_fn(|i| (pa[i] - pb[i]) / (2. * h)));
             let moment_error = (continuous - fresh_moments).abs();
+            let (a, b) = (mesh.replay(&plus), mesh.replay(&minus));
+            let n = mesh_rates.len();
+            if stable {
+                let (a, b) = (a.unwrap(), b.unwrap());
+                let mut central = fresh_moments;
+                let mut worst = 0_f64;
+                for i in 0..n {
+                    let fd = (a[i] - b[i]) / (2. * h);
+                    worst = worst.max((fd - mesh_rates[i]).norm());
+                    central += mesh_weights[i].dot(fd);
+                }
+                let e = (mesh_loss - central).abs();
+                println!("sweep,{case},{h},{n},{mesh_dual:e},{worst:e},{e:e}");
+                assert!(worst < 1e-7 && e < 1e-6);
+            } else {
+                assert!(a.is_ok() && matches!(b, Err(RimError::InvalidMesh(_))));
+                println!("sweep,{case},{h},{n},{mesh_dual:e},,");
+            }
             assert!(moment_error < 1e-6, "{case} {h} {moment_error}");
             let joint_error = if stable {
                 let e = (mixed - (fresh_moments + fresh_loss)).abs();
@@ -360,6 +404,17 @@ fn cancellation_does_not_hide_incompatible_seam_motion() {
     let load = [1., 2., 3., 4.];
     assert_eq!(plate.jvp(&spin).unwrap(), [0.; 4]);
     assert_eq!(plate.vjp(load).unwrap().gradient().unwrap()[2], 0.);
+    let mesh = build.mesh_graph(7, &TessellationParams::default()).unwrap();
+    let zeros = vec![Vec3::default(); mesh.plan().nodes.len()];
+    assert!(matches!(mesh.jvp(&spin), Err(RimError::ConflictingSeam(_))));
+    assert!(matches!(
+        mesh.with_moments()
+            .unwrap()
+            .vjp(&zeros, load)
+            .unwrap()
+            .gradient(),
+        Err(RimError::RestrictedGradient(_))
+    ));
     let mixed = joint.vjp(load, &zero).unwrap();
     assert!(matches!(
         joint.jvp(&spin),
@@ -427,4 +482,27 @@ fn cancellation_does_not_hide_incompatible_seam_motion() {
         ambiguous.rim_rules(6),
         Err(RimError::History(HistoryError::AmbiguousRim))
     ));
+}
+
+#[test]
+fn equal_counts_do_not_hide_a_seam_crossing() {
+    let program = spinning();
+    let build = |angle| {
+        program
+            .build_with_history(&[1.5, 4., angle, 0., -1.])
+            .unwrap()
+    };
+    let before = build(-0.02);
+    let after = build(0.02);
+    let plan = before
+        .mesh_graph(7, &TessellationParams::default())
+        .unwrap();
+    let other = after.mesh_graph(7, &TessellationParams::default()).unwrap();
+    assert_eq!(plan.plan().signature, other.plan().signature);
+    assert!(matches!(plan.replay(&after), Err(RimError::InvalidMesh(_))));
+    assert!(plan.replay(&build(-0.019)).is_ok());
+    assert_eq!(
+        before.plate_graph(7).unwrap().values(),
+        after.plate_graph(7).unwrap().values()
+    );
 }

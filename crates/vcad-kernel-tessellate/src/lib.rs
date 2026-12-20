@@ -5120,7 +5120,10 @@ fn cylindrical_face_grid(
         // 0.01 rad dedup, which then mistakes them for a FULL cylinder and
         // paints a 2π band. Any small-angular-span loop is near-planar —
         // fan-triangulate it verbatim instead.
-        if let Some(mesh) = tessellate_small_arc_fan(cyl, &verts, reversed) {
+        if let Some(mesh) = tessellate_small_arc_fan(cyl, &verts, reversed, precise.as_deref_mut()) {
+            if let Some(samples) = rulings.as_mut() {
+                samples.push(StripSample::CylinderFan);
+            }
             return mesh;
         }
     }
@@ -5539,6 +5542,7 @@ fn tessellate_small_arc_fan(
     cyl: &vcad_kernel_geom::CylinderSurface,
     verts: &[Point3],
     reversed: bool,
+    precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
     if verts.len() < 3 {
         return None;
@@ -5595,6 +5599,10 @@ fn tessellate_small_arc_fan(
 
     let centroid = Point3::from(poly.iter().map(|p| p.to_vec()).sum::<Vec3>() / poly.len() as f64);
     let mut mesh = TriangleMesh::new();
+    if let Some(out) = precise {
+        out.push(centroid);
+        out.extend_from_slice(&poly);
+    }
     for p in std::iter::once(&centroid).chain(poly.iter()) {
         mesh.vertices
             .extend_from_slice(&[p.x as f32, p.y as f32, p.z as f32]);
@@ -8031,6 +8039,7 @@ fn stitch_ring_to_boundary(
 enum StripSample {
     Generator(u32, u32, u32, f64),
     HelixMidpoint(u32, u32, u32),
+    CylinderFan,
 }
 
 /// Tessellate a conical face (lateral surface of a cone/frustum).

@@ -360,7 +360,7 @@ pub fn evaluate_with_second_derivative(
     let axial = crate::band::AxialFrame::new(brep);
     for (i, recipe) in plan.nodes.iter().enumerate() {
         match *recipe {
-            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => {
+            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::CylinderFan { .. } => {
                 positions.push(plan.base_positions[i]);
                 velocities.push(Vec3::zeros());
                 accelerations.push(Vec3::zeros());
@@ -519,6 +519,19 @@ pub fn evaluate_with_second_derivative(
         positions[i] = disk_mean(rim, &positions);
         velocities[i] = disk_mean_vector(rim, &velocities);
         accelerations[i] = disk_mean_vector(rim, &accelerations);
+    }
+    for sample in plan.cylinder_fans() {
+        use vcad_kernel_tessellate::frozen::{disk_mean, disk_mean_vector};
+        let (i, slot, rim) = sample?;
+        let (idx, wall) = crate::fan::support(brep, &ci, slot)?;
+        let (p, v, a) = crate::fan::second(
+            wall, [vel.get(idx), acc.get(idx)], disk_mean(rim, &positions),
+            disk_mean_vector(rim, &velocities), disk_mean_vector(rim, &accelerations),
+        )?;
+        anchor_check(i, &p, &plan.base_positions[i])?;
+        positions[i] = p;
+        velocities[i] = v;
+        accelerations[i] = a;
     }
     Ok(SeamMeshSecond {
         positions,

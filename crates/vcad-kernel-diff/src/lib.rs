@@ -44,6 +44,7 @@ mod mass;
 mod normals;
 mod optimize;
 mod band;
+mod fan;
 mod rim;
 mod slide;
 mod prism;

@@ -1654,7 +1654,7 @@ pub fn evaluate_with_sensitivity(
     let axial = crate::band::AxialFrame::new(brep);
     for (i, recipe) in plan.nodes.iter().enumerate() {
         match *recipe {
-            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => {
+            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::CylinderFan { .. } => {
                 positions.push(plan.base_positions[i]);
                 velocities.push(Vec3::zeros());
             }
@@ -1778,6 +1778,17 @@ pub fn evaluate_with_sensitivity(
         let (i, rim) = sample?;
         positions[i] = disk_mean(rim, &positions);
         velocities[i] = disk_mean_vector(rim, &velocities);
+    }
+    for sample in plan.cylinder_fans() {
+        use vcad_kernel_tessellate::frozen::{disk_mean, disk_mean_vector};
+        let (i, slot, rim) = sample?;
+        let (idx, wall) = crate::fan::support(brep, &ci, slot)?;
+        let (p, v) = crate::fan::first(
+            wall, seeding.get(idx), disk_mean(rim, &positions), disk_mean_vector(rim, &velocities),
+        )?;
+        anchor_check(i, &p, &plan.base_positions[i])?;
+        positions[i] = p;
+        velocities[i] = v;
     }
     Ok(SeamMesh {
         positions,

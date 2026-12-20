@@ -524,6 +524,16 @@ pub enum NodeRecipe {
     },
     /// Sample of a moving sector bounded by two tangent meridians.
     TangentBand(TangentBand),
+    /// Center of a narrow cylindrical fan. Project the welded rim
+    /// mean onto the current wall. UV is only used for face matching.
+    CylinderFan {
+        /// Canonical slot of the cylindrical wall.
+        face: u32,
+        /// Capture-time coordinates of the projected mean.
+        uv: Point2,
+        /// Index of the fan's ordered rim.
+        ring: u32,
+    },
     /// Fan center on a complete circular cap. The mean of its welded
     /// rim samples follows the axis even under in-plane translation.
     DiskCenter {
@@ -1086,6 +1096,7 @@ pub struct FrozenPlan {
     /// Per-node recompute recipes.
     pub nodes: Vec<NodeRecipe>,
     disk_rims: Vec<Vec<usize>>,
+    cylinder_rims: Vec<Vec<usize>>,
     // Canonical vertex -> (periodic wall slot, signed cap station).
     bore_stations: Vec<Option<(u32, i32)>>,
     drill_stations: Option<Vec<Option<DrillStation>>>,
@@ -1501,7 +1512,7 @@ impl FrozenPlan {
                 let primary = |k| {
                     !matches!(
                         self.nodes.get(k),
-                        None | Some(NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. })
+                        None | Some(NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::CylinderFan { .. })
                     )
                 };
                 Some(
@@ -2663,6 +2674,7 @@ fn capture_plan_inner(
             signature,
             nodes,
             disk_rims: Vec::new(),
+            cylinder_rims: Vec::new(),
             material_strips: vec![false; ci.faces.len()],
             plate_corners: Vec::new(),
             face_frames,
@@ -2778,6 +2790,7 @@ fn capture_plan_inner(
     let mut ring_rays = Vec::new();
     let mut cone_rays = Vec::new();
     let mut fans = Vec::new();
+    let mut wall_fans = Vec::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
         let surface = brep.geometry.surfaces[face.surface_index].as_ref();
@@ -3017,8 +3030,8 @@ fn capture_plan_inner(
                         (NodeRecipe::TopoVertex { .. }, _) => None,
                         (_, NodeRecipe::TopoVertex { .. }) => Some((recipe, position, kind)),
                         (NodeRecipe::Boundary { .. }, _) | (_, NodeRecipe::Boundary { .. }) => None,
-                        (NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::TangentBand(_) | NodeRecipe::AxialTorus { .. }, _)
-                        | (_, NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::TangentBand(_) | NodeRecipe::AxialTorus { .. }) => {
+                        (NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::CylinderFan { .. } | NodeRecipe::TangentBand(_) | NodeRecipe::AxialTorus { .. }, _)
+                        | (_, NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::CylinderFan { .. } | NodeRecipe::TangentBand(_) | NodeRecipe::AxialTorus { .. }) => {
                             unreachable!("interpolation is assigned only after all welds")
                         }
                         (
@@ -3159,6 +3172,13 @@ fn capture_plan_inner(
         for sample in local_rulings {
             let (mid, start, end, t) = match sample {
                 crate::StripSample::Generator(i, a, b, t) => (i, a, b, t),
+                crate::StripSample::CylinderFan => {
+                    if local_map.len() >= 4 && !local_map.contains(&u32::MAX) {
+                        let rim = local_map[1..].iter().map(|&j| j as usize).collect::<Vec<_>>();
+                        wall_fans.push((fi_u32, local_map[0] as usize, rim));
+                    }
+                    continue;
+                }
                 crate::StripSample::HelixMidpoint(i, a, b) => {
                     let [node, start, end] = [i, a, b].map(|k| local_map[k as usize] as usize);
                     rim_samples.push(RimSample {
@@ -3265,6 +3285,24 @@ fn capture_plan_inner(
             disk_rims.push(diameter.map_or(rim, |r| r.inputs[..2].to_vec()));
         }
     }
+    // Only the original interior sample may become a fan center.
+    // Welding may instead have promoted it to a trim or a vertex.
+    let mut cylinder_rims = Vec::new();
+    for (face, i, rim) in wall_fans {
+        if !matches!(nodes[i], NodeRecipe::SurfaceUv { face: owner, .. } if owner == face)
+            || rim.contains(&i)
+        {
+            continue;
+        }
+        let surface = &brep.geometry.surfaces[topo.faces[ci.faces[face as usize]].surface_index];
+        let wall = surface.as_any().downcast_ref::<CylinderSurface>()
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let point = cylinder_fan_point(wall, disk_mean(&rim, &base_positions))?;
+        let uv = invert_uv(surface.as_ref(), &point)?;
+        nodes[i] = NodeRecipe::CylinderFan { face, uv, ring: cylinder_rims.len() as u32 };
+        base_positions[i] = point;
+        cylinder_rims.push(rim);
+    }
     let opening_directions = ci.faces.iter().enumerate().filter_map(|(i, &id)| {
         let (_, y) = opening_meridian(brep, topo.faces[id].surface_index)?;
         Some((i as u32, y))
@@ -3301,6 +3339,7 @@ fn capture_plan_inner(
         signature,
         nodes,
         disk_rims,
+        cylinder_rims,
         material_strips,
         plate_corners: plate_corners(brep, params)?,
         face_frames,
@@ -3421,6 +3460,9 @@ fn evaluate_plan_impl(
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let anchor = plan.base_positions[i];
         match *recipe {
+            NodeRecipe::CylinderFan { face, uv, .. } => {
+                slot_samples.entry(face).or_default().push((uv, anchor, i));
+            }
             NodeRecipe::TangentBand(band) => {
                 slot_samples.entry(band.faces[0]).or_default().push((band.uv, anchor, i));
             }
@@ -3596,7 +3638,7 @@ fn evaluate_plan_impl(
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let anchor = plan.base_positions[i];
         let p = match *recipe {
-            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => anchor,
+            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::CylinderFan { .. } => anchor,
             NodeRecipe::AxialTorus { uv, fraction, .. } => {
                 let (chart, _, _) = section.ok_or(FrozenError::RecipeOutOfRange)?;
                 let p = chart.wall.evaluate(chart.uv(uv.x, fraction));
@@ -3831,6 +3873,19 @@ fn evaluate_plan_impl(
         let (i, rim) = sample?;
         positions[i] = disk_mean(rim, &positions);
     }
+    for sample in plan.cylinder_fans() {
+        let (node, slot, rim) = sample?;
+        let face = resolve_face(slot)?;
+        let wall = brep.geometry.surfaces[topo.faces[face].surface_index]
+            .as_any().downcast_ref::<CylinderSurface>()
+            .ok_or(FrozenError::RecipeOutOfRange)?;
+        let point = cylinder_fan_point(wall, disk_mean(rim, &positions))?;
+        let distance = (point - plan.base_positions[node]).norm();
+        if !distance.is_finite() || distance > MATCH_TOL {
+            return Err(FrozenError::CorrespondenceLost { node, distance });
+        }
+        positions[node] = point;
+    }
     if let Some(roof) = topo.trimmed_patch {
         // Topological counts and nearest-entity matches can stay valid
         // while a moving rim passes the frozen inset. Check the actual
@@ -3914,6 +3969,53 @@ fn check_graph_orientation(
         }
     }
     Ok(())
+}
+
+/// Radially project the mean of a narrow fan onto its cylindrical wall.
+/// The mean stays well away from the axis on a short arc. Reject a
+/// collapsed or incompatible rim before normalizing its radial vector.
+pub fn cylinder_fan_point<S: tang::Scalar>(
+    wall: &CylinderSurface<S>,
+    mean: tang::Point3<S>,
+) -> Result<tang::Point3<S>, FrozenError> {
+    let z = *wall.axis.as_ref();
+    let foot = wall.center + z * (mean - wall.center).dot(z);
+    let radial = mean - foot;
+    let r = radial.norm();
+    if !(wall.radius > S::ZERO && r > S::HALF * wall.radius && r < S::INFINITY) {
+        return Err(FrozenError::RecipeOutOfRange);
+    }
+    Ok(foot + radial * (wall.radius / r))
+}
+
+impl FrozenPlan {
+    /// Center, wall and ordered boundary nodes of each cylindrical fan.
+    /// Evaluate centers last in forward mode and scatter them first in reverse.
+    pub fn cylinder_fans(
+        &self,
+    ) -> impl Iterator<Item = Result<(usize, u32, &[usize]), FrozenError>> {
+        self.nodes
+            .iter()
+            .enumerate()
+            .filter_map(move |(i, recipe)| {
+                let NodeRecipe::CylinderFan { face, ring, .. } = *recipe else {
+                    return None;
+                };
+                let rim = self.cylinder_rims.get(ring as usize).filter(|rim| {
+                    rim.len() >= 3
+                        && rim.iter().all(|&j| {
+                            !matches!(
+                                self.nodes.get(j),
+                                None | Some(NodeRecipe::CylinderFan { .. })
+                            )
+                        })
+                });
+                Some(
+                    rim.map(|r| (i, face, r.as_slice()))
+                        .ok_or(FrozenError::RecipeOutOfRange),
+                )
+            })
+    }
 }
 
 /// Average the rim around a nearby point to limit roundoff after translation.

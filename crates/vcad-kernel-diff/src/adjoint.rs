@@ -646,16 +646,26 @@ pub fn evaluate_with_pullback(
     let mut consistency_checks: Vec<BTreeMap<usize, SurfaceCotangent>> = Vec::new();
 
     let mut weights = std::borrow::Cow::Borrowed(mesh_gradient);
+    for sample in plan.cylinder_fans() {
+        let (i, slot, rim) = sample?;
+        let (idx, wall) = crate::fan::support(brep, &ci, slot)?;
+        let mean = vcad_kernel_tessellate::frozen::disk_mean(rim, &plan.base_positions);
+        let cot = cots.entry(idx).or_default();
+        let g = crate::fan::pullback(wall, mean, weights[i], cot)? / rim.len() as f64;
+        for &j in rim {
+            weights.to_mut()[j] += g;
+        }
+    }
     for sample in plan.disk_centers() {
         let (i, rim) = sample?;
-        let w = mesh_gradient[i] / rim.len() as f64;
+        let w = weights[i] / rim.len() as f64;
         for &j in rim {
             weights.to_mut()[j] += w;
         }
     }
     for sample in plan.rulings() {
         let (i, a, b, t) = sample?;
-        let w = mesh_gradient[i];
+        let w = weights[i];
         weights.to_mut()[a] += w * (1.0 - t);
         weights.to_mut()[b] += w * t;
     }
@@ -693,7 +703,7 @@ pub fn evaluate_with_pullback(
     for (i, recipe) in plan.nodes.iter().enumerate() {
         let w = weights[i];
         match *recipe {
-            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } => continue,
+            NodeRecipe::Ruling { .. } | NodeRecipe::DiskCenter { .. } | NodeRecipe::CylinderFan { .. } => continue,
             NodeRecipe::TopoVertex { .. } | NodeRecipe::PartialRim { .. } => {
                 let (vid, x, station) = recipe.vertex_sample(brep, &ci)?;
                 anchor_check(i, &x, &plan.base_positions[i])?;

@@ -170,6 +170,36 @@ def pilot_checks(folder):
     print("slots: 77 changed layouts, 44 passing pairs, eight speed misses on matched layouts")
 
 
+def local_checks(folder):
+    for sweep in (False, True):
+        key = "sweep" if sweep else "local"
+        specs = ([dict(cut=True, split=False, angle=27.+i/20., q=[1., 6.]) for i in range(-20, 21)]
+                 if sweep else list(slots.cases()))
+        steps = (1e-5,) if sweep else (1e-5, 5e-6)
+        rows = read(folder, key)["rows"]
+        failed = 0
+        errors = []
+        for (s, h), r in zip(product(specs, steps), rows, strict=True):
+            require(s == r["spec"] and h == r["step"], (s, h))
+            misses = r["misses"]
+            require((r["maximum"] > 1e-6) == bool(misses), s)
+            if misses:
+                failed += 1
+                require(s["cut"] and s["q"][0] == 1., s)
+            for m in misses:
+                x, y, z = m["xyz"]
+                dx = x - math.copysign(s["q"][1]/2., x)
+                require(abs(x) > s["q"][1]/2. and abs(math.hypot(dx, y)-1.) < 1e-8, m)
+                require(0. < m["plane_gap"] == abs(abs(y)-1.) < 1e-4, m)
+                require([dx, y, 0.] == m["radial"] and math.dist(m["replay"], m["radial"]) < 1e-8, m)
+                extra = [(1.-abs(y))/dx, math.copysign(1., y), 0.]
+                require(extra == m["extra_plane"], m)
+                errors.append(math.dist(extra, m["forward"]))
+        require((failed, len(errors)) == ((29, 79) if sweep else (4, 12)), key)
+        print(key, failed, "affected probes,", len(errors), "samples")
+        stats("extra plane estimate", errors)
+
+
 def timing(folder):
     data = read(folder, "time")
     for s, row in zip(cases(), data["rows"], strict=True):
@@ -214,3 +244,4 @@ if __name__ == "__main__":
         cohort(args.folder, reserved=True, confirmation=True)
         timing(args.folder)
         pilot_checks(args.folder)
+        local_checks(args.folder)

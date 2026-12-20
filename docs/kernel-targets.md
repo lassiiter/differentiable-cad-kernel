@@ -1,4 +1,4 @@
-# Kernel development targets v1.112
+# Kernel development targets v1.113
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -3593,6 +3593,24 @@ reversed trims and independently generated nearby scales.
 Do not infer curvature from two endpoints or a small
 residual alone. Preserve the prior contacts, full moment
 Jacobians, derivative and cost checks.
+
+#### Lower arc at a stock opening
+
+On the [24 negative offsets](results/short-rims.md#where-the-arc-is-already-missing)
+keep both distinct endpoints of the second arc at both
+heights. Require a valid closed solid for both windings,
+distinct indices, endpoint and arc length errors below
+10⁻⁸ mm against the analytical construction, and circular
+trims on both STEP paths. Check all 24 continuous volume
+gradients, both endpoint velocities and weighted pullbacks
+within 10⁻⁷ scaled error. Test same-plan and fresh central
+differences at three steps within 10⁻⁶ on smooth edits.
+Report every layout change. Sweep into exact contact, with
+nearby randomized scales, angles and offsets. Preserve the
+70 exact-contact refusals, 640 previous STEP and replay
+passes, full moment and mesh results, the 86 split rim
+checks and straight polygon controls. Record the cost of
+any new construction or repair.
 
 ### Polygon extrusion and cap closure
 

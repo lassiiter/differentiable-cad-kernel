@@ -3,35 +3,35 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.82 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.83 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
 ## Latest checkpoint
 
-[Round 82](bore-finishing.md), native `cd9cf765`, driver
-`57c971bb`. A single intact through bore now supports
-analytic chamfers and fillets on either cap. All 120
-builds, 240 STEP imports, 144 derivative pairs and 32
-density checks passed. Use seeds 811303 and 821097 as
-regressions. [Commands](bore-finishing.md#reproduction)
-and [manifest](bore-finishing/manifest.json) include the
-failed prototypes, limitations and CPU checks.
+[Round 83](bore-orders.md), native `3ffd79ea`, protocol
+`3fee8dbd`, driver `324cf856`. All 24 histories of two
+independent through holes and one finish passed including
+168 builds, 336 STEP imports and 192 directional checks.
+Keep seed 836927 as regression data. The synthetic recovery
+study misses intended volume even when the mesh objective
+converges. [Commands](bore-orders.md#reproduction) and
+[manifest](bore-orders/manifest.json) include the CPU checks.
 
 ## Next milestone
 
-1. [Independent holes and operation order](../kernel-targets.md#independent-through-bores-and-operation-order).
-   Reproduce `python scripts/probe_bore_history.py target/history.json`.
-   Only four of twelve histories build, and two of those miss
-   the fillet slope by 1.0285%. Check whether the second Boolean
-   clears the transition evidence and drops the 16-interval floor.
-   Capture the intact cap, transition and wall after a separated cut
-   only after verifying their trims. Generalize single-hole selection
-   to compare all rims with the perimeter and one another. Keep
-   the tie, contact and stale replay refusals. Verify all three
-   dimensions, both STEP paths and the earlier single-hole gates.
-   Exterior finishes on drilled stock still facet or refuse.
+1. [Continuous volume and first moments](../kernel-targets.md#continuous-volume-and-first-moments-for-recovery).
+   Reproduce `python scripts/probe_bore_fit.py target/fit.json`.
+   Inspect `vcad-kernel-diff/src/mass.rs` for mesh mass and
+   `dcad-core/src/joined.rs` for an existing restricted volume
+   interface. Investigate oriented surface integration on
+   certified trims with native shape derivatives. Separate
+   the continuous and mesh objectives. Freeze a new sample
+   before tuning. Retain the prior 24 history checks, both
+   single and paired bore derivatives and the 108 web tests.
+   Further work includes multiple finishes and avoiding the
+   faceted fallback for exterior blends after drilling.
 2. The [sampling thresholds](shallow-motion.md#sampling-thresholds-remain)
    still change the signature on 32 depth pairs and 16
    lateral pairs. Stale replay correctly refuses. Peak
@@ -64,6 +64,14 @@ failed prototypes, limitations and CPU checks.
 
 ## Earlier results
 
+- [Round 82](bore-finishing.md), native `cd9cf765`, driver
+  `57c971bb`. A single intact through bore now supports
+  analytic chamfers and fillets on either cap. All 120
+  builds, 240 STEP imports, 144 derivative pairs and 32
+  density checks passed. Use seeds 811303 and 821097 as
+  regressions. [Commands](bore-finishing.md#reproduction)
+  and [manifest](bore-finishing/manifest.json) include the
+  failed prototypes, limitations and CPU checks.
 - [Round 81](bore-rims.md), native `e4046bd5`, protocol
   `62e36048`. The shared nearest-edge calculation removes
   eight wrong operations. All 16 bore finishes refuse.

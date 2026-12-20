@@ -1,4 +1,4 @@
-# Kernel development targets v1.82
+# Kernel development targets v1.83
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -150,6 +150,7 @@ records finite helix clearance and the cap layout and slope gates.
 Version 1.80 adds a wider operation survey and helical grid checks.
 Version 1.81 verifies bounded edge selection and reserves a bore finishing sample.
 Version 1.82 verifies the single-bore finish and adds separated drilling histories.
+Version 1.83 verifies all three orders and adds three-parameter mass-property recovery.
 
 ## What counts as success
 
@@ -2605,6 +2606,46 @@ translation (−3,2,5) mm to the completed program. Run ABF,
 BAF and AFB for each set with the same gates as above.
 Leave this draw untouched until the candidate passes all
 development histories. Add an equal-radius tie control.
+
+[Round 83](results/bore-orders.md) passed all twelve original
+and twelve reserved histories. The 168 builds, 336 imports,
+192 derivative pairs and 96 density checks passed. At the
+original plate dimensions 48 positive webs passed from 10⁻⁷
+to 10⁻² mm. Sixty smaller, touching or overlapping cases
+refused. Keep seed 836927 as regression data.
+
+### Continuous volume and first moments for recovery
+
+The [three-parameter fit](results/bore-orders.md#recovering-dimensions-from-mass-properties)
+knows the plate geometry, hole centers, treatment and placement.
+Its only measurements are volume and first moments along X
+and Z. It fits both drill radii and the finish dimension.
+Reproduce the eight mesh solves and report each error, the
+two-resolution estimate, the final geometry and a +0.05 mm
+finish edit. At each resolution require all four programs to
+recover each dimension to 10⁻⁴ relative. Reimport fitted and
+edited STEP and require one valid solid, the intended trimmed
+surfaces, relative volume error below 10⁻⁶ against the
+intended geometry and centroid error below 10⁻⁵ mm.
+
+Evaluate native continuous mass properties on the ordinary
+capture. Keep the mesh objective available separately.
+Start with certified straight through bores in rectangular or
+vertically rounded plates, including the two-hole finish in
+all three orders. Reject unsupported boundaries explicitly.
+Compare volume and centroid with independent OCCT import to
+10⁻⁸ relative and 10⁻⁷ mm on the plate study. Check gradient
+contractions for the two radii, finish size, placement and
+mixed directions against independent continuous references
+and fresh central differences at 10⁻⁵ and 5 × 10⁻⁶, within
+10⁻⁶ scaled error. Preserve face orientation and placement.
+Measure overhead on reused and new captures and compare
+against mesh autograd. Avoid introducing extra work when
+mass properties are unused. Separate discretization bias,
+solver convergence and conditioning. Before tuning, freeze
+a broader recovery set with varying stocks, poses, hole
+locations and unseen true dimensions and initial guesses.
+Reserve noisy measurements for a separate uncertainty study.
 
 ### Polygon extrusion and cap closure
 

@@ -1,7 +1,8 @@
 # Kernel validation
 
 See the [development targets](../kernel-targets.md) and [latest checkpoint](kernel-continuation.md).
-The [single-bore finish study](bore-finishing.md) passes all 120 builds and 144 derivative pairs including the reserved cases. Two-hole operation orders still have eight refusals and two finish slope misses.
+The [two-hole order study](bore-orders.md) passes 168 builds and 192 derivative pairs with one finish. A three-dimension recovery probe exposes mesh bias in the fitted parameters.
+The [single-bore finish study](bore-finishing.md) passes all 120 builds and 144 derivative pairs including the reserved cases. At that revision two-hole operation orders had eight refusals and two finish slope misses.
 The [bore rim study](bore-rims.md) removes eight silent wrong-edge finishes. All 16 bore finishes explicitly refused at that revision. Analytic construction and native derivatives remain open.
 The [helix layout study](helix-layout.md) passes 240 signed edits, all 40 nonzero volume slopes, and 84 operation survey checks. At that revision finishing a circular rim after drilling produced four wrong solids and four refusals.
 The [helix clearance study](helix-clearance.md) rejects 14 intersecting tubes and retains ten clean STEP solids. The cap layouts and seven continuous slopes still miss their targets.

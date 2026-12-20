@@ -441,7 +441,7 @@ def test_blind_drill_translated_partition_rejects_stale_geometry():
             old.evaluate_frozen_normals_f64_bytes(theta)
 
 
-@pytest.mark.parametrize("motion", ["stock", "grid", "tool", "tilt"])
+@pytest.mark.parametrize("motion", ["stock", "grid", "tool", "tilt", "frame"])
 def test_blind_drill_stock_meridian(motion):
     m = dc.Model()
     angle = m.param("angle", 0.)
@@ -450,6 +450,9 @@ def test_blind_drill_stock_meridian(motion):
     tool = tool.rotate(0., 73., 19.).translate(0., .35, 8.)
     if motion == "stock":
         stock = stock.rotate(0., 0., angle)
+    elif motion == "frame":
+        stock = stock.rotate(angle, 27., -39.)
+        tool = tool.rotate(angle, 27., -39.)
     elif motion == "tilt":
         stock = stock.rotate(angle, 0., 0.)
     else:
@@ -457,6 +460,8 @@ def test_blind_drill_stock_meridian(motion):
     cut = stock.blind_drill(tool)
     if motion == "grid":
         cut = cut.rotate(0., 0., angle)
+    elif motion == "frame":
+        cut = cut.rotate(-angle, 0., 0.).rotate(0., -27., 0.).rotate(0., 0., 39.)
     p = m.compile(cut)
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
 
@@ -474,7 +479,7 @@ def test_blind_drill_stock_meridian(motion):
     gv, = torch.autograd.grad((v*w).sum(), t, retain_graph=True)
     gn, = torch.autograd.grad((n*z).sum(), t)
     torch.testing.assert_close(gv[0], (dv*w).sum(), atol=1e-9, rtol=0.)
-    invariant = motion in ("stock", "grid")
+    invariant = motion in ("stock", "grid", "frame")
     if invariant:
         assert dv.abs().max() < 1e-10
     else:

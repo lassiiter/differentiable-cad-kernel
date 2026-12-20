@@ -118,8 +118,10 @@ class SolidRef:
     def blind_drill(self, other: "SolidRef") -> "SolidRef":
         """Subtract one transverse cylinder with a fully interior floor.
 
-        Use on cylindrical stock for local depth and offset edits. The
+        Use on an intact cylinder for local depth and offset edits. The
         entrance grid stays refined independently of those dimensions.
+        Its seam follows the projected drill axis, so spinning the blank
+        about its own axis does not drag the samples around the cut.
         Small edits also use the initial dimensions to choose which
         cap vertices connect to the opening. Larger edits may remesh.
         Thin walls, through cuts and uncertified intersections raise a

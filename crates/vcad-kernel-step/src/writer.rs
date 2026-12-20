@@ -505,6 +505,7 @@ impl<'a> StepWriter<'a> {
         // Reconstruct analytic edges (chord chains → lines, arcs or splines) up front so
         // write_edges/write_loops can consult the plan.
         self.plan = plan_edge_merges(self.solid)?;
+        self.restore_clip_arcs();
         if self.first_wall.is_some() && !sketch::fine_supports(self.solid, &self.plan) {
             self.first_wall = None;
         }
@@ -906,6 +907,8 @@ impl<'a> StepWriter<'a> {
     fn cap_arc(&self, (a, b): (FaceId, FaceId), p: Point3, q: Point3) -> Option<(Point3, f64, Dir3)> {
         let topo = &self.solid.topology;
         let surface = |f: FaceId| &self.solid.geometry.surfaces[topo.faces[f].surface_index];
+        let clipped_rail = topo.arc_clip.is_some()
+            && (topo.faces[a].sketch_arc_steps.is_some() || topo.faces[b].sketch_arc_steps.is_some());
         let (a, b) = (surface(a), surface(b));
         let (cap, band) = if a.surface_type() == SurfaceKind::Plane {
             (a, b)
@@ -935,7 +938,10 @@ impl<'a> StepWriter<'a> {
             return None;
         }
         let turn = u.cross(v).dot(axis);
-        if turn.abs() <= tol * r {
+        // A marked intersection rail already has its two supports.
+        // Its angular direction can remain clear below the fit tolerance.
+        let min_length = if clipped_rail { 1e-10 } else { tol };
+        if turn.abs() <= min_length * r {
             return None;
         }
         Some((center, r, Dir3::new_normalize(axis * turn.signum())))

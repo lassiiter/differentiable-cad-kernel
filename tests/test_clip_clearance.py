@@ -16,6 +16,7 @@ from test_arc_intersection import program
     (.001, -1, -2e-9), (.001, 1, 2e-9),
     (.1, -1, -2e-9), (.1, 1, 2e-9),
     (.1, -1, -2e-7), (.1, 1, 2e-7),
+    (1e-5, -1, -2e-6), (.001, -1, -9e-7),
 ])
 def test_fine_clip(reverse, swap, index, depth, sign, delta, tmp_path):
     alpha = sign*math.acos(1.-depth/1.7)
@@ -74,6 +75,12 @@ def test_fine_clip(reverse, swap, index, depth, sign, delta, tmp_path):
     shape = cq.importers.importStep(str(path)).val()
     assert shape.isValid() and len(shape.Solids()) == 1
     assert shape.Volume(1e-10) == pytest.approx(10.*area, rel=1e-6)
+    arcs = [e.Length() for e in shape.Edges() if e.geomType() == "CIRCLE"]
+    if sign < 0 and delta < 0.:
+        assert len(arcs) == 6
+        assert min(arcs) == pytest.approx(r*(-alpha-beta), abs=1e-8, rel=0.)
+    else:
+        assert len(arcs) == 4
 
 
 @pytest.mark.parametrize("swap", [False, True])

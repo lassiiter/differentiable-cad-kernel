@@ -257,3 +257,48 @@ pub(super) fn short_clip_edge(solid: &BRepSolid) -> Option<f64> {
         })
         .min_by(f64::total_cmp)
 }
+
+impl super::StepWriter<'_> {
+    // A short arc can pass a collinearity test even with several
+    // interior stations. Require a complete marked rail, validate
+    // every interval on both supports and keep its traversal sense.
+    pub(super) fn restore_clip_arcs(&mut self) {
+        let t = &self.solid.topology;
+        if t.arc_clip.is_none() {
+            return;
+        }
+        for i in 0..self.plan.chains.len() {
+            let chain = &self.plan.chains[i];
+            if chain.closed || !matches!(chain.geom, ChainGeom::Line) {
+                continue;
+            }
+            let (Some(a), Some(b)) = t.edge_faces(chain.edges[0]) else {
+                continue;
+            };
+            if ![a, b]
+                .iter()
+                .any(|&id| t.faces[id].sketch_arc_steps == Some(chain.edges.len()))
+            {
+                continue;
+            }
+            let point = |v| t.vertices[v].point;
+            let Some((center, radius, normal)) = self.cap_arc(
+                (a, b),
+                point(chain.vertices[0]),
+                point(*chain.vertices.last().unwrap()),
+            ) else {
+                continue;
+            };
+            if chain.vertices.windows(2).all(|pair| {
+                self.cap_arc((a, b), point(pair[0]), point(pair[1]))
+                    .is_some_and(|(_, _, n)| normal.as_ref().dot(*n.as_ref()) > 0.)
+            }) {
+                self.plan.chains[i].geom = ChainGeom::Arc {
+                    center,
+                    radius,
+                    normal,
+                };
+            }
+        }
+    }
+}

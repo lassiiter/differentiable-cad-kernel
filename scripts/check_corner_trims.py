@@ -11,7 +11,7 @@ import check_pattern_rims as patterns
 import check_plate_finishes as mixed
 from check_separated_motion import read
 from probe_bore_web import cases as gaps
-from probe_corner_contact import cases
+from probe_corner_contact import cases, chords
 from validate_corner_trims import EDITS, MIX, NAMES, plate, specs, target, timed_specs
 
 
@@ -53,6 +53,27 @@ def contact(folder):
             else:
                 require("plate_moments requires" in r["error"], s)
         print(name, "refused", refused)
+
+
+def chord_screen(folder):
+    for name in ("chordbase", "chord"):
+        for s, r in zip(chords(), read(folder, name)["rows"], strict=True):
+            b = r["reference"]
+            require(r["spec"] == s and b["valid"] and b["solids"] == 1 and b["error"] < 1e-8, s)
+            if s["chord"] > 0.:
+                paired.check_mass(dict(native=r["mass"], reference=b))
+                require(plate.valid(r["mesh"]) and r["direct"]["valid"] and r["direct"]["error"] < 1e-8, s)
+            elif s["chord"] == -.001:
+                require(not r["mesh"]["closed"] and "mass" not in r and r["direct"]["valid"]
+                        and .0064 < r["direct"]["error"] < .0065, s)
+            elif ((s["chord"] == -.5 and s["angle"] != 45.)
+                  or (name == "chordbase" and s["angle"] == 45. and s["chord"] == -.01)):
+                require("WatertightnessSwap" in r["error"] == r["direct_error"], s)
+            elif name == "chordbase":
+                require(not r["mesh"]["closed"] and "CLOSED_SHELL" in r["direct_error"], s)
+            else:
+                require("open boundary" in r["error"] == r["direct_error"] and "mesh" not in r, s)
+        print(name, "12 supported, 12 refused or open, 3 wrong volumes")
 
 
 def regressions(folder):
@@ -104,5 +125,6 @@ if __name__ == "__main__":
     development(args.folder)
     if not args.development:
         check(args.folder/"single", True)
+        chord_screen(args.folder)
         regressions(args.folder)
         mixed.timing(args.folder, specs=timed_specs, target=target)

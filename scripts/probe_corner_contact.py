@@ -18,6 +18,15 @@ def cases():
         yield dict(arc=arc, gap=gap, xy=[d, d] if arc else [1.+gap, 6.])
 
 
+def chords():
+    """Vary distance to the straight chord while the bore stays inside the true arc."""
+    for angle, clearance in product((30., 45., 60.), (-.5, -.01, -.001, -1e-5, 0., 1e-5, .001, .01, .5)):
+        a = math.radians(angle)
+        d = (3./math.sqrt(2.)-1.-clearance)/math.cos(a-math.pi/4.)
+        yield dict(arc=True, gap=2.-d, angle=angle, chord=clearance,
+                   xy=[3.-d*math.cos(a), 3.-d*math.sin(a)])
+
+
 def sample(row, path):
     s = row["spec"]
     x, y = s["xy"]
@@ -44,10 +53,11 @@ def sample(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument("--chords", action="store_true")
     args = parser.parse_args()
     data = dict(**header(), rows=[])
     with tempfile.TemporaryDirectory() as tmp:
-        for s in cases():
+        for s in chords() if args.chords else cases():
             row = dict(spec=s)
             data["rows"].append(row)
             sample(row, Path(tmp)/"cut.step")

@@ -69,13 +69,13 @@ def check(folder, reserved):
             require(all(e["layout"] and e["changed"] == e["removed"] == 0 for e in r["edits"]), s)
 
 
-def mounting(folder, name="mount", *, corners=False):
+def mounting(folder, name="mount", *, corners=False, multiple=False):
     built = 0
     for s, r in zip(mount.cases(), read(folder, name)["rows"], strict=True):
         ref = r["reference"]
         require(r["spec"] == s and ref["valid"] and ref["solids"] == 1 and ref["error"] < 1e-8, s)
         require((r["expected"], r["slopes"]) == mount.target(s, 1.25, .35), s)
-        if (s["rounded"] and not corners) or s["count"] > 2:
+        if (s["rounded"] and not corners) or (not multiple and s["count"] > 2):
             term = "cannot certify" if s["rounded"] and not corners else "curved boundary"
             require(term in r["error"] == r["direct_error"] and "mesh" not in r, s)
             continue

@@ -18,8 +18,12 @@ if __name__ == "__main__":
     mode.add_argument("--pattern", action="store_true")
     mode.add_argument("--corners", action="store_true")
     mode.add_argument("--arc", action="store_true")
+    mode.add_argument("--mounting", action="store_true")
     args = parser.parse_args()
-    if args.arc:
+    if args.mounting:
+        from validate_mounting_rims import plan, specs
+        key = "reverse"
+    elif args.arc:
         from validate_arc_clearance import plan, specs
         key = None
     elif args.corners:

@@ -53,3 +53,20 @@ def test_third_rim_respects_first_finish(method, tmp_path):
             p.export_step(dims, tmp_path/"invalid.step")
         assert not (tmp_path/"invalid.step").exists()
     assert p.capture([8.75001, .5]).num_vertices > 0
+
+
+def test_opposite_cap_setbacks_check_the_oldest_transition():
+    # Both cylindrical stems are clear. Only the axial extent of the
+    # first lip decides whether projected overlap can be certified.
+    m = dc.Model()
+    size = m.param("last", 3.9)
+    part = m.cube(42., 24., 10.)
+    for x in (10., 35., 22.8):
+        part = part - m.cylinder(1.5, 12.).translate(x, 12., -1.)
+    part = part.chamfer_edges(6., near=(11.5, 12., 0.))
+    part = part.fillet_edges(.25, near=(36.5, 12., 10.))
+    part = part.chamfer_edges(size, near=(24.3, 12., 10.))
+    p = m.compile(part)
+    assert p.capture([3.9]).num_vertices > 0
+    with pytest.raises(dc.CadBuildError, match="other finished opening"):
+        p.capture([4.1])

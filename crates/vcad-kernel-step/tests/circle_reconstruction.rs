@@ -302,3 +302,28 @@ fn transverse_drill_keeps_shared_curved_trims_and_a_straight_seam() {
         assert_eq!(text.matches(" = B_SPLINE_CURVE_WITH_KNOTS(").count(), 14, "offset {y}");
     }
 }
+
+#[test]
+fn third_drill_keeps_isolated_stock_divider_arcs() {
+    let mut body = make_cylinder(5., 16., 48);
+    for (i, r, y) in [(0., 1.25, 0.25), (2., 0.875, 0.), (1., 1., -0.3)] {
+        let mut tool = make_cylinder(r, 14., 48);
+        let pose = Transform::rotation_z((37_f64 * i).to_radians())
+            .then(&Transform::translation(-7., y, 2. + 4. * i))
+            .then(&Transform::rotation_y(std::f64::consts::FRAC_PI_2))
+            .then(&Transform::rotation_z(19_f64.to_radians()));
+        for v in tool.topology.vertices.values_mut() {
+            v.point = pose.apply_point(&v.point);
+        }
+        for s in &mut tool.geometry.surfaces {
+            *s = s.transform(&pose);
+        }
+        let cut = boolean_op(&body, &tool, BooleanOp::Difference, 48).unwrap();
+        body = cut.as_brep().unwrap().clone();
+    }
+    let step = vcad_kernel_step::write_step_to_buffer_checked(&body).unwrap();
+    let text = String::from_utf8(step).unwrap();
+    // One straight seam for each cutter. The short interface interval
+    // between two adjacent stock junctions must still be a circle.
+    assert_eq!(text.matches(" = LINE(").count(), 3);
+}

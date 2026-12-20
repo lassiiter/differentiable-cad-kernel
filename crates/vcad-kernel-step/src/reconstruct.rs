@@ -198,6 +198,47 @@ mod axial_tests {
     }
 }
 
+// Two cuts in different axial bands leave a circular interface. A
+// subsequent Boolean invalidates their motion metadata, but preserves
+// the two copies of the same stock chart. At a junction even a single
+// short interval must be an arc: its chord lies inside both cylinders.
+fn divider_arc(
+    solid: &BRepSolid,
+    pair: (vcad_kernel_topo::FaceId, vcad_kernel_topo::FaceId),
+    p: Point3,
+    q: Point3,
+) -> Option<ChainGeom> {
+    let index = |id| solid.topology.faces[id].surface_index;
+    let (a, b) = (index(pair.0), index(pair.1));
+    if a == b {
+        return None;
+    }
+    let cylinder = |i: usize| solid.geometry.surfaces[i].as_any().downcast_ref::<CylinderSurface>();
+    let (stock, other) = (cylinder(a)?, cylinder(b)?);
+    if stock.center != other.center || stock.axis != other.axis || stock.radius != other.radius
+        || stock.ref_dir != other.ref_dir
+    {
+        return None;
+    }
+    let z = *stock.axis.as_ref();
+    let center = stock.center + z * (p - stock.center).dot(z);
+    let (u, v) = (p - center, q - center);
+    if (q - p).dot(z).abs() > 1e-8 || (u.norm() - stock.radius).abs() > 1e-8
+        || (v.norm() - stock.radius).abs() > 1e-8 || u.dot(v) <= 0.
+    {
+        return None;
+    }
+    let turn = z.dot(u.cross(v));
+    if turn == 0. {
+        return None;
+    }
+    Some(ChainGeom::Arc {
+        center,
+        radius: stock.radius,
+        normal: Dir3::new_normalize(z * turn.signum()),
+    })
+}
+
 /// Build the edge merge plan for a solid.
 pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> Result<EdgeMergePlan, StepError> {
     let topo = &solid.topology;
@@ -461,20 +502,8 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> Result<EdgeMergePlan, StepE
         }
         let Some(pair) = ei.faces else { continue };
         let (p, q) = (topo.vertices[ei.v0].point, topo.vertices[ei.v1].point);
-        // A single edge between two patch junctions cannot be fit
-        // from its endpoints alone. The verified stock divider is a
-        // circle even when neighbouring cuts are only one pitch apart.
-        let geom = if topo.second_drill.is_some()
-            && topo.trim_stations.contains_key(&ei.v0)
-            && topo.trim_stations.contains_key(&ei.v1)
-        {
-            let idx = topo.faces[pair.0].surface_index;
-            let Some(stock) = solid.geometry.surfaces[idx].as_any().downcast_ref::<CylinderSurface>()
-                else { continue };
-            let z = *stock.axis.as_ref();
-            let center = stock.center + z * (p - stock.center).dot(z);
-            let sign = z.dot((p - center).cross(q - center)).signum();
-            ChainGeom::Arc { center, radius: stock.radius, normal: Dir3::new_normalize(z * sign) }
+        let geom = if let Some(arc) = divider_arc(solid, pair, p, q) {
+            arc
         } else if let Some(ring) = transverse::intersection(solid, pair) {
             ChainGeom::Spline(Box::new(ring.curve(&[p, q])?), true)
         } else if ring_vertices.contains(&ei.v0) || ring_vertices.contains(&ei.v1) {

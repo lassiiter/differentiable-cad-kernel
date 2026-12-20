@@ -927,6 +927,7 @@ impl RingRay {
 // closer than MATCH_TOL, or the same sample may move farther than it.
 #[derive(Debug, Clone)]
 struct DrillStation {
+    drill: usize,
     positive: bool,
     seam: bool,
     phase: Vec2,
@@ -934,8 +935,21 @@ struct DrillStation {
 }
 
 fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<DrillStation>>> {
+    brep.topology.transverse_drill?;
+    let mut stations = vec![None; ci.vertices.len()];
+    for pair in brep.topology.drill_pairs() {
+        record_drill(brep, ci, pair, &mut stations)?;
+    }
+    Some(stations)
+}
+
+fn record_drill(
+    brep: &BRepSolid,
+    ci: &CanonicalIndex,
+    [stock, drill]: [usize; 2],
+    stations: &mut [Option<DrillStation>],
+) -> Option<()> {
     let topo = &brep.topology;
-    let [stock, drill] = topo.transverse_drill?;
     let cylinder = |i: usize| {
         brep.geometry
             .surfaces
@@ -955,7 +969,6 @@ fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<Dr
         .filter(|f| f.surface_index == stock)
         .flat_map(|f| topo.loop_vertices(f.outer_loop))
         .collect();
-    let mut stations = vec![None; ci.vertices.len()];
     for &face in &ci.faces {
         let face = &topo.faces[face];
         if face.surface_index != drill {
@@ -974,6 +987,7 @@ fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<Dr
                 return None;
             }
             stations[slot] = Some(DrillStation {
+                drill,
                 positive: x > 0.,
                 seam: (arm - tool.y_dir() * tool.radius).norm() <= 1e-9 * tool.radius,
                 phase: Vec2::new(d.dot(z), d.dot(side)) / tool.radius,
@@ -981,7 +995,7 @@ fn drill_stations(brep: &BRepSolid, ci: &CanonicalIndex) -> Option<Vec<Option<Dr
             });
         }
     }
-    Some(stations)
+    Some(())
 }
 
 fn check_drill_stations(
@@ -1004,7 +1018,8 @@ fn check_drill_stations(
         || !old.iter().zip(new).all(|pair| match pair {
             (None, None) => true,
             (Some(a), Some(b)) => {
-                a.positive == b.positive
+                a.drill == b.drill
+                    && a.positive == b.positive
                     && a.seam == b.seam
                     && (a.seam || (a.phase - b.phase).norm() < 1e-9)
                     && (a.projection - b.projection).norm() <= MATCH_TOL

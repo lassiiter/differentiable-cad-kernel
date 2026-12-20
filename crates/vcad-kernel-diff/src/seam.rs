@@ -906,10 +906,9 @@ fn transverse_row(
     seeding: &ParamSeeding,
     x: &Point3,
 ) -> Option<(RowSource, ConstraintRow)> {
-    let [stock, drill] = brep.topology.transverse_drill?;
-    if incident.len() != 2 || !incident.contains(&stock) || !incident.contains(&drill) {
-        return None;
-    }
+    let [stock, drill] = brep.topology.drill_pairs().find(|[a, b]| {
+        incident.len() == 2 && incident.contains(a) && incident.contains(b)
+    })?;
     let surface = brep.geometry.surfaces[drill].as_ref();
     let cyl = surface.as_any().downcast_ref::<vcad_kernel_geom::CylinderSurface>()?;
     let (seam, arm) = cylinder_phase(surface, x)?;

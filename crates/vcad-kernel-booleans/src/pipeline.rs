@@ -1,6 +1,7 @@
 //! B-rep boolean pipeline - face splitting, classification, and sewing.
 
 mod transverse;
+mod bands;
 
 use std::collections::HashMap;
 
@@ -1457,6 +1458,10 @@ pub(crate) fn brep_boolean(
     debug_bool!("Operation: {:?}", op);
     debug_bool!("Solid A: {} faces", solid_a.topology.faces.len());
     debug_bool!("Solid B: {} faces", solid_b.topology.faces.len());
+
+    if let Some(body) = bands::join(solid_a, solid_b, op, segments, ssi_mode) {
+        return Ok(BooleanResult::BRep(Box::new(body)));
+    }
 
     // Clone both solids so we can split them
     let mut a = solid_a.clone();

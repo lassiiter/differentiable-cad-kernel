@@ -461,11 +461,25 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> Result<EdgeMergePlan, StepE
         }
         let Some(pair) = ei.faces else { continue };
         let (p, q) = (topo.vertices[ei.v0].point, topo.vertices[ei.v1].point);
-        let curve = if let Some(ring) = transverse::intersection(solid, pair) {
-            ring.curve(&[p, q])?
+        // A single edge between two patch junctions cannot be fit
+        // from its endpoints alone. The verified stock divider is a
+        // circle even when neighbouring cuts are only one pitch apart.
+        let geom = if topo.second_drill.is_some()
+            && topo.trim_stations.contains_key(&ei.v0)
+            && topo.trim_stations.contains_key(&ei.v1)
+        {
+            let idx = topo.faces[pair.0].surface_index;
+            let Some(stock) = solid.geometry.surfaces[idx].as_any().downcast_ref::<CylinderSurface>()
+                else { continue };
+            let z = *stock.axis.as_ref();
+            let center = stock.center + z * (p - stock.center).dot(z);
+            let sign = z.dot((p - center).cross(q - center)).signum();
+            ChainGeom::Arc { center, radius: stock.radius, normal: Dir3::new_normalize(z * sign) }
+        } else if let Some(ring) = transverse::intersection(solid, pair) {
+            ChainGeom::Spline(Box::new(ring.curve(&[p, q])?), true)
         } else if ring_vertices.contains(&ei.v0) || ring_vertices.contains(&ei.v1) {
             let Some(curve) = transverse::partition(solid, pair, p, q)? else { continue };
-            curve
+            ChainGeom::Spline(Box::new(curve), true)
         } else {
             continue;
         };
@@ -474,7 +488,7 @@ pub(crate) fn plan_edge_merges(solid: &BRepSolid) -> Result<EdgeMergePlan, StepE
             edges: vec![edge],
             vertices: vec![ei.v0, ei.v1],
             closed: false,
-            geom: ChainGeom::Spline(Box::new(curve), true),
+            geom,
             segments: vec![Segment { start: SegEnd::Topo(ei.v0), end: SegEnd::Topo(ei.v1) }],
             synth_points: Vec::new(),
         });

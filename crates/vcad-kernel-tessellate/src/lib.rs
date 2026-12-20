@@ -5041,7 +5041,7 @@ fn cylindrical_face_grid(
             target_segments,
             params.height_segments,
             topo.partial_turn.is_some(),
-            topo.transverse_drill.and_then(|[stock, tool]| {
+            topo.drill_pairs().find_map(|[stock, tool]| {
                 if face.surface_index != stock {
                     return None;
                 }

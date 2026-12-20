@@ -2174,6 +2174,12 @@ Draw entrance distance 7–9. Preserve failures for diagnosis.
 This is independent development validation. It does not
 constitute the general kernel evaluation.
 
+The first independent run exposed incorrect velocities after
+large rotations. Retain that sample. After the incidence fix
+and protocol commit, repeat the middle group of four with
+seed 737425 and X rotations of magnitude 55–75°, alternating
+sign from positive. Use the same draw sequence, both orders,
+both resolutions and all gates above.
 
 ### Polygon extrusion and cap closure
 

@@ -659,6 +659,13 @@ pub(crate) fn vertex_incident_surfaces(
     x: &Point3,
 ) -> BTreeSet<usize> {
     let mut incident: BTreeSet<usize> = ctx.adjacent.get(&vid).cloned().unwrap_or_default();
+    // Both drilled bands have reciprocal half-edges. Their two wall
+    // charts occupy the same infinite cylinder, and after a rotation
+    // their boxes can overlap. Adding the other chart at a drill rim
+    // would hide the unique stock/tool pair and lose its moving phase.
+    if brep.topology.second_drill.is_some() {
+        return incident;
+    }
     // The graph through-cut builds both twins of every edge. An
     // unrelated side within the generic incidence tolerance must not
     // constrain a moving rim station across a narrow gap.

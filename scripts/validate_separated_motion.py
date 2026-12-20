@@ -26,20 +26,21 @@ NAMES = ("stock", "length", "pose", "tx") + tuple(f"{k}{i}" for i in range(2) fo
 MIX = (.4, -.6, .8, -.35, .25, -.55, .8, .6, -.7, .45, -.9, .82,
        -.32, .7, -.4, .9, .5, -.2, .6, -.3)
 SEED = 731942
+CONFIRM = 737425
 ORIGIN = (0., 0., 0.)
 
 
-def inputs(reserved=False):
-    if not reserved:
+def inputs(reserved=False, confirm=False):
+    if not (reserved or confirm):
         for row in cases():
             if len(row["order"]) == 2:
                 a, b = row["blind"]
                 yield [5., 16., 0., 0., 1.25, .25, 4., 19., 0., .5 if a else 7., 7., 0.,
                        1., -.3, 12., 19., 0., -.7 if b else 7., 7., row["angle"]], row["order"]
         return
-    u = random.Random(SEED).uniform
-    for j in range(12):
-        x = [u(4.5, 5.5), u(15., 17.), u(-60., 60.), u(-4., 4.)]
+    u = random.Random(CONFIRM if confirm else SEED).uniform
+    for j in range(4, 8) if confirm else range(12):
+        x = [u(4.5, 5.5), u(15., 17.), (-1)**j*u(55., 75.) if confirm else u(-60., 60.), u(-4., 4.)]
         angle = u(-120., 120.)
         delta = (0., u(-5., 5.), u(15., 155.))[j//4]
         for i in range(2):
@@ -224,12 +225,14 @@ def run(row, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    parser.add_argument("--reserved", action="store_true")
+    draw = parser.add_mutually_exclusive_group()
+    draw.add_argument("--reserved", action="store_true")
+    draw.add_argument("--confirm", action="store_true")
     parser.add_argument("--ids", type=int, nargs="+")
     args = parser.parse_args()
-    result = dict(**header(), cadquery=cq.__version__, seed=SEED if args.reserved else None, rows=[])
+    result = dict(**header(), cadquery=cq.__version__, seed=CONFIRM if args.confirm else SEED if args.reserved else None, rows=[])
     with tempfile.TemporaryDirectory() as folder:
-        for j, (x, order) in enumerate(inputs(args.reserved)):
+        for j, (x, order) in enumerate(inputs(args.reserved, args.confirm)):
             if args.ids and j not in args.ids:
                 continue
             for resolution in (24, 48):

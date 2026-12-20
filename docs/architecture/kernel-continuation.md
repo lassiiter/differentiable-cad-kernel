@@ -45,7 +45,7 @@ apply throughout. Update this table in place with verified evidence.
 | A1 | Verified for independent through-cuts | [Rim records](../benchmarks/through-cut-rims.md), [shared inputs and final remapping](../benchmarks/shared-tool-history.md). Motion validity belongs to A3. |
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
-| A4 | Active | Shared reverse pass on a branching graph, independent mesh and continuous validity |
+| A4 | Active | [Shared rim traversal](../benchmarks/shared-rim-pass.md) verified. Independent mesh and continuous validity and combined loss pending. |
 | A5 | Pending | Fillet reuse, edits and events, regressions and comparison with A0 |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
@@ -189,18 +189,38 @@ The ordinary Python and Rust gradient paths remain unchanged.
   Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A4.** Share the reverse pass on the
-[branching graph](../../crates/solidgrad-core/tests/fixtures/shared_tool.json).
-Measure the current duplication first. Share scalar and placement records
-per evaluation and route each rim's contribution to its own creating cut.
-Accumulate both placements at the original cylinder before propagating to
-the radius. Count actual forward and reverse visits, including scalar
-expressions. Compare with the per-rim parameter adapter, checked loop
-and fresh builds. Preserve stale-build, grid-change and canceled-motion
-regressions. Keep the output validity checks separate as frozen mesh and
-continuous B-rep moment observations join the traversal. Require a combined
-loss and verify the trimmed-plate closure guard before closing A4.
-Feature expansion remains gated through A5.
+**A4 in progress.** [Shared rim traversal](../benchmarks/shared-rim-pass.md)
+at `7d734055` is opt-in. It sums the four final rim contributions in
+one traversal. The two placements accumulate at their common cylinder.
+Both branching programs visited each of six nodes once per direction.
+The worst weighted error on 56 fresh edit pairs was 2.43e-8. One pair
+still changed sampling. Keep the independent spin and cancellation
+regressions. This checkpoint covers rim positions only.
+Setup was faster on eight of nine plate controls. Reverse medians were
+roughly unchanged to 8.4% slower. Measure station and graph costs
+separately, including new working memory, before the A5 budget check.
+
+- Release Rust passed 1,259 with five ignored. Both trace tests and
+  both separate STEP tests passed across seven round trips. Two diagnostics
+  and the flywheel canary remain unrun. All workspace targets checked.
+- Rebuilt `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `6d1608afe81683b4b365546be8484dc18c52827981c01750e31e8748613ac06e`.
+  Pytest passed 1,145 with 18 GPU or optional joined-bore skips.
+  OCCT passed 30 solids and 42 derivative rows.
+
+**Next action for A4.** Add a continuous observation of volume and
+first moments to the [shared-tool graph](../../crates/solidgrad-core/tests/fixtures/shared_tool.json).
+Start with the [existing plate integration](../../crates/solidgrad-core/src/seed/plate.rs)
+and [A0 formulas](../../benchmarks/gradients/architecture.py). Identify
+which B-rep checks are sufficient without a frozen plan. Separate the
+shared operation traversal from the rim observation so a welded seam
+or changed sampling cannot veto a valid continuous derivative.
+Retain the trimmed-plate closure guard. Test moment-only and mixed losses
+against analytic and fresh references, including the stationary first
+moment from the opposed x placements. Then route frozen mesh adjoints
+through the same traversal. Require one reverse visit per reached node,
+including scalar expressions, on a combined mesh and moment loss.
+Check each output's own validity before closing A4. Keep expansion gated.
 
 ## Feature backlog
 

@@ -35,6 +35,11 @@ def specs(reserved=False, four=False):
                        four=four, pick=j, reverse=rev)
 
 
+def timed_specs():
+    yield from specs()
+    yield from specs(four=True)
+
+
 def centers(s, q):
     d = q[2]
     if s["ray"]:

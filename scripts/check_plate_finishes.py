@@ -52,9 +52,9 @@ def timing(folder, *, specs=specs, target=target):
 
 def cohort(folder, reserved, *, cases=specs, edits=CHAIN_EDITS, names=NAMES, mix=MIX,
            target=target, order_key="rim_first"):
-    """Check both orders of a program and the same physical parameter edits."""
+    """Recheck geometry and motion, comparing orders when both are specified."""
     geom, motion = ("reserved", "rmotion") if reserved else ("geometry", "motion")
-    orders = {False: [], True: []}
+    orders = {False: [], True: []} if order_key else {None: []}
     pairs = []
     matched = {}
     for s, g, m in zip(cases(reserved), read(folder, geom)["rows"], read(folder, motion)["rows"], strict=True):
@@ -62,8 +62,8 @@ def cohort(folder, reserved, *, cases=specs, edits=CHAIN_EDITS, names=NAMES, mix
         for factors, e in zip(edits, g["edits"], strict=True):
             q = [x*f for x, f in zip(s["q"], (*factors, 1., 1.), strict=True)]
             require(e["q"] == q and target(s, q) == (e["expected"], e["slopes"]) and good(e), s)
-            orders[s[order_key]].append(e)
-            if not reserved:
+            orders[s[order_key] if order_key else None].append(e)
+            if order_key and not reserved:
                 key = (json.dumps({k:v for k,v in s.items() if k != order_key}, sort_keys=True), *q)
                 prev = matched.setdefault(key, e)
                 for k in ("mass", "rates", "mesh_rates"):
@@ -88,12 +88,13 @@ def cohort(folder, reserved, *, cases=specs, edits=CHAIN_EDITS, names=NAMES, mix
                                          "frozen_speed", "frozen_position", "frozen_normal"}, s)
             require(max(r["errors"].values()) < 1e-6 and max(mass_errors(r)) < 1e-6, s)
             pairs.append(r)
-    require(len(orders[False]) == len(orders[True]), geom)
-    require(len(matched) == (0 if reserved else len(orders[False])), geom)
+    if order_key:
+        require(len(orders[False]) == len(orders[True]), geom)
+        require(len(matched) == (0 if reserved else len(orders[False])), geom)
     for order, builds in orders.items():
         times = sorted(e["ms"] for e in builds)
         imports = [(e[k], e["reference"]) for e in builds for k in ("direct", "captured")]
-        print(geom, dict(**{order_key: order}, builds=len(builds), steps=len(imports),
+        print(geom, dict(**({order_key: order} if order_key else {}), builds=len(builds), steps=len(imports),
               volume=max(a["error"] for a, _ in imports),
               center=max(math.dist(a["centroid"], b["centroid"]) for a, b in imports),
               profile=max(a["profile"] for a, _ in imports),

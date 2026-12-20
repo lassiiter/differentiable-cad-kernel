@@ -69,14 +69,14 @@ def check(folder, reserved):
             require(all(e["layout"] and e["changed"] == e["removed"] == 0 for e in r["edits"]), s)
 
 
-def screens(folder):
+def mounting(folder, name="mount", *, corners=False):
     built = 0
-    for s, r in zip(mount.cases(), read(folder, "mount")["rows"], strict=True):
+    for s, r in zip(mount.cases(), read(folder, name)["rows"], strict=True):
         ref = r["reference"]
         require(r["spec"] == s and ref["valid"] and ref["solids"] == 1 and ref["error"] < 1e-8, s)
         require((r["expected"], r["slopes"]) == mount.target(s, 1.25, .35), s)
-        if s["rounded"] or s["count"] > 2:
-            term = "cannot certify" if s["rounded"] else "curved boundary"
+        if (s["rounded"] and not corners) or s["count"] > 2:
+            term = "cannot certify" if s["rounded"] and not corners else "curved boundary"
             require(term in r["error"] == r["direct_error"] and "mesh" not in r, s)
             continue
         for k in ("direct", "retained"):
@@ -90,11 +90,14 @@ def screens(folder):
             require(all(abs(a/b-1.) < tol for a, b in zip(r[k], r["slopes"], strict=True)), s)
         built += 1
     print("mounting plate builds", built)
-    for name in ("certbase", "cert", "threshold"):
+
+
+def certification(folder, names, *, corners=False):
+    for name in names:
         passed = 0
-        for s, r in zip(cert.cases(name == "threshold"), read(folder, name)["rows"], strict=True):
+        for s, r in zip(cert.cases("threshold" in name), read(folder, name)["rows"], strict=True):
             require(s == r["spec"], s)
-            split = (s.get("delta", 0.) in (-.1, -.01) or (s["corner"] == 1.5 and s["margin"] == 3.))
+            split = not corners and (s.get("delta", 0.) in (-.1, -.01) or (s["corner"] == 1.5 and s["margin"] == 3.))
             cylinders = (4 if s["corner"] else 0) + s["count"]*(3 if split else 1)
             require(r["plain"]["direct"]["kinds"] == {"PLANE": 6, "CYLINDER": cylinders}, s)
             ok = not split and (name != "certbase" or s["count"] <= 2)
@@ -111,6 +114,11 @@ def screens(folder):
             passed += ok
         print(name, passed, "supported")
 
+
+
+def screens(folder):
+    mounting(folder)
+    certification(folder, ("certbase", "cert", "threshold"))
 
 
 def regressions(folder):

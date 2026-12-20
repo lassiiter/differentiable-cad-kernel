@@ -1,4 +1,4 @@
-# Kernel development targets v1.76
+# Kernel development targets v1.77
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](results/kernel-continuation.md). These are proposed
@@ -143,6 +143,8 @@ Version 1.75 adds an independent four-drill motion protocol
 and requires safe replay across changing dividers.
 Version 1.76 fixes the additional crossing sample and
 material checks for intersecting through holes.
+Version 1.77 adds independent angles and angular motion
+for crossing cutters.
 
 ## What counts as success
 
@@ -2350,6 +2352,21 @@ Report the absolute angle slope error at perpendicularity.
 Separate rejections, topology changes and incorrect results.
 Record timings and retain the separated histories. Freeze
 additional angles, dimensions and a seed before the next draw.
+
+For v1.77 use the angle screen plus both orders at exactly
+90° for all three distances. Before tuning, reserve Python
+Random(772091) for eight overlapping pairs. For two rings
+then one loop, draw four cases in order. Draw a in [1.16, 1.4],
+b in [0.85, 1.07], d in [0.02, a−b−0.02] for two rings or
+[a−b+0.02, a+b−0.02] for one loop. Then draw both spins
+in [5°, 85°] and the angle in [60°, 120°]. Draw uniformly,
+evaluate both orders at 24 and 48 and retain every failure.
+Use the v1.76 directional and static gates, adding the second
+azimuth in degrees. For the continuous angle slope compare
+against −overlap × cot θ × π/180. Require absolute error
+below 0.001 mm³/degree, including at the stationary angle
+and on separated controls. Keep scalar volume bias separate
+from same-plan and fresh mesh differentiation.
 
 ### Polygon extrusion and cap closure
 

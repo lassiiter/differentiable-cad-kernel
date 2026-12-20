@@ -174,7 +174,7 @@ impl Section {
             samples += steps;
             v = ring[steps];
         }
-        if !walls.is_empty() || samples != count || angle - start >= TAU || angle <= 0. {
+        if !walls.is_empty() || samples != count || angle - start >= TAU {
             return None;
         }
         Some((line, arcs))
@@ -269,7 +269,26 @@ fn chord_opening(
             low,
             high,
         };
-        let (line, arcs) = section.tool(tool)?;
+        let (line, mut arcs) = section.tool(tool)?;
+        if arcs.last()?.end <= 0. {
+            // A wall can cut the closing line without the arc passing
+            // through angle zero. Select the turn containing the active
+            // circular crossing. Retain the old domain for subtraction.
+            if op != BooleanOp::Intersection || gap >= 0. {
+                return None;
+            }
+            let a = d - r * arcs.first()?.start.cos();
+            let b = d - r * arcs.last()?.end.cos();
+            if a * b >= 0. {
+                return None;
+            }
+            if a < 0. {
+                for arc in &mut arcs {
+                    arc.start += TAU;
+                    arc.end += TAU;
+                }
+            }
+        }
         let side = |n: Vec3| {
             faces
                 .iter()
@@ -356,10 +375,12 @@ fn chord_opening(
                 }
                 (Crossing::Arc(lo), Crossing::Arc(hi))
             }
-            (false, true) if (start + beta).abs() <= limit => {
+            (false, true) if op == BooleanOp::Intersection || (start + beta).abs() <= limit => {
                 (chord(), Crossing::Arc(owner(beta)?))
             }
-            (true, false) if (end - beta).abs() <= limit => (Crossing::Arc(owner(-beta)?), chord()),
+            (true, false) if op == BooleanOp::Intersection || (end - beta).abs() <= limit => {
+                (Crossing::Arc(owner(-beta)?), chord())
+            }
             _ => return None,
         };
         return section.build(
@@ -431,32 +452,38 @@ impl Section {
         if op == BooleanOp::Intersection {
             // Walk the retained tool boundary CCW. One stock segment
             // bridges the discarded interval, even if both crossings
-            // belong to the same original arc. Keep both chord endpoints
-            // at their sketch stations instead of sewing sampled circles.
+            // belong to the same original arc. The chord runs from
+            // the final retained point to the contour's first station.
             let mut contour = Vec::new();
+            let mut last = self.circle(arcs.last()?.end);
             match opening {
                 Opening::Enclosed => {
                     for a in arcs {
                         contour.push(arc(surface(a.surface), a.start, a.end));
                     }
                 }
-                Opening::Notch {
-                    lower: Crossing::Arc(lo),
-                    upper: Crossing::Arc(hi),
-                    beta,
-                } => {
-                    for a in &arcs[..=lo] {
-                        contour.push(arc(surface(a.surface), a.start, a.end.min(-beta)));
-                    }
-                    contour.push((right, vec![self.circle(-beta)]));
-                    for a in &arcs[hi..] {
-                        contour.push(arc(surface(a.surface), a.start.max(beta), a.end));
+                Opening::Notch { lower, upper, beta } => {
+                    let from = match lower {
+                        Crossing::Arc(lo) => {
+                            for a in &arcs[..=lo] {
+                                contour.push(arc(surface(a.surface), a.start, a.end.min(-beta)));
+                            }
+                            self.circle(-beta)
+                        }
+                        Crossing::Chord(p) => p,
+                    };
+                    contour.push((right, vec![from]));
+                    match upper {
+                        Crossing::Arc(hi) => {
+                            for a in &arcs[hi..] {
+                                contour.push(arc(surface(a.surface), a.start.max(beta), a.end));
+                            }
+                        }
+                        Crossing::Chord(p) => last = p,
                     }
                 }
-                // A crossing on the closing line needs a shortened chord.
-                _ => return None,
             }
-            contour.push((surface(line), vec![self.circle(arcs.last()?.end)]));
+            contour.push((surface(line), vec![last]));
             if contour.iter().map(|(_, run)| run.len()).sum::<usize>() < 3 {
                 return None;
             }

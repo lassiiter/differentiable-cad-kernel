@@ -2591,6 +2591,21 @@ closure, with derivative accuracy at 48. Track seeding,
 rebuild overhead and any additional samples. Freeze any
 additional evaluation sample before tuning.
 
+Reserve twelve checks on a moved plate before implementation.
+Use Python 3.12 random.Random with seed 836927. For each
+(rounded, treatment) in product((False, True), ("chamfer",
+"fillet")) draw in order x₁ ∈ [4,6], y₁ ∈ [5,10], x₂ ∈ [13,15],
+y₂ ∈ [5,10], r₁ ∈ [1.1,1.9], r₂ ∈ [1.9,2.4], c ∈ [0.25,0.85]
+and angle ∈ [10,40] in degrees, all uniform. Target the
+right-hand hole on the lower cap in the chamfer rows and
+the left-hand hole on the lower cap in the fillet rows.
+Call the target A and the other bore B. Drill down through
+the stock from z=11 mm. Apply the rotation about X and
+translation (−3,2,5) mm to the completed program. Run ABF,
+BAF and AFB for each set with the same gates as above.
+Leave this draw untouched until the candidate passes all
+development histories. Add an equal-radius tie control.
+
 ### Polygon extrusion and cap closure
 
 Use the [24 development programs](results/polygon-extrusion-baseline.md)

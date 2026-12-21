@@ -15,6 +15,9 @@ STEP reader and writer tests and checks the exported solids in OCCT.
 It uses temporary files. For gradients and timings, see the
 [operation audit](../benchmarks/README.md).
 
+For downstream compatibility, run the [two editable IDR programs](idr/README.md)
+with the installed SolidGrad wheel.
+
 ## Pinned evidence
 
 From a SolidGrad checkout without an existing sibling benchmark directory,

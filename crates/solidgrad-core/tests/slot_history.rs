@@ -613,3 +613,57 @@ fn exact_slot_requires_sewn_edges_even_when_the_mesh_looks_closed() {
         h.export_step_bytes().unwrap();
     }
 }
+
+#[test]
+fn small_slot_at_large_offset_keeps_native_trims_and_motion() {
+    let angle = 15_f64.to_radians();
+    for split in [false, true] {
+        let mut s = spec(split);
+        let NodeOp::Extrude { direction, .. } = &mut s.nodes[0] else {
+            unreachable!()
+        };
+        *direction = [0., 0., 0.012].map(Expr::constant);
+        s.nodes[2] = NodeOp::Translate {
+            target: 1,
+            x: Expr::Add {
+                a: Box::new(Expr::constant(100_000.01)),
+                b: Box::new(Expr::param(3)),
+            },
+            y: Expr::constant(0.0075),
+            z: Expr::constant(-0.001),
+        };
+        s.nodes[3] = NodeOp::Cube {
+            sx: Expr::constant(0.02),
+            sy: Expr::constant(0.015),
+            sz: Expr::constant(0.01),
+        };
+        s.nodes[4] = NodeOp::Translate {
+            target: 3,
+            x: Expr::constant(100_000.),
+            y: Expr::constant(0.),
+            z: Expr::constant(0.),
+        };
+        s.nodes.push(NodeOp::Difference { a: 4, b: 2 });
+        s.output = 5;
+        let p = Arc::new(Program::from_spec(s).unwrap());
+        let shift = 0.001 * (10. - angle.sin() - 3. * angle.cos());
+        let theta = |dx| vec![0.001, 0.006, 15., shift + dx];
+        for dx in [-5e-7, 5e-7] {
+            let t = theta(dx);
+            let build = p.build_with_history(&t).unwrap();
+            let slot = build.slot(5).unwrap();
+            assert!(!slot.at_support_change());
+            assert!(!slot.trims().is_empty());
+            let direct = p.export_step_bytes(&t).unwrap();
+            for retain in [false, true] {
+                let h =
+                    Capture::new_with_options(p.clone(), t.clone(), 48, 2, None, retain).unwrap();
+                h.check_mesh_motion().unwrap();
+                assert_eq!(h.export_step_bytes().unwrap(), direct);
+                h.forward_velocities(3, 1e-8).unwrap();
+            }
+        }
+        // Still below the disjoint endpoint limit for the short strip.
+        assert!(p.build_with_history(&theta(-1e-7)).is_err());
+    }
+}

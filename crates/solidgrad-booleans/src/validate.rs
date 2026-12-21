@@ -771,6 +771,21 @@ mod tests {
     }
 
     #[test]
+    fn a_reversed_closed_shell_fails_at_either_origin() {
+        for x in [0., 100_000.] {
+            let mut mesh = tessellate_brep(&translated_cube(2., x, 0., 0.), SEGMENTS);
+            assert!(validate_boolean_result(&mesh).is_ok());
+            for face in mesh.indices.chunks_exact_mut(3) {
+                face.swap(1, 2);
+            }
+            assert!(matches!(
+                validate_boolean_result(&mesh),
+                Err(ValidityError::BadVolume)
+            ));
+        }
+    }
+
+    #[test]
     fn paired_boundary_checks_reciprocity_and_endpoint() {
         let mut body = make_cube(1., 1., 1.);
         assert!(paired_boundary(&body));

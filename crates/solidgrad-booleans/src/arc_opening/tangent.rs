@@ -136,6 +136,60 @@ struct Profile {
     gaps: [f64; 4],
 }
 
+// When translation consumes the angular precision of a radius vector,
+// extrapolating the first chord multiplies its error by the sample count.
+// Refine the sweep from the best resolved station coordinate.
+// For fraction u, d(position)/d(sweep) = u * radius * tangent. Require
+// enough resolution to check tangency independently of the next wall.
+fn resolved_step(
+    c: &CylinderSurface,
+    z: Vec3,
+    n: usize,
+    point: impl Fn(usize) -> Point3,
+    estimate: f64,
+) -> Option<f64> {
+    let x = *c.ref_dir.as_ref();
+    let y = z.cross(x);
+    let mut best = EPS / 16.;
+    let mut correction = None;
+    for j in 1..=n {
+        let u = j as f64 / n as f64;
+        let (s, co) = (estimate * u).sin_cos();
+        let error = (point(j) - c.center) - (x * co + y * s) * c.radius;
+        let rate = (y * co - x * s) * (u * c.radius);
+        for (center, residual, slope) in [
+            (c.center.x, error.x, rate.x),
+            (c.center.y, error.y, rate.y),
+            (c.center.z, error.z, rate.z),
+        ] {
+            let uncertainty = f64::EPSILON * (center.abs() + c.radius) / slope.abs();
+            if uncertainty < best {
+                best = uncertainty;
+                correction = Some(residual / slope);
+            }
+        }
+    }
+    let sweep = estimate + correction?;
+    let step = sweep / n as f64;
+    if !(0. < step && step < PI) || c.radius * step <= CLEAR {
+        return None;
+    }
+    // One Newton step is only a proposal. Require the entire rail to
+    // agree to angular precision plus rounding of the two world points
+    // in each coordinate. The absolute distance check still applies.
+    for j in 0..=n {
+        let (s, co) = (step * j as f64).sin_cos();
+        let error = point(j) - c.center - (x * co + y * s) * c.radius;
+        let fits = |delta: f64, center: f64| {
+            delta.abs() <= EPS * c.radius + 2. * f64::EPSILON * center.abs()
+        };
+        if !fits(error.x, c.center.x) || !fits(error.y, c.center.y) || !fits(error.z, c.center.z) {
+            return None;
+        }
+    }
+    Some(step)
+}
+
 fn profile(
     section: &Section,
     tool: &BRepSolid,
@@ -267,9 +321,17 @@ fn profile(
             }
             let first = *c.ref_dir.as_ref();
             let radial = |j| (point(j) - c.center) / c.radius;
-            let step = z.dot(first.cross(radial(1))).atan2(first.dot(radial(1)));
+            let mut step = z.dot(first.cross(radial(1))).atan2(first.dot(radial(1)));
             if !(0. < step && step < PI) || c.radius * step <= CLEAR {
                 return None;
+            }
+            let mut end = radial(n);
+            if f64::EPSILON * c.center.coords().norm() > EPS * c.radius {
+                if let Some(refined) = resolved_step(c, z, n, point, n as f64 * step) {
+                    step = refined;
+                    let (s, co) = (step * n as f64).sin_cos();
+                    end = first * co + z.cross(first) * s;
+                }
             }
             for j in 0..=n {
                 let (s, co) = (step * j as f64).sin_cos();
@@ -278,9 +340,10 @@ fn profile(
                     return None;
                 }
             }
-            support(c.center, Some((first, n as f64 * step, c.radius)))?;
-            turns += n as f64 * step;
-            normals.push((first, radial(n)));
+            let sweep = n as f64 * step;
+            support(c.center, Some((first, sweep, c.radius)))?;
+            turns += sweep;
+            normals.push((first, end));
         } else {
             let plane = surface.as_any().downcast_ref::<Plane>()?;
             let a = *plane.normal_dir.as_ref();

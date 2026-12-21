@@ -13,6 +13,7 @@
 - [A5 all-edge box fillet history](fillet-history.md)
 - [A5 box fillet motion, near contact and paired costs](fillet-motion.md)
 - [A5 box fillet closure, material replay and optimizer checks](fillet-replay.md)
+- [A5 bore seam validity and fillet tangency constraints](motion-validity.md)
 - [Shallow cone motion](shallow-cones.md)
 - [Comparison with differentiated Open CASCADE](adocct.md)
 - [Reproduction steps](../../validation/README.md)

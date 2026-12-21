@@ -60,10 +60,9 @@ zero continuous volume rate under spin. A separate
 sampled both sides of ten other grid indices. All 60 probes matched,
 with maximum component error below 1.02e-8 mm/degree.
 
-**Limits.** At exact alignment the existing forward rule still assigns a
-seam velocity. Replay refusal prevents a misleading comparison but does
-not certify that velocity. The hybrid operation contract must reject
-incompatible motions independently of the loss. At spins −5.5e-7 and
+**Limits.** At exact alignment this revision still assigned a seam
+velocity. The [A5 motion check](motion-validity.md) now rejects that
+spin and both ambiguous offsets before attempting replay. At spins −5.5e-7 and
 +5.5e-7 rad the frozen meshes had 210 and 311 vertices respectively.
 The two plans are separate, and the sampling asymmetry remains open.
 The tool-end fallback also remains open.

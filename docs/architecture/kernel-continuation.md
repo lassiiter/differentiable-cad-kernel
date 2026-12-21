@@ -46,7 +46,7 @@ apply throughout. Update this table in place with verified evidence.
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
-| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. Rank loss, per-output validity and acceptance review remain open. |
+| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. Equivalent orders and acceptance review remain open. |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
@@ -79,8 +79,8 @@ at `9fbbdeee` eliminated all 28 seam fallbacks. History is verified on
 108/174 cases. The 36 sub-tolerance seam offsets explicitly refuse
 correspondence. All 36 tool-end results are unchanged, including 12
 triangle fallbacks. The [spin checks](../benchmarks/through-cut-rims.md#spin-and-replay)
-passed 22/27 replay probes with five event refusals. At exact alignment
-the existing spin derivative still requires a motion validity check.
+passed 22/27 replay probes with five event refusals. The [A5 validity check](../benchmarks/motion-validity.md)
+supersedes the original spin result at exact alignment.
 Differently sampled meshes at opposite spins of magnitude 5.5e-7 rad
 remain open. The gradient path does not yet consume the optional record.
 
@@ -293,14 +293,36 @@ then a new run accepted a smaller step inside the contact limit.
   `a28209fa1f52858c9f473686097251c60201d40cdd6d9cf40dee9fc5054cd889`.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A5.** Test loss of rank and unsupported derivatives
-on geometry that still builds. Start with the [plate seam and grid
-controls](../benchmarks/frozen-plate.md) and the fillet constraints.
-Check mesh and continuous validity independently, including zero loads
-and cancellation. Ensure a derivative refusal cannot cause an optimizer
-update. Preserve the distinction between ordinary Python captures and
-opt-in recorded Rust replay. Compare invariant outputs for equivalent
-construction orders and retain the side-wall construction errors.
+**A5 motion validity.** [Bore seams and fillet tangency](../benchmarks/motion-validity.md)
+at `d34b4c42` connect recorded through-cut restrictions to ordinary
+captures. A welded or ambiguous spin now stops a full mesh gradient
+even under zero load. Independent radius motion and continuous moments
+remain available. A free seam needs retained solids to differentiate
+spin. The optimizer rejects a restricted initial capture before the
+loss and backtracks from a restricted trial. All 504 valid rank-one
+fillet systems recovered the expected motion with tangency constraints
+and rejected a contradictory row.
+
+- The 29-angle sweep produced 29 closed meshes, 29 zero volume rates
+  and three refusals before replay. Of 78 attempted differences, 76
+  passed and two changed topology. Preserve the sampling asymmetry.
+- Release Rust passed 1,280 with five ignored. The two motion suites
+  then passed all 11 including two new tests. Three instrumented tests
+  and both separate STEP tests passed with seven round trips. Two
+  diagnostics and the long flywheel remain unrun. All ten A0 workloads
+  met the time and memory limits.
+- Pytest passed 1,161 with 18 optional joined-bore or GPU skips after
+  a timing failure during concurrent compilation. The rebuilt extension
+  `python/solidgrad/_solidgrad.abi3.so` has SHA-256
+  `8cfdfd01277607a3571a06c88acb8616ab8cbcc888535cd5473c2ffb101d3823`.
+  OCCT passed 30 solids and 42 derivative rows.
+
+**Next action for A5.** Compare equivalent construction orders for
+invariant outputs and rates. Start with swapped independent through-cuts
+and compare placing the box before or after rounding. Check which
+orders support the recorded derivative and preserve explicit refusals.
+Keep indexed mesh equality separate from geometry and continuous
+invariants. Recheck both orders of the known side-wall controls.
 Review both families against every
 [acceptance criterion](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
 before A6. Feature expansion stays gated.

@@ -73,7 +73,10 @@ and 34 unverified constructions refused both. These checks cover
 motion eligibility. The [earlier rate and edit screens](slot-strips.md)
 were replayed separately with identical outcomes.
 
-## What is still wrong in exchange
+## Exchange at this revision
+
+The [following STEP study](slot-step.md) addresses the validity and
+area failures below. The inertia discrepancies remain open.
 
 Of 438 direct and captured STEP files, 414 returned one valid solid.
 All 24 failures came from eight programs at 1,000× scale, k = −1

@@ -1,4 +1,4 @@
-# Kernel development targets v1.145
+# Kernel development targets v1.146
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -193,6 +193,8 @@ Version 1.144 records the short-strip limits and targets
 [translated slot closure](#translated-slot-closure).
 Version 1.145 records the closure guard and targets
 [narrow cylindrical STEP faces](#narrow-cylindrical-step-faces).
+Version 1.146 records the narrow face results and targets
+[translated slot inertia](#translated-slot-inertia).
 
 ## What counts as success
 
@@ -3832,6 +3834,34 @@ explicit failures until a construction replacement proves closure.
    Do not inflate tolerances or alter the analytic solid to make
    a reader accept it. Keep all 337 programs and prior derivative,
    replay, A5 and IDR checks in scope.
+
+The [narrow face study](benchmarks/slot-step.md) at `51f1d244` verified
+all 438 exchanges. Of 169 focused programs, 167 built and passed,
+including 94 on length-scaled rational arcs. Two failed construction.
+
+##### Translated slot inertia
+
+1. Replay the [27 discrepancies](https://github.com/lassiiter/solidgrad-benchmarks/blob/20d47dd4d94ff47a4bed0e2bdbef8c432966ae32/results/architecture/a6-step-51f1d244/analysis.jsonl.gz) and
+   the 310 other programs from the closure study. Start with program 66
+   (scale 0.001 at 100,000 mm) and 336 (unit scale at 10⁸ mm).
+   Reproduce all three exchange paths. For program 46, retain the failed
+   local reconstruction as a separate outcome.
+2. Compare section quadrature with direct B-rep evaluation and
+   imported mass properties in a common local frame. Keep the four
+   earlier independent OCCT disagreements among 51 controls visible.
+   Measure errors in cap planes, circle centers, trim endpoints and
+   generator alignment before and after writing and reading. Use
+   the symmetry of an extruded section to check that centroidal xz
+   and yz vanish. Distinguish integration error, loss during world
+   placement and loss in decimal serialization. Test neighboring
+   placements, reversed axes and both orders of cutting and moving.
+3. Require scaled error ≤10⁻⁸ per component for volume, three first
+   moments and six centroidal inertia entries after unit normalization.
+   Use max(1, |reference|) as denominator. Report all failures,
+   including previously passing controls. Preserve the physical
+   placement, 438 valid imports, native closure guard, short-face
+   checks and earlier derivative, replay, A5 and IDR results.
+   Do not count a local reconstruction in place of a world export.
 
 ##### Signed mesh volume
 

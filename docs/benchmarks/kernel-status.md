@@ -30,8 +30,10 @@ normals. The 40 physical near-contact refusals remain separate.
 All [64 regular straight and circular exits](slot-mixed.md) now
 build and differentiate. All [32 exact line and arc junctions](slot-support.md)
 support continuous rates and refuse mesh gradients through the cut.
-At smaller nonzero offsets inside the clearance, 96 cases still
-fail construction and 96 build without certified motion. See the
+At [384 nearby offsets](slot-strips.md), 320 now pass the derivative
+checks. At the two smallest negative offsets, 32 fail to build
+and 32 build without certified motion. Two additional translated
+examples produced unpaired meshes. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)
 for the two new synthetic downstream cases.
 

@@ -1,4 +1,4 @@
-# Kernel development targets v1.143
+# Kernel development targets v1.144
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -189,6 +189,8 @@ Version 1.142 records regular exits and targets
 [exact line and arc junctions](#exact-line-and-arc-junctions).
 Version 1.143 records the support changes and targets
 [short strips near a junction](#short-strips-near-a-junction).
+Version 1.144 records the short-strip limits and targets
+[translated slot closure](#translated-slot-closure).
 
 ## What counts as success
 
@@ -3768,6 +3770,33 @@ checks for continuous and sampled outputs.
    Keep uncertain motion blocked even for zero loads and measure
    costs separately for successes and refusals. Preserve A5, replay
    and the IDR v1 compatibility cases.
+
+The [short-strip study](benchmarks/slot-strips.md) at `0f596bdf`
+verified 320 histories. Keep 32 refusals and 32 unverified solids
+explicit until the sub-resolution cases have a separate proof.
+
+##### Translated slot closure
+
+1. Replay the [65 scale and translation cases](https://github.com/lassiiter/solidgrad-benchmarks/blob/8a4c92aed9f2f2c8c2ea40231b74a701bf78a8b0/results/architecture/a6-strips-0f596bdf/verified-scale.jsonl.gz)
+   with [the original driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/8a4c92aed9f2f2c8c2ea40231b74a701bf78a8b0/results/architecture/a6-strips-0f596bdf/scale.py). Minimize the two
+   unpaired meshes at x = 100,000 mm with −10⁻⁷ and −9 × 10⁻⁸ mm
+   offsets. Compare the same model built locally then placed, with
+   placement of both operands before subtraction. Check all three
+   length scales, both signs of k, both placement orders, split ends,
+   both grids and a sweep of neighboring origins.
+2. Check opposite edge uses, oriented cap and wall contours, shell
+   count, signed volume and exact-mode status before returning a
+   capture. A failed exact construction must refuse explicitly.
+   No mesh fallback or unpaired success. Keep the 34 valid exchanges.
+   Compare against local section integrals and independent OCCT cuts
+   using coordinates relative to the stock. Test the 13 refusals
+   at x = 10⁸ mm separately. Record rounding before clipping,
+   assembly and export. Do not loosen global tolerances.
+3. Preserve the 320 supported programs, the 32 exact controls,
+   fresh replay vetoes and continuous and mesh validity checks.
+   Keep unresolved motion blocked before zero loads. Report costs
+   separately for refusal and valid solids. Retain the wider
+   replay controls, A5 budgets and both IDR v1 cases.
 
 ##### Signed mesh volume
 

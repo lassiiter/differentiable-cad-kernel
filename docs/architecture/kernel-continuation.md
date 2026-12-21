@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.143 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.144 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
@@ -18,8 +18,8 @@ Check the [current IDR checkpoint](https://github.com/lassiiter/inverse-differen
 at each milestone. Prioritize reproducible correctness and delivery
 failures alongside the general roadmap.
 
-The [IDR milestone review](https://github.com/lassiiter/inverse-differentiable-renderer/blob/fa1f9762931723e97bc95a7930c99605e6adce0a/docs/architecture/idr-continuation.md#l5-and-solidgrad-handoff)
-at `fa1f9762` requested two compatibility programs and reported no
+The [IDR milestone review](https://github.com/lassiiter/inverse-differentiable-renderer/blob/af326a3f6700e830b5626141fa841886b3cc65f9/docs/architecture/idr-continuation.md#l5-and-solidgrad-handoff)
+at `af326a3f` still lists two compatibility programs and reports no
 new defect. Both are L5 prerequisites. Kernel checks passed at
 `f9581d7a` with implementation `9281ad39`. IDR confirmation is pending.
 The earlier U2 pin `890a8d55` has no result on these two new cases.
@@ -86,7 +86,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. Next, resolve short strips near those changes. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. Next, prevent unpaired translated captures. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -568,12 +568,28 @@ OCCT passed 30 revolved checks, 42 rates and seven STEP exchanges
 including two ignored tests. A5 and replay gates passed. See the
 [commands and hashes](https://github.com/lassiiter/solidgrad-benchmarks/blob/809069c41feb8e1f64af7a2b721af706de2f3616/results/architecture/a6-support-f9581d7a/manifest.json).
 
-**Next action for A6.** Measure [short strips near a junction](../kernel-targets.md#short-strips-near-a-junction).
-Begin with a 15° whole end and tool placement. Compare both signs
-of 5 × 10⁻⁷ mm against the exact case and 2 × 10⁻⁶ mm. Determine
-where the first small edge is lost in clipping, sampling or
-exchange. Keep the 96 unverified mesh gradients blocked while
-recovering geometry and continuous rates independently.
+**A6 short circular walls.** At `0f596bdf`, [320 of 384 offsets](../benchmarks/slot-strips.md)
+pass trim ownership, continuous and mesh rates, up from 192. Preserve
+352 solids and 1,056 native STEP reimports. At −10⁻⁸ and −10⁻¹⁰ mm,
+32 builds fail and the remaining 32 have no certified motion. Keep
+all 88 cap reorders and 640 crossings blocked on replay. The 96
+earlier wider motion records are unchanged. See the [raw controls
+and commands](https://github.com/lassiiter/solidgrad-benchmarks/blob/8a4c92aed9f2f2c8c2ea40231b74a701bf78a8b0/results/architecture/a6-strips-0f596bdf/manifest.json). Release and isolated wheel
+extension SHA-256 `0fab9d2f9e1f68ad46914af0791d95eb4a6f5725bd6b8891d75aeccae862867e`.
+Both IDR v1 results matched the prior binary. Rust passed 1,299
+with five ignored and five isolated trace tests. Python passed
+1,243 with 18 optional skips. OCCT passed 30 revolved checks, 42
+rates and seven STEP exchanges including two ignored Rust tests.
+A5 and wider replay cost limits passed.
+
+**Next action for A6.** Start [translated slot closure](../kernel-targets.md#translated-slot-closure)
+at x = 100,000 mm. Two unresolved cuts yielded unpaired captures.
+Both STEP export and motion checks refused those captures.
+Trace general sewing after the local clipper declines. Compare the
+[exact difference guard](../../crates/solidgrad-booleans/src/api.rs)
+with the [boundary check](../../crates/solidgrad-booleans/src/validate.rs).
+Replay the 65 controls before changing the fallback. Preserve separate
+checks for build, exact topology, sampling, exchange and derivatives.
 
 ## Feature backlog
 

@@ -74,7 +74,9 @@ and auxiliary variable with loss-based rejection disabled.
 The [offset study](https://github.com/lassiiter/solidgrad-benchmarks/blob/809069c41feb8e1f64af7a2b721af706de2f3616/results/architecture/a6-support-f9581d7a/band.jsonl.gz) includes 64 programs per
 absolute shift using both signs on each of the 32 exact programs.
 At 10⁻⁴, 10⁻⁵ and 2 × 10⁻⁶ mm all 192 build and return rates.
-At 5 × 10⁻⁷, 10⁻⁸ and 10⁻¹⁰ mm, 96 near k = +1 fail construction.
+The [later short-strip repair](slot-strips.md) recovers 128 of the
+192 unresolved cases below. At `9281ad39` and displacements of
+5 × 10⁻⁷, 10⁻⁸ and 10⁻¹⁰ mm, 96 near k = +1 fail construction.
 All 96 near k = −1 build through general sewing and retain valid
 STEP but lack certified history and continuous rates.
 

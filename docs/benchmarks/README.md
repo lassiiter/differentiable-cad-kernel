@@ -21,6 +21,7 @@
 - [A6 shared reverse pass for continuous inertia](inertia-reverse.md)
 - [A6 reserved slot inertia confirmation](inertia-confirmation.md)
 - [A6 exact changes of slot support](slot-support.md)
+- [A6 short circular walls at a slot opening](slot-strips.md)
 - [A6 slot exits on straight and circular walls](slot-mixed.md)
 - [A6 peak memory during slot replay](slot-replay-memory.md)
 - [A6 wider edits and slot mesh correspondence](slot-replay.md)

@@ -40,7 +40,11 @@ reduced off-diagonal inertia misses from 27 to 20 programs.
 The [STEP reader](slot-placement.md) now preserves standalone
 poses. Flat imports refuse known nonidentity poses. [Aligning cap frames](slot-cap-frames.md)
 reduced physical inverse inertia misses from 20 to 15. Direct
-measurement at the world pose still misses on 57 of 78 finished cuts. [Tilted cylinders](cylinder-orientation.md)
+measurement at the world pose still misses on 57 of 78 finished cuts.
+[Explicit wall curves](slot-trim-closure.md) recovered none of the 15.
+The largest interior discrepancy came from a short chord on a circular
+wall. Replacing it and similar chords with arcs reduced the gap in a
+prototype. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

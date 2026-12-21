@@ -1,4 +1,4 @@
-# Kernel development targets v1.151
+# Kernel development targets v1.152
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -205,6 +205,8 @@ Version 1.150 records placement and physical copy errors and targets
 [face contributions to translated inertia](#face-contributions-to-translated-inertia).
 Version 1.151 records the common cap direction and prioritizes
 [trim closure on adjacent faces](#trim-closure-on-adjacent-faces).
+Version 1.152 records the explicit trim comparison and targets
+[short transverse arcs and plane origins](#short-transverse-arcs-and-plane-origins).
 
 ## What counts as success
 
@@ -3973,6 +3975,42 @@ a larger peak. Preserve the separate measurements.
    80 signed Y and Z placements and all earlier placement, cylinder,
    A5, derivative, replay and IDR controls. Repeat separate and paired
    export timings. Keep the five distant cylinder volume misses open.
+
+The [explicit wall curves](benchmarks/slot-trim-closure.md) retained
+the same 15 misses and increased endpoint disagreement. The largest
+original interior gap is a chord on a cylinder. The prototype reduced
+it without changing which programs pass. No writer change shipped.
+
+##### Short transverse arcs and plane origins
+
+1. Reproduce [122, edge 258](https://github.com/lassiiter/solidgrad-benchmarks/blob/dda557d519281e45b8f2a0cd50b27be16a09c1f2/results/architecture/a6-pcurve-42ba75b9/122-world.step) and its
+   [circular alternative](https://github.com/lassiiter/solidgrad-benchmarks/blob/dda557d519281e45b8f2a0cd50b27be16a09c1f2/results/architecture/a6-pcurve-42ba75b9/122-circles.step). Trace the 32 chords
+   through native topology, reconstruction and the STEP writer.
+   Distinguish one shared edge from a chain or an orphan. Test
+   near and far placements, either traversal, both caps, tilted
+   axes, small radii and sweeps near the reader’s full-turn cutoff.
+2. Recover a short arc only from its own transverse plane and
+   cylinder. Bound endpoint, radius and axis residuals by measured
+   roundoff. Require an unambiguous turn and distinguishable
+   endpoints. Preserve the existing rejection of ambiguous supports,
+   seams, diameters and unrelated straight edges. Check the actual
+   number, radius and length of circular edges on both readers.
+   Verify the extra interior samples follow the short interval.
+   Minimize an example under the owning tests.
+3. Measure [all 2,340 shared edges](https://github.com/lassiiter/solidgrad-benchmarks/blob/dda557d519281e45b8f2a0cd50b27be16a09c1f2/results/architecture/a6-pcurve-42ba75b9/closest.jsonl.gz) again.
+   Target the [prototype’s](https://github.com/lassiiter/solidgrad-benchmarks/blob/dda557d519281e45b8f2a0cd50b27be16a09c1f2/results/architecture/a6-pcurve-42ba75b9/summary.json) maximum sampled gap
+   below 10⁻⁸ in design units with no new physical inertia miss.
+   Record changes in signed closure, physical and direct world
+   peaks, including the larger prototype errors on the 98 family.
+   Count geometric accuracy and inertia separately.
+4. Follow the [11 xy misses from rounding plane origins alone](https://github.com/lassiiter/solidgrad-benchmarks/blob/dda557d519281e45b8f2a0cd50b27be16a09c1f2/results/architecture/a6-pcurve-42ba75b9/rounding.jsonl.gz).
+   Separate the cap and side planes. Compare their signed distances
+   to native vertices, lines and cylinder junctions before and after
+   placement. Test equivalent plane origins with preserved local
+   offsets. Reject any change that moves a support beyond roundoff.
+   Keep the 15 physical misses open until the original component
+   checks recover on real exports. Retain all [trim controls](#trim-closure-on-adjacent-faces),
+   earlier regression budgets, confirmations and IDR checks.
 
 ##### Tilted cylinder orientation
 

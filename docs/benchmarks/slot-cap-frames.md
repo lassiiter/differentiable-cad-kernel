@@ -81,8 +81,8 @@ midpoint to the lower bound changed a component by up to 4.14 × 10⁻⁷.
 segments in each parameter plane reduced that sensitivity to
 5.70 × 10⁻¹². The [diagnostic](https://github.com/lassiiter/solidgrad-benchmarks/blob/d86790020a3cf15cd700909a45606384e1aa6c00/results/architecture/a6-cap-frames-e76135fb/links_uv.jsonl.gz) missed on
 the same 15 programs as OCCT. The exported geometry contains no such
-connectors. The next test should compare explicit 2D curves with
-reader reconstruction and check agreement across both adjacent faces.
+connectors. The [explicit trim comparison](slot-trim-closure.md) found larger
+endpoint gaps and the same 15 physical misses.
 
 ## Verification and cost
 

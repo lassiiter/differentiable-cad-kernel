@@ -412,7 +412,7 @@ fn row_rhs_column(
             )?;
             Ok(rows[index].rhs)
         }
-        RowSource::Carry { surface, direction } => {
+        RowSource::Carry { surface, direction, .. } => {
             let s = brep.geometry.surfaces[surface].as_ref();
             crate::seam::carry_rhs(s, &[seed], x, direction)
         }
@@ -581,10 +581,8 @@ fn accumulate_row(
     let cot = cots.entry(sidx).or_default();
     cot.translate += translate * lambda;
     cot.rotate += rotate * lambda;
-    if let RowSource::Carry { direction, .. } = *source {
-        if let Some((slot, arm)) = crate::seam::cylinder_phase(surf, x) {
-            cot.cylinder_phase[slot] += lambda * direction.dot(arm);
-        }
+    if let RowSource::Carry { direction, phase: Some((slot, arm)), .. } = *source {
+        cot.cylinder_phase[slot] += lambda * direction.dot(arm);
     }
     for &(seed, slot) in scalar_bases(kind) {
         let col = row_rhs_column(brep, source, seed, x)?;

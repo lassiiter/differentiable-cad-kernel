@@ -1000,6 +1000,8 @@ pub(crate) enum RowSource {
     Carry {
         /// Surface index of the carrier surface.
         surface: usize,
+        /// Selected cylinder rate (trim or seam) and its angular arm.
+        phase: Option<(usize, Vec3)>,
         /// Unit direction the implicit rows left unconstrained.
         direction: Vec3,
     },
@@ -1290,6 +1292,40 @@ pub(crate) fn cylinder_phase(
     Some((usize::from(seam), arm))
 }
 
+// An intact pair of reversed sketch walls traverses its shared
+// generator upwards on the chart starting there. At a distant origin
+// the chart center and each endpoint were rounded independently.
+// Check the directed choice at BOTH ends, carrying coordinate roundoff
+// through axis × (point - center). A second plausible chart is ambiguous.
+fn rounded_start(
+    start: &solidgrad_geom::CylinderSurface,
+    other: &solidgrad_geom::CylinderSurface,
+    ends: [Point3; 2],
+) -> bool {
+    let matches = |c: &solidgrad_geom::CylinderSurface, p: Point3| {
+        let axis = *c.axis.as_ref();
+        let abs = |v: Vec3| Vec3::new(v.x.abs(), v.y.abs(), v.z.abs());
+        let e = (abs(p.coords()) + abs(c.center.coords())) * f64::EPSILON;
+        let z = abs(axis);
+        let bound = Vec3::new(
+            z.y * e.z + z.z * e.y,
+            z.z * e.x + z.x * e.z,
+            z.x * e.y + z.y * e.x,
+        );
+        let r = abs(axis.cross(p - c.center) - c.y_dir() * c.radius);
+        if !r.norm().is_finite() || !bound.norm().is_finite() {
+            return false;
+        }
+        let excess = Vec3::new(
+            (r.x - bound.x).max(0.),
+            (r.y - bound.y).max(0.),
+            (r.z - bound.z).max(0.),
+        );
+        excess.norm() <= 1e-9 * c.radius
+    };
+    ends.iter().all(|&p| matches(start, p) && !matches(other, p))
+}
+
 /// Two trims of the same cylinder can meet on an axial edge. At that
 /// edge, only the chart starting there witnesses its material angle.
 /// Pick it geometrically so the forward and transpose solves agree even
@@ -1318,8 +1354,9 @@ fn shared_meridian(
     }
     let phase = |i: usize| cylinder_phase(brep.geometry.surfaces[i].as_ref(), x).map(|p| p.0);
     let owner = match (phase(a)?, phase(b)?) {
-        (1, 0) => a,
-        (0, 1) => b,
+        (1, 0) => Some(a),
+        (0, 1) => Some(b),
+        (0, 0) if t.split_arc_opening => None,
         _ => return None,
     };
     // Geometric incidence can include nearby or overlapping charts.
@@ -1345,7 +1382,24 @@ fn shared_meridian(
                 && d.norm() > 1e-9
                 && d.cross(axis).norm() < 1e-9
             {
-                return Some(owner);
+                if owner.is_some() {
+                    return owner;
+                }
+                let marked = |f: &solidgrad_topo::Face| {
+                    f.orientation == solidgrad_topo::Orientation::Reversed
+                        && f.sketch_arc_steps.is_some()
+                };
+                if !marked(face) || !marked(other) || he.edge.is_none() || he.edge != twin.edge {
+                    return None;
+                }
+                let index = if d.dot(axis) > 0. {
+                    face.surface_index
+                } else {
+                    other.surface_index
+                };
+                let (start, end) = if index == a { (ca, cb) } else { (cb, ca) };
+                return rounded_start(start, end, [*x, t.vertices[twin.origin].point])
+                    .then_some(index);
             }
         }
     }
@@ -1420,13 +1474,14 @@ fn carry_rows(
     let Some(carrier) = carrier else {
         return Ok(Vec::new());
     };
-    let carrier = if incident.len() >= 3
+    let meridian = if incident.len() >= 3
         && brep.geometry.surfaces[carrier].surface_type() == solidgrad_geom::SurfaceKind::Cylinder
     {
-        shared_meridian(brep, vertex, incident, x).unwrap_or(carrier)
+        shared_meridian(brep, vertex, incident, x)
     } else {
-        carrier
+        None
     };
+    let carrier = meridian.unwrap_or(carrier);
     // Orthonormal complement of the constrained directions.
     let mut free: Vec<Vec3> = Vec::new();
     for e in [Vec3::x(), Vec3::y(), Vec3::z()] {
@@ -1480,17 +1535,23 @@ fn carry_rows(
             }
         }
     }
+    // Record the same phase for the primal, transpose and acceleration
+    // even when the transpose builds these rows without any seeds.
+    let phase = cylinder_phase(surface, x).map(|(slot, arm)| {
+        (if meridian.is_some() { 1 } else { slot }, arm)
+    });
     free.into_iter()
         .map(|direction| {
             let mut rhs = carry_rhs(surface, seeding.get(carrier), x, direction)?;
             if let Some(rates) = seeding.cylinder_phase.get(&carrier) {
-                if let Some((slot, arm)) = cylinder_phase(surface, x) {
+                if let Some((slot, arm)) = phase {
                     rhs += rates[slot] * direction.dot(arm);
                 }
             }
             Ok((
                 RowSource::Carry {
                     surface: carrier,
+                    phase,
                     direction,
                 },
                 ConstraintRow {
@@ -1573,7 +1634,7 @@ pub(crate) fn assemble_vertex_rows(
         if let Some(v) = carried_velocity(surface, seeding.get(carrier), x)? {
             for direction in [Vec3::x(), Vec3::y(), Vec3::z()] {
                 rows.push((
-                    RowSource::Carry { surface: carrier, direction },
+                    RowSource::Carry { surface: carrier, direction, phase: None },
                     ConstraintRow { gradient: direction, rhs: direction.dot(v) },
                 ));
             }
@@ -2026,5 +2087,30 @@ mod periodic_tests {
             }
         }
         assert_eq!(sampled, plan.nodes.len() - 2);
+    }
+}
+
+#[cfg(test)]
+mod meridian_tests {
+    use super::*;
+    use solidgrad_geom::CylinderSurface;
+    use solidgrad_math::Dir3;
+
+    #[test]
+    fn distant_start_needs_unique_support_at_both_ends() {
+        let mut start = CylinderSurface::new(0.001);
+        start.center = Point3::new(100_000., 0., 0.);
+        let mut other = start.clone();
+        other.ref_dir = Dir3::new_normalize(Vec3::y());
+        let a = start.center + Vec3::x() * start.radius;
+        let b = a + Vec3::z() * 0.01;
+        assert_eq!(cylinder_phase(&start, &a).unwrap().0, 0);
+        assert!(rounded_start(&start, &other, [a, b]));
+        assert!(!rounded_start(&other, &start, [a, b]));
+        assert!(!rounded_start(&start, &start, [a, b]));
+        // A large X coordinate cannot excuse a tangential Y offset,
+        // even when only one end of the generator is inconsistent.
+        let near = b + Vec3::y() * 5e-12;
+        assert!(!rounded_start(&start, &other, [a, near]));
     }
 }

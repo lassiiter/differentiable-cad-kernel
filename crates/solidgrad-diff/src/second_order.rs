@@ -230,12 +230,12 @@ fn acceleration_row(
                 &xdot,
             );
         }
-        RowSource::Carry { surface: i, .. } => {
+        RowSource::Carry { surface: i, phase, .. } => {
             let s = brep.geometry.surfaces[i].as_ref();
             let uv = invert_uv(s, x)?;
             let mut v = std::borrow::Cow::Borrowed(vel.get(i));
             let mut a = std::borrow::Cow::Borrowed(acc.get(i));
-            if let Some((slot, _)) = crate::seam::cylinder_phase(s, x) {
+            if let Some((slot, _)) = phase {
                 let rate = vel.cylinder_phase.get(&i).map_or(0., |r| r[slot]);
                 let drift = acc.cylinder_phase.get(&i).map_or(0., |r| r[slot]);
                 if rate != 0. || drift != 0. {

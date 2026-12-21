@@ -661,6 +661,31 @@ fn small_slot_at_large_offset_keeps_native_trims_and_motion() {
                 h.check_mesh_motion().unwrap();
                 assert_eq!(h.export_step_bytes().unwrap(), direct);
                 h.forward_velocities(3, 1e-8).unwrap();
+                if split && retain {
+                    // The shared generator on the uncut semicircle is
+                    // four radii left of the tool pivot in sketch space.
+                    let (sn, cs) = angle.sin_cos();
+                    let x = 100_000.01 + t[3] - 0.004 * cs;
+                    let y = 0.0075 - 0.004 * sn;
+                    let v = h.forward_velocities(2, 1e-6).unwrap();
+                    let mut load = vec![[0.; 3]; h.positions().len()];
+                    let mut caps = [false; 2];
+                    let mut expected = 0.;
+                    for (i, &[u, w, z]) in h.positions().iter().enumerate() {
+                        if (u - x).abs() < 1e-10 && (w - y).abs() < 1e-10 {
+                            let top = usize::from(z > 0.005);
+                            assert!(!caps[top]);
+                            caps[top] = true;
+                            let rate = -0.004 * cs * 1_f64.to_radians();
+                            assert!((v[i][1] - rate).abs() < 1e-10);
+                            load[i][1] = [1., -0.25][top];
+                            expected += rate * load[i][1];
+                        }
+                    }
+                    assert_eq!(caps, [true, true]);
+                    let (g, _) = h.backward(&load, 1e-6).unwrap();
+                    assert!((g[2] - expected).abs() < 1e-11);
+                }
             }
         }
         // Still below the disjoint endpoint limit for the short strip.

@@ -28,9 +28,12 @@ reduced ordinary replay peak heap by 49% for positions and 43% for
 normals. The 40 physical near-contact refusals remain separate.
 
 All [64 regular straight and circular exits](slot-mixed.md) now
-build and differentiate. Of 32 exact line and arc junctions, 16
-fail construction and 16 lack continuous rates. The latter return
-local mesh gradients despite layout changes in both directions.
+build and differentiate. All [32 exact line and arc junctions](slot-support.md)
+support continuous rates and refuse mesh gradients through the cut.
+At smaller nonzero offsets inside the clearance, 96 cases still
+fail construction and 96 build without certified motion. See the
+[IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)
+for the two new synthetic downstream cases.
 
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |

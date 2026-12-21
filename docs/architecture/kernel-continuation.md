@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.142 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.143 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
@@ -18,13 +18,33 @@ Check the [current IDR checkpoint](https://github.com/lassiiter/inverse-differen
 at each milestone. Prioritize reproducible correctness and delivery
 failures alongside the general roadmap.
 
-The [review at IDR 3d091cad](https://github.com/lassiiter/inverse-differentiable-renderer/blob/3d091cadbe772095e39286285693d03c6f6e6d5f/docs/architecture/idr-continuation.md)
-found no new kernel reproducer or affected version. The [U2 controls](https://github.com/lassiiter/inverse-differentiable-renderer/blob/3d091cadbe772095e39286285693d03c6f6e6d5f/docs/results/u2.md)
-cover a box, cylinder and frustum on earlier builds. The first
-handoff still needs versioned rounded-box and slotted-plate cases.
-Record the case ID, affected versions, priority, evidence, next
-action, tested range and replay commands here. Track kernel results
-and downstream confirmation separately. Continue A6 independently.
+The [IDR milestone review](https://github.com/lassiiter/inverse-differentiable-renderer/blob/fa1f9762931723e97bc95a7930c99605e6adce0a/docs/architecture/idr-continuation.md#l5-and-solidgrad-handoff)
+at `fa1f9762` requested two compatibility programs and reported no
+new defect. Both are L5 prerequisites. Kernel checks passed at
+`f9581d7a` with implementation `9281ad39`. IDR confirmation is pending.
+The earlier U2 pin `890a8d55` has no result on these two new cases.
+Keep the original pin for existing episodes. Next, IDR can compare
+the candidate in isolation and report any affected version.
+
+| Case, v1 | Height probes, mm | Kernel result |
+| --- | --- | --- |
+| IDR-RBOX-001 | 72, 90, 99 | Recovered 90 mm, verified +10% edit |
+| IDR-SLOT-001 | 8, 10, 11 | Recovered 10 mm, verified +10% edit |
+
+Use the [build and replay commands](../../validation/idr/README.md)
+and run `python -I validation/idr/compatibility.py`. The Linux
+wheel SHA-256 was
+`379fc74e982c043d51903805587733cdb5eb8e5d9ffef2c186ae305ea389590a`.
+The installed wheel and editable extension gave identical
+[measurements](https://github.com/lassiiter/solidgrad-benchmarks/blob/809069c41feb8e1f64af7a2b721af706de2f3616/results/architecture/a6-support-f9581d7a/idr.json). Both recovered a scalar height
+from known span at a 20% low start. Mesh volume rates agreed with
+fresh ±0.01 mm rebuilds within 2.4 × 10⁻¹² of section area.
+Continuous rates matched analytic area. Normal rates were zero,
+triangle face IDs stayed stable, plain stock signatures were
+rejected and all 12 direct and captured STEP files passed local
+bounds, center and volume checks. No local probes or full fallback
+parameters. The cases cover a vertically rounded extrusion and a
+centered through slot. Photo inference and simulation remain with IDR.
 
 ## Repository migration
 
@@ -66,7 +86,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. Next, guard motion at exact support changes. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. Next, resolve short strips near those changes. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -536,12 +556,24 @@ checks, 42 rates and seven void STEP exchanges including two ignored
 Rust tests. A5 and wider replay cost limits passed. See the
 [commands and hashes](https://github.com/lassiiter/solidgrad-benchmarks/blob/fb7d96b0b9d5b522647ac583a88515ddd79b114d/results/architecture/a6-mixed-afae0450/manifest.json).
 
-**Next action for A6.** Guard motion at [exact line and arc junctions](../kernel-targets.md#exact-line-and-arc-junctions).
-Start at 15°, k = −1, whole end, tool placement and 48 segments.
-A shift of ±0.0002 mm changes both neighboring layouts while the
-capture still returns a mesh derivative. Check validity independently
-of the loss, including zero loads. Preserve the 16 valid solids and
-reproduce the 16 positive junction failures before changing clipping.
+**A6 exact changes of support.** At `9281ad39`, all [32 exact
+junctions](../benchmarks/slot-support.md) build, export and return
+continuous derivatives. Preserve refusal of mesh motion through
+the cut on both capture paths, including 128 layout matches across
+the event. Release extension `python/solidgrad/_solidgrad.abi3.so`
+SHA-256 `7db4ad34127c4773aba237a1e7e8e3d8201f736deb83d8cf368c2056143115f2`.
+Rust passed 1,297 with five ignored and five trace tests separately.
+Python passed 1,243 after compilation with 18 optional skips.
+OCCT passed 30 revolved checks, 42 rates and seven STEP exchanges
+including two ignored tests. A5 and replay gates passed. See the
+[commands and hashes](https://github.com/lassiiter/solidgrad-benchmarks/blob/809069c41feb8e1f64af7a2b721af706de2f3616/results/architecture/a6-support-f9581d7a/manifest.json).
+
+**Next action for A6.** Measure [short strips near a junction](../kernel-targets.md#short-strips-near-a-junction).
+Begin with a 15° whole end and tool placement. Compare both signs
+of 5 × 10⁻⁷ mm against the exact case and 2 × 10⁻⁶ mm. Determine
+where the first small edge is lost in clipping, sampling or
+exchange. Keep the 96 unverified mesh gradients blocked while
+recovering geometry and continuous rates independently.
 
 ## Feature backlog
 

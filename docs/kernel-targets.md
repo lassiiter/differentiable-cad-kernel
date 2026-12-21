@@ -1,4 +1,4 @@
-# Kernel development targets v1.142
+# Kernel development targets v1.143
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -187,6 +187,8 @@ Version 1.141 records the memory reduction and adds
 [mixed line and arc exits](#mixed-line-and-arc-side-exits).
 Version 1.142 records regular exits and targets
 [exact line and arc junctions](#exact-line-and-arc-junctions).
+Version 1.143 records the support changes and targets
+[short strips near a junction](#short-strips-near-a-junction).
 
 ## What counts as success
 
@@ -3739,6 +3741,33 @@ all 64 regular programs and 48 additional crossings.
    placement, profile partition and distance on either side of
    the junction. Retain the regular exits, wider replay, trace
    and A5 limits. Report unsupported cases separately.
+
+The [support study](benchmarks/slot-support.md) at `9281ad39` verified
+the 32 exact cases and 128 new programs. Retain separate validity
+checks for continuous and sampled outputs.
+
+##### Short strips near a junction
+
+1. Start from the [384 offsets](https://github.com/lassiiter/solidgrad-benchmarks/blob/809069c41feb8e1f64af7a2b721af706de2f3616/results/architecture/a6-support-f9581d7a/band.jsonl.gz). Each
+   endpoint moves by ±10⁻⁴, ±10⁻⁵, ±2 × 10⁻⁶, ±5 × 10⁻⁷, ±10⁻⁸
+   or ±10⁻¹⁰ mm in x. Keep the 192 regular successes. Reproduce
+   96 rejected constructions near k = +1 and 96 valid solids near
+   k = −1 with missing continuous rates. Begin with 15° and the
+   two signs of 5 × 10⁻⁷ mm. Test both grids and orderings.
+2. Separate representable trims from uncertain incidence. Measure
+   signed source length and projected gap, coordinate roundoff,
+   edge pairing, chord spacing and STEP resolution. Check local
+   construction, large translations and changes of units before
+   adopting scale-dependent bounds. Do not broaden the exact event
+   window or change global welding or physical tangency tolerances.
+3. Target one paired solid and native STEP with independent section
+   and OCCT checks for every resolvable case. Keep all attempts
+   in the denominator. Verify continuous properties, signed pullbacks,
+   source ownership and opening rates to the [existing limits](#slots-through-one-side-wall).
+   Require fresh correspondence before enabling mesh edits.
+   Keep uncertain motion blocked even for zero loads and measure
+   costs separately for successes and refusals. Preserve A5, replay
+   and the IDR v1 compatibility cases.
 
 ##### Signed mesh volume
 

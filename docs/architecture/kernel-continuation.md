@@ -48,7 +48,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) verified on development cases. Run reserved confirmation. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. Next, measure side-wall construction failures. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -417,24 +417,34 @@ heap checks passed.
   SHA-256 is
   `246b3de42df0e474240ccbb43f0adc21852b3de467de2201a483379dabbff7c5`.
 
-**Next action for A6.** Freeze the method at `9d742691` and run
-the reserved slot evaluation below. Before running, record the
-distribution, variants, reference formulas, signed weights, grids,
-capture modes, thresholds and exact revisions. Compare the reference
-Jacobian and shared pullback against the independent formulas on all
-96 programs. Check native STEP at all three OCCT tolerances. Preserve
-the first results including refusals. Keep any follow-up development
-separate from this confirmation and the section 9 independent study.
+**A6 reserved slot confirmation.** Both paths at `9d742691` passed
+all 384 pairs and 96 STEP reimports on the [first run](../benchmarks/inertia-confirmation.md).
+The extension is unchanged. The 64 focused Python tests and four
+trace tests passed. Ordinary architecture checks matched A5. Keep
+the 35 small-step discrepancies visible. Seed 137218 is consumed.
+Independent evaluation remains open.
+
+**Next action for A6.** Diagnose the eight larger side-wall crossings.
+These are reproducible construction failures on geometry that
+[adOCCT built](../benchmarks/adocct.md). A correct trim could serve
+other line-and-arc profiles too. Replay the [two-order driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/27b75c679081dc0f61b47ecfe4a19ba2dddb651d/results/architecture/a5-order-f266e8be/wall_order.py)
+from the kernel root with `PYTHONPATH=.` and the evidence checkout
+beside it. Compare all 128 results with the [baseline](../benchmarks/construction-order.md).
+Minimize `wall-13` and trace where the stock boundary opens before
+changing construction. Identify the source edges and trim intervals
+that the native history must retain.
 
 ## Feature backlog
 
-1. [Continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).
-   The [development report](../benchmarks/plate-inertia.md) links the
-   archived 208 cases and drivers. Use seed 137218 to
-   test 24 fresh placements with all four prism, cut and arc variants.
-   Use the original confirmation distribution in
-   [study136.py](https://github.com/lassiiter/solidgrad-benchmarks/blob/62b8b4f4884d9150f7e4860b9d0d8be77a7a0568/historical/0ddbd2714/docs/results/slot-moments/study136.py.gz)
-   and keep the reserved results separate.
+1. Target all eight 0.1 and 0.0001 mm penetrations in both orders.
+   Check closed oriented boundaries, valid one-solid STEP, volume
+   and four volume rates against the circular-segment formula in
+   [the driver](../../validation/adocct/bench.py) to 10⁻⁸ scaled error.
+   Verify native motion and transpose without probes or rebuilds.
+   Preserve the 72 passing controls. Report the 40 other refusals
+   separately, including contact. Retain explicit errors for
+   unsupported motion and check continuous inertia and mesh validity
+   separately. Keep the [slot regressions](../kernel-targets.md#continuous-centroidal-inertia).
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and

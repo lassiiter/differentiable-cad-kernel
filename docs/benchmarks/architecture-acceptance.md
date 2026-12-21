@@ -147,12 +147,8 @@ allocator overhead and standalone Jacobian materialization.
 
 ## What remains open
 
-Continue the same contract on new operations. The next target is
-[continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).
-Symmetric slots expose only two of four parameters through volume and
-first moments. The additional tensor components can resolve two more.
-This gives a direct recovery check and exercises continuous derivatives
-on moving arcs. The current architecture review does not certify that
-new path, general curved cuts, whole-program migration, GPU behavior
-or broad production parity. Both slot orders still refuse the same 28
-of 64 side-wall inputs.
+Continue the same contract on new operations. The subsequent
+[continuous inertia study](inertia-confirmation.md) verified a separate
+path for moving slot arcs. Both slot orders still refuse the same 28
+of 64 side-wall inputs. General curved cuts, whole-program migration,
+GPU behavior and broad production parity remain open.

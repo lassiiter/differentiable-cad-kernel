@@ -3548,6 +3548,13 @@ distributions and four variants. Test a local parameter fit
 with and without inertia and report rank loss and the half-turn
 ambiguity independently of solver success.
 
+The [development study](benchmarks/plate-inertia.md) and
+[shared reverse pass](benchmarks/inertia-reverse.md) passed the 208
+programs. Both paths passed the [reserved confirmation](benchmarks/inertia-confirmation.md)
+on all 96 additional programs. Seed 137218 is now regression data.
+Retain the 35 small-step discrepancies and the previous large-offset
+refusals. This evidence covers the specified slot family.
+
 ##### Signed mesh volume
 
 Use the [chord study](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/wall-crossings.md#chord-error)

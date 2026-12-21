@@ -136,8 +136,9 @@ For a free rotated prism translated by 10⁷ units, the largest scaled
 Jacobian error reached 8.13 × 10⁻⁹. At 10⁸, both split and whole arcs
 failed section certification. The distance tolerance is unchanged.
 Partial-depth cuts, changing sweep angles and arbitrary solids are
-outside the verified derivative domain. The reserved 24-placement
-study remains unopened until the recorded method is fixed.
+outside the verified derivative domain. The subsequent
+[24-placement study](inertia-confirmation.md) used the frozen
+recorded method.
 
 The release suite passed 1,286 Rust tests with five ignored. Four
 instrumented tests passed separately. Two ignored STEP tests passed

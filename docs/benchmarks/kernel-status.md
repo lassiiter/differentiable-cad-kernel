@@ -17,8 +17,10 @@ The [slot inertia study](plate-inertia.md) checks the continuous
 tensor and its rates on 208 symmetric programs. Python inertia
 gradients now use [recorded slot faces](slot-history.md) on supported
 cuts. The [opt-in shared reverse pass](inertia-reverse.md) handles
-weighted inertia losses on XY profiles. Reserved confirmation remains
-open. Ordinary mesh and first-moment gradients retain their existing paths.
+weighted inertia losses on XY profiles. Both methods passed the
+[96 reserved programs](inertia-confirmation.md). Eight larger
+[side-wall crossings](construction-order.md) still fail at construction.
+Ordinary mesh and first-moment gradients retain their existing paths.
 
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |
@@ -93,6 +95,7 @@ now support circular segment intersections at and near isolated
 contact. [Slot and tapered
 profiles](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-moments.md) now support distinct arc centers.
 Volume and centroid leave two parameter directions unresolved
-on symmetric slots. Continuous inertia derivatives remain open.
+on symmetric slots. Adding [continuous inertia](inertia-confirmation.md)
+raises the local rank to four on the tested slots.
 
 See the [full historical study index](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/kernel-status.md) for earlier protocols and measurements.

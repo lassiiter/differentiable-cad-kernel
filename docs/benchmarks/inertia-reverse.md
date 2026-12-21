@@ -153,4 +153,5 @@ python results/architecture/a6-reverse-9d742691/audit.py
 
 The development method is fixed at `9d742691` for the
 [reserved slot evaluation](../kernel-targets.md#continuous-centroidal-inertia).
-No reserved placements were generated in this study.
+No reserved placements were generated in this study. The subsequent
+[confirmation](inertia-confirmation.md) passed all 96 programs.

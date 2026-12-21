@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use solidgrad::solidgrad_booleans::history::SlotRecord;
+use solidgrad::solidgrad_booleans::history::{SlotHistory, SlotRecord};
 use solidgrad::Solid;
 use solidgrad_diff::{
     evaluate_corner_normals, evaluate_corner_normals_at, evaluate_with_normals_pullback,
@@ -81,6 +81,7 @@ pub struct Capture {
     base_solids: Option<Vec<Solid>>,
     bore_restrictions: Vec<crate::program::rim_motion::BoreRestriction>,
     slot: Option<(usize, SlotRecord)>,
+    inertia_graph: std::sync::OnceLock<Option<Box<crate::program::inertia::Graph>>>,
     trimmed_plate: Option<crate::seed::plate::trimmed::Trim>,
     canonical: BRepSolid,
     plan: FrozenPlan,
@@ -186,6 +187,7 @@ impl Capture {
             trimmed_plate,
             bore_restrictions: build.bore_restrictions,
             slot: build.slot,
+            inertia_graph: Default::default(),
             program,
             theta,
             tessellation_segments: (tess.circle_segments, tess.height_segments),
@@ -647,6 +649,45 @@ impl Capture {
         Ok(crate::seed::plate::inertia(&self.canonical, None, trim)?.map(|x| x.real))
     }
 
+    fn slot_history(&self) -> Result<Option<(usize, &SlotHistory)>, CoreError> {
+        Ok(match &self.slot {
+            Some((node, Ok(h))) => Some((*node, h)),
+            Some((node, Err(reason))) => return Err(CoreError::Diff(format!(
+                "slot history unavailable at difference {node}: {reason:?}"
+            ))),
+            None => None,
+        })
+    }
+
+    /// Weighted inertia gradient on a normal XY prism or enclosed tangent
+    /// slot with an in-plane tool placement and a rigid final Euler pose.
+    /// The graph belongs to this capture. No parameter-column fallback.
+    pub fn plate_inertia_pullback(&self, weights: [f64; 6]) -> Result<Vec<f64>, CoreError> {
+        if !weights.iter().all(|x| x.is_finite()) {
+            return Err(CoreError::NonFiniteValue("inertia load".into()));
+        }
+        let solids = self.base_solids.as_deref().ok_or_else(|| {
+            CoreError::InvalidSpec("capture was created with retain_for_grad=false".into())
+        })?;
+        let graph = if let Some(graph) = self.inertia_graph.get() {
+            graph
+        } else {
+            let trim = self.inertia_section()?;
+            let slot = self.slot_history()?;
+            self.inertia_graph.get_or_init(|| {
+                crate::program::inertia::Graph::bind(&self.program, &self.theta, solids, trim, slot)
+                    .map(Box::new)
+            })
+        };
+        let graph = graph.as_ref().ok_or_else(|| CoreError::Diff(
+            "inertia pullback requires compatible analytic surface rates on a fixed XY sketch \
+             with constant arc sweeps, a normal extrusion and supported placements".into()
+        ))?;
+        graph.reverse(solids, weights).ok_or_else(|| CoreError::Diff(
+            "invalid inertia load or non-finite parameter gradient".into()
+        ))
+    }
+
     /// Analytical reference with one row per input parameter. Validate
     /// every motion independently of the downstream inertia weights.
     pub fn plate_inertia_jacobian(&self) -> Result<Vec<[f64; 6]>, CoreError> {
@@ -655,13 +696,7 @@ impl Capture {
         })?;
         let trim = self.inertia_section()?;
         crate::seed::plate::inertia(&self.canonical, None, trim)?;
-        let slot = match &self.slot {
-            Some((node, Ok(h))) => Some((*node, h)),
-            Some((node, Err(reason))) => return Err(CoreError::Diff(format!(
-                "slot history unavailable at difference {node}: {reason:?}"
-            ))),
-            None => None,
-        };
+        let slot = self.slot_history()?;
         let (seeds, _) = crate::seed::synthesize_with_probe_policy(
             &self.program, &self.theta, solids, None, slot,
         )?;

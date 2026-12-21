@@ -189,6 +189,11 @@ impl PyCapture {
         self.inner.plate_inertia().map_err(core_err_to_py)
     }
 
+    fn plate_inertia_pullback(&self, py: Python<'_>, weights: [f64; 6]) -> PyResult<Vec<f64>> {
+        py.allow_threads(|| self.inner.plate_inertia_pullback(weights))
+            .map_err(core_err_to_py)
+    }
+
     fn plate_inertia_jacobian(&self, py: Python<'_>) -> PyResult<Vec<[f64; 6]>> {
         py.allow_threads(|| self.inner.plate_inertia_jacobian())
             .map_err(core_err_to_py)

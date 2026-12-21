@@ -38,7 +38,8 @@ def slot_tensor(t, cut):
 @pytest.mark.parametrize("cut", [False, True])
 @pytest.mark.parametrize("split", [False, True])
 @pytest.mark.parametrize("sketch", [False, True])
-def test_slot_inertia_and_rates(cut, split, sketch):
+@pytest.mark.parametrize("shared", [False, True])
+def test_slot_inertia_and_rates(cut, split, sketch, shared):
     p = profile(0., split, cut, place_sketch=sketch)
     t = p.initial_theta(dtype=torch.float64)
     ref = slot_tensor(t, cut)
@@ -46,7 +47,7 @@ def test_slot_inertia_and_rates(cut, split, sketch):
     jac = torch.autograd.functional.jacobian(lambda x: slot_tensor(x, cut), t)
     for n in (48, 128):
         h = p.capture(t, circle_segments=n)
-        y = p.plate_inertia(t, circle_segments=n, pre_captured=h)
+        y = p.plate_inertia(t, circle_segments=n, pre_captured=h, shared_reverse=shared)
         torch.testing.assert_close(tensor(y), ref, atol=1e-8, rtol=1e-11)
         rows = torch.stack([tensor(row) for row in t.new_tensor(h.plate_inertia_jacobian())])
         torch.testing.assert_close(rows.movedim(0, -1), jac, atol=1e-8, rtol=1e-11)
@@ -61,10 +62,11 @@ def test_slot_inertia_and_rates(cut, split, sketch):
 
 @pytest.mark.parametrize("cut", [False, True])
 @pytest.mark.parametrize("slope", [-.13, .12])
-def test_unequal_radii_fresh_differences(cut, slope):
+@pytest.mark.parametrize("shared", [False, True])
+def test_unequal_radii_fresh_differences(cut, slope, shared):
     p = profile(slope, True, cut)
     t = p.initial_theta(dtype=torch.float64)
-    jac = torch.autograd.functional.jacobian(p.plate_inertia, t)
+    jac = torch.autograd.functional.jacobian(lambda x: p.plate_inertia(x, shared_reverse=shared), t)
     with torch.no_grad():
         for k, e in enumerate(torch.eye(len(t), dtype=t.dtype)):
             h = 1e-4
@@ -73,7 +75,8 @@ def test_unequal_radii_fresh_differences(cut, slope):
 
 
 @pytest.mark.parametrize("height", [-3., 3.])
-def test_sector_axis_and_height_rate(height):
+@pytest.mark.parametrize("shared", [False, True])
+def test_sector_axis_and_height_rate(height, shared):
     m = sg.Model()
     r, h, x = m.param("radius", 2.), m.param("height", height), m.param("shift", 0.)
     path = m.sketch().move_to(0., 0.).line_to(r, 0.).arc_to(0., r, center=(0., 0.)).close()
@@ -93,16 +96,17 @@ def test_sector_axis_and_height_rate(height):
         u = t + t.new_tensor([0., 0., offset])
         torch.testing.assert_close(p.plate_inertia(u), quarter(u), atol=1e-8, rtol=1e-10)
         jac = torch.autograd.functional.jacobian
-        torch.testing.assert_close(jac(p.plate_inertia, u), jac(quarter, u), atol=1e-8, rtol=1e-10)
+        torch.testing.assert_close(jac(lambda x: p.plate_inertia(x, shared_reverse=shared), u), jac(quarter, u), atol=1e-8, rtol=1e-10)
 
 
-def test_inertia_requires_valid_capture_and_analytic_motion():
+@pytest.mark.parametrize("shared", [False, True])
+def test_inertia_requires_valid_capture_and_analytic_motion(shared):
     p = profile(.0, True, True)
     t = p.initial_theta(dtype=torch.float64)
     with pytest.raises(sg.SolidGradError):
-        p.plate_inertia(t+0.01, pre_captured=p.capture(t))
+        p.plate_inertia(t+0.01, pre_captured=p.capture(t), shared_reverse=shared)
     with pytest.raises(sg.SolidGradError):
-        p.plate_inertia(t, pre_captured=p.capture(t, retain_for_grad=False))
+        p.plate_inertia(t, pre_captured=p.capture(t, retain_for_grad=False), shared_reverse=shared)
     with pytest.raises(sg.SolidGradError):
         profile(.0, True, True, depth=6.).plate_inertia(t)
     model = sg.Model()
@@ -111,7 +115,55 @@ def test_inertia_requires_valid_capture_and_analytic_motion():
     wire.arc_to(2.*sg.sin(a), 2.*sg.cos(a), center=(0., 0.))
     sector = model.compile(wire.close().extrude(3.))
     u = sector.initial_theta(dtype=torch.float64)
-    y = sector.plate_inertia(u)
+    y = sector.plate_inertia(u, shared_reverse=shared)
     assert torch.isfinite(y).all()
     with pytest.raises(sg.SolidGradError, match="analytic surface rates"):
         torch.autograd.grad(y.sum()*0., u)
+
+
+def test_shared_inertia_nested_pose_and_coupled_dimensions():
+    m = sg.Model()
+    r = m.param("radius", 1.1)
+    u = m.param("drift", 0.3)
+    a = m.param("pose", 13.)
+    depth = m.param("depth", 10.)
+    # Build stock first. Its dimensions share inputs with the tool and pose.
+    box = m.cube(19. + r, 15. + u, depth)
+    w = m.sketch().move_to(-3., -r).line_to(3., -r)
+    w.arc_to(3., r, center=(3., 0.)).line_to(-3., r)
+    w.arc_to(-3., -r, center=(-3., 0.))
+    tool = w.extrude(12.).translate(u, 0., -1.).rotate(0., 0., a)
+    tool = tool.translate(0., -u, 0.).rotate(0., 0., -a).translate(10., 7.5, 0.)
+    part = (box - tool).rotate(a, 17., 2.*a).translate(u, depth, 2.)
+    p = m.compile(part.rotate(-7., a, 11.))
+    t = p.initial_theta(dtype=torch.float64)
+    load = t.new_tensor([0.3, -0.7, 0.4, -0.2, 0.8, -0.5])
+    cap = p.capture(t)
+    y = p.plate_inertia(t, pre_captured=cap, shared_reverse=True)
+    grad, = torch.autograd.grad(load @ y, t)
+    expected = t.new_tensor(cap.plate_inertia_jacobian()) @ load
+    torch.testing.assert_close(grad, expected, atol=1e-8, rtol=1e-10)
+    # A fresh capture in a mixed direction exercises both branches of the cut.
+    step = 1e-4
+    v = t.new_tensor([0.3, -0.4, 0.8, -0.7])
+    with torch.no_grad():
+        fd = load @ (p.plate_inertia(t+step*v) - p.plate_inertia(t-step*v))/(2*step)
+    torch.testing.assert_close(grad @ v, fd, atol=1e-6, rtol=1e-7)
+    with pytest.raises(sg.SolidGradError):
+        cap.plate_inertia_pullback([float("nan")] * 6)
+
+
+def test_shared_inertia_independent_sweep_changes_cannot_cancel():
+    m = sg.Model()
+    a = m.param("start", 0.)
+    b = m.param("end", 0.)
+    wire = m.sketch().move_to(0., 0.).line_to(sg.cos(a), sg.sin(a))
+    wire.arc_to(-sg.sin(b), sg.cos(b), center=(0., 0.))
+    p = m.compile(wire.close().extrude(3.))
+    t = p.initial_theta(dtype=torch.float64)
+    cap = p.capture(t)
+    y = p.plate_inertia(t, pre_captured=cap, shared_reverse=True)
+    with pytest.raises(sg.SolidGradError, match="analytic surface rates"):
+        torch.autograd.grad((y-y).sum(), t)
+    with pytest.raises(sg.SolidGradError):
+        cap.plate_inertia_pullback([1.]*6)

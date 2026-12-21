@@ -33,6 +33,35 @@ fn continuous_inertia_rejects_unsupported_motion_before_probing() {
         assert!(w.seed_nodes > 0);
         assert_eq!(w.surface_comparisons, 0);
         assert_eq!(w.slot_transfers, if output == 4 { 4 * 10 } else { 0 });
+        for (j, load) in [[0.3, -0.7, 0.4, -0.2, 0.8, -0.5], [0.; 6], [-1.; 6]]
+            .into_iter()
+            .enumerate()
+        {
+            let g = cap.plate_inertia_pullback(load).unwrap();
+            let work = trace::take();
+            println!(
+                "reverse,{output},{j},{}",
+                serde_json::to_string(&work).unwrap()
+            );
+            assert_eq!(work.graph_reverse, (0..=output).rev().collect::<Vec<_>>());
+            assert!(work.scalar_reverse > 0);
+            assert_eq!(
+                work,
+                trace::Work {
+                    graph_reverse: work.graph_reverse.clone(),
+                    scalar_reverse: work.scalar_reverse,
+                    ..Default::default()
+                }
+            );
+            assert_eq!(g.len(), jac.len());
+            for (row, actual) in jac.iter().zip(g) {
+                let expected: f64 = row.iter().zip(load).map(|(x, y)| x * y).sum();
+                assert!(
+                    (actual - expected).abs() < 1e-9 * expected.abs().max(1.),
+                    "{output} {j}: {actual} vs {expected}"
+                );
+            }
+        }
     }
 
     spec.output = 0;
@@ -69,6 +98,8 @@ fn continuous_inertia_rejects_unsupported_motion_before_probing() {
     let cap = Capture::new(p.into(), vec![1., 6., 0., 0.], 48, 2, None).unwrap();
     cap.plate_inertia().unwrap();
     trace::take();
+    assert!(cap.plate_inertia_pullback([0.; 6]).is_err());
+    assert!(trace::take().graph_reverse.is_empty());
     let err = cap.plate_inertia_jacobian().unwrap_err();
     assert!(err.to_string().contains("analytic surface rates"));
     let work = trace::take();

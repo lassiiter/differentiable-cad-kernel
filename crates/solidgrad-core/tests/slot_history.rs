@@ -139,6 +139,16 @@ fn shared_stock_and_tool_parameter_agrees_with_fresh_captures() {
         value.plate_inertia().unwrap()
     );
     assert!(value.plate_inertia_jacobian().is_err());
+    assert!(value.plate_inertia_pullback([0.; 6]).is_err());
+    let weights = [0.3, -0.7, 0.4, -0.2, 0.8, -0.5];
+    let g = grad.plate_inertia_pullback(weights).unwrap();
+    let edited = capture(1.1, true);
+    assert_ne!(edited.plate_inertia_pullback(weights).unwrap(), g);
+    assert_eq!(grad.plate_inertia_pullback(weights).unwrap(), g);
+    for (row, rate) in grad.plate_inertia_jacobian().unwrap().iter().zip(g) {
+        let reference: f64 = row.iter().zip(weights).map(|(a, b)| a * b).sum();
+        assert!((rate - reference).abs() < 1e-9 * reference.abs().max(1.));
+    }
     let h = 1e-4;
     let lo = capture(1. - h, false).plate_inertia().unwrap();
     let hi = capture(1. + h, false).plate_inertia().unwrap();

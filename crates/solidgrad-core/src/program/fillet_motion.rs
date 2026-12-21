@@ -7,6 +7,7 @@ mod replay;
 use super::{
     history::RecordedBuild,
     linear::{Linearization, Value},
+    rotation::{euler, Columns},
     traversal::Traversal,
     NodeOp, Program,
 };
@@ -17,7 +18,7 @@ use solidgrad_diff::{
 };
 use solidgrad_fillet::history::{FaceRef, Generator, HistoryError};
 use solidgrad_geom::{CylinderSurface, Plane, SphereSurface};
-use solidgrad_math::{Transform, Vec3};
+use solidgrad_math::Vec3;
 use solidgrad_tessellate::{
     frozen::{capture_plan, FrozenPlan},
     TessellationParams,
@@ -61,19 +62,6 @@ fn components(v: Vec3) -> [f64; 3] {
 }
 fn finite(v: Vec3) -> bool {
     components(v).into_iter().all(f64::is_finite)
-}
-
-// Columns of a rotation, or angular velocities per authored Euler angle.
-#[derive(Clone, Copy)]
-struct Columns([Vec3; 3]);
-impl Columns {
-    fn apply(self, v: Vec3) -> Vec3 {
-        let [x, y, z] = self.0;
-        x * v.x + y * v.y + z * v.z
-    }
-    fn transpose(self, v: Vec3) -> Vec3 {
-        vector(self.0.map(|axis| axis.dot(v)))
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -256,18 +244,7 @@ impl RecordedBuild<'_> {
                     ..
                 } => {
                     let angles = [bind(x_deg)?, bind(y_deg)?, bind(z_deg)?];
-                    let [x, y, z] = angles.map(|a| a.value.to_radians());
-                    let rx = Transform::rotation_x(x);
-                    let r = rx
-                        .then(&Transform::rotation_y(y))
-                        .then(&Transform::rotation_z(z));
-                    let rotation =
-                        Columns([Vec3::x(), Vec3::y(), Vec3::z()].map(|n| r.apply_vec(&n)));
-                    // Spatial angular columns of Rx Ry Rz in radians per degree.
-                    let axes = Columns(
-                        [Vec3::x(), rx.apply_vec(&Vec3::y()), rotation.0[2]]
-                            .map(|axis| axis * 1_f64.to_radians()),
-                    );
+                    let (rotation, axes) = euler(angles.map(|a| a.value));
                     center = rotation.apply(center);
                     if i > round {
                         // The record's generating planes belong to the stock

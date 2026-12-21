@@ -3,7 +3,7 @@
 //! Use the divergence theorem for values and normal boundary flux for
 //! first variations. No triangulation or moving endpoint solve enters
 //! these integrals.
-pub(super) mod inertia;
+pub(crate) mod inertia;
 use super::{BRepSolid, CylinderSurface, Plane, SurfDeriv, Vec3, D};
 use crate::{NodeOp, Program, SegmentSpec};
 use solidgrad::solidgrad_booleans::history::{SlotHistory, Space};
@@ -397,7 +397,7 @@ fn sweep(points: &[Vec3], center: Vec3, z: Vec3, r: f64) -> Option<f64> {
 }
 
 pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) -> Option<[D; 4]> {
-    let (frame, base, rate) = section::<false>(b, rates, trim)?;
+    let (frame, base, rate) = section::<false>(b, rates, trim, None)?;
     frame.finish(base, rate)
 }
 
@@ -405,6 +405,7 @@ fn section<const SECOND: bool>(
     b: &BRepSolid,
     rates: Option<&[SurfDeriv]>,
     trim: Trim,
+    mut record: Option<&mut Vec<inertia::Wall>>,
 ) -> Option<(Frame, Flux<SECOND>, Flux<SECOND>)> {
     let zeros;
     let rates = if let Some(r) = rates {
@@ -485,6 +486,9 @@ fn section<const SECOND: bool>(
             base.line(a, end, a.dot(n), end.dot(n));
             let speed = |q| frame.relative(q, p.origin, d).dot(n);
             rate.line(a, end, speed(a), speed(end));
+            if let Some(walls) = &mut record {
+                walls.push(inertia::Wall::Line(i, n, a, end));
+            }
         } else {
             let c = surface.downcast_ref::<CylinderSurface>()?;
             if (f.orientation == Orientation::Forward) != retained
@@ -520,6 +524,9 @@ fn section<const SECOND: bool>(
             }
             base.arc(&arc, c.radius, center);
             rate.arc(&arc, d.cyl_r, frame.relative(center, c.center, d));
+            if let Some(walls) = &mut record {
+                walls.push(inertia::Wall::Circle(i, arc));
+            }
         }
         edges.push((a, end));
     }

@@ -72,7 +72,11 @@ pub(in crate::seed::plate) fn integrate(
     rates: Option<&[SurfDeriv]>,
     trim: Trim,
 ) -> Option<[D; 6]> {
-    let (frame, base, rate) = section::<true>(b, rates, trim)?;
+    let (frame, base, rate) = section::<true>(b, rates, trim, None)?;
+    evaluate(frame, &base, &rate)
+}
+
+fn evaluate(frame: Frame, base: &super::Flux<true>, rate: &super::Flux<true>) -> Option<[D; 6]> {
     let Frame {
         height: h,
         rise: dh,
@@ -108,4 +112,122 @@ pub(in crate::seed::plate) fn integrate(
             .iter()
             .all(|x| x.real.is_finite() && x.dual.is_finite()))
     .then_some(inertia)
+}
+
+// The wall data come from the same orientation and closure checks as
+// the value integral. Only the reverse path asks section() to keep them.
+pub(super) enum Wall {
+    Line(usize, Vec3, Vec3, Vec3),
+    Circle(usize, Arc),
+}
+
+type Tensor = [f64; 6];
+
+fn dot(a: Tensor, b: Tensor) -> f64 {
+    a.into_iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+fn inertia([xx, yy, zz, xy, xz, yz]: Tensor) -> Tensor {
+    [yy + zz, xx + zz, xx + yy, -xy, -xz, -yz]
+}
+
+/// A line takes endpoint velocities. An arc takes center and radius
+/// velocities. Tangential sliding drops out of the closed section integral.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Load {
+    pub first: Vec3,
+    pub last: Vec3,
+    pub radius: f64,
+}
+
+enum Response {
+    Line(Vec3, Tensor, Tensor),
+    Circle([Tensor; 3], Tensor),
+}
+
+/// Fixed-size local maps, independent of the number of authored parameters.
+pub(crate) struct Boundary {
+    walls: Vec<(usize, Response)>,
+    height: Tensor,
+    rotation: [Tensor; 3],
+    surfaces: usize,
+}
+
+impl Boundary {
+    pub(crate) fn bind(b: &BRepSolid, trim: Trim) -> Option<Self> {
+        let mut walls = Vec::new();
+        let (mut frame, base, zero) = section::<true>(b, None, trim, Some(&mut walls))?;
+        let h = frame.height;
+        let z = components(frame.z);
+        let center = base.first / (1.5 * base.area);
+        // Both cap translations cancel. A relative height change also
+        // differentiates the axial h³ term. A common tilt rotates I.
+        frame.rise = 1.;
+        let value = evaluate(frame, &base, &zero)?;
+        let axes = [Vec3::x(), Vec3::y(), Vec3::z()];
+        let tensor = Second(value.map(|v| v.real));
+        let rotation = axes.map(|axis| tensor.rotation(axis));
+        // About the centroid, its own variation multiplies a zero first
+        // moment. Integrate the local normal-speed basis against centered
+        // products, including the axial variance of each strip.
+        let strip = |flux: super::Flux<true>| {
+            inertia(std::array::from_fn(|k| {
+                let (i, j) = PAIRS[k];
+                h * (flux.second.0[k] + flux.area * h * h * z[i] * z[j] / 12.)
+            }))
+        };
+        let mut responses = Vec::with_capacity(walls.len());
+        for wall in walls {
+            let pair = match wall {
+                Wall::Line(i, n, a, b) => {
+                    let part = |u, v| {
+                        let mut flux = super::Flux::default();
+                        flux.line(a - center, b - center, u, v);
+                        strip(flux)
+                    };
+                    (i, Response::Line(n, part(1., 0.), part(0., 1.)))
+                }
+                Wall::Circle(i, mut arc) => {
+                    arc.center -= center;
+                    let part = |radius, w| {
+                        let mut flux = super::Flux::default();
+                        flux.arc(&arc, radius, w);
+                        strip(flux)
+                    };
+                    (
+                        i,
+                        Response::Circle(axes.map(|v| part(0., v)), part(1., Vec3::zeros())),
+                    )
+                }
+            };
+            responses.push(pair);
+        }
+        Some(Self {
+            walls: responses,
+            surfaces: b.geometry.surfaces.len(),
+            height: value.map(|v| v.dual),
+            rotation,
+        })
+    }
+
+    pub(crate) fn transpose(&self, weights: Tensor) -> (Vec<Load>, f64, Vec3) {
+        let vector =
+            |m: &[Tensor; 3]| Vec3::new(dot(m[0], weights), dot(m[1], weights), dot(m[2], weights));
+        let mut loads = vec![Load::default(); self.surfaces];
+        for (i, response) in &self.walls {
+            loads[*i] = match response {
+                Response::Line(n, a, b) => Load {
+                    first: *n * dot(*a, weights),
+                    last: *n * dot(*b, weights),
+                    radius: 0.,
+                },
+                Response::Circle(c, r) => Load {
+                    first: vector(c),
+                    last: Vec3::zeros(),
+                    radius: dot(*r, weights),
+                },
+            };
+        }
+        (loads, dot(self.height, weights), vector(&self.rotation))
+    }
 }

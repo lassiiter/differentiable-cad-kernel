@@ -96,6 +96,22 @@ class _PlateIntegral(torch.autograd.Function):
         return (ctx.rates * grad).sum(dim=1), None, None
 
 
+class _PlateInertia(torch.autograd.Function):
+    """One weighted traversal of the capture's recorded inertia graph."""
+
+    @staticmethod
+    def forward(ctx, theta, handle):
+        ctx.handle = handle
+        ctx.save_for_backward(theta)
+        return theta.new_tensor(handle.plate_inertia())
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad):
+        (theta,) = ctx.saved_tensors
+        return theta.new_tensor(ctx.handle.plate_inertia_pullback(grad.tolist())), None
+
+
 class _JoinedVolume(torch.autograd.Function):
     """First-order scalar pullback on a validated immutable capture."""
 

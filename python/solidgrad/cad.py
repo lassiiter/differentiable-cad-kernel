@@ -11,7 +11,10 @@ import torch
 
 from . import _solidgrad
 from ._joined import JoinedCapture
-from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume, _PlateIntegral, _SignedDistance, _capture_for_forward
+from .autograd import (
+    BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume,
+    _PlateInertia, _PlateIntegral, _SignedDistance, _capture_for_forward,
+)
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
 
@@ -1386,6 +1389,7 @@ class CompiledProgram:
         circle_segments: int = 24,
         height_segments: int = 2,
         pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+        shared_reverse: bool = False,
     ) -> torch.Tensor:
         """Continuous centroidal inertia at unit density in world axes.
 
@@ -1395,6 +1399,13 @@ class CompiledProgram:
         enclosed through cuts in rectangular stock. Sampling controls the
         capture and closure check. Integrals use the B-rep. First derivatives
         require analytical surface rates. Use float64 for quantitative work.
+
+        With shared_reverse=True, backward visits the operation graph once
+        for each weighted loss. This requires a fixed XY sketch, a normal
+        extrusion and fixed arc sweeps. Cuts require a positive depth and
+        an in-plane tool rotation in axis-aligned stock. Euler poses of the
+        entire result are supported. Unsupported motion raises an error.
+        The default caches the full analytical Jacobian.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
             raise TypeError("plate_inertia requires a 1D float32 or float64 tensor")
@@ -1404,6 +1415,8 @@ class CompiledProgram:
             theta, self._rust, circle_segments, height_segments, None, pre_captured,
             torch.is_grad_enabled(),
         )
+        if shared_reverse:
+            return _PlateInertia.apply(theta, handle)
         return _PlateIntegral.apply(theta, handle.plate_inertia, handle.plate_inertia_jacobian)
 
     def joined_volume(

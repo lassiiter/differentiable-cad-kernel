@@ -1,0 +1,300 @@
+//! One weighted reverse pass for a normal XY extrusion or a single
+//! enclosed slot in axis-aligned stock. The whole result can be posed.
+//! Binding is private to an immutable capture, including the slot record.
+mod profile;
+
+use self::profile::{Profile, Wall};
+use super::{
+    linear::{Linearization, Value},
+    rotation::{euler, Columns},
+    traversal::Traversal,
+    NodeOp, Program,
+};
+use crate::seed::plate::trimmed::{
+    inertia::{Boundary, Load},
+    Trim,
+};
+use solidgrad::solidgrad_booleans::history::{SlotHistory, Space};
+use solidgrad::Solid;
+use solidgrad_geom::{CylinderSurface, Plane};
+use solidgrad_math::Vec3;
+
+type Triple = [Value; 3];
+
+#[derive(Clone, Copy)]
+enum Op {
+    Extrude,
+    Box(Triple),
+    Cut,
+    Shift(Triple),
+    Turn(Triple, Columns, Columns),
+}
+
+// Native surface slots on the two sides of the Boolean. Tool lines
+// run backwards around the hole. Arc centers have no traversal sign.
+struct Cut {
+    tool: Vec<(usize, usize, bool)>,
+    size: [usize; 2],
+}
+
+impl Cut {
+    fn bind(solids: &[Solid], i: usize, a: usize, b: usize, history: &SlotHistory) -> Option<Self> {
+        let output = solids[i].as_brep()?;
+        let stock = solids[a].as_brep()?;
+        let cutter = solids[b].as_brep()?;
+        let mut tool = Vec::new();
+        let mut size = [None; 2];
+        for f in history.faces() {
+            let dst = output.topology.faces[f.output.key()].surface_index;
+            match f.source.space() {
+                Space::Tool => {
+                    let src = &cutter.topology.faces[f.source.key()];
+                    tool.push((dst, src.surface_index, src.sketch_arc_steps.is_none()));
+                }
+                Space::Stock => {
+                    let src = &stock.topology.faces[f.source.key()];
+                    let p = stock.geometry.surfaces[src.surface_index]
+                        .as_any()
+                        .downcast_ref::<Plane>()?;
+                    for (j, axis) in [Vec3::x(), Vec3::y()].into_iter().enumerate() {
+                        if *p.normal_dir.as_ref() == axis && size[j].replace(dst).is_some() {
+                            return None;
+                        }
+                    }
+                }
+                _ => return None,
+            }
+        }
+        Some(Self {
+            tool,
+            size: [size[0]?, size[1]?],
+        })
+    }
+
+    fn split(&self, loads: &[Load], count: usize, height: f64) -> (Vec<Load>, Vec3) {
+        let mut tool = vec![Load::default(); count];
+        for &(dst, src, line) in &self.tool {
+            let mut f = loads[dst];
+            if line {
+                std::mem::swap(&mut f.first, &mut f.last);
+            }
+            tool[src] = f;
+        }
+        let [x, y] = self.size.map(|i| loads[i].first + loads[i].last);
+        (tool, Vec3::new(x.x, y.y, height))
+    }
+}
+
+pub(crate) struct Graph {
+    path: Traversal<Op>,
+    profile: Profile,
+    cut: Option<Cut>,
+    boundary: Boundary,
+}
+
+fn push(seeds: &mut Vec<(Value, f64)>, slots: Triple, g: Vec3) {
+    seeds.extend(slots.into_iter().zip([g.x, g.y, g.z]));
+}
+
+impl Graph {
+    pub(crate) fn bind(
+        program: &Program,
+        theta: &[f64],
+        solids: &[Solid],
+        trim: Trim,
+        history: Option<(usize, &SlotHistory)>,
+    ) -> Option<Self> {
+        if (trim == Trim::Cut) != history.is_some() {
+            return None;
+        }
+        let spec = program.spec();
+        let mut scalars = Linearization::shared(theta.len());
+        let mut nodes = Vec::new();
+        let mut profile = None;
+        let mut cut = None;
+        for (i, op) in spec
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| program.is_reachable(*i))
+        {
+            let mut triple = |a, b, c| {
+                Some([
+                    scalars.expr(a, theta)?,
+                    scalars.expr(b, theta)?,
+                    scalars.expr(c, theta)?,
+                ])
+            };
+            let bound = match op {
+                NodeOp::Extrude {
+                    profile: s,
+                    holes,
+                    direction,
+                } if holes.is_empty() && profile.is_none() => {
+                    profile = Some(Profile::bind(
+                        &mut scalars,
+                        theta,
+                        s,
+                        direction,
+                        solids[i].as_brep()?,
+                    )?);
+                    Op::Extrude
+                }
+                NodeOp::Cube { sx, sy, sz } => Op::Box(triple(sx, sy, sz)?),
+                NodeOp::Difference { a, b } if matches!(spec.nodes[*a], NodeOp::Cube { .. }) => {
+                    let (node, h) = history?;
+                    if node != i {
+                        return None;
+                    }
+                    cut = Some(Cut::bind(solids, i, *a, *b, h)?);
+                    Op::Cut
+                }
+                NodeOp::Translate { x, y, z, .. } => Op::Shift(triple(x, y, z)?),
+                NodeOp::Rotate {
+                    x_deg,
+                    y_deg,
+                    z_deg,
+                    ..
+                } => {
+                    let angles = triple(x_deg, y_deg, z_deg)?;
+                    // A cutter must stay normal to the stock. A later
+                    // placement rotates both sides of the cut together.
+                    if history.is_some_and(|(node, _)| i < node)
+                        && angles[..2].iter().any(|v| v.slot != 0 || v.value != 0.)
+                    {
+                        return None;
+                    }
+                    let (rotation, axes) = euler(angles.map(|v| v.value));
+                    Op::Turn(angles, rotation, axes)
+                }
+                _ => return None,
+            };
+            nodes.push((i, bound));
+        }
+        let profile = profile?;
+        if let Some(ref cut) = cut {
+            if profile.depth.value <= 0.
+                || cut.tool.len() != profile.walls.len()
+                || cut
+                    .tool
+                    .iter()
+                    .any(|&(_, src, _)| src >= profile.walls.len())
+            {
+                return None;
+            }
+        }
+        if !scalars.finite() {
+            return None;
+        }
+        scalars.finish();
+        let boundary = Boundary::bind(solids[spec.output].as_brep()?, trim)?;
+        Some(Self {
+            path: Traversal {
+                nodes,
+                params: theta.len(),
+                scalars,
+            },
+            profile,
+            cut,
+            boundary,
+        })
+    }
+
+    pub(crate) fn reverse(&self, solids: &[Solid], weights: [f64; 6]) -> Option<Vec<f64>> {
+        let (mut loads, height, mut torque) = self.boundary.transpose(weights);
+        let mut box_load = Vec3::default();
+        let mut tool = false;
+        let mut seeds = Vec::new();
+        for (idx, op) in self.path.reverse_ops() {
+            match op {
+                Op::Turn(angles, rotation, axes) => {
+                    if tool {
+                        // Sum moments at the actual placed cutter points,
+                        // before returning the loads to the previous frame.
+                        torque = tool_torque(&solids[self.path.nodes[idx].0], &loads)?;
+                    }
+                    push(&mut seeds, angles, axes.transpose(torque));
+                    torque = rotation.transpose(torque);
+                    for f in &mut loads {
+                        f.first = rotation.transpose(f.first);
+                        f.last = rotation.transpose(f.last);
+                    }
+                }
+                Op::Shift(offset) => {
+                    // Global translations vanish about the centroid.
+                    if tool {
+                        push(&mut seeds, offset, resultant(&loads));
+                    }
+                }
+                Op::Cut => {
+                    (loads, box_load) =
+                        self.cut
+                            .as_ref()?
+                            .split(&loads, self.profile.walls.len(), height);
+                    tool = true;
+                }
+                Op::Box(size) => push(&mut seeds, size, box_load),
+                Op::Extrude => {
+                    let mut point =
+                        |p: [Value; 2], v: Vec3| seeds.extend(p.into_iter().zip([v.x, v.y]));
+                    for (wall, f) in self.profile.walls.iter().zip(&loads) {
+                        match wall {
+                            Wall::Line(a, b) => {
+                                point(*a, f.first);
+                                point(*b, f.last);
+                            }
+                            Wall::Circle {
+                                start,
+                                center,
+                                radial,
+                            } => {
+                                let radial_load = *radial * f.radius;
+                                point(*start, radial_load);
+                                point(*center, f.first - radial_load);
+                            }
+                        }
+                    }
+                    if tool {
+                        point(self.profile.origin, resultant(&loads));
+                    } else {
+                        let d = self.profile.depth;
+                        seeds.push((d, height * d.value.signum()));
+                    }
+                }
+            }
+        }
+        if seeds.iter().any(|(_, v)| !v.is_finite()) {
+            return None;
+        }
+        let grad = self.path.scalars.reverse(&seeds);
+        grad.iter().all(|g| g.is_finite()).then_some(grad)
+    }
+}
+
+fn resultant(loads: &[Load]) -> Vec3 {
+    loads
+        .iter()
+        .fold(Vec3::default(), |s, f| s + f.first + f.last)
+}
+
+fn tool_torque(s: &Solid, loads: &[Load]) -> Option<Vec3> {
+    let b = s.as_brep()?;
+    let t = &b.topology;
+    let mut torque = Vec3::default();
+    for face in t.faces.values().take(loads.len()) {
+        let i = face.surface_index;
+        let f = loads.get(i)?;
+        if let Some(c) = b.geometry.surfaces[i]
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+        {
+            torque += c.center.coords().cross(f.first);
+        } else {
+            let mut points = t
+                .loop_half_edges(face.outer_loop)
+                .map(|h| t.vertices[t.half_edges[h].origin].point.coords());
+            torque += points.next()?.cross(f.first) + points.next()?.cross(f.last);
+        }
+    }
+    Some(torque)
+}

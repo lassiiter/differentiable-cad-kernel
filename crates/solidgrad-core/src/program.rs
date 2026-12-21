@@ -2,6 +2,8 @@ pub(crate) mod bicubic;
 pub mod fillet_motion;
 pub mod history;
 mod linear;
+mod rotation;
+pub(crate) mod inertia;
 pub mod rim_motion;
 mod traversal;
 use history::{RecordedBuild, Records};

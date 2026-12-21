@@ -1,6 +1,7 @@
 //! First variation of verified planar extrusions.
 
 mod arc;
+pub(crate) use arc::same_point;
 
 use super::{eval_vec3_dual, line_loop, sketch_frame, BRepSolid, DVec3, Plane, SurfDeriv};
 use super::{CoreError, ParamSeeding, SurfaceSeed};

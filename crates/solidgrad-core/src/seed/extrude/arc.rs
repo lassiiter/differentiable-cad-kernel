@@ -42,6 +42,12 @@ fn signed_coordinate(mut expr: &Expr) -> (bool, &Expr) {
     (negative, expr)
 }
 
+pub(crate) fn same_point(a: &[Expr; 2], b: &[Expr; 2]) -> bool {
+    a.iter()
+        .zip(b)
+        .all(|(x, y)| signed_coordinate(x) == signed_coordinate(y))
+}
+
 pub(super) fn derivatives(
     segments: &[SegmentSpec],
     [origin, ex, ey]: [DVec3; 3],
@@ -76,11 +82,7 @@ pub(super) fn derivatives(
     for (i, s) in segments.iter().enumerate() {
         let (a, b) = endpoints(s);
         let next = endpoints(&segments[(i + 1) % n]).0;
-        if !b
-            .iter()
-            .zip(next)
-            .all(|(x, y)| signed_coordinate(x) == signed_coordinate(y))
-        {
+        if !same_point(b, next) {
             return None;
         }
         starts.push(point(a)?);

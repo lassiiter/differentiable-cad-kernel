@@ -37,6 +37,36 @@ Identify the CAD backend and gradient method in each experiment. Keep unrelated
 renderer work out of this effort. Follow the single-photo evaluation rules in
 [AGENTS.md](AGENTS.md) for reconstruction experiments.
 
+### IDR integration
+
+Treat [IDR](https://github.com/lassiiter/inverse-differentiable-renderer/blob/main/IDR_GOAL.md)
+as the primary downstream integration partner. IDR owns the live single-photo
+experiment, proposal policy, scoring and choice of kernel version. SolidGrad
+owns the general modeling capabilities and their Python interface. Keep image
+processing, agent prompts, losses and dataset heuristics in IDR. Preserve the
+general target matrix and independent correctness criteria.
+
+At each verified milestone, check the
+[IDR checkpoint](https://github.com/lassiiter/inverse-differentiable-renderer/blob/main/docs/architecture/idr-continuation.md)
+for new minimal reproducers. In the kernel checkpoint, track the IDR case ID,
+affected versions, priority, evidence and next action. Prioritize reproducible
+correctness and delivery blockers alongside the active roadmap. Record
+unavailable inputs and continue independent work.
+
+- Maintain a versioned set of small, shareable CAD programs drawn from IDR
+  development cases. Start with a rounded box and a slotted plate. Add failing
+  programs as permanent regressions. Exclude photos and held-out data.
+- At each integration handoff, exercise the installed Python API on the affected
+  programs. Check parameter recovery, derivatives against fresh rebuilds,
+  topology changes, feature identity where available, a meaningful edit and
+  native STEP reimport. Check units, placement and mass properties against
+  independent references. Record unsupported operations, probes and fallbacks.
+- Publish the tested revision, build instructions, binary identity, supported
+  parameter ranges, failures and replay commands in the checkpoint. Link the
+  fix to the case ID so IDR can rerun the original episode. Track kernel
+  verification and IDR confirmation separately. Neither team needs to wait
+  for the other to continue independent checks.
+
 ## 2. Start or resume a session
 
 1. Read this file, applicable repository instructions, the [Layer 1 roadmap](docs/solidgrad-layer-1-roadmap.md),
@@ -399,7 +429,8 @@ independent of external CAD kernels and avoid unnecessary dependencies.
    unsupported cases and skipped checks. Investigate surprising improvements
    or regressions. Never loosen tolerances, remove difficult cases, change
    denominators or special-case fixtures to improve reported scores.
-7. Record evidence, limitations and the next decision. Commit verified
+7. Check the [IDR integration](#idr-integration) backlog at milestone boundaries.
+   Record evidence, limitations and the next decision. Commit verified
    improvements in reviewable increments. Fetch both remote branches,
    integrate any intervening work and recheck the combined result. Push
    the verified commit to both branches atomically where supported.

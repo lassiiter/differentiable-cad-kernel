@@ -434,7 +434,7 @@ struct StepWriter<'a> {
     /// Off for edges whose two sides are already twinned half-edges: those
     /// are complete, and sharing them could only over-use them.
     share_curves: bool,
-    point_decimals: usize,
+    open_cylinder_trims: bool,
 }
 
 /// An emitted EDGE_CURVE, for reuse by the other side of its boundary.
@@ -458,7 +458,7 @@ enum CachedGeom {
 /// Periodic seams have a separate serialization contract (see seam.rs).
 /// Changing their point precision alone can invert distant tilted solids
 /// on import even when the reader reports a valid shell.
-fn point_decimals(solid: &BRepSolid) -> usize {
+fn open_cylinder_trims(solid: &BRepSolid) -> bool {
     let t = &solid.topology;
     let mut cylinder = false;
     for face in t.faces.values() {
@@ -466,20 +466,66 @@ fn point_decimals(solid: &BRepSolid) -> usize {
             SurfaceKind::Plane => (),
             SurfaceKind::Cylinder => {
                 if !face.inner_loops.is_empty() {
-                    return 15;
+                    return false;
                 }
                 for h in t.loop_half_edges(face.outer_loop) {
-                    let Some(twin) = t.half_edges[h].twin else { return 15; };
+                    let Some(twin) = t.half_edges[h].twin else {
+                        return false;
+                    };
                     if t.half_edges[twin].loop_id == Some(face.outer_loop) {
-                        return 15;
+                        return false;
                     }
                 }
                 cylinder = true;
             }
-            _ => return 15,
+            _ => return false,
         }
     }
-    if cylinder { 16 } else { 15 }
+    cylinder
+}
+
+/// Opposite caps can have unrelated UV axes. At large radial offsets
+/// OCCT reconstructs slightly different trims on the two planes, so
+/// integrating them in different directions amplifies cancellation error.
+/// Use the dominant transverse world coordinate as a common reference.
+/// Only the plane chart changes. Its origin, normal and 3D edges stay put.
+fn cap_reference(cyl: &CylinderSurface) -> Option<Dir3> {
+    let axis = *cyl.axis.as_ref();
+    let center = cyl.center - Point3::origin();
+    let radial = axis.cross(center.cross(axis));
+    let dominant = if radial.x.abs() >= radial.y.abs() && radial.x.abs() >= radial.z.abs() {
+        Vec3::x()
+    } else if radial.y.abs() >= radial.z.abs() {
+        Vec3::y()
+    } else {
+        Vec3::z()
+    };
+    // An oblique projection can make the integrated moments worse.
+    // Require a coordinate direction already tangent to both caps.
+    (dominant.dot(axis).abs() <= 1e-14).then(|| Dir3::new_normalize(dominant))
+}
+
+fn distant_cap_frame(solid: &BRepSolid) -> Option<(Dir3, Dir3)> {
+    let mut frame: Option<(Dir3, Dir3)> = None;
+    for f in solid.topology.faces.values() {
+        let surface = &solid.geometry.surfaces[f.surface_index];
+        let Some(cyl) = surface.as_any().downcast_ref::<CylinderSurface>() else {
+            continue;
+        };
+        if !distant_axis(cyl) {
+            continue;
+        }
+        let reference = cap_reference(cyl)?;
+        if let Some((axis, direction)) = frame {
+            if axis.as_ref().cross(*cyl.axis.as_ref()).norm() > 1e-12
+                || (*direction.as_ref() - *reference.as_ref()).norm() > 1e-12
+            {
+                return None;
+            }
+        }
+        frame = Some((cyl.axis, reference));
+    }
+    frame
 }
 
 impl<'a> StepWriter<'a> {
@@ -508,7 +554,7 @@ impl<'a> StepWriter<'a> {
             junctions: Default::default(),
             orphan_faces: Default::default(),
             share_curves: true,
-            point_decimals: point_decimals(solid),
+            open_cylinder_trims: open_cylinder_trims(solid),
         }
     }
 
@@ -628,7 +674,7 @@ impl<'a> StepWriter<'a> {
     }
 
     fn point_text(&self, p: &Point3) -> String {
-        crate::entities::cartesian_point(p, "", self.point_decimals)
+        crate::entities::cartesian_point(p, "", if self.open_cylinder_trims { 16 } else { 15 })
     }
 
     fn write_points(&mut self) -> Result<(), StepError> {
@@ -664,6 +710,11 @@ impl<'a> StepWriter<'a> {
     fn write_surfaces(&mut self) -> Result<(), StepError> {
         let geom = &self.solid.geometry;
 
+        let cap_frame = if self.open_cylinder_trims {
+            distant_cap_frame(self.solid)
+        } else {
+            None
+        };
         for (idx, surface) in geom.surfaces.iter().enumerate() {
             let surf_id = self.alloc_id();
 
@@ -674,6 +725,11 @@ impl<'a> StepWriter<'a> {
                         StepError::InvalidGeometry("failed to downcast Plane surface".into())
                     })?;
                     let mut placement = plane_to_placement(plane);
+                    if let Some((axis, reference)) = cap_frame {
+                        if axis.as_ref().cross(*plane.normal_dir.as_ref()).norm() <= 1e-12 {
+                            placement.ref_direction = Some(reference);
+                        }
+                    }
                     if self.reversed_cap == Some(idx) {
                         placement.axis = Some(Dir3::new_normalize(-*plane.normal_dir.as_ref()));
                     }
@@ -2504,6 +2560,17 @@ mod tests {
         solid.topology.shells[outer].faces.pop().unwrap();
         let err = write_step_to_buffer_checked(&solid).unwrap_err();
         assert!(err.to_string().contains("4 of 12 edges"), "{err}");
+    }
+
+    #[test]
+    fn cap_reference_uses_transverse_offset_independent_of_axis_sign() {
+        let mut c = CylinderSurface::new(1.);
+        c.center = Point3::new(2., -1e8, 1e12);
+        assert_eq!(*cap_reference(&c).unwrap().as_ref(), Vec3::y());
+        c.axis = Dir3::new_normalize(-Vec3::z());
+        assert_eq!(*cap_reference(&c).unwrap().as_ref(), Vec3::y());
+        c.axis = Dir3::new_normalize(Vec3::new(1., 1., 1.));
+        assert!(cap_reference(&c).is_none());
     }
 
     #[test]

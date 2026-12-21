@@ -1033,7 +1033,10 @@ END-ISO-10303-21;
         assert!(vertices.values().any(|v| v.point.x == 0.));
         assert!(vertices.values().any(|v| v.point.x == 10000.));
         let asm = read_step_assembly_from_buffer(step.as_bytes()).unwrap();
-        assert_eq!(placement_matrix(&asm.instances[0].transform), occ.transform);
+        // The fixture retains an empty parent product. Root instances
+        // follow hash-map iteration order, so select the product with the box.
+        let placed = asm.instances.iter().find(|i| i.part_id == "32").unwrap();
+        assert_eq!(placement_matrix(&placed.transform), occ.transform);
     }
 
     #[test]

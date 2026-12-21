@@ -324,3 +324,15 @@ def test_translated_slot_caps_share_wall_radius(tmp_path):
     rims = [e for e in part.Edges() if e.geomType() == "CIRCLE"]
     assert len(rims) == 4
     assert all(abs(edge.radius() - .001) < 1e-14 for edge in rims)
+
+    # The part is a straight extrusion, so both products involving Z
+    # vanish about its centroid. Undo the world translation physically.
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+
+    local = part.translate((-1e5, 0., 0.))
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(local.wrapped, props, 1e-14)
+    inertia = props.MatrixOfInertia()
+    for axis in (1, 2):
+        assert abs(inertia.Value(axis, 3)) / .001**5 <= 1e-8

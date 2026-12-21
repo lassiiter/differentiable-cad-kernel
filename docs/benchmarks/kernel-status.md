@@ -42,9 +42,10 @@ poses. Flat imports refuse known nonidentity poses. [Aligning cap frames](slot-c
 reduced physical inverse inertia misses from 20 to 15. Direct
 measurement at the world pose still misses on 57 of 78 finished cuts.
 [Explicit wall curves](slot-trim-closure.md) recovered none of the 15.
-The largest interior discrepancy came from a short chord on a circular
-wall. Replacing it and similar chords with arcs reduced the gap in a
-prototype. [Tilted cylinders](cylinder-orientation.md)
+The [short arc fix](slot-short-arcs.md) restored 58 circular edges
+and reduced the largest sampled gap across adjacent faces to
+9.57 × 10⁻⁹. The inertia misses remain. Fifty programs build locally
+and fail when both operands are translated before cutting. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

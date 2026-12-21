@@ -1,4 +1,4 @@
-# Kernel development targets v1.152
+# Kernel development targets v1.153
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -207,6 +207,8 @@ Version 1.151 records the common cap direction and prioritizes
 [trim closure on adjacent faces](#trim-closure-on-adjacent-faces).
 Version 1.152 records the explicit trim comparison and targets
 [short transverse arcs and plane origins](#short-transverse-arcs-and-plane-origins).
+Version 1.153 verifies the short arc repair and prioritizes
+[signed volume under translation](#signed-volume-under-translation).
 
 ## What counts as success
 
@@ -4011,6 +4013,45 @@ it without changing which programs pass. No writer change shipped.
    Keep the 15 physical misses open until the original component
    checks recover on real exports. Retain all [trim controls](#trim-closure-on-adjacent-faces),
    earlier regression budgets, confirmations and IDR checks.
+
+At `7144d700`, [58 short edges](benchmarks/slot-short-arcs.md)
+recovered their circles. The largest sampled gap between face uses
+fell to 9.57 × 10⁻⁹. All 15 physical misses remain. Correcting
+sloped plane origins in isolation recovered three of 11 xy misses
+but did not recover a world export.
+
+##### Signed volume under translation
+
+1. Compare [native local results](https://github.com/lassiiter/solidgrad-benchmarks/blob/6f6a2c950b79b49452cfb858d77935a89ea2d8cc/results/architecture/a6-arcs-7144d700/local-surfaces.jsonl.gz) with
+   [world placements](https://github.com/lassiiter/solidgrad-benchmarks/blob/6f6a2c950b79b49452cfb858d77935a89ea2d8cc/results/architecture/a6-arcs-7144d700/programs-surfaces.jsonl.gz) for the same
+   [337 programs](https://github.com/lassiiter/solidgrad-benchmarks/blob/0c69d03cc85ea2faab0155a9c849a0c589202677/results/architecture/a6-closure-a0b5f546/programs.jsonl.gz).
+   Of 197 that move both operands before cutting, 50 built only
+   locally. Start with the 21 reporting inverted volume. Minimize
+   52 and 53 at unit scale and 65 at 0.001. Compare 66 where the
+   completed cut moves last. Retain 46, which builds only in world
+   coordinates, and 60 and 61 where the measured gap rounds to zero.
+2. Trace the actual Boolean route and each volume decision for
+   operands and result. Compare oriented mesh sums about the world
+   origin and a nearby reference with independent high-precision
+   evaluation on the same vertices. Check closure, face winding,
+   signed section quadrature and OCCT separately. Establish whether
+   construction, volume validation or earlier operand rounding is
+   responsible. Use reversed shells, open boundaries and genuinely
+   unchanged differences as negative controls.
+3. Recover valid exact cuts with preserved construction history.
+   Keep the [closure guard](#translated-slot-closure), original
+   clearance limits and explicit uncertainty and motion refusals.
+   Never take the absolute value to hide inversion. Verify retained
+   and value-only routes, both grids, direct and captured STEP,
+   independent properties and regular derivatives. Do not count
+   a moved local replacement as a successful world construction.
+4. Retain the [146 existing builds and 438 imports](https://github.com/lassiiter/solidgrad-benchmarks/blob/6f6a2c950b79b49452cfb858d77935a89ea2d8cc/results/architecture/a6-arcs-7144d700/summary.json).
+   Separate new solids from these controls. Preserve the [short
+   edges and plane checks](#short-transverse-arcs-and-plane-origins),
+   all earlier accuracy, cost, replay and IDR gates. Keep the
+   15 physical inertia misses, the 57 direct world misses and five
+   tilted cylinder volume discrepancies open. Track the 26 open trim,
+   two no-removal and one watertightness failures separately.
 
 ##### Tilted cylinder orientation
 

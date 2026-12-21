@@ -4,8 +4,8 @@
 walls of 78 finished cuts left [the same 15 inertia misses](https://github.com/lassiiter/solidgrad-benchmarks/blob/dda557d519281e45b8f2a0cd50b27be16a09c1f2/results/architecture/a6-pcurve-42ba75b9/summary.json)
 after physical inverse translation. It increased the largest endpoint
 gap by nearly a factor of ten. A separate experiment identified a
-real geometric discrepancy on short circular boundaries. It can
-be fixed independently of how a reader reconstructs the 2D curves.
+real geometric discrepancy on short circular boundaries. The [native writer fix](slot-short-arcs.md) now preserves the short
+arcs independently of how a reader reconstructs the 2D curves.
 
 ## What the two faces share
 

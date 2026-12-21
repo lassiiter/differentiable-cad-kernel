@@ -1367,7 +1367,8 @@ class CompiledProgram:
         least two lines and one circular arc are also supported.
         Through cuts with tangent joins can have multiple arc centers
         and radii. A circular end may cross one side of the stock
-        transversely with both straight rails intact. Unresolved
+        transversely with both straight rails intact. A redundant split
+        between arcs on one circle requires compatible arc motion. Unresolved
         contact and unsupported geometry raise errors. Use float64 near contact.
         First derivatives require analytic surface rates, including a
         fixed included angle for each sketch arc. Sampling controls
@@ -1398,7 +1399,8 @@ class CompiledProgram:
         with negative products of inertia off the diagonal. Supports convex
         perpendicular sketch prisms with lines and circular arcs and certified
         through cuts in rectangular stock. A circular end may cross one side
-        transversely, away from sketch junctions and stock corners.
+        transversely, away from stock corners. At a redundant sketch
+        junction both circular arcs must share the same support and motion.
         Sampling controls the capture and closure check. Integrals use the B-rep.
         First derivatives require analytical surface rates. Use float64
         for quantitative work.

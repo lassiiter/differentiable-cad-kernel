@@ -50,6 +50,27 @@ fn compatible(map: &Linearization, a: Point, b: Point, c: Point, u: Vec3, v: Vec
 }
 
 impl Profile {
+    // Both arcs already passed the fixed-sweep and endpoint checks.
+    // At a shared endpoint, equal center motion then implies equal
+    // radius and phase rates. Check every input before seeing a load.
+    pub(super) fn check_join(&self, map: &Linearization, ids: [usize; 2]) -> Option<()> {
+        let center = |i| match self.walls.get(i)? {
+            Wall::Circle { center, .. } => Some(*center),
+            _ => None,
+        };
+        let [a, b] = ids.map(center);
+        for (x, y) in a?.into_iter().zip(b?) {
+            if !map
+                .reverse(&[(x, 1.), (y, -1.)])
+                .iter()
+                .all(|v| v.abs() < TOL)
+            {
+                return None;
+            }
+        }
+        Some(())
+    }
+
     pub fn bind(
         map: &mut Linearization,
         theta: &[f64],

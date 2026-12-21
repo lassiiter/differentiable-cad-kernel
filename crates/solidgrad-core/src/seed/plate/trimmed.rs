@@ -30,6 +30,12 @@ pub(in crate::seed) fn transfer(
     tool: (&BRepSolid, Option<&[SurfDeriv]>),
 ) -> Result<Vec<SurfDeriv>, crate::CoreError> {
     let mut out = vec![SurfDeriv::default(); output.geometry.surfaces.len()];
+    if let (Some(pair), Some(ds)) = (history.joined_arcs(), tool.1) {
+        let [a, b] = pair.map(|key| tool.0.topology.faces[key.key()].surface_index);
+        if !ds[a].approx_eq(&ds[b], 1e-10) {
+            return Err(crate::CoreError::Diff("joined sketch arcs have different motion".into()));
+        }
+    }
     for face in history.faces() {
         let (parent, derivatives) = match face.source.space() {
             Space::Stock => stock,

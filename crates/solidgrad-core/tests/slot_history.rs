@@ -234,3 +234,45 @@ fn transverse_openings_retain_disjoint_stock_and_tool_intervals() {
         }
     }
 }
+
+#[test]
+fn redundant_arc_junctions_partition_the_retained_angle_without_a_sliver_face() {
+    let p = Arc::new(Program::from_spec(spec(true)).unwrap());
+    for d in [0.9_f64, 0.9999] {
+        for sign in [-1., 1.] {
+            let mut captures = Vec::new();
+            for gap in [-2e-6, -5e-7, 0., 5e-7, 2e-6] {
+                let angle = sign * (d - gap).acos().to_degrees();
+                let theta = [1., 6., angle, 10. - d - 3. * (d - gap)];
+                let build = p.build_with_history(&theta).unwrap();
+                let record = build.slot(4).unwrap();
+                let pair = record.joined_arcs().unwrap();
+                assert_ne!(pair[0], pair[1]);
+                let pieces: Vec<_> = record
+                    .trims()
+                    .iter()
+                    .filter(|t| pair.contains(&t.face.source))
+                    .collect();
+                assert_eq!(pieces.len(), if gap > 0. { 3 } else { 2 });
+                let mut outputs = HashSet::new();
+                let mut angle = 0.;
+                for t in pieces {
+                    build.input(4, t.face.source).unwrap();
+                    outputs.insert(t.face.output);
+                    let [hi, lo] = t.interval;
+                    assert!(hi > lo && hi <= 1. && lo >= 0.);
+                    angle += (hi - lo) * std::f64::consts::FRAC_PI_2;
+                }
+                assert_eq!(outputs.len(), 2);
+                assert!((angle - (std::f64::consts::PI - 2. * d.acos())).abs() < 1e-11);
+                let h = Capture::new(p.clone(), theta.to_vec(), 48, 2, None).unwrap();
+                assert!(
+                    (h.plate_moments_jacobian().unwrap()[3][0] - 20. * (1. - d * d).sqrt()).abs()
+                        < 1e-10
+                );
+                captures.push(h);
+            }
+            assert!(captures.iter().all(|h| captures[0].same_mesh_layout(h)));
+        }
+    }
+}

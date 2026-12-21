@@ -253,3 +253,55 @@ def test_slot_exits_stock_on_the_circular_end(split, place_sketch, angle, penetr
         columns = t.new_tensor(h.plate_inertia_jacobian())
         torch.testing.assert_close(shared, columns @ w, atol=1e-8, rtol=1e-10)
         assert h.analytical_seeding_stats()["local_probe_steps"] == 0
+
+
+@pytest.mark.parametrize("place_sketch", [False, True])
+@pytest.mark.parametrize("penetration", [.0001, .1])
+def test_transverse_exit_crosses_redundant_junction(place_sketch, penetration):
+    d = 1.5 - penetration
+    angle = math.degrees(math.acos(d / 1.5))
+    shift = 10. - d - 2.5 * math.cos(math.radians(angle))
+    whole, split = [
+        profile(0., flag, True, angle=angle, shift=shift, tilt=0., place_sketch=place_sketch)
+        for flag in (False, True)
+    ]
+    t = split.initial_theta(dtype=torch.float64)
+    w = [.3, -.7, .4, -.2, .8, -.5]
+    center = split.capture(t, circle_segments=48)
+    for delta in [-5e-7, 0., 5e-7]:
+        x = t.detach().clone()
+        x[3] += delta
+        x.requires_grad_()
+        h = split.capture(x, circle_segments=48)
+        ref = whole.capture(x, circle_segments=48)
+        assert center.same_mesh_layout(h)
+        assert h.plate_moments() == pytest.approx(ref.plate_moments(), abs=1e-8, rel=1e-10)
+        assert h.plate_inertia() == pytest.approx(ref.plate_inertia(), abs=1e-8, rel=1e-10)
+        columns = x.new_tensor(ref.plate_inertia_jacobian())
+        grad = x.new_tensor(h.plate_inertia_pullback(w))
+        torch.testing.assert_close(grad, columns @ x.new_tensor(w), atol=1e-8, rtol=1e-10)
+        assert h.analytical_seeding_stats()["local_probe_steps"] == 0
+
+
+def test_coincident_arcs_with_different_center_motion_reject_even_zero_load():
+    m = dc.Model()
+    v = m.param("offset", 0.)
+    # The lower quarter is fixed. The upper center shifts right as
+    # its radius shrinks. Both quarters keep the common endpoint.
+    tool = (m.sketch().move_to(-3., -1.).line_to(3., -1.)
+            .arc_to(4., 0., center=(3., 0.)).arc_to(3.+v, 1.-v, center=(3.+v, 0.))
+            .line_to(-3., 1.-v).arc_to(-3., -1., center=(-3., -v/2))
+            .extrude(12.).rotate(0., 0., math.degrees(math.acos(.9)))
+            .translate(16.4, 7.5, -1.))
+    p = m.compile(m.cube(20., 15., 10.) - tool)
+    x = p.initial_theta(dtype=torch.float64)
+    h = p.capture(x, circle_segments=48)
+    assert h.plate_moments()[0] > 0.
+    for f in [h.plate_moments_jacobian, h.plate_inertia_jacobian, lambda: h.forward_velocities_bytes(0)]:
+        with pytest.raises(dc.SolidGradError, match="different motion"):
+            f()
+    with pytest.raises(dc.SolidGradError, match="analytic surface rates"):
+        h.plate_inertia_pullback([0.] * 6)
+    # Distinct tangent circles cannot inherit the co-circular path.
+    with pytest.raises(dc.CadBuildError):
+        p.capture(x + .01, circle_segments=48)

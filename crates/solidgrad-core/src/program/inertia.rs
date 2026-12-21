@@ -152,6 +152,11 @@ impl Graph {
                     if node != i {
                         return None;
                     }
+                    if let Some(pair) = h.joined_arcs() {
+                        let t = &solids[*b].as_brep()?.topology;
+                        let ids = pair.map(|f| t.faces[f.key()].surface_index);
+                        profile.as_ref()?.check_join(&scalars, ids)?;
+                    }
                     cut = Some(Cut::bind(solids, i, *a, *b, h)?);
                     Op::Cut
                 }

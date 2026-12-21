@@ -10,7 +10,8 @@ use solidgrad_topo::{FaceId, LoopId, Topology};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// One surviving face. Reversal changes boundary orientation only.
-/// The support retains the source parameterization in both arenas.
+/// The output retains its primary support frame. A contributing
+/// [SlotTrim] can also name the neighboring arc on the same circle.
 #[derive(Clone, Copy, Debug)]
 pub struct SlotFace {
     /// Stock face or generating wall of the tool.
@@ -27,7 +28,7 @@ pub struct SlotFace {
 pub struct SlotTrim {
     /// The generating face and this particular output strip.
     pub face: SlotFace,
-    /// Start and end fractions of the lower output rail.
+    /// Source fractions at the ends of this part of the lower output rail.
     pub interval: [f64; 2],
 }
 
@@ -38,13 +39,22 @@ pub struct SlotHistory {
     faces: Vec<SlotFace>,
     caps: [FaceRef; 2],
     trims: Vec<SlotTrim>,
+    joined: Option<[FaceRef; 2]>,
 }
 
 /// Optional slot ancestry, independent of construction success.
 pub type SlotRecord = Result<SlotHistory, HistoryError>;
 
 impl SlotHistory {
-    /// Wall intervals in perimeter order for a notch. Enclosed slots
+    /// Two co-circular source walls clipped as one. Their motions
+    /// must agree before using the shared circle for derivatives.
+    pub fn joined_arcs(&self) -> Option<[FaceRef; 2]> {
+        self.joined
+    }
+
+    /// Wall intervals in perimeter order for a notch. Two consecutive
+    /// entries may describe portions of the same output strip when a
+    /// redundant sketch split lies inside it. Enclosed slots
     /// have no partial walls and return an empty slice.
     pub fn trims(&self) -> &[SlotTrim] {
         &self.trims
@@ -60,6 +70,8 @@ impl SlotHistory {
         self.caps
     }
 
+    /// Source of the support frame. Consult [Self::trims] for every
+    /// contributing interval when a strip spans a sketch junction.
     /// Keys from a different build or operand cannot resolve here.
     pub fn origin(&self, output: FaceRef) -> Option<FaceRef> {
         self.faces
@@ -69,10 +81,19 @@ impl SlotHistory {
     }
 }
 
+pub(crate) type ArcJoin = ([usize; 2], f64);
+
+pub(crate) struct NotchDraft {
+    pub intervals: Vec<(usize, [f64; 2])>,
+    // Surface slots in output traversal order, and the split fraction
+    // in the original (opposite) angular direction.
+    pub join: Option<ArcJoin>,
+}
+
 pub(crate) struct SlotDraft {
     pub walls: Vec<(FaceId, usize)>,
     pub caps: [usize; 2],
-    pub intervals: Option<Vec<(usize, [f64; 2])>>,
+    pub intervals: Option<NotchDraft>,
     pub lower: Vec3,
     pub lift: Vec3,
 }
@@ -108,7 +129,7 @@ impl SlotDraft {
         stock: &BRepSolid,
         tool: &BRepSolid,
         output: &BRepSolid,
-        intervals: &[(usize, [f64; 2])],
+        draft: &NotchDraft,
     ) -> Option<SlotHistory> {
         let t = &output.topology;
         if !crate::validate::paired_boundary(output)
@@ -130,6 +151,17 @@ impl SlotDraft {
                 .is_none()
                 .then_some(())?;
         }
+        let joined = match draft.join {
+            Some(([a, b], s)) if a != b && s > 0. && s < 1. => {
+                let source = |dst| {
+                    let &(space, key) = owners.get(&dst)?;
+                    (space == Space::Tool).then(|| scope.face(space, key))
+                };
+                Some([source(a)?, source(b)?])
+            }
+            Some(_) => return None,
+            None => None,
+        };
         let mut outputs = t.solid_faces(output.solid_id);
         let caps = [outputs.next()?, outputs.next()?];
         let mut faces = Vec::new();
@@ -163,7 +195,7 @@ impl SlotDraft {
         }
         let loops = caps.map(|id| t.faces[id].outer_loop);
         let mut total = 0;
-        for &(dst, interval) in intervals {
+        for &(dst, interval) in &draft.intervals {
             let id = outputs.next()?;
             let face = bind(id, dst)?;
             let forward = face.source.space() == Space::Stock;
@@ -174,7 +206,39 @@ impl SlotDraft {
                 return None;
             }
             let src = if forward { stock } else { tool };
-            let ends = self.trim_points(src, face.source, interval)?;
+            let ends = if let (Some(parents), Some((ids, split))) =
+                (joined, draft.join.filter(|(ids, _)| ids.contains(&dst)))
+            {
+                let [hi, lo] = interval;
+                if (dst == ids[0] && hi != 1.) || (dst == ids[1] && lo != 0.) {
+                    return None;
+                }
+                // Partition the retained angular interval at the old
+                // junction. Do not create a topological edge there.
+                let mut first = None;
+                let mut last: Option<solidgrad_math::Point3> = None;
+                for (source, a, b) in [(parents[0], split, 1.), (parents[1], 0., split)] {
+                    let (u, v) = (hi.min(b), lo.max(a));
+                    if u <= v {
+                        continue;
+                    }
+                    let interval = [(u - a) / (b - a), (v - a) / (b - a)];
+                    let [p, q] = self.trim_points(tool, source, interval)?;
+                    if last.is_some_and(|x| (x - p).norm() > 1e-8) {
+                        return None;
+                    }
+                    first.get_or_insert(p);
+                    last = Some(q);
+                    trims.push(SlotTrim {
+                        face: SlotFace { source, ..face },
+                        interval,
+                    });
+                }
+                [first?, last?]
+            } else {
+                trims.push(SlotTrim { face, interval });
+                self.trim_points(src, face.source, interval)?
+            };
             let rail: Vec<_> = t.loop_half_edges(t.faces[id].outer_loop).collect();
             let n = t.faces[id].sketch_arc_steps.unwrap_or(1);
             if rail.len() != 2 * (n + 1) {
@@ -194,7 +258,6 @@ impl SlotDraft {
                 }
             }
             total += n;
-            trims.push(SlotTrim { face, interval });
         }
         if outputs.next().is_some()
             || used.len() != owners.len()
@@ -205,6 +268,7 @@ impl SlotDraft {
         Some(SlotHistory {
             faces,
             trims,
+            joined,
             caps: caps.map(|id| scope.face(Space::Output, id)),
         })
     }
@@ -317,6 +381,7 @@ impl SlotDraft {
         Some(SlotHistory {
             faces,
             trims: Vec::new(),
+            joined: None,
             caps: caps.map(|id| scope.face(Space::Output, id)),
         })
     }

@@ -808,10 +808,21 @@ pub fn synthesize_single_analytical(
     k: usize,
     probe_h: f64,
 ) -> Result<(ParamSeeding, SeedingStats), CoreError> {
+    synthesize_single_with_probe_policy(program, theta, base_solids, k, Some(probe_h), None)
+}
+
+pub(crate) fn synthesize_single_with_probe_policy(
+    program: &Program,
+    theta: &[f64],
+    base_solids: &[Solid],
+    k: usize,
+    probe_h: Option<f64>,
+    slot: Option<(usize, &SlotHistory)>,
+) -> Result<(ParamSeeding, SeedingStats), CoreError> {
     let n_nodes = program.spec().nodes.len();
     let prepared_cache: Vec<OnceLock<Result<PreparedSynthesis, CoreError>>> =
         (0..n_nodes).map(|_| OnceLock::new()).collect();
-    synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, Some(probe_h), None)
+    synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, probe_h, slot)
 }
 
 /// Run an isolated local-node `±h` probe ONLY on node `node_idx`'s ancestor subgraph.

@@ -65,7 +65,7 @@ fn lines(segments: &[SegmentSpec]) -> usize {
     segments.iter().filter(|s| matches!(s, SegmentSpec::Line { .. })).count()
 }
 
-/// Request ownership for a possible enclosed slot. The builder and
+/// Request ownership for a possible tangent slot. The builder and
 /// section checks still decide whether the actual cut is admissible.
 pub(crate) fn slot_candidate(program: &Program) -> Option<usize> {
     let nodes = &program.spec().nodes;
@@ -127,10 +127,10 @@ pub(crate) fn classify(program: &Program, solids: &[Solid], result: &BRepSolid) 
     match lines(&profile.segments) {
         0 => return None,
         1 => {}
-        // With multiple straight walls the shared-rail builder is
-        // restricted to enclosed convex through cuts. It checks the
-        // entire arc sweeps against stock and both caps. General
-        // sewing alone does not certify this clearance.
+        // With multiple straight walls the shared-rail builder
+        // checks the entire convex profile against stock and both
+        // caps, including the two transverse roots of a side notch.
+        // General sewing alone does not certify the section.
         n => {
             return (trim == Trim::Cut
                 && n < profile.segments.len()

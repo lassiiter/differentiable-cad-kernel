@@ -215,7 +215,9 @@ impl Boundary {
             |m: &[Tensor; 3]| Vec3::new(dot(m[0], weights), dot(m[1], weights), dot(m[2], weights));
         let mut loads = vec![Load::default(); self.surfaces];
         for (i, response) in &self.walls {
-            loads[*i] = match response {
+            // Several disjoint strips can send force to the same
+            // support. Preserve every strip before reversing the cut.
+            let part = match response {
                 Response::Line(n, a, b) => Load {
                     first: *n * dot(*a, weights),
                     last: *n * dot(*b, weights),
@@ -227,6 +229,9 @@ impl Boundary {
                     radius: dot(*r, weights),
                 },
             };
+            loads[*i].first += part.first;
+            loads[*i].last += part.last;
+            loads[*i].radius += part.radius;
         }
         (loads, dot(self.height, weights), vector(&self.rotation))
     }

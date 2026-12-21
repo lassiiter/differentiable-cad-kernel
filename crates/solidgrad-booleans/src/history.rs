@@ -5,7 +5,7 @@
 mod rim;
 mod slot;
 pub(crate) use slot::SlotDraft;
-pub use slot::{SlotFace, SlotHistory, SlotRecord};
+pub use slot::{SlotFace, SlotHistory, SlotRecord, SlotTrim};
 mod wall;
 pub use rim::{Rim, Station, StationKind};
 use wall::WallCopies;

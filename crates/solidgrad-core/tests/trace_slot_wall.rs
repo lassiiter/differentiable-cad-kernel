@@ -1,0 +1,59 @@
+//! Trace one cap-to-wall opening. Global work counters require an isolated test.
+#![cfg(feature = "architecture-trace")]
+
+use solidgrad_core::{trace, Capture, Program};
+
+#[test]
+fn transverse_slot_uses_the_same_native_records_for_mesh_and_integrals() {
+    for shift in [6.1, 6.0001] {
+        let p = Program::from_json(include_str!("fixtures/slot_inertia.json")).unwrap();
+        let cap = Capture::new(p.into(), vec![1., 6., 0., shift], 48, 2, None).unwrap();
+        trace::take();
+        let moments = cap.plate_moments_jacobian().unwrap();
+        let inertia = cap.plate_inertia_jacobian().unwrap();
+        let first = trace::take();
+        assert_eq!(first.moment_columns, 8);
+        assert_eq!(first.slot_transfers, 8 * 12);
+        assert_eq!(first.surface_comparisons, 0);
+        assert_eq!(
+            first.full_builds + first.local_probes + first.output_probes + first.built_nodes,
+            0
+        );
+        let half = (1. - (7. - shift).powi(2)).sqrt();
+        assert!((moments[3][0] - 20. * half).abs() < 1e-10);
+        let load = [0.3, -0.7, 0.4, -0.2, 0.8, -0.5];
+        let grad = cap.plate_inertia_pullback(load).unwrap();
+        let work = trace::take();
+        assert_eq!(work.graph_reverse, [4, 3, 2, 1, 0]);
+        assert!(work.scalar_reverse > 0);
+        assert_eq!(
+            work,
+            trace::Work {
+                graph_reverse: work.graph_reverse.clone(),
+                scalar_reverse: work.scalar_reverse,
+                ..Default::default()
+            }
+        );
+        for (row, g) in inertia.iter().zip(grad) {
+            let dot: f64 = row.iter().zip(load).map(|(x, y)| x * y).sum();
+            assert!((g - dot).abs() < 1e-8);
+        }
+        let velocities = cap.forward_velocities(3, 1e-6).unwrap();
+        let mesh = trace::take();
+        assert_eq!(mesh.slot_transfers, 12);
+        assert_eq!(mesh.surface_comparisons, 0);
+        assert_eq!(
+            mesh.full_builds + mesh.local_probes + mesh.output_probes + mesh.built_nodes,
+            0
+        );
+        let mut count = 0;
+        for (p, v) in cap.positions().iter().zip(velocities) {
+            if (p[0] - 20.).abs() < 1e-10 && (p[1] - 7.5).abs() < 1. {
+                assert!(v[0].abs() < 1e-9);
+                assert!((v[1] * (p[1] - 7.5) - (7. - shift)).abs() < 1e-9);
+                count += 1;
+            }
+        }
+        assert_eq!(count, 4);
+    }
+}

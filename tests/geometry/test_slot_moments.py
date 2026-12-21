@@ -1,4 +1,4 @@
-"""Analytical moments of a convex sketch prism and an enclosed through cut."""
+"""Analytical moments of a convex sketch prism and a through cut."""
 import math
 
 import pytest
@@ -224,3 +224,32 @@ def test_slot_wall_contact_invalidates_enclosed_capture(split, place_sketch, ang
     grad, = torch.autograd.grad(m[1], t)
     expected, = torch.autograd.grad(ref[1], t)
     torch.testing.assert_close(grad, expected, atol=1e-8, rtol=1e-10)
+
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("place_sketch", [False, True])
+@pytest.mark.parametrize("angle,penetration", [(0., .1), (0., .0001), (25., .0001)])
+def test_slot_exits_stock_on_the_circular_end(split, place_sketch, angle, penetration):
+    # At 25 degrees the two exits lie on the same arc even in the
+    # split sketch. At zero degrees the split lies between them.
+    shift = 10. - 1.5 - 2.5 * math.cos(math.radians(angle)) + penetration
+    p = profile(0., split, True, angle=angle, shift=shift, tilt=0., place_sketch=place_sketch)
+    t = p.initial_theta(dtype=torch.float64)
+    r, span, turn, x, _ = t
+    d = 10. - x - span / 2 * turn.deg2rad().cos()
+    b = ((r-d)*(r+d)).sqrt()
+    segment = r*r*torch.atan2(b, d) - d*b
+    expected = 3000. - 10. * (math.pi*r*r + 2*r*span - segment)
+    rate, = torch.autograd.grad(expected, t)
+    w = t.new_tensor([.3, -.7, .4, -.2, .8, -.5])
+    for n in (48, 128):
+        h = p.capture(t, circle_segments=n)
+        v = p.plate_moments(t, circle_segments=n, pre_captured=h)[0]
+        torch.testing.assert_close(v, expected, atol=1e-9, rtol=0.)
+        grad, = torch.autograd.grad(v, t)
+        torch.testing.assert_close(grad, rate, atol=1e-8, rtol=1e-10)
+        y = p.plate_inertia(t, circle_segments=n, pre_captured=h, shared_reverse=True)
+        shared, = torch.autograd.grad(w @ y, t)
+        columns = t.new_tensor(h.plate_inertia_jacobian())
+        torch.testing.assert_close(shared, columns @ w, atol=1e-8, rtol=1e-10)
+        assert h.analytical_seeding_stats()["local_probe_steps"] == 0

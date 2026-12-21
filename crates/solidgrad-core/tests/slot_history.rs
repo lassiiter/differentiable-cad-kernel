@@ -173,3 +173,64 @@ fn disjoint_and_near_tangent_do_not_inherit_a_successful_record() {
     ));
     assert!(p.build_with_history(&[1., 6., 0., 6. - 1e-9]).is_err());
 }
+
+#[test]
+fn transverse_openings_retain_disjoint_stock_and_tool_intervals() {
+    use std::collections::HashMap;
+    for split in [false, true] {
+        let p = Program::from_spec(spec(split)).unwrap();
+        for penetration in [0.0001, 0.1] {
+            for sign in [1., -1.] {
+                let theta = [1., 6., 0., sign * (6. + penetration)];
+                let build = p.build_with_history(&theta).unwrap();
+                let record = build.slot(4).unwrap();
+                let out = &build.solids()[4].as_brep().unwrap().topology;
+                assert!(out.split_arc_opening);
+                assert!(out.faces.values().all(|f| f.inner_loops.is_empty()));
+                assert_eq!(record.faces().len(), out.faces.len());
+                assert_eq!(record.trims().len() + 2, out.faces.len());
+                assert_eq!(out.faces.len(), if split { 13 } else { 12 });
+                for (id, h) in &out.half_edges {
+                    let twin = &out.half_edges[h.twin.unwrap()];
+                    assert_eq!(twin.twin, Some(id));
+                    assert_eq!(twin.origin, out.half_edge_dest(id));
+                }
+                let mut parents = HashMap::new();
+                let mut outputs = HashSet::new();
+                for trim in record.trims() {
+                    let [a, b] = trim.interval;
+                    let face = trim.face;
+                    assert_eq!(a < b, face.source.space() == Space::Stock);
+                    assert_eq!(record.origin(face.output), Some(face.source));
+                    assert!(outputs.insert(face.output));
+                    build.input(4, face.source).unwrap();
+                    parents
+                        .entry(face.source)
+                        .or_insert_with(Vec::new)
+                        .push([a.min(b), a.max(b)]);
+                }
+                let half = (penetration * (2. - penetration)).sqrt();
+                let mut duplicated = HashSet::new();
+                for (parent, mut spans) in parents {
+                    if spans.len() == 1 {
+                        continue;
+                    }
+                    assert_eq!(spans.len(), 2);
+                    assert!(duplicated.insert(parent.space()));
+                    spans.sort_by(|a, b| a[0].total_cmp(&b[0]));
+                    assert_eq!(spans[0][0], 0.);
+                    assert_eq!(spans[1][1], 1.);
+                    let gap = spans[1][0] - spans[0][1];
+                    let expected = if parent.space() == Space::Stock {
+                        2. * half / 15.
+                    } else {
+                        2. * half.atan2(1. - penetration) / std::f64::consts::PI
+                    };
+                    assert!((gap - expected).abs() < 1e-11);
+                }
+                assert!(duplicated.contains(&Space::Stock));
+                assert_eq!(duplicated.contains(&Space::Tool), !split);
+            }
+        }
+    }
+}

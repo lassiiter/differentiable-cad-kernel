@@ -1,4 +1,4 @@
-//! Enclosed tangent openings reuse stock support slots and append one
+//! Tangent openings reuse stock support slots and append one
 //! support per tool wall. The profile walk reverses each wall and then
 //! reverses the wall order. Neither face iteration order nor geometric
 //! equality identifies the parent of a split arc.
@@ -19,18 +19,37 @@ pub struct SlotFace {
     pub output: FaceRef,
 }
 
-/// Complete face correspondence of an enclosed line-and-arc opening.
+/// Directed interval along a surviving wall of a side opening.
+/// Fractions refer to the original sketch traversal on the tool,
+/// and the stock perimeter around the positive extrusion axis.
+/// A split support can contribute multiple disjoint intervals.
+#[derive(Clone, Copy, Debug)]
+pub struct SlotTrim {
+    /// The generating face and this particular output strip.
+    pub face: SlotFace,
+    /// Start and end fractions of the lower output rail.
+    pub interval: [f64; 2],
+}
+
+/// Complete face correspondence of a line-and-arc opening.
 /// The tool end caps lie outside the stock and have no descendants.
 #[derive(Clone, Debug)]
 pub struct SlotHistory {
     faces: Vec<SlotFace>,
     caps: [FaceRef; 2],
+    trims: Vec<SlotTrim>,
 }
 
 /// Optional slot ancestry, independent of construction success.
 pub type SlotRecord = Result<SlotHistory, HistoryError>;
 
 impl SlotHistory {
+    /// Wall intervals in perimeter order for a notch. Enclosed slots
+    /// have no partial walls and return an empty slice.
+    pub fn trims(&self) -> &[SlotTrim] {
+        &self.trims
+    }
+
     /// Every live output face exactly once.
     pub fn faces(&self) -> &[SlotFace] {
         &self.faces
@@ -53,6 +72,7 @@ impl SlotHistory {
 pub(crate) struct SlotDraft {
     pub walls: Vec<(FaceId, usize)>,
     pub caps: [usize; 2],
+    pub intervals: Option<Vec<(usize, [f64; 2])>>,
     pub lower: Vec3,
     pub lift: Vec3,
 }
@@ -73,8 +93,163 @@ impl SlotDraft {
         {
             return Err(HistoryError::InvalidResult);
         }
-        self.verify(stock, tool, output)
-            .ok_or(HistoryError::IncompleteLineage)
+        match &self.intervals {
+            Some(intervals) => self.notch(stock, tool, output, intervals),
+            None => self.verify(stock, tool, output),
+        }
+        .ok_or(HistoryError::IncompleteLineage)
+    }
+
+    // Assembly emits both caps followed by the directed perimeter.
+    // Verify that order, the emitting surface and the actual twin on
+    // each cap. Two strips can legitimately share the same parent.
+    fn notch(
+        &self,
+        stock: &BRepSolid,
+        tool: &BRepSolid,
+        output: &BRepSolid,
+        intervals: &[(usize, [f64; 2])],
+    ) -> Option<SlotHistory> {
+        let t = &output.topology;
+        if !crate::validate::paired_boundary(output)
+            || self.walls.len() + 2 != tool.topology.faces.len()
+        {
+            return None;
+        }
+        let scope = BuildScope::new()?;
+        let mut owners = BTreeMap::new();
+        for (key, f) in &stock.topology.faces {
+            owners
+                .insert(f.surface_index, (Space::Stock, key))
+                .is_none()
+                .then_some(())?;
+        }
+        for &(key, dst) in &self.walls {
+            owners
+                .insert(dst, (Space::Tool, key))
+                .is_none()
+                .then_some(())?;
+        }
+        let mut outputs = t.solid_faces(output.solid_id);
+        let caps = [outputs.next()?, outputs.next()?];
+        let mut faces = Vec::new();
+        let mut trims = Vec::new();
+        let mut used = BTreeSet::new();
+        let mut bind = |id: FaceId, dst: usize| {
+            let (space, key) = *owners.get(&dst)?;
+            let s = if space == Space::Stock { stock } else { tool };
+            let src = &s.topology.faces[key];
+            let f = &t.faces[id];
+            if f.surface_index != dst
+                || !f.inner_loops.is_empty()
+                || (f.orientation != src.orientation) != (space == Space::Tool)
+                || !crate::rounded_bore::same_frame(
+                    s.geometry.surfaces[src.surface_index].as_ref(),
+                    output.geometry.surfaces[dst].as_ref(),
+                )
+            {
+                return None;
+            }
+            used.insert(dst);
+            let face = SlotFace {
+                source: scope.face(space, key),
+                output: scope.face(Space::Output, id),
+            };
+            faces.push(face);
+            Some(face)
+        };
+        for (id, s) in caps.into_iter().zip(self.caps) {
+            bind(id, s)?;
+        }
+        let loops = caps.map(|id| t.faces[id].outer_loop);
+        let mut total = 0;
+        for &(dst, interval) in intervals {
+            let id = outputs.next()?;
+            let face = bind(id, dst)?;
+            let forward = face.source.space() == Space::Stock;
+            if interval.iter().any(|x| !(0.0..=1.0).contains(x))
+                || interval[0] == interval[1]
+                || (interval[1] > interval[0]) != forward
+            {
+                return None;
+            }
+            let src = if forward { stock } else { tool };
+            let ends = self.trim_points(src, face.source, interval)?;
+            let rail: Vec<_> = t.loop_half_edges(t.faces[id].outer_loop).collect();
+            let n = t.faces[id].sketch_arc_steps.unwrap_or(1);
+            if rail.len() != 2 * (n + 1) {
+                return None;
+            }
+            for j in 0..=n {
+                let a = &t.half_edges[rail[j]];
+                let b = &t.half_edges[rail[2 * n + 1 - j]];
+                let p = t.vertices[a.origin].point;
+                if (t.vertices[b.origin].point - p - self.lift).norm() > 1e-8
+                    || (j == 0 && (p - ends[0]).norm() > 1e-8)
+                    || (j == n && (p - ends[1]).norm() > 1e-8)
+                    || (j < n && t.half_edges[a.twin?].loop_id != Some(loops[0]))
+                    || (j > 0 && t.half_edges[b.twin?].loop_id != Some(loops[1]))
+                {
+                    return None;
+                }
+            }
+            total += n;
+            trims.push(SlotTrim { face, interval });
+        }
+        if outputs.next().is_some()
+            || used.len() != owners.len()
+            || loops.iter().any(|&l| t.loop_half_edges(l).count() != total)
+        {
+            return None;
+        }
+        Some(SlotHistory {
+            faces,
+            trims,
+            caps: caps.map(|id| scope.face(Space::Output, id)),
+        })
+    }
+
+    // Re-evaluate both trim fractions in the original operand frame.
+    fn trim_points(
+        &self,
+        input: &BRepSolid,
+        src: FaceRef,
+        span: [f64; 2],
+    ) -> Option<[solidgrad_math::Point3; 2]> {
+        use solidgrad_geom::{CylinderSurface, Plane};
+        let t = &input.topology;
+        let f = &t.faces[src.key()];
+        let vs = t.loop_vertices(f.outer_loop);
+        let point = |i: usize| t.vertices[vs[i]].point;
+        let s = input.geometry.surfaces[f.surface_index].as_any();
+        let z = self.lift.normalize();
+        if src.space() == Space::Stock {
+            let normal = s.downcast_ref::<Plane>()?.normal_dir;
+            let along = z.cross(*normal.as_ref());
+            let lower = (0..vs.len())
+                .map(point)
+                .min_by(|a, b| ((*a - *b).dot(z)).total_cmp(&0.))?;
+            let mut min = 0_f64;
+            let mut max = 0_f64;
+            for v in vs {
+                let d = (t.vertices[v].point - lower).dot(along);
+                min = min.min(d);
+                max = max.max(d);
+            }
+            Some(span.map(|u| lower + along * (min + (max - min) * u)))
+        } else if let Some(n) = f.sketch_arc_steps {
+            let c = s.downcast_ref::<CylinderSurface>()?;
+            let x = point(0) - c.center;
+            let step = z
+                .dot(x.cross(point(1) - c.center))
+                .atan2(x.dot(point(1) - c.center));
+            Some(span.map(|u| {
+                let (sn, cs) = (u * n as f64 * step).sin_cos();
+                c.center + self.lower + x * cs + z.cross(x) * sn
+            }))
+        } else {
+            Some(span.map(|u| point(0) + self.lower + (point(1) - point(0)) * u))
+        }
     }
 
     fn verify(
@@ -141,6 +316,7 @@ impl SlotDraft {
         }
         Some(SlotHistory {
             faces,
+            trims: Vec::new(),
             caps: caps.map(|id| scope.face(Space::Output, id)),
         })
     }

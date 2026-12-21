@@ -19,7 +19,13 @@ use solidgrad_tessellate::TessellationParams;
 
 use crate::error::{CoreError, TopoSig};
 use crate::program::{panic_message, Program};
-use crate::seed::{synthesize_all_analytical, synthesize_single_analytical, SeedingStats};
+use crate::seed::{synthesize_single_with_probe_policy, synthesize_with_probe_policy, SeedingStats};
+
+// A transverse notch needs certified support motion. Preserve the
+// existing mesh probe policy on the other construction families.
+fn mesh_probe(slot: Option<(usize, &SlotHistory)>, h: f64) -> Option<f64> {
+    (!slot.is_some_and(|(_, record)| !record.trims().is_empty())).then_some(h)
+}
 
 /// Count of each geometric surface kind present in a captured B-rep.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -538,11 +544,9 @@ impl Capture {
             None => {
                 let computed: Vec<(usize, ParamSeeding)> = match &self.base_solids {
                     Some(base_solids) => {
-                        let (s, _stats) = synthesize_all_analytical(
-                            &self.program,
-                            &self.theta,
-                            base_solids,
-                            probe_h,
+                        let slot = self.recorded_slot()?;
+                        let (s, _stats) = synthesize_with_probe_policy(
+                            &self.program, &self.theta, base_solids, mesh_probe(slot, probe_h), slot,
                         )?;
                         s
                     }
@@ -614,7 +618,10 @@ impl Capture {
             CoreError::InvalidSpec("capture was created with retain_for_grad=false".into())
         })?;
         self.plate_moments()?;
-        let (seeds, stats) = synthesize_all_analytical(&self.program, &self.theta, solids, 1e-6)?;
+        let slot = self.recorded_slot()?;
+        let (seeds, stats) = synthesize_with_probe_policy(
+            &self.program, &self.theta, solids, slot.is_none().then_some(1e-6), slot,
+        )?;
         if stats.local_probe_steps != 0 || stats.full_fallback_params != 0 {
             return Err(CoreError::InvalidSpec("plate_moments requires analytic surface rates".into()));
         }
@@ -633,7 +640,7 @@ impl Capture {
             Some(Trim::Prism) => Trim::Prism,
             Some(Trim::Cut) if self.canonical.topology.split_arc_opening => Trim::Cut,
             _ => return Err(CoreError::InvalidSpec(
-                "plate_inertia requires a convex line and arc sketch prism or an enclosed through cut".into(),
+                "plate_inertia requires a convex line and arc sketch prism or a certified through cut".into(),
             )),
         };
         if !closed(&self.triangles) {
@@ -649,6 +656,17 @@ impl Capture {
         Ok(crate::seed::plate::inertia(&self.canonical, None, trim)?.map(|x| x.real))
     }
 
+    // Other cuts can also be slot candidates, including a disjoint
+    // tool. Only the paired contour certifies this transfer.
+    fn recorded_slot(&self) -> Result<Option<(usize, &SlotHistory)>, CoreError> {
+        if self.trimmed_plate == Some(crate::seed::plate::trimmed::Trim::Cut)
+            && self.canonical.topology.split_arc_opening
+        {
+            return self.slot_history();
+        }
+        Ok(None)
+    }
+
     fn slot_history(&self) -> Result<Option<(usize, &SlotHistory)>, CoreError> {
         Ok(match &self.slot {
             Some((node, Ok(h))) => Some((*node, h)),
@@ -659,7 +677,7 @@ impl Capture {
         })
     }
 
-    /// Weighted inertia gradient on a normal XY prism or enclosed tangent
+    /// Weighted inertia gradient on a normal XY prism or certified tangent
     /// slot with an in-plane tool placement and a rigid final Euler pose.
     /// The graph belongs to this capture. No parameter-column fallback.
     pub fn plate_inertia_pullback(&self, weights: [f64; 6]) -> Result<Vec<f64>, CoreError> {
@@ -715,8 +733,10 @@ impl Capture {
             .base_solids
             .as_deref()
             .ok_or_else(|| CoreError::InvalidSpec("capture was created with retain_for_grad=false".into()))?;
-        let (_s, stats) =
-            synthesize_all_analytical(&self.program, &self.theta, base_solids, probe_h)?;
+        let slot = self.recorded_slot()?;
+        let (_s, stats) = synthesize_with_probe_policy(
+            &self.program, &self.theta, base_solids, mesh_probe(slot, probe_h), slot,
+        )?;
         Ok(stats)
     }
 
@@ -740,12 +760,9 @@ impl Capture {
         }
         let seeding = match &self.base_solids {
             Some(base_solids) => {
-                let (s, _stats) = synthesize_single_analytical(
-                    &self.program,
-                    &self.theta,
-                    base_solids,
-                    param_idx,
-                    probe_h,
+                let slot = self.recorded_slot()?;
+                let (s, _stats) = synthesize_single_with_probe_policy(
+                    &self.program, &self.theta, base_solids, param_idx, mesh_probe(slot, probe_h), slot,
                 )?;
                 s
             }

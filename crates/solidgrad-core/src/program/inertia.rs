@@ -1,5 +1,5 @@
 //! One weighted reverse pass for a normal XY extrusion or a single
-//! enclosed slot in axis-aligned stock. The whole result can be posed.
+//! tangent slot in axis-aligned stock. The whole result can be posed.
 //! Binding is private to an immutable capture, including the slot record.
 mod profile;
 
@@ -44,8 +44,14 @@ impl Cut {
         let cutter = solids[b].as_brep()?;
         let mut tool = Vec::new();
         let mut size = [None; 2];
+        let mut seen = vec![false; output.geometry.surfaces.len()];
         for f in history.faces() {
             let dst = output.topology.faces[f.output.key()].surface_index;
+            // The boundary transpose already combined loads on the two
+            // strips of a split stock plane or sketch cylinder.
+            if std::mem::replace(&mut seen[dst], true) {
+                continue;
+            }
             match f.source.space() {
                 Space::Tool => {
                     let src = &cutter.topology.faces[f.source.key()];

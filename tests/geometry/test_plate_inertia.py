@@ -167,3 +167,23 @@ def test_shared_inertia_independent_sweep_changes_cannot_cancel():
         torch.autograd.grad((y-y).sum(), t)
     with pytest.raises(sg.SolidGradError):
         cap.plate_inertia_pullback([1.]*6)
+
+
+def test_notch_reverse_includes_both_fragments_of_moving_stock():
+    m = sg.Model()
+    width = m.param("width", 20.)
+    slot = (m.sketch().move_to(-3., -1.).line_to(3., -1.)
+            .arc_to(3., 1., center=(3., 0.)).line_to(-3., 1.)
+            .arc_to(-3., -1., center=(-3., 0.)).extrude(12.))
+    p = m.compile(m.cube(width, 15., 10.) - slot.translate(16.1, 7.5, -1.))
+    t = p.initial_theta(dtype=torch.float64)
+    v = p.plate_moments(t)[0]
+    dv, = torch.autograd.grad(v, t)
+    # The velocity of x=width acts only on the two remaining strips.
+    assert dv.item() == pytest.approx(10.*(15.-2.*math.sqrt(1.-.9**2)), abs=1e-9)
+    w = t.new_tensor([.3, -.7, .4, -.2, .8, -.5])
+    g, = torch.autograd.grad(w @ p.plate_inertia(t, shared_reverse=True), t)
+    with torch.no_grad():
+        h = 1e-5
+        diff = w @ (p.plate_inertia(t+h) - p.plate_inertia(t-h)) / (2*h)
+    torch.testing.assert_close(g[0], diff, atol=1e-5, rtol=1e-7)

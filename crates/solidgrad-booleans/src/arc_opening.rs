@@ -270,7 +270,7 @@ pub(super) fn apply(
         .map(|f| f.surface_index)
         .collect();
     if op == BooleanOp::Difference {
-        if let Some(result) = tangent::enclosed(stock, tool, c, &faces, history) {
+        if let Some(result) = tangent::apply(stock, tool, c, &faces, history) {
             return Some(result);
         }
     }

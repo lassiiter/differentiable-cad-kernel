@@ -1,17 +1,19 @@
-//! An enclosed convex line-and-arc profile crosses only the two caps.
+//! Convex line-and-arc openings can also cross one side of the stock.
 //! Intersect its original generators with both planes. A world-aligned
 //! circle sample near a tangent join would otherwise compete with the
 //! moving sketch endpoint during sewing.
+mod notch;
+
 use super::{Section, CLEAR, EPS, TANGENCY};
 use crate::ssi::SsiError;
-use std::collections::HashMap;
-use std::f64::consts::{PI, TAU};
 use solidgrad_geom::{CylinderSurface, GeometryStore, Plane, SurfaceKind};
 use solidgrad_math::{Point3, Vec3};
 use solidgrad_primitives::BRepSolid;
 use solidgrad_topo::Orientation;
+use std::collections::HashMap;
+use std::f64::consts::{PI, TAU};
 
-pub(super) fn enclosed(
+pub(super) fn apply(
     stock: &BRepSolid,
     tool: &BRepSolid,
     first: &CylinderSurface,
@@ -58,7 +60,7 @@ pub(super) fn enclosed(
     };
     let [u, v, _] = low;
     let [w, d, _] = high;
-    let perimeter = vec![
+    let mut perimeter = vec![
         (side(-y)?, vec![section.point(u, v)]),
         (side(x)?, vec![section.point(w, v)]),
         (side(y)?, vec![section.point(w, d)]),
@@ -67,7 +69,12 @@ pub(super) fn enclosed(
     let mut geometry = GeometryStore::new();
     geometry.surfaces = stock.geometry.surfaces.clone();
     let mut walls = Vec::new();
-    let inner = profile(&section, tool, &mut geometry, history.is_some().then_some(&mut walls))?;
+    let mut inner = profile(
+        &section,
+        tool,
+        &mut geometry,
+        history.is_some().then_some(&mut walls),
+    )?;
     // Paired contours do not weld across the gap. Keep the same
     // tangency exclusion as a single circular segment, padded for
     // subtraction and projection in world coordinates.
@@ -78,7 +85,24 @@ pub(super) fn enclosed(
         .map(|v| v.point.x.abs().max(v.point.y.abs()).max(v.point.z.abs()))
         .fold(1., f64::max);
     let guard = TANGENCY + 32. * f64::EPSILON * scale;
-    if inner.gap <= guard {
+    let gap = inner.gaps.into_iter().fold(f64::INFINITY, f64::min);
+    let mut intervals = None;
+    if gap < -CLEAR {
+        let side = inner.gaps.iter().position(|d| *d < -CLEAR)?;
+        if inner
+            .gaps
+            .iter()
+            .enumerate()
+            .any(|(j, d)| j != side && *d <= CLEAR)
+        {
+            return None;
+        }
+        let trim = notch::clip(&geometry, z, side, &mut perimeter, &inner.rails)?;
+        if history.is_some() {
+            intervals = Some(trim);
+        }
+        inner.rails.clear();
+    } else if gap <= guard {
         // A nearly tangent intersection can be lost in the general
         // sewing pass. Never turn that into an enclosed through cut.
         return Some(Err(SsiError::Uncertified {
@@ -99,6 +123,7 @@ pub(super) fn enclosed(
         // candidate can still be followed by a different construction.
         record.slot = Some(crate::history::SlotDraft {
             walls,
+            intervals,
             caps,
             lower: z * low[2],
             lift: z * (high[2] - low[2]),
@@ -109,7 +134,7 @@ pub(super) fn enclosed(
 
 struct Profile {
     rails: Vec<(usize, Vec<Point3>)>,
-    gap: f64,
+    gaps: [f64; 4],
 }
 
 fn profile(
@@ -127,14 +152,18 @@ fn profile(
     // A segment attains its extreme projection at an endpoint.
     // For a circular arc also test each side normal in its sweep.
     // Do not infer contact from the extension of a trimmed arc.
-    let mut gap = f64::INFINITY;
+    let mut gaps = [f64::INFINITY; 4];
     let mut support = |p: Point3, arc: Option<(Vec3, f64, f64)>| {
         for (i, axis) in [section.x, section.y].into_iter().enumerate() {
             let q = (p - section.center).dot(axis);
-            for (dir, distance) in [(-axis, q - section.low[i]), (axis, section.high[i] - q)] {
+            // Perimeter order is -Y, +X, +Y, -X.
+            for (side, dir, distance) in [
+                ([3, 0][i], -axis, q - section.low[i]),
+                ([1, 2][i], axis, section.high[i] - q),
+            ] {
                 let mut d = distance;
                 if let Some((start, sweep, radius)) = arc {
-                    if d - radius >= gap {
+                    if d - radius >= gaps[side] {
                         continue;
                     }
                     let angle = z
@@ -146,10 +175,10 @@ fn profile(
                     }
                     d -= radius;
                 }
-                if !d.is_finite() || d < -CLEAR {
+                if !d.is_finite() {
                     return None;
                 }
-                gap = gap.min(d);
+                gaps[side] = gaps[side].min(d);
             }
         }
         Some(())
@@ -190,7 +219,10 @@ fn profile(
             return None;
         }
         start.get_or_insert(ring[0]);
-        if runs.insert(ring[0], (key, f.surface_index, n, ring)).is_some() {
+        if runs
+            .insert(ring[0], (key, f.surface_index, n, ring))
+            .is_some()
+        {
             return None;
         }
     }
@@ -285,5 +317,5 @@ fn profile(
         return None;
     }
     hole.reverse();
-    Some(Profile { rails: hole, gap })
+    Some(Profile { rails: hole, gaps })
 }

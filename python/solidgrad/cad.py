@@ -1365,12 +1365,13 @@ class CompiledProgram:
         can be differentiable even when vertex motion is undefined.
         Convex perpendicular extrusions of a single sketch with at
         least two lines and one circular arc are also supported.
-        Enclosed through cuts with tangent joins can have multiple
-        arc centers and radii. Open trims and unsupported geometry
-        raise errors. Use float64 near contact. First derivatives
-        require analytic surface rates, including a fixed
-        included angle for each sketch arc.
-        Sampling controls the capture only.
+        Through cuts with tangent joins can have multiple arc centers
+        and radii. A circular end may cross one side of the stock
+        transversely with both straight rails intact. Unresolved
+        contact and unsupported geometry raise errors. Use float64 near contact.
+        First derivatives require analytic surface rates, including a
+        fixed included angle for each sketch arc. Sampling controls
+        the capture only.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
             raise TypeError("plate_moments requires a 1D float32 or float64 tensor")
@@ -1396,9 +1397,11 @@ class CompiledProgram:
         Returns [xx, yy, zz, xy, xz, yz] in length units to the fifth power,
         with negative products of inertia off the diagonal. Supports convex
         perpendicular sketch prisms with lines and circular arcs and certified
-        enclosed through cuts in rectangular stock. Sampling controls the
-        capture and closure check. Integrals use the B-rep. First derivatives
-        require analytical surface rates. Use float64 for quantitative work.
+        through cuts in rectangular stock. A circular end may cross one side
+        transversely, away from sketch junctions and stock corners.
+        Sampling controls the capture and closure check. Integrals use the B-rep.
+        First derivatives require analytical surface rates. Use float64
+        for quantitative work.
 
         With shared_reverse=True, backward visits the operation graph once
         for each weighted loss. This requires a fixed XY sketch, a normal

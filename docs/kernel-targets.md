@@ -1,4 +1,4 @@
-# Kernel development targets v1.144
+# Kernel development targets v1.145
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -191,6 +191,8 @@ Version 1.143 records the support changes and targets
 [short strips near a junction](#short-strips-near-a-junction).
 Version 1.144 records the short-strip limits and targets
 [translated slot closure](#translated-slot-closure).
+Version 1.145 records the closure guard and targets
+[narrow cylindrical STEP faces](#narrow-cylindrical-step-faces).
 
 ## What counts as success
 
@@ -3797,6 +3799,39 @@ explicit until the sub-resolution cases have a separate proof.
    Keep unresolved motion blocked before zero loads. Report costs
    separately for refusal and valid solids. Retain the wider
    replay controls, A5 budgets and both IDR v1 cases.
+
+The [closure study](benchmarks/slot-closure.md) at `a0b5f546` blocks
+all 28 unpaired results. Preserve the 146 closed builds and 191
+explicit failures until a construction replacement proves closure.
+
+##### Narrow cylindrical STEP faces
+
+1. Start from [programs 221 and 222](https://github.com/lassiiter/solidgrad-benchmarks/blob/0c69d03cc85ea2faab0155a9c849a0c589202677/results/architecture/a6-closure-a0b5f546/programs.jsonl.gz).
+   In a 20,000 × 15,000 × 10,000 mm block translated 100,000 mm,
+   use k = −1 and δ = −5 × 10⁻⁷ mm. Compare moving both operands
+   with moving the finished solid. Preserve the native result.
+   Reproduce the eight failing cases on all three export routes and
+   compare with 189 and 190, whose imports pass the validity check. Preserve the
+   [13 independent face areas](https://github.com/lassiiter/solidgrad-benchmarks/blob/0c69d03cc85ea2faab0155a9c849a0c589202677/results/architecture/a6-closure-a0b5f546/area.jsonl.gz), including
+   27, 28, 189 and 190 with a 3.16% error.
+2. Measure the actual cylindrical face area, radius, signed sweep,
+   local edge length, endpoint identity, seam and edge tolerances.
+   Compare with directed trim intervals and independent intervals
+   computed in local coordinates. Check uncertainty separately
+   from angular resolution. The [reference direction probes](https://github.com/lassiiter/solidgrad-benchmarks/blob/0c69d03cc85ea2faab0155a9c849a0c589202677/results/architecture/a6-closure-a0b5f546/frame.jsonl.gz)
+   sometimes change reader validity while moving the recovered
+   area. Do not accept a passing import that loses the strip.
+   Test both angular directions, scales, placements, neighboring
+   origins and sweeps on both sides of the reader precision.
+3. Target one valid native STEP solid on direct and both captured
+   routes for each representable case. Verify short-face area and
+   edge length within 1% relative error and retain the volume and
+   bounds limits. Require explicit export refusal if unsupported.
+   Report validity, fidelity and refusal separately. Preserve 414
+   valid reads and investigate the 27 property discrepancies.
+   Do not inflate tolerances or alter the analytic solid to make
+   a reader accept it. Keep all 337 programs and prior derivative,
+   replay, A5 and IDR checks in scope.
 
 ##### Signed mesh volume
 

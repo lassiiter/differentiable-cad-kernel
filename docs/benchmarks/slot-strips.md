@@ -115,5 +115,5 @@ hold displacements fixed in mm. There were 34 valid exchanges,
 including 8 at unit scale, 8 at 0.001×, 9 at 1,000× and 9 at
 x = 100,000 mm. At that translation, −10⁻⁷ and −9 × 10⁻⁸ mm
 produced two unpaired captures through general sewing. Both refused
-STEP and mesh motion. At x = 10⁸ mm all 13 failed. These are open
-limits outside the 384-program matrix.
+STEP and mesh motion. At x = 10⁸ mm all 13 failed. The [subsequent closure check](slot-closure.md)
+rejects both unpaired captures. The large translation refusals remain.

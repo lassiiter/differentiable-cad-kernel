@@ -32,8 +32,9 @@ build and differentiate. All [32 exact line and arc junctions](slot-support.md)
 support continuous rates and refuse mesh gradients through the cut.
 At [384 nearby offsets](slot-strips.md), 320 now pass the derivative
 checks. At the two smallest negative offsets, 32 fail to build
-and 32 build without certified motion. Two additional translated
-examples produced unpaired meshes. See the
+and 32 build without certified motion. The [translated closure check](slot-closure.md)
+now rejects 28 unpaired boundaries. Eight large-scale programs
+produce invalid STEP imports despite closed native meshes. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)
 for the two new synthetic downstream cases.
 

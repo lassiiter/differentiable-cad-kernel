@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.144 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.145 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
@@ -86,7 +86,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. Next, prevent unpaired translated captures. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. [28 unpaired translated cuts](../benchmarks/slot-closure.md) now refuse. Next, verify STEP on narrow cylindrical walls. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -582,14 +582,26 @@ with five ignored and five isolated trace tests. Python passed
 rates and seven STEP exchanges including two ignored Rust tests.
 A5 and wider replay cost limits passed.
 
-**Next action for A6.** Start [translated slot closure](../kernel-targets.md#translated-slot-closure)
-at x = 100,000 mm. Two unresolved cuts yielded unpaired captures.
-Both STEP export and motion checks refused those captures.
-Trace general sewing after the local clipper declines. Compare the
-[exact difference guard](../../crates/solidgrad-booleans/src/api.rs)
-with the [boundary check](../../crates/solidgrad-booleans/src/validate.rs).
-Replay the 65 controls before changing the fallback. Preserve separate
-checks for build, exact topology, sampling, exchange and derivatives.
+**A6 translated slot closure.** At `a0b5f546`, the [paired boundary
+check](../benchmarks/slot-closure.md) rejects all 28 unpaired results,
+including seven with clean mesh reports. Preserve the 146 single-shell
+successes and 292 closed meshes. Keep 34 original valid exchanges.
+All 384 earlier slot and 640 replay records matched. Release and
+wheel SHA-256 for the extension is
+`b06a86715ddc15d0049b0a8d20d7954356a352d665f98f5cd20d1bc4603837a2`.
+The two IDR v1 results matched the previous release. Rust passed
+1,300 with five ignored and five trace tests separately. Python passed
+1,243 with 18 optional skips. OCCT passed 30 revolved checks, 42 rates
+and seven STEP exchanges including two ignored Rust tests. A5 and
+wider replay gates passed. See the [commands and hashes](https://github.com/lassiiter/solidgrad-benchmarks/blob/0c69d03cc85ea2faab0155a9c849a0c589202677/results/architecture/a6-closure-a0b5f546/manifest.json).
+
+**Next action for A6.** Reproduce the [narrow cylindrical STEP
+failures](../kernel-targets.md#narrow-cylindrical-step-faces) in 221
+and 222. All 24 invalid imports involve eight programs at 1,000×
+scale. Inspect recovered wire area and edge tolerance before changing
+the frame or representation. Track the 27 separate mass-property
+misses and preserve the 28 new refusals until a valid construction
+exists.
 
 ## Feature backlog
 

@@ -1000,7 +1000,25 @@ impl<'a> StepWriter<'a> {
         let he = topo.edges[edge].half_edge;
         let p = topo.vertices[topo.half_edges[he].origin].point;
         let q = topo.vertices[topo.half_edge_dest(he)].point;
-        self.cap_arc((a?, b?), p, q)
+        let pair = (a?, b?);
+        self.cap_arc(pair, p, q).or_else(|| {
+            if !topo.split_arc_opening || !self.open_cylinder_trims {
+                return None;
+            }
+            let (cap, wall) = if topo.faces[pair.0].sketch_arc_steps == Some(1) {
+                (pair.1, pair.0)
+            } else {
+                pair
+            };
+            let band = &topo.faces[wall];
+            if band.sketch_arc_steps != Some(1) || topo.loop_len(band.outer_loop) != 4 {
+                return None;
+            }
+            let surfaces = &self.solid.geometry.surfaces;
+            let plane = surfaces[topo.faces[cap].surface_index].as_any().downcast_ref::<Plane>()?;
+            let cyl = surfaces[band.surface_index].as_any().downcast_ref::<CylinderSurface>()?;
+            short_rim::single_span(plane, cyl, p, q)
+        })
     }
 
     /// Fitting the two rims independently through rounded world positions can

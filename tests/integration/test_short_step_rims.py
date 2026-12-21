@@ -301,7 +301,8 @@ def test_distant_tilted_cylinder_has_positive_volume(tmp_path, offset, angle, mo
     assert math.dist(local.Center().toTuple(), (0., 0., 4.)) < 1e-5
 
 
-def test_translated_slot_caps_share_wall_radius(tmp_path):
+@pytest.mark.parametrize("offset, tilt", [(1e5, 0.), (0., 0.), (1e5, 31.)])
+def test_translated_slot_caps_share_wall_radius(tmp_path, offset, tilt):
     """An independently fitted cap arc can miss the original wall at large offsets."""
     import solidgrad as sg
 
@@ -315,14 +316,23 @@ def test_translated_slot_caps_share_wall_radius(tmp_path):
             .arc_to(-.003, -r, center=(-.003, 0.)))
     tool = slot.extrude(.012).rotate(0., 0., 15.).translate(.010 + shift, .0075, -.001)
     stock = model.cube(.020, .015, .010)
-    program = model.compile((stock - tool).translate(1e5, 0., 0.))
+    part = stock - tool
+    if tilt:
+        part = part.rotate(tilt, 0., 0.)
+    program = model.compile(part.translate(offset, 0., 0.))
     path = tmp_path / "slot.step"
     program.export_step([.001], path)
     assert program.capture([.001], circle_segments=48).export_step_bytes() == path.read_bytes()
     part = cq.importers.importStep(str(path)).val()
     assert part.isValid() and len(part.Solids()) == 1
     rims = [e for e in part.Edges() if e.geomType() == "CIRCLE"]
-    assert len(rims) == 4
+    assert len(rims) == 6
+    # Each cap includes a one-step arc between the tangent and the exit.
+    # Its subtended angle follows from the x coordinate of the exit.
+    width = .001 * (math.asin(math.sin(angle) + 5e-4) - angle)
+    short = [e for e in rims if e.Length() < 1e-6]
+    assert len(short) == 2
+    assert [e.Length() for e in short] == pytest.approx([width, width], abs=3e-11)
     assert all(abs(edge.radius() - .001) < 1e-14 for edge in rims)
 
     # The part is a straight extrusion, so both products involving Z
@@ -330,7 +340,9 @@ def test_translated_slot_caps_share_wall_radius(tmp_path):
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
 
-    local = part.translate((-1e5, 0., 0.))
+    local = part.translate((-offset, 0., 0.))
+    if tilt:
+        local = local.rotate((0., 0., 0.), (1., 0., 0.), -tilt)
     props = GProp_GProps()
     BRepGProp.VolumeProperties_s(local.wrapped, props, 1e-14)
     inertia = props.MatrixOfInertia()

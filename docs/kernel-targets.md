@@ -1,4 +1,4 @@
-# Kernel development targets v1.147
+# Kernel development targets v1.148
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -197,6 +197,8 @@ Version 1.146 records the narrow face results and targets
 [translated slot inertia](#translated-slot-inertia).
 Version 1.147 records the partial precision fix and prioritizes
 [tilted cylinder orientation](#tilted-cylinder-orientation).
+Version 1.148 records the signed volume fix and resumes
+[translated slot inertia](#translated-slot-inertia).
 
 ## What counts as success
 
@@ -3893,6 +3895,13 @@ probes and 40 tilted cylinders as controls.
    angles and offsets, opposite signs and both transform orders.
    Record all failures. Keep the translated slot, short-face, A5,
    derivative, wider replay and IDR checks.
+
+The [orientation study](benchmarks/cylinder-orientation.md) at
+`4b954a88` passed 436 posed exports and 108 boundary checks after
+undoing the pose. Keep these as controls. World-space volume
+magnitude remains outside tolerance on five inputs. Retain all
+12 [measurement-frame discrepancies](https://github.com/lassiiter/solidgrad-benchmarks/blob/2f1b27ca259a3a44a5b139ac459a91bea53ca6af/results/architecture/a6-tilt-4b954a88/integrate.jsonl.gz)
+and compare the signed volume in each frame independently.
 
 ##### Signed mesh volume
 

@@ -78,6 +78,9 @@ disagree.
 
 ## Signed volume guard
 
+The [orientation follow-up](cylinder-orientation.md) fixes the
+inversion below without changing precision.
+
 A [broader precision trial](https://github.com/lassiiter/solidgrad-benchmarks/blob/144b528a0f759bcba9e084c5e09b2115db42bbea/results/architecture/a6-frame-ecd83056/global.patch.gz)
 also changed periodic seam handling. On [40 tilted cylinders](https://github.com/lassiiter/solidgrad-benchmarks/blob/144b528a0f759bcba9e084c5e09b2115db42bbea/results/architecture/a6-frame-ecd83056/signed.py)
 it introduced two negative signed volumes after undoing the pose,

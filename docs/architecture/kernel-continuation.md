@@ -87,7 +87,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. [28 unpaired translated cuts](../benchmarks/slot-closure.md) now refuse. [438 STEP imports](../benchmarks/slot-step.md) now pass. [Translated inertia](../benchmarks/slot-frame.md) improved from 27 to 20 misses. [Tilted cylinders](../benchmarks/cylinder-orientation.md) now retain positive volume across 436 imports. [Shared cap circles](../benchmarks/slot-stations.md) match all 76 affected rims. [Standalone placements](../benchmarks/slot-placement.md) match OCCT for 78 translations and 80 rotations. [Matching cap directions](../benchmarks/slot-cap-frames.md) recovered five more programs. [Explicit wall curves](../benchmarks/slot-trim-closure.md) left the same 15 misses. [Short transverse arcs](../benchmarks/slot-short-arcs.md) now follow their cylinders. [Sweep recovery](../benchmarks/slot-volume.md) retained eight more cuts. [Split arc motion](../benchmarks/slot-meridian.md) passed 240 checks. [Stock translations](../benchmarks/slot-stock.md) now return all 60 pullbacks. [Centroidal inertia](../benchmarks/slot-centroid.md) passed 164 transpose checks. [Tilted mesh closure](../benchmarks/slot-tilted-mesh.md) passed 384 captures and restored eight inertia cases. [Angular motion](../benchmarks/slot-tilted-spin.md) passed 192 placed and 48 oblique checks. Next, stabilize fresh mesh layouts on small angle edits. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. [28 unpaired translated cuts](../benchmarks/slot-closure.md) now refuse. [438 STEP imports](../benchmarks/slot-step.md) now pass. [Translated inertia](../benchmarks/slot-frame.md) improved from 27 to 20 misses. [Tilted cylinders](../benchmarks/cylinder-orientation.md) now retain positive volume across 436 imports. [Shared cap circles](../benchmarks/slot-stations.md) match all 76 affected rims. [Standalone placements](../benchmarks/slot-placement.md) match OCCT for 78 translations and 80 rotations. [Matching cap directions](../benchmarks/slot-cap-frames.md) recovered five more programs. [Explicit wall curves](../benchmarks/slot-trim-closure.md) left the same 15 misses. [Short transverse arcs](../benchmarks/slot-short-arcs.md) now follow their cylinders. [Sweep recovery](../benchmarks/slot-volume.md) retained eight more cuts. [Split arc motion](../benchmarks/slot-meridian.md) passed 240 checks. [Stock translations](../benchmarks/slot-stock.md) now return all 60 pullbacks. [Centroidal inertia](../benchmarks/slot-centroid.md) passed 164 transpose checks. [Tilted mesh closure](../benchmarks/slot-tilted-mesh.md) passed 384 captures and restored eight inertia cases. [Angular motion](../benchmarks/slot-tilted-spin.md) passed 192 placed and 48 oblique checks. [Fresh layout stability](../benchmarks/slot-tilted-layout.md) passed 192 placed, 192 local, 48 oblique and 144 unseen `seed 159` checks with 192/192 local-to-placed parity. Next, resolve distant operand-first slot construction plane/station failures at `10⁸ mm`. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -753,12 +753,33 @@ budgets passed. One A5 repeat exceeded the fillet build limit.
 Both repeats on CPU 2 passed with the same binary and limits.
 Use one Rayon thread for costs.
 
-**Next action for A6.** Investigate [tilted slot layout stability](../kernel-targets.md#tilted-slot-layout-stability).
-The [192 fresh angle edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/0a75842fbfde197da1376c508df42c4b87619731/results/architecture/a6-tilted-spin-eb510ad4/layout.jsonl.gz) retain
-B-rep signatures. Six change triangle counts and 117 more change
-layouts at fixed counts. Start with original prism 1, additional
-cut 3 and original cut 0. Keep the 69 stable placements and
-all local controls. Preserve strict correspondence rejection.
+**A6 tilted slot layout stability.** At `726d410c` on `neon/solidgrad-goal`
+(Windows CPU baseline `69e208af`: `rustc 1.97.1`, `cargo 1.97.1`, Python
+`3.12.11`, `torch 2.16.0+cpu`, `cadquery 2.8.0`), [perpendicular-cap flatness
+and scaled fan ties](../benchmarks/slot-tilted-layout.md) stabilized all
+192 placed stencils (down from 6 count changes and 117 fixed-count switches),
+all 192 local controls, all 48 oblique cases (up from 7/48) and 144 unseen
+`seed 159` arbitrary-axis confirmations, with 192/192 local-to-placed layout
+parity and preserved `hs = 1, 2, 4` multi-step stability. All 384 closures,
+192 paired inertia tensors/Jacobians, 192 STEP imports and strict `0.01°`/`0.1°`
+frozen correspondence refusals held. Rebuilt `_solidgrad.pyd` SHA-256
+`fc148a18fd67588388ce3de0a18f2375917065168b1d7a0f78a1fbe68613bdb6` (baseline
+`39b7823e2ceb1cbd61364c943cf55ac7e93f45725c1bb8e61f2142a683f2b2e1`).
+Rust passed 1,318 with five ignored (+3 regressions), 5/5 trace tests and
+2/2 void STEP tests (7 round trips). Python passed 1,253 with 18 skips
+(5 CUDA/nvdiffrast, 13 optional `joined-bore-study`). OCCT passed 30 revolved
+solids and 42 rates. Local IDR (`IDR-RBOX-001`, `IDR-SLOT-001`) passed with
+zero probes/fallbacks (IDR checkpoint reviewed: no pending kernel defect).
+All 79/79 A5 timing checks and 30/30 Rust heap checks passed (`0 B` heap
+delta, `RAYON_NUM_THREADS=1`). Raw outputs retained locally under ignored
+`target/review/v1.159/` (`solidgrad-benchmarks` publication pending).
+
+**Next action for A6.** Investigate [distant operand-first slot construction](../kernel-targets.md#distant-operand-first-slot-construction)
+(`v1.160`): audit fixed `10⁻⁹ mm` plane/generator/circle checks in
+`crates/solidgrad-booleans/src/arc_opening/tangent.rs` and `arc_opening.rs`
+that reject valid distant tools at `10⁸ mm` (e.g., cases 52/53 in
+`slot-volume.md`) and drop them into general sewing inversions. Keep all
+near-contact, zero-gap, closure and derivative guards intact.
 
 ## Feature backlog
 

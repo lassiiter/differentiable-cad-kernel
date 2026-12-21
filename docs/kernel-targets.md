@@ -1,4 +1,4 @@
-# Kernel development targets v1.159
+# Kernel development targets v1.160
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -228,6 +228,9 @@ Version 1.158 verifies tilted slot mesh closure and targets
 
 Version 1.159 verifies tilted slot angular motion and targets
 [stable layouts after small edits](#tilted-slot-layout-stability).
+
+Version 1.160 verifies tilted slot fresh layout stability and targets
+[distant operand-first slot construction](#distant-operand-first-slot-construction).
 
 ## What counts as success
 
@@ -4284,6 +4287,35 @@ layouts in 123 cases.
    construction outcomes, 462 imports, randomized controls,
    A5, replay budgets and IDR. Retain known operand-first,
    construction, STEP property and tilted cylinder issues.
+
+[Layout stability result](benchmarks/slot-tilted-layout.md) at `726d410c`
+(`neon/solidgrad-goal`). All 192 placed stencils (0 count switches, 0
+fixed-count switches), all 192 local controls, all 48 oblique cases and
+all 144 unseen `seed 159` arbitrary-axis confirmations retain stable
+layouts with 192/192 local-to-placed layout parity, 384/384 closures,
+192/192 STEP imports and strict frozen refusal preserved.
+
+##### Distant operand-first slot construction
+
+1. Investigate the remaining operand-first distant through-slot build
+   failures recorded in [slot-volume](benchmarks/slot-volume.md) (including
+   the eight plane-check inversions at `10⁸ mm` such as cases 52 and 53
+   where `arc_opening/tangent.rs` tests `(v - p.origin) · n` and
+   generator/circle residuals against a fixed `10⁻⁹ mm` floor despite
+   `~1.5 × 10⁻⁸ mm` binary64 rounding at `10⁸ mm`).
+2. Audit every world-space `EPS = 10⁻⁹` comparison in
+   `crates/solidgrad-booleans/src/arc_opening.rs` and `tangent.rs`.
+   Use exact B-rep topology/surface directions and scale-aware
+   coordinate rounding bounds without ever substituting an uncertified
+   local cut or weakening clearance, tangency, near-contact or closure
+   guards.
+3. Require valid closed B-reps with exact history, reciprocal twins,
+   positive signed volume, native derivatives (zero local probes or full
+   fallbacks), valid single-solid OCCT STEP reimports and preserved
+   refusals on genuine near-contact/zero-gap/blind/disjoint inputs.
+4. Retain all 384 tilted closures, 192+48+144 layout stability checks,
+   A5 timing/heap budgets, full Rust/Python/OCCT suites and IDR
+   compatibility.
 
 ##### Tilted cylinder orientation
 

@@ -58,7 +58,10 @@ recover eight previously refused cases, giving 172 transpose passes
 and 20 construction failures. In a separate test all 384 tilted
 meshes close. [Angular station recovery](slot-tilted-spin.md)
 resolved all 82 velocity misses and passed 48 new oblique checks.
-Fresh mesh layouts still change in 123 of the 192 placed edits. [Tilted cylinders](cylinder-orientation.md)
+[Perpendicular-cap flatness and scaled fan ties](slot-tilted-layout.md)
+stabilize all 192 placed fresh edits, all 48 oblique cases and 144
+independent arbitrary-axis confirmations, and match local and placed
+layouts on all 192 pairs. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

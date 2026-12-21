@@ -20,6 +20,7 @@
 - [A6 recorded face ownership for slot inertia](slot-history.md)
 - [A6 shared reverse pass for continuous inertia](inertia-reverse.md)
 - [A6 reserved slot inertia confirmation](inertia-confirmation.md)
+- [A6 side-wall construction failures and analytical controls](slot-wall.md)
 - [Shallow cone motion](shallow-cones.md)
 - [Comparison with differentiated Open CASCADE](adocct.md)
 - [Reproduction steps](../../validation/README.md)

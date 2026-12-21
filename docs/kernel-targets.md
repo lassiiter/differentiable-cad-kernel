@@ -1,4 +1,4 @@
-# Kernel development targets v1.136
+# Kernel development targets v1.137
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -174,6 +174,9 @@ Version 1.97 records the tangent junction repair and the remaining angular motio
 Version 1.98 adds native wall derivatives for verified mixed profiles and measures rotation bias after dimension edits.
 Version 1.99 records shared cylinder motion and adds half-disk wall accuracy.
 Version 1.100 verifies half-disk weld accuracy and records motion failures on cap subdivisions and narrow gaps.
+
+Version 1.137 records the slot inertia confirmation and adds the
+[side-wall slot protocol](#slots-through-one-side-wall).
 
 ## What counts as success
 
@@ -3554,6 +3557,40 @@ programs. Both paths passed the [reserved confirmation](benchmarks/inertia-confi
 on all 96 additional programs. Seed 137218 is now regression data.
 Retain the 35 small-step discrepancies and the previous large-offset
 refusals. This evidence covers the specified slot family.
+
+##### Slots through one side wall
+
+Start from the [construction diagnosis](benchmarks/slot-wall.md) and
+[176 programs](https://github.com/lassiiter/solidgrad-benchmarks/blob/30b48b6c582f2e7506724498478fdff6f27a1d66/results/architecture/a6-wall-955e49f1/input.jsonl.gz).
+Keep all 88 enclosed successes and all 40 near-contact refusals as
+controls. Resolve the 16 original and 32 rotated transverse exits
+at 0.0001 and 0.1 mm penetration. Report both orders, whole and
+split arcs and each depth separately. The two intersections may
+belong to one arc or to different pieces of the same circle.
+
+1. Require a paired, oriented boundary on one solid. Verify both
+   cap contours against the stock and tool walls. Each exit must
+   have exactly two incident faces. Reimport native STEP and check
+   validity, solid count, bounds, volume and opening coordinates.
+   Test the mesh at 48 and 128 segments separately for closure and
+   orientation. Retain exact-mode refusal of any mesh fallback.
+2. Retain source face keys and directed trim intervals through final
+   assembly, including multiple surviving fragments of one face.
+   Check support, endpoint identity and orientation before enabling
+   motion. Reject unresolved contact, stale handles and invalid
+   correspondence. Never treat a missing record as zero motion.
+3. Compare volume and four rates with the circular-segment reference.
+   Check first moments and the six centroidal inertia components and
+   their rates against the [controls](https://github.com/lassiiter/solidgrad-benchmarks/blob/30b48b6c582f2e7506724498478fdff6f27a1d66/results/architecture/a6-wall-955e49f1/control.jsonl).
+   Use 10⁻⁸ componentwise error scaled by max(1, absolute reference).
+   Verify native forward motion, signed reverse products, the adjoint
+   identity and fresh regular edits. Separate endpoint and mesh
+   derivatives from continuous integrals. Trace numerical probes and
+   rebuilds and require zero on supported native derivatives.
+4. Compare runtime and heap with the same inputs and retain A5 budgets
+   and the enclosed-slot regressions. Report unsupported geometries
+   separately. This screen covers a single transverse exit through
+   a circular end. It does not establish corner or multi-wall support.
 
 ##### Signed mesh volume
 

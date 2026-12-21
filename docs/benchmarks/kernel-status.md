@@ -19,7 +19,8 @@ gradients now use [recorded slot faces](slot-history.md) on supported
 cuts. The [opt-in shared reverse pass](inertia-reverse.md) handles
 weighted inertia losses on XY profiles. Both methods passed the
 [96 reserved programs](inertia-confirmation.md). Eight larger
-[side-wall crossings](construction-order.md) still fail at construction.
+[side-wall crossings](slot-wall.md) still fail in both orders.
+The cap and side retain different boundaries before sewing.
 Ordinary mesh and first-moment gradients retain their existing paths.
 
 | Area | Demonstrated | Main gap |

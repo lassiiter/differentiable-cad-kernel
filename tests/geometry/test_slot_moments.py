@@ -188,3 +188,39 @@ def test_placement_commutes_with_extrusion(cut, split, slope, angle):
         return m.detach(), grad
 
     torch.testing.assert_close(evaluate(False), evaluate(True), atol=1e-8, rtol=1e-10)
+
+
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("place_sketch", [False, True])
+@pytest.mark.parametrize("angle", [0., 25.])
+def test_slot_wall_contact_invalidates_enclosed_capture(split, place_sketch, angle):
+    # The right circular support reaches x=20 at this shift, even if
+    # no authored endpoint or mesh station reaches the wall.
+    contact = 10. - 1.5 - 2.5 * math.cos(math.radians(angle))
+    p = profile(0., split, True, angle=angle, shift=contact-2e-8,
+                tilt=0., place_sketch=place_sketch)
+    t = p.initial_theta(dtype=torch.float64)
+    h = p.capture(t, circle_segments=48)
+    for gap in (1e-8, 5e-9, 0., -5e-9, -5e-7):
+        moved = t.detach().clone()
+        moved[3] = contact-gap
+        with pytest.raises(dc.CadBuildError, match="uncertified"):
+            p.capture(moved, circle_segments=48)
+
+    # A transverse exit also needs a fresh construction, regardless of
+    # which continuous measurement the caller wants from the old handle.
+    for penetration in (1e-4, .1):
+        moved = t.clone()
+        moved[3] = contact+penetration
+        with pytest.raises(dc.SolidGradError, match="capture theta differs"):
+            p.plate_moments(moved, circle_segments=48, pre_captured=h)
+        with pytest.raises(dc.SolidGradError, match="capture theta differs"):
+            p.plate_inertia(moved, circle_segments=48, pre_captured=h, shared_reverse=True)
+
+    # Failed trials must leave the original capture and its derivatives usable.
+    m = p.plate_moments(t, circle_segments=48, pre_captured=h)
+    ref = reference(t, 0., True)
+    torch.testing.assert_close(m, ref, atol=1e-9, rtol=1e-11)
+    grad, = torch.autograd.grad(m[1], t)
+    expected, = torch.autograd.grad(ref[1], t)
+    torch.testing.assert_close(grad, expected, atol=1e-8, rtol=1e-10)

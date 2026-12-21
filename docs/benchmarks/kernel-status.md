@@ -44,8 +44,12 @@ measurement at the world pose still misses on 57 of 78 finished cuts.
 [Explicit wall curves](slot-trim-closure.md) recovered none of the 15.
 The [short arc fix](slot-short-arcs.md) restored 58 circular edges
 and reduced the largest sampled gap across adjacent faces to
-9.57 × 10⁻⁹. The inertia misses remain. Fifty programs build locally
-and fail when both operands are translated before cutting. [Tilted cylinders](cylinder-orientation.md)
+9.57 × 10⁻⁹. The inertia misses remain. [Resolving the sweep](slot-volume.md)
+recovered eight of 50 cuts that built only locally. There are now
+154 builds and 462 valid STEP imports. The eight additions miss the
+inertia target. Four split profiles have incorrect angular velocities
+at large offsets. Weighted inertia reverse still refuses translated
+stock. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

@@ -23,6 +23,7 @@
 - [A6 exact changes of slot support](slot-support.md)
 - [A6 short circular walls at a slot opening](slot-strips.md)
 - [A6 translated slot closure](slot-closure.md)
+- [A6 signed volume and distant slot construction](slot-volume.md)
 - [A6 short transverse arcs and translated plane origins](slot-short-arcs.md)
 - [A6 STEP trim closure on adjacent faces](slot-trim-closure.md)
 - [A6 opposite cap frames and signed face contributions](slot-cap-frames.md)

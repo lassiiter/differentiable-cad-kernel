@@ -1,4 +1,4 @@
-# Kernel development targets v1.153
+# Kernel development targets v1.154
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -209,6 +209,10 @@ Version 1.152 records the explicit trim comparison and targets
 [short transverse arcs and plane origins](#short-transverse-arcs-and-plane-origins).
 Version 1.153 verifies the short arc repair and prioritizes
 [signed volume under translation](#signed-volume-under-translation).
+
+Version 1.154 records the translated volume diagnosis and targets
+[split arc motion at large offsets](#split-arc-motion-at-large-offsets)
+before extending the inertia graph to translated stock.
 
 ## What counts as success
 
@@ -4052,6 +4056,46 @@ but did not recover a world export.
    15 physical inertia misses, the 57 direct world misses and five
    tilted cylinder volume discrepancies open. Track the 26 open trim,
    two no-removal and one watertightness failures separately.
+
+At `fa2556c5` the [volume study](benchmarks/slot-volume.md) found
+21 open candidates and recovered eight through analytic construction.
+The other 13 remain open. Keep the prior 438 imports and 24 new
+imports separate. The new cuts miss inertia accuracy in all eight
+cases. The broader comparison found an angular motion error with
+unchanged connectivity. Address this before further coverage.
+
+##### Split arc motion at large offsets
+
+1. Reproduce the [96 comparisons](https://github.com/lassiiter/solidgrad-benchmarks/blob/68666d6205af4fbdd117c623937a8c6782a407f6/results/architecture/a6-volume-fa2556c5/split-rate.jsonl.gz)
+   on the eight newly retained slots, both grids, both construction
+   orders and the local controls. Start with 81, vertex 25 at 48
+   segments, versus unsplit 65. Follow 87, 113 and 119. Vary the
+   angle at fixed shift by ±10⁻⁴ and ±10⁻⁵ degrees. Check station
+   identity, layout and ownership before comparing derivatives.
+2. At the redundant split and the adjacent samples of the uncut
+   semicircle, compare to the rigid tool rotation about its own
+   placed center. Use the original sketch vector and angle to
+   compute the reference without subtracting distant positions.
+   Isolate chart selection, cylinder phase and interpolation. Inspect
+   [the shared meridian](../crates/solidgrad-diff/src/seam.rs) and
+   transpose on both caps. Check non-seam and ambiguous controls.
+   Preserve the incidence and clearance limits. Do not merge nearby
+   generators or infer a station from the current loss.
+3. Require scaled error below 10⁻⁷ against the analytic rotation on
+   the affected stations, agreement of a signed mesh load and its
+   transpose within 10⁻⁸, and no new probes or fallbacks. Report
+   fresh and frozen differences separately, including world rounding
+   and normal errors. Check the local controls within 10⁻⁸. Retain the
+   full comparisons across all four inputs, refusals, 154 solids,
+   462 imports, 48 neighbors, 48 randomized cases, independent
+   properties, STEP, A5, replay, IDR and cost checks.
+4. Next, extend the weighted inertia graph to translated stock.
+   Keep all [192 placement outcomes](https://github.com/lassiiter/solidgrad-benchmarks/blob/68666d6205af4fbdd117c623937a8c6782a407f6/results/architecture/a6-volume-fa2556c5/reverse.jsonl.gz),
+   especially the 60 reverse refusals and four disagreements.
+   Compare signed loads against section quadrature, explicit
+   Jacobians and fresh edits. Preserve the no-column reverse rule.
+   Keep open the remaining 42 local-only builds, inertia misses and
+   tilted cylinder discrepancies.
 
 ##### Tilted cylinder orientation
 

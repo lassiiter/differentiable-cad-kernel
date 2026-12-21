@@ -8,6 +8,9 @@ sampled discrepancy between adjacent faces fell from 3.53 × 10⁻⁸
 to 9.57 × 10⁻⁹ in units of design scale. The same 15 solids still
 miss the inertia limit after physical inverse translation.
 
+The [subsequent construction study](slot-volume.md) recovers eight
+more solids when translating the operands before cutting.
+
 ## Where the arc was lost
 
 [Case 122](https://github.com/lassiiter/solidgrad-benchmarks/blob/6f6a2c950b79b49452cfb858d77935a89ea2d8cc/results/architecture/a6-arcs-7144d700/122-world.step) has a 0.001 mm radius and a displacement

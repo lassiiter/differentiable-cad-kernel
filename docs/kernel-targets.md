@@ -1,4 +1,4 @@
-# Kernel development targets v1.162
+# Kernel development targets v1.163
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -238,6 +238,10 @@ Version 1.161 verifies distant operand-first slot construction and targets
 Version 1.162 verifies operand-first and pre-rotation distant centroidal
 inertia accuracy and extends [continuous centroidal inertia to certified
 drilled and vertically rounded plates](#continuous-centroidal-inertia-for-drilled-plates).
+
+Version 1.163 verifies continuous centroidal inertia and native Jacobians for
+all six certified drilled-plate families and adds an [O(1) shared reverse pass
+(`plate_inertia_pullback`) for certified drilled plates](#shared-reverse-pass-for-drilled-plate-inertia).
 
 ## What counts as success
 
@@ -4390,6 +4394,44 @@ pass with zero probes/fallbacks and `0 B` A5 heap delta.
 4. Preserve all prior A6 slot/prism inertia, distant construction, layout
    stability, A5 timing/heap budgets (`0 B` heap delta on unchanged paths),
    and full Rust/Python/OCCT/IDR suites.
+
+[Continuous centroidal inertia for certified drilled plates
+result](benchmarks/drilled-plate-inertia.md) at `878a4b4d`
+(`neon/solidgrad-goal`). All 18/18 feature-matrix programs across all six
+certified families (`≤ 6.40 × 10⁻¹²` OCCT `I`, `≤ 8.84 × 10⁻¹⁶` OCCT vol,
+`0.00` resolution/inference parity, 18/18 PyTorch `gradcheck`), 18/18 distant
+`10⁸ mm` translations and post-origin rotations (`8.64 × 10⁻¹⁶` val,
+`4.55 × 10⁻¹³` Jac), and 48/48 unseen `seed 162` 3D-posed multi-feature plates
+(`≤ 8.19 × 10⁻¹²` OCCT, `5.49 × 10⁻⁹` FD at `h = 10⁻⁴`, `0.00` res) pass with
+zero probes/fallbacks, explicit negative-control refusals and `0 B` A5 Rust
+heap delta. `plate_inertia_pullback` remains explicitly refused on drilled
+plates until `v1.163`.
+
+##### Shared reverse pass for drilled-plate inertia
+
+1. Extend `Capture::plate_inertia_pullback` (and Python
+   `p.plate_inertia(t, shared_reverse=True)`) to certified drilled and
+   vertically rounded plates (rectangular/rounded stocks, multi-bore through,
+   blind and stepped coaxial cavities, bore rim fillets/chamfers, exterior
+   edge blends, eight-segment perimeter cap chains, arbitrary 3D `Rotate` and
+   `RotateAxis` poses, shared parameters and distant `10⁸ mm` `InertiaFrame`
+   centering) in one O(nodes) reverse traversal with zero per-parameter columns,
+   zero local probes and zero full fallbacks.
+2. Differentiate the closed-form local centroidal inertia integrator backwards
+   to its compact local geometric seeds (stock extents, vertical corner radius,
+   per-bore placement/radius/z-limits, finish sizes and 3D rigid frame torque),
+   then propagate cotangents in one reverse pass through the program DAG using
+   the shared `Linearization` and rotation-transpose infrastructure.
+3. Require exact transpose agreement (`plate_inertia_pullback(w)` vs
+   `plate_inertia_jacobian()ᵀ w` within `10⁻¹²` relative) across all 18 feature
+   matrix cases, 18 distant `10⁸ mm` cases, 48 `seed 162` plates and a fresh
+   unseen `seed 163` cohort (including shared-parameter cancellation and
+   parameter-scaling checks at `P = 8, 32, 128` via `architecture-trace` work
+   counters proving O(1) graph traversal independent of `P`), while keeping
+   inference captures and unsupported shapes explicitly refused.
+4. Preserve all prior A6 slot/prism/drilled inertia checks, A5 single-threaded
+   timing and `0 B` heap budgets, full Rust/Python/OCCT suites and IDR
+   compatibility.
 
 ##### Tilted cylinder orientation
 

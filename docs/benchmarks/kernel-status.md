@@ -74,7 +74,16 @@ controls (`5.43 × 10⁻¹⁴` transpose, `2.23 × 10⁻¹³` vs exact program,
 tilted variants (`9.15 × 10⁻¹³`, exact `0.0` on common/vertical/final shifts),
 48 `seed 160` 3D-tilted cuts (`0.0` parity) and 24 `seed 161`
 `Translate -> Rotate/RotateAxis` cuts and prisms (`8.03 × 10⁻¹²`), while
-preserving `Expr::eval` semantics and world-frame meshes/STEP. [Tilted cylinders](cylinder-orientation.md)
+preserving `Expr::eval` semantics and world-frame meshes/STEP. [Certified
+drilled-plate inertia](drilled-plate-inertia.md) extends continuous centroidal
+inertia and native `Dual<f64>` Jacobians (zero probes, zero fallbacks) to all
+six certified drilled and vertically rounded plate families (through bores,
+blind/stepped cavities, vertical corner rounds, bore rim finishes, exterior
+edge blends and eight-segment perimeter cap chains) across 18 feature-matrix
+cases (`≤ 6.40 × 10⁻¹²` OCCT, 18/18 `gradcheck`), 18 distant `10⁸ mm` cases
+(`8.64 × 10⁻¹⁶` val / `4.55 × 10⁻¹³` Jac) and 48 unseen `seed 162` 3D-posed
+multi-feature plates (`≤ 8.19 × 10⁻¹²` OCCT, `0.00` resolution/inference
+parity), with O(1) shared reverse (`plate_inertia_pullback`) queued next. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

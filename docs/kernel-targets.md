@@ -1,4 +1,4 @@
-# Kernel development targets v1.161
+# Kernel development targets v1.162
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -234,6 +234,10 @@ Version 1.160 verifies tilted slot fresh layout stability and targets
 
 Version 1.161 verifies distant operand-first slot construction and targets
 [operand-first distant centroidal inertia accuracy](#operand-first-distant-centroidal-inertia-accuracy).
+
+Version 1.162 verifies operand-first and pre-rotation distant centroidal
+inertia accuracy and extends [continuous centroidal inertia to certified
+drilled and vertically rounded plates](#continuous-centroidal-inertia-for-drilled-plates).
 
 ## What counts as success
 
@@ -4349,6 +4353,43 @@ angular velocity parity (`3.58 × 10⁻⁸` relative).
 4. Preserve all 156/337 distant constructions, 48/48 `seed 160`, 384 tilted
    closures, 192+48+144 layout stability checks, A5 timing/heap budgets, full
    Rust/Python/OCCT suites and IDR compatibility.
+
+[Operand-first and pre-rotation distant centroidal inertia
+result](benchmarks/slot-operand-inertia.md) at `f77e3571`
+(`neon/solidgrad-goal`). All 192/192 translated slot inertia controls pass
+transpose (`5.43 × 10⁻¹⁴`), exact-program (`2.23 × 10⁻¹³`), 64-pt Gauss
+quadrature (`4.54 × 10⁻¹³`) and bit-for-bit inference (`0.0`) checks, and all
+192/192 clean separate-`Translate` controls match `x = 0` and quadrature
+(`4.15 × 10⁻¹³`). All 48/48 unseen `common = ±10⁷, ±10⁸` 15-parameter tilted
+`variants()` (`9.15 × 10⁻¹³`, exact `0.0` on common/vertical/final shifts),
+48/48 `seed 160` 3D-tilted cuts (`0.0` parity) and 24/24 unseen `seed 161`
+post-origin `Translate -> Rotate/RotateAxis` cuts and prisms (`8.03 × 10⁻¹²`)
+pass with zero probes/fallbacks and `0 B` A5 heap delta.
+
+##### Continuous centroidal inertia for drilled plates
+
+1. Extend continuous centroidal inertia (`plate_inertia`,
+   `plate_inertia_jacobian`, and `plate_inertia_pullback` where supported)
+   beyond single through slots and line-and-arc prisms to certified
+   rectangular and vertically rounded plates with independent cylindrical
+   through bores, blind/stepped cylindrical cavities, and rim/exterior blends
+   (already supported by `plate_moments` in
+   `crates/solidgrad-core/src/seed/plate.rs`), including arbitrary 3D poses
+   and distant translations (`InertiaFrame`).
+2. Derive exact closed-form dual-number centroidal covariance and inertia
+   integrals (including parallel-axis shifts, arbitrary 3D orientation, exact
+   quarter-circle rounded corners, stepped coaxial cylindrical cavities, and
+   circular rim/exterior fillets and chamfers) without triangulation or
+   numerical probes, and verify invariance under mesh refinement (`n = 24, 48, 128`)
+   and translation (`0` to `10⁸ mm`).
+3. Validate values, forward Jacobians, reverse pullbacks, and inference
+   captures against independent analytical / PyTorch quadrature and OCCT STEP
+   mass properties (`< 10⁻¹⁰` analytic / `< 10⁻⁶` OCCT), with zero local
+   probes, zero full fallbacks, explicit refusals on unsupported/open shapes,
+   and preserved `IDR-RBOX-001` / `IDR-SLOT-001` compatibility.
+4. Preserve all prior A6 slot/prism inertia, distant construction, layout
+   stability, A5 timing/heap budgets (`0 B` heap delta on unchanged paths),
+   and full Rust/Python/OCCT/IDR suites.
 
 ##### Tilted cylinder orientation
 

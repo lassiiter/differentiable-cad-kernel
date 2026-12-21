@@ -66,8 +66,15 @@ recover all 20 previously failing operand-first distant cuts in the 192
 inertia controls (192/192), recover well-clear `10⁸ mm` cases 52 and 64
 (156/337) while preserving zero-gap/unresolved refusals, and pass 48/48
 unseen distant cuts (including 32 3D-tilted placements) after restoring
-tilted split-arc generator meridian matching. Operand-first `10⁷–10⁸`-radius
-inertia derivative errors (up to `2.56 × 10⁻⁷` vs local) remain open. [Tilted cylinders](cylinder-orientation.md)
+tilted split-arc generator meridian matching. [Centered section
+integration](slot-operand-inertia.md) eliminates operand-first and
+pre-rotation `10⁷–10⁸`-radius centroidal inertia cancellation across all 192
+controls (`5.43 × 10⁻¹⁴` transpose, `2.23 × 10⁻¹³` vs exact program,
+`4.54 × 10⁻¹³` vs quadrature), 48 unseen `common = ±10⁷, ±10⁸` 15-parameter
+tilted variants (`9.15 × 10⁻¹³`, exact `0.0` on common/vertical/final shifts),
+48 `seed 160` 3D-tilted cuts (`0.0` parity) and 24 `seed 161`
+`Translate -> Rotate/RotateAxis` cuts and prisms (`8.03 × 10⁻¹²`), while
+preserving `Expr::eval` semantics and world-frame meshes/STEP. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

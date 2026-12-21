@@ -1,4 +1,4 @@
-# Kernel development targets v1.148
+# Kernel development targets v1.149
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -199,6 +199,8 @@ Version 1.147 records the partial precision fix and prioritizes
 [tilted cylinder orientation](#tilted-cylinder-orientation).
 Version 1.148 records the signed volume fix and resumes
 [translated slot inertia](#translated-slot-inertia).
+Version 1.149 records cap and wall agreement and targets
+[local geometry and placement](#local-geometry-and-placement).
 
 ## What counts as success
 
@@ -3874,6 +3876,35 @@ construction and world placement of 66 and 336, including discrepancies
 between their cap models and the reference. Track 330, 334 and 336
 where the two ends disagree. Keep the 48 neighbors, 169 short-face
 probes and 40 tilted cylinders as controls.
+
+The [shared-circle study](benchmarks/slot-stations.md) at `d25265e2`
+removed 76 measured rim mismatches. The worst component error on
+the 20 misses fell to 7.82 × 10⁻⁷. All 20 remain open. Track the
+xy regressions on 88 and 96 and xz regressions on 98 and 106.
+
+##### Local geometry and placement
+
+1. On the 78 successful programs that translate a finished cut,
+   compare a single local B-rep plus rigid placement with actual
+   world coordinates. Start with 66 and 336. Track the original
+   cap stations and supports, local shape identity, mass properties,
+   transform composition and placement through both the SolidGrad
+   and OCCT readers. Check correctness in the world frame and after
+   physical inverse translation separately. A consumer that ignores
+   a placement must not silently receive a part at the origin.
+2. Test if precision can survive a consumer's physical copy. Compare
+   the actual vertices, trim curves and surface frames before and
+   after that copy. Distinguish errors from transforming geometry
+   from errors in the consumer's property integration. Compare against
+   a high-precision transform of the source, including sub-unit and
+   rotated cases. Keep alternative instance measurements separate.
+3. Retain the original world-exchange criteria, both cut orders,
+   all 337 construction outcomes, the 48 neighboring slots, 169
+   short faces and the signed-volume controls. Keep all 76 shared
+   circles. Repeat the [160 offsets](https://github.com/lassiiter/solidgrad-benchmarks/blob/7518ea2eef4f48042def6c09defe9c9fde28b2a7/results/architecture/a6-stations-d25265e2/sample-new.jsonl.gz)
+   and [80 rotations](https://github.com/lassiiter/solidgrad-benchmarks/blob/7518ea2eef4f48042def6c09defe9c9fde28b2a7/results/architecture/a6-stations-d25265e2/rotation-new.jsonl.gz). Track the
+   total, each pass lost or gained and every inertia component.
+   Preserve the A5, derivative, replay and IDR checks.
 
 ##### Tilted cylinder orientation
 

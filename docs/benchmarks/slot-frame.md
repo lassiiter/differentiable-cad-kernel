@@ -44,6 +44,9 @@ vertical. The same 16 failed to build and 16 of 32 built cases
 missed the property budget. Worst error fell from 3.37 × 10⁻⁵
 to 1.86 × 10⁻⁶.
 
+The [shared-circle follow-up](slot-stations.md) traces the remaining
+errors before and after the final translation.
+
 ## What the controls tell us
 
 The [native cap check](https://github.com/lassiiter/solidgrad-benchmarks/blob/144b528a0f759bcba9e084c5e09b2115db42bbea/results/architecture/a6-frame-ecd83056/section.py) integrates each end

@@ -299,3 +299,28 @@ def test_distant_tilted_cylinder_has_positive_volume(tmp_path, offset, angle, mo
         local = local.translate(undo)
     assert local.Volume() == pytest.approx(72 * math.pi, rel=1e-6)
     assert math.dist(local.Center().toTuple(), (0., 0., 4.)) < 1e-5
+
+
+def test_translated_slot_caps_share_wall_radius(tmp_path):
+    """An independently fitted cap arc can miss the original wall at large offsets."""
+    import solidgrad as sg
+
+    cq = pytest.importorskip("cadquery")
+    model = sg.Model()
+    r = model.param("radius", .001)
+    angle = math.radians(15.)
+    shift = .010 - .001 * math.sin(angle) - .003 * math.cos(angle) - 5e-7
+    slot = (model.sketch().move_to(-.003, -r).line_to(.003, -r)
+            .arc_to(.003, r, center=(.003, 0.)).line_to(-.003, r)
+            .arc_to(-.003, -r, center=(-.003, 0.)))
+    tool = slot.extrude(.012).rotate(0., 0., 15.).translate(.010 + shift, .0075, -.001)
+    stock = model.cube(.020, .015, .010)
+    program = model.compile((stock - tool).translate(1e5, 0., 0.))
+    path = tmp_path / "slot.step"
+    program.export_step([.001], path)
+    assert program.capture([.001], circle_segments=48).export_step_bytes() == path.read_bytes()
+    part = cq.importers.importStep(str(path)).val()
+    assert part.isValid() and len(part.Solids()) == 1
+    rims = [e for e in part.Edges() if e.geomType() == "CIRCLE"]
+    assert len(rims) == 4
+    assert all(abs(edge.radius() - .001) < 1e-14 for edge in rims)

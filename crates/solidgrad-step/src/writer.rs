@@ -535,6 +535,11 @@ impl<'a> StepWriter<'a> {
         // Reconstruct analytic edges (chord chains → lines, arcs or splines) up front so
         // write_edges/write_loops can consult the plan.
         self.plan = plan_edge_merges(self.solid)?;
+        for i in 0..self.plan.chains.len() {
+            if let Some(arc) = self.distant_cap_arc(&self.plan.chains[i]) {
+                self.plan.chains[i].geom = arc;
+            }
+        }
         self.restore_clip_arcs();
         if self.first_wall.is_some() && !sketch::fine_supports(self.solid, &self.plan) {
             self.first_wall = None;
@@ -940,6 +945,52 @@ impl<'a> StepWriter<'a> {
         let p = topo.vertices[topo.half_edges[he].origin].point;
         let q = topo.vertices[topo.half_edge_dest(he)].point;
         self.cap_arc((a?, b?), p, q)
+    }
+
+    /// Fitting the two rims independently through rounded world positions can
+    /// give one cylindrical wall two different radii. Use the shared support
+    /// only for an open run whose stations and traversal all agree with it.
+    fn distant_cap_arc(&self, chain: &ChainPlan) -> Option<ChainGeom> {
+        let ChainGeom::Arc { normal, .. } = &chain.geom else {
+            return None;
+        };
+        if chain.closed || chain.vertices.len() < 3 {
+            return None;
+        }
+        let t = &self.solid.topology;
+        let (a, b) = t.edge_faces(*chain.edges.first()?);
+        let (a, b) = (a?, b?);
+        let cylinder = [a, b].into_iter().find_map(|face| {
+            self.solid.geometry.surfaces[t.faces[face].surface_index]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()
+        })?;
+        if !distant_axis(cylinder) || !chain.edges.iter().all(|&edge| {
+            let (x, y) = t.edge_faces(edge);
+            (x == Some(a) && y == Some(b)) || (x == Some(b) && y == Some(a))
+        }) {
+            return None;
+        }
+        let point = |i| t.vertices[chain.vertices[i]].point;
+        let (center, radius, axis) = self.cap_arc((a, b), point(0), point(1))?;
+        if axis.as_ref().dot(*normal.as_ref()) < 1. - 1e-12 {
+            return None;
+        }
+        let scale = (center - Point3::origin()).norm();
+        let tol = (8. * f64::EPSILON * scale).min(1e-7).min(1e-6 * radius);
+        let n = *axis.as_ref();
+        let mut previous = point(0) - center;
+        for (i, &id) in chain.vertices.iter().enumerate() {
+            let v = t.vertices[id].point - center;
+            if v.dot(n).abs() > tol || (v.norm() - radius).abs() > tol {
+                return None;
+            }
+            if i > 0 && previous.cross(v).dot(n) <= 0. {
+                return None;
+            }
+            previous = v;
+        }
+        Some(ChainGeom::Arc { center, radius, normal: axis })
     }
 
     fn cap_arc(&self, (a, b): (FaceId, FaceId), p: Point3, q: Point3) -> Option<(Point3, f64, Dir3)> {

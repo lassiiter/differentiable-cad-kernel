@@ -43,6 +43,13 @@ impl Frame {
         self.axes.map(|a| (p - self.origin).dot(a))
     }
 
+    fn axis_scale(&self, p: Point3, j: usize) -> f64 {
+        let a = self.axes[j];
+        a.x.abs() * p.x.abs().max(self.origin.x.abs())
+            + a.y.abs() * p.y.abs().max(self.origin.y.abs())
+            + a.z.abs() * p.z.abs().max(self.origin.z.abs())
+    }
+
     // Check both geometry and topology. A matching bounding box by
     // itself says little about trimmed walls, islands or bevels.
     fn block(&self, s: &BRepSolid, roof: Option<FaceId>) -> Option<Block> {
@@ -125,12 +132,16 @@ impl Frame {
             }
             let mut corners = 0u8;
             for v in vs {
-                let p = self.local(t.vertices[v].point);
+                let pt = t.vertices[v].point;
+                let p = self.local(pt);
                 let mut index = 0;
                 for j in 0..3 {
-                    if (p[j] - high[j]).abs() < EPS {
+                    let tol = EPS
+                        + (8. * f64::EPSILON * self.axis_scale(pt, j))
+                            .min(0.25 * (high[j] - low[j]));
+                    if (p[j] - high[j]).abs() < tol {
                         index |= 1 << j;
-                    } else if (p[j] - low[j]).abs() >= EPS || !p[j].is_finite() {
+                    } else if (p[j] - low[j]).abs() >= tol || !p[j].is_finite() {
                         return None;
                     }
                 }
@@ -174,8 +185,11 @@ impl Frame {
                 } else {
                     -1.
                 };
+                let plane_tol = EPS
+                    + (8. * f64::EPSILON * self.axis_scale(plane.origin, a))
+                        .min(0.25 * (high[a] - low[a]));
                 if (*plane.normal_dir.as_ref() * flip - self.axes[a] * sign).norm() > EPS
-                    || (self.local(plane.origin)[a] - value).abs() > EPS
+                    || (self.local(plane.origin)[a] - value).abs() > plane_tol
                 {
                     return None;
                 }

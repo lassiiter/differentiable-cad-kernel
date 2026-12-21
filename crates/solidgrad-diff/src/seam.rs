@@ -1372,7 +1372,22 @@ fn shared_meridian(
             let Some(mate) = he.twin else { continue };
             let twin = &t.half_edges[mate];
             let other = &t.faces[t.loops[twin.loop_id?].face?];
-            let d = t.vertices[twin.origin].point - x;
+            let q = t.vertices[twin.origin].point;
+            let d = q - x;
+            let abs = |v: Vec3| Vec3::new(v.x.abs(), v.y.abs(), v.z.abs());
+            let e = (abs(q.coords()) + abs(x.coords())) * (2. * f64::EPSILON);
+            let z = abs(axis);
+            let bound = Vec3::new(
+                z.y * e.z + z.z * e.y,
+                z.z * e.x + z.x * e.z,
+                z.x * e.y + z.y * e.x,
+            );
+            let cross = abs(d.cross(axis));
+            let cross_excess = Vec3::new(
+                (cross.x - bound.x).max(0.),
+                (cross.y - bound.y).max(0.),
+                (cross.z - bound.z).max(0.),
+            );
             if other.surface_index != face.surface_index
                 && [a, b].contains(&other.surface_index)
                 && other.outer_loop == twin.loop_id?
@@ -1380,7 +1395,7 @@ fn shared_meridian(
                 && t.half_edges[he.next?].origin == twin.origin
                 && t.half_edges[twin.next?].origin == vertex
                 && d.norm() > 1e-9
-                && d.cross(axis).norm() < 1e-9
+                && cross_excess.norm() < 1e-9
             {
                 if owner.is_some() {
                     return owner;
@@ -2112,5 +2127,83 @@ mod meridian_tests {
         // even when only one end of the generator is inconsistent.
         let near = b + Vec3::y() * 5e-12;
         assert!(!rounded_start(&start, &other, [a, near]));
+    }
+
+    #[test]
+    fn tilted_distant_shared_generator_keeps_roundoff_bound_and_rejects_skew() {
+        use solidgrad_geom::{GeometryStore, Surface};
+        use solidgrad_math::Transform;
+        use solidgrad_topo::{Orientation, ShellType, Topology};
+
+        // Two reversed split-arc walls on a tilted cylinder translated by 7.5e7 mm along Y.
+        let tilt = Transform::rotation_x(27.0_f64.to_radians())
+            .then(&Transform::rotation_y(-19.0_f64.to_radians()));
+        let shift = Transform::translation(0.0, 7.5e7, 0.0);
+        let tr = tilt.then(&shift);
+
+        let r = 1.1;
+        let base_a = CylinderSurface::new(r);
+        let mut base_b = CylinderSurface::new(r);
+        base_b.ref_dir = Dir3::new_normalize(Vec3::y());
+
+        let mut geom = GeometryStore::new();
+        geom.add_surface(base_a.transform(&tr));
+        geom.add_surface(base_b.transform(&tr));
+
+        let make_brep = |skew: Vec3| {
+            let mut topo = Topology::new();
+            // Shared generator at u = pi/2 (start of wall b, end of wall a).
+            let p_bot = tr.apply_point(&Point3::new(0.0, r, 0.0));
+            let p_top = tr.apply_point(&Point3::new(0.0, r, 10.0)) + skew;
+            let p_a_bot = tr.apply_point(&Point3::new(r, 0.0, 0.0));
+            let p_a_top = tr.apply_point(&Point3::new(r, 0.0, 10.0));
+            let p_b_bot = tr.apply_point(&Point3::new(-r, 0.0, 0.0));
+            let p_b_top = tr.apply_point(&Point3::new(-r, 0.0, 10.0));
+
+            let vb = topo.add_vertex(p_bot);
+            let vt = topo.add_vertex(p_top);
+            let vab = topo.add_vertex(p_a_bot);
+            let vat = topo.add_vertex(p_a_top);
+            let vbb = topo.add_vertex(p_b_bot);
+            let vbt = topo.add_vertex(p_b_top);
+
+            // Reversed cut walls: wall a runs down the shared generator (vt -> vb);
+            // wall b (starting at u = pi/2) runs up the shared generator (vb -> vt).
+            let ha0 = topo.add_half_edge(vt);
+            let ha1 = topo.add_half_edge(vb);
+            let ha2 = topo.add_half_edge(vab);
+            let ha3 = topo.add_half_edge(vat);
+            let la = topo.add_loop(&[ha0, ha1, ha2, ha3]);
+            let fa = topo.add_face(la, 0, Orientation::Reversed);
+            topo.faces[fa].sketch_arc_steps = Some(8);
+
+            let hb0 = topo.add_half_edge(vb);
+            let hb1 = topo.add_half_edge(vt);
+            let hb2 = topo.add_half_edge(vbt);
+            let hb3 = topo.add_half_edge(vbb);
+            let lb = topo.add_loop(&[hb0, hb1, hb2, hb3]);
+            let fb = topo.add_face(lb, 1, Orientation::Reversed);
+            topo.faces[fb].sketch_arc_steps = Some(8);
+
+            topo.add_edge(ha0, hb0);
+            let shell = topo.add_shell(vec![fa, fb], ShellType::Outer);
+            let solid_id = topo.add_solid(shell);
+            topo.split_arc_opening = true;
+            let brep = BRepSolid {
+                topology: topo,
+                geometry: geom.clone(),
+                solid_id,
+            };
+            (brep, vb, p_bot)
+        };
+
+        let incident: BTreeSet<usize> = [0, 1].into_iter().collect();
+        // Valid tilted distant generator must select chart 1 (starting at the shared edge).
+        let (brep_ok, vb_ok, p_bot) = make_brep(Vec3::zeros());
+        assert_eq!(shared_meridian(&brep_ok, vb_ok, &incident, &p_bot), Some(1));
+
+        // Genuinely skewed generator (+1e-5 mm along untranslated X) must still refuse.
+        let (brep_skew, vb_skew, p_bot_s) = make_brep(Vec3::new(1e-5, 0.0, 0.0));
+        assert_eq!(shared_meridian(&brep_skew, vb_skew, &incident, &p_bot_s), None);
     }
 }

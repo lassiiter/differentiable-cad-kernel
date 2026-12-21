@@ -241,7 +241,10 @@ impl SlotDraft {
                     }
                     let interval = [(u - a) / (b - a), (v - a) / (b - a)];
                     let [p, q] = self.trim_points(tool, source, interval)?;
-                    if last.is_some_and(|x| (x - p).norm() > 1e-8) {
+                    if last.is_some_and(|x| {
+                        crate::arc_opening::world_coord_excess(x - p, x, p, Vec3::zeros()).norm()
+                            > 1e-8
+                    }) {
                         return None;
                     }
                     first.get_or_insert(p);
@@ -265,9 +268,33 @@ impl SlotDraft {
                 let a = &t.half_edges[rail[j]];
                 let b = &t.half_edges[rail[2 * n + 1 - j]];
                 let p = t.vertices[a.origin].point;
-                if (t.vertices[b.origin].point - p - self.lift).norm() > 1e-8
-                    || (j == 0 && (p - ends[0]).norm() > 1e-8)
-                    || (j == n && (p - ends[1]).norm() > 1e-8)
+                let top_p = t.vertices[b.origin].point;
+                if crate::arc_opening::world_coord_excess(
+                    top_p - p - self.lift,
+                    top_p,
+                    p,
+                    Vec3::zeros(),
+                )
+                .norm()
+                    > 1e-8
+                    || (j == 0
+                        && crate::arc_opening::world_coord_excess(
+                            p - ends[0],
+                            p,
+                            ends[0],
+                            Vec3::zeros(),
+                        )
+                        .norm()
+                            > 1e-8)
+                    || (j == n
+                        && crate::arc_opening::world_coord_excess(
+                            p - ends[1],
+                            p,
+                            ends[1],
+                            Vec3::zeros(),
+                        )
+                        .norm()
+                            > 1e-8)
                     || (j < n && t.half_edges[a.twin?].loop_id != Some(loops[0]))
                     || (j > 0 && t.half_edges[b.twin?].loop_id != Some(loops[1]))
                 {
@@ -332,10 +359,19 @@ impl SlotDraft {
             Some(span.map(|u| lower + along * (min + (max - min) * u)))
         } else if let Some(n) = f.sketch_arc_steps {
             let c = s.downcast_ref::<CylinderSurface>()?;
-            let x = point(0) - c.center;
-            let step = z
-                .dot(x.cross(point(1) - c.center))
-                .atan2(x.dot(point(1) - c.center));
+            let first = *c.ref_dir.as_ref();
+            let radial = |j: usize| (point(j) - c.center) / c.radius;
+            let mut step = z
+                .dot(first.cross(radial(1)))
+                .atan2(first.dot(radial(1)));
+            if 16. * (n as f64) * f64::EPSILON * c.center.coords().norm() > 1e-9 * c.radius {
+                if let Some(refined) =
+                    crate::arc_opening::resolved_arc_step(c, z, n, point, n as f64 * step)
+                {
+                    step = refined;
+                }
+            }
+            let x = first * c.radius;
             Some(span.map(|u| {
                 let (sn, cs) = (u * n as f64 * step).sin_cos();
                 c.center + self.lower + x * cs + z.cross(x) * sn

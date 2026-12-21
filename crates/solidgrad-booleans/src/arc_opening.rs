@@ -17,6 +17,30 @@ const CLEAR: f64 = 1e-6;
 // Stay outside the tangency exclusion in continuous section integrals.
 const TANGENCY: f64 = 1e-8;
 
+pub(crate) use self::tangent::resolved_step as resolved_arc_step;
+pub(crate) use self::coord_excess as world_coord_excess;
+
+/// Componentwise binary64 coordinate-quantization bound when projecting the
+/// difference of two world points onto a unit direction.
+#[inline]
+pub(super) fn projected_roundoff(a: Point3, b: Point3, dir: Vec3) -> f64 {
+    4. * f64::EPSILON
+        * (dir.x.abs() * a.x.abs().max(b.x.abs())
+            + dir.y.abs() * a.y.abs().max(b.y.abs())
+            + dir.z.abs() * a.z.abs().max(b.z.abs()))
+}
+
+/// Residual of `err` after removing componentwise binary64 quantization noise
+/// between two world points `a` and `b` plus an optional per-axis margin.
+#[inline]
+pub(super) fn coord_excess(err: Vec3, a: Point3, b: Point3, extra: Vec3) -> Vec3 {
+    Vec3::new(
+        (err.x.abs() - 4. * f64::EPSILON * a.x.abs().max(b.x.abs()) - extra.x).max(0.),
+        (err.y.abs() - 4. * f64::EPSILON * a.y.abs().max(b.y.abs()) - extra.y).max(0.),
+        (err.z.abs() - 4. * f64::EPSILON * a.z.abs().max(b.z.abs()) - extra.z).max(0.),
+    )
+}
+
 struct Arc {
     surface: usize,
     start: f64,
@@ -130,15 +154,22 @@ impl Section {
             let vs = t.loop_vertices(f.outer_loop);
             if let Some(p) = surface.downcast_ref::<Plane>() {
                 let n = *p.normal_dir.as_ref();
-                if vs
-                    .iter()
-                    .any(|&v| (t.vertices[v].point - p.origin).dot(n).abs() > EPS)
-                {
+                if vs.iter().any(|&v| {
+                    let pt = t.vertices[v].point;
+                    (pt - p.origin).dot(n).abs() > EPS + projected_roundoff(pt, p.origin, n)
+                }) {
                     return None;
                 }
                 if n.cross(z).norm() < 1e-12 {
                     let cap = &mut caps[usize::from(n.dot(z) > 0.)];
-                    if cap.replace((height(p.origin), vs.len())).is_some() {
+                    if cap
+                        .replace((
+                            height(p.origin),
+                            vs.len(),
+                            projected_roundoff(p.origin, self.center, z),
+                        ))
+                        .is_some()
+                    {
                         return None;
                     }
                 } else if n.dot(z).abs() > 1e-12
@@ -153,7 +184,9 @@ impl Section {
                 if n < 2
                     || vs.len() != 2 * (n + 1)
                     || (c.radius - self.radius).abs() > EPS
-                    || (c.center - self.center).norm() > EPS
+                    || coord_excess(c.center - self.center, c.center, self.center, Vec3::zeros())
+                        .norm()
+                        > EPS
                     || (*c.axis.as_ref() - z).norm() > 1e-12
                     || walls.insert(vs[0], (i, vs)).is_some()
                 {
@@ -161,8 +194,8 @@ impl Section {
                 }
             }
         }
-        let (bottom, count) = caps[0]?;
-        let (top, other) = caps[1]?;
+        let (bottom, count, bottom_tol) = caps[0]?;
+        let (top, other, top_tol) = caps[1]?;
         if bottom >= self.low[2] - CLEAR
             || top <= self.high[2] + CLEAR
             || count != other
@@ -173,6 +206,7 @@ impl Section {
         }
         let (line, vs) = chord?;
         let lift = z * (top - bottom);
+        let lift_extra = Vec3::new(z.x.abs(), z.y.abs(), z.z.abs()) * (top_tol + bottom_tol);
         let point = |v| t.vertices[v].point;
         let p = point(vs[1]);
         let q = point(vs[0]);
@@ -180,8 +214,8 @@ impl Section {
             .as_any()
             .downcast_ref::<Plane>()?
             .normal_dir;
-        if (point(vs[2]) - p - lift).norm() > EPS
-            || (point(vs[3]) - q - lift).norm() > EPS
+        if coord_excess(point(vs[2]) - p - lift, point(vs[2]), p, lift_extra).norm() > EPS
+            || coord_excess(point(vs[3]) - q - lift, point(vs[3]), q, lift_extra).norm() > EPS
             || (p - q).cross(z).dot(*n.as_ref()) <= CLEAR
         {
             return None;
@@ -201,9 +235,15 @@ impl Section {
                 let a = point(ring[j]);
                 let b = point(ring[2 * steps + 1 - j]);
                 let r = a - self.center;
-                if height(a).abs() > EPS
-                    || (b - a - lift).norm() > EPS
-                    || (r.norm() - self.radius).abs() > EPS
+                let r_norm = r.norm();
+                let r_tol = if r_norm > 0. {
+                    projected_roundoff(a, self.center, r / r_norm)
+                } else {
+                    0.
+                };
+                if height(a).abs() > EPS + projected_roundoff(a, self.center, z)
+                    || coord_excess(b - a - lift, b, a, lift_extra).norm() > EPS
+                    || (r_norm - self.radius).abs() > EPS + r_tol
                 {
                     return None;
                 }
@@ -335,10 +375,11 @@ fn chord_opening(
         }
         let y = z.cross(x);
         let (low, high) = crate::roof::block_bounds(stock, c.center, [x, y, z])?;
+        let d_tol = 2. * projected_roundoff(plane(id)?.origin, c.center, x);
         if low[0] >= -r - CLEAR
             || low[1] >= -r - CLEAR
             || high[1] <= r + CLEAR
-            || (high[0] - d).abs() > EPS
+            || (high[0] - d).abs() > EPS + d_tol
         {
             continue;
         }
@@ -814,4 +855,50 @@ pub(super) fn paired_mesh(mesh: &solidgrad_tessellate::TriangleMesh) -> bool {
         }
     }
     !edges.is_empty() && edges.iter().all(|&(a, b)| edges.contains(&(b, a)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solidgrad_math::Transform;
+    use solidgrad_primitives::make_cube;
+
+    fn translate_solid(solid: &mut BRepSolid, dx: f64, dy: f64, dz: f64) {
+        let tr = Transform::translation(dx, dy, dz);
+        for v in solid.topology.vertices.values_mut() {
+            v.point = tr.apply_point(&v.point);
+        }
+        for surf in &mut solid.geometry.surfaces {
+            *surf = surf.transform(&tr);
+        }
+    }
+
+    #[test]
+    fn componentwise_roundoff_bounds_ignore_untranslated_axes() {
+        let a = Point3::new(1e8, 0.0, 0.0);
+        let b = Point3::new(1e8 + 1.0, 0.0, 0.0);
+        // X translation adds zero slack to a Z-normal cap or Y-normal wall.
+        assert_eq!(projected_roundoff(a, b, Vec3::z()), 0.0);
+        assert_eq!(projected_roundoff(a, b, Vec3::y()), 0.0);
+        assert!(projected_roundoff(a, b, Vec3::x()) > 1e-8);
+        assert!(projected_roundoff(a, b, Vec3::x()) < 1e-7);
+
+        // An error along untranslated Y survives coord_excess unattenuated.
+        let err = Vec3::new(1e-8, 5e-9, 0.0);
+        let ex = coord_excess(err, a, b, Vec3::zeros());
+        assert_eq!(ex.x, 0.0);
+        assert!((ex.y - 5e-9).abs() < 1e-18);
+        assert!(ex.norm() > EPS);
+
+        // Warping a distant cube vertex by 1e-5 mm along an untranslated axis
+        // still causes block_bounds to decline.
+        let mut cube = make_cube(20.0, 15.0, 10.0);
+        translate_solid(&mut cube, 1e8, 0.0, 0.0);
+        let origin = Point3::new(1e8 + 10.0, 7.5, 0.0);
+        assert!(crate::roof::block_bounds(&cube, origin, [Vec3::x(), Vec3::y(), Vec3::z()]).is_some());
+        if let Some((_, v)) = cube.topology.vertices.iter_mut().next() {
+            v.point.y += 1e-5;
+        }
+        assert!(crate::roof::block_bounds(&cube, origin, [Vec3::x(), Vec3::y(), Vec3::z()]).is_none());
+    }
 }

@@ -14,6 +14,23 @@ use solidgrad_topo::Orientation;
 const DIST: f64 = 1e-8;
 const ANG: f64 = 1e-10;
 
+#[inline]
+fn projected_roundoff(a: Point3, b: Point3, dir: Vec3) -> f64 {
+    4. * f64::EPSILON
+        * (dir.x.abs() * a.x.abs().max(b.x.abs())
+            + dir.y.abs() * a.y.abs().max(b.y.abs())
+            + dir.z.abs() * a.z.abs().max(b.z.abs()))
+}
+
+#[inline]
+fn coord_excess(err: Vec3, a: Point3, b: Point3) -> Vec3 {
+    Vec3::new(
+        (err.x.abs() - 4. * f64::EPSILON * a.x.abs().max(b.x.abs())).max(0.),
+        (err.y.abs() - 4. * f64::EPSILON * a.y.abs().max(b.y.abs())).max(0.),
+        (err.z.abs() - 4. * f64::EPSILON * a.z.abs().max(b.z.abs())).max(0.),
+    )
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Trim {
     Cut,
@@ -362,9 +379,10 @@ fn rails(frame: &Frame, mut points: Vec<Point3>) -> Option<[Vec<Vec3>; 2]> {
     let top = |p: Point3| (p - frame.origin).dot(frame.z) > 0.;
     let n = points.len();
     if n < 4
-        || points
-            .iter()
-            .any(|&p| ((p - frame.origin).dot(frame.z).abs() - frame.height * 0.5).abs() > DIST)
+        || points.iter().any(|&p| {
+            ((p - frame.origin).dot(frame.z).abs() - frame.height * 0.5).abs()
+                > DIST + 2. * projected_roundoff(p, frame.origin, frame.z)
+        })
     {
         return None;
     }
@@ -377,17 +395,28 @@ fn rails(frame: &Frame, mut points: Vec<Point3>) -> Option<[Vec<Vec3>; 2]> {
     let project = |p: &Point3| frame.project(*p);
     let lo: Vec<_> = points[..mid].iter().map(project).collect();
     let hi: Vec<_> = points[mid..].iter().rev().map(project).collect();
-    if (lo[0] - hi[0]).norm() > DIST || (lo.last().copied()? - hi.last().copied()?).norm() > DIST {
+    if coord_excess(lo[0] - hi[0], points[0], points[n - 1]).norm() > DIST
+        || coord_excess(
+            lo.last().copied()? - hi.last().copied()?,
+            points[mid - 1],
+            points[mid],
+        )
+        .norm()
+            > DIST
+    {
         return None;
     }
     Some([lo, hi])
 }
 
-fn sweep(points: &[Vec3], center: Vec3, z: Vec3, r: f64) -> Option<f64> {
-    if points
-        .iter()
-        .any(|&x| ((x - center).norm() - r).abs() > DIST)
-    {
+fn sweep(frame: &Frame, points: &[Vec3], center: Vec3, z: Vec3, r: f64) -> Option<f64> {
+    if points.iter().any(|&x| {
+        let radial = x - center;
+        let len = radial.norm();
+        let dir = if len > 0. { radial / len } else { Vec3::zeros() };
+        let tol = DIST + 2. * projected_roundoff(frame.origin + x, frame.origin + center, dir);
+        (len - r).abs() > tol
+    }) {
         return None;
     }
     let mut angle: f64 = 0.;
@@ -476,10 +505,11 @@ fn section<const SECOND: bool>(
             }
             if z.dot(n).abs() > ANG
                 || (d.omega - frame.spin).cross(n).dot(z).abs() > ANG
-                || lo
-                    .iter()
-                    .chain(&hi)
-                    .any(|&q| (frame.origin - p.origin + q).dot(n).abs() > DIST)
+                || lo.iter().chain(&hi).any(|&q| {
+                    let pt = frame.origin + q;
+                    (frame.origin - p.origin + q).dot(n).abs()
+                        > DIST + 2. * projected_roundoff(pt, p.origin, n)
+                })
             {
                 return None;
             }
@@ -505,8 +535,23 @@ fn section<const SECOND: bool>(
                 return None;
             }
             let center = frame.project(c.center);
-            let angle = sweep(&lo, center, z, c.radius)?;
-            if (sweep(&hi, center, z, c.radius)? - angle).abs() > ANG {
+            let angle = sweep(&frame, &lo, center, z, c.radius)?;
+            let end_ang_tol = |pt: Vec3| {
+                let rad = pt - center;
+                let len = rad.norm();
+                if len > 0. {
+                    projected_roundoff(
+                        frame.origin + pt,
+                        frame.origin + center,
+                        z.cross(rad / len),
+                    ) / c.radius
+                } else {
+                    0.
+                }
+            };
+            let sweep_tol =
+                ANG + (2. * (end_ang_tol(a) + end_ang_tol(end))).min(1e-5);
+            if (sweep(&frame, &hi, center, z, c.radius)? - angle).abs() > sweep_tol {
                 return None;
             }
             // The primitive integrates increasing angles. Keep the

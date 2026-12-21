@@ -978,3 +978,172 @@ fn tilted_slot_and_prism_keep_fresh_mesh_layouts_across_small_angle_edits() {
         }
     }
 }
+
+#[test]
+fn distant_operand_first_slots_build_and_differentiate_with_guards() {
+    let angle_deg = 15.0_f64;
+    let a_rad = angle_deg.to_radians();
+    let shift_for = |k: f64, delta: f64| 10.0 - k * a_rad.sin() - 3.0 * a_rad.cos() + delta;
+
+    let build_spec = |split: bool, tilt: Option<[f64; 3]>, shift: [f64; 3]| {
+        let mut s = spec(split);
+        let NodeOp::Difference { mut a, mut b } = s.nodes.pop().unwrap() else {
+            unreachable!()
+        };
+        if let Some([rx, ry, rz]) = tilt {
+            s.nodes.push(NodeOp::Rotate {
+                target: a,
+                x_deg: Expr::constant(rx),
+                y_deg: Expr::constant(ry),
+                z_deg: Expr::constant(rz),
+            });
+            a = s.nodes.len() - 1;
+            s.nodes.push(NodeOp::Rotate {
+                target: b,
+                x_deg: Expr::constant(rx),
+                y_deg: Expr::constant(ry),
+                z_deg: Expr::constant(rz),
+            });
+            b = s.nodes.len() - 1;
+        }
+        if shift.iter().any(|&v| v != 0.0) {
+            s.nodes.push(NodeOp::Translate {
+                target: a,
+                x: Expr::constant(shift[0]),
+                y: Expr::constant(shift[1]),
+                z: Expr::constant(shift[2]),
+            });
+            a = s.nodes.len() - 1;
+            s.nodes.push(NodeOp::Translate {
+                target: b,
+                x: Expr::constant(shift[0]),
+                y: Expr::constant(shift[1]),
+                z: Expr::constant(shift[2]),
+            });
+            b = s.nodes.len() - 1;
+        }
+        s.nodes.push(NodeOp::Difference { a, b });
+        s.output = s.nodes.len() - 1;
+        s
+    };
+
+    let check_closed = |cap: &Capture, expected_euler: isize| {
+        let mut edges = HashSet::new();
+        for &[u, v, w] in cap.triangles() {
+            for (i, j) in [(u, v), (v, w), (w, u)] {
+                assert!(i != j && edges.insert((i, j)));
+            }
+        }
+        assert!(edges.iter().all(|&(i, j)| edges.contains(&(j, i))));
+        let euler = cap.positions().len() as isize - (edges.len() / 2) as isize
+            + cap.triangles().len() as isize;
+        assert_eq!(euler, expected_euler);
+    };
+
+    // 1. Axis-aligned operand-first distant cuts at 1e6, 1e7, 1e8 mm (unsplit + split,
+    // including the ±2e-6 mm clearance cases and ±5e-4 mm inertia controls).
+    let local_unsplit = Arc::new(Program::from_spec(build_spec(false, None, [0.; 3])).unwrap());
+    let weights = [1.0, -0.7, 0.4, 0.3, -0.5, 0.2];
+    for &(split, dx, delta) in &[
+        (false, 1e8, -2e-6),
+        (false, 1e8, 2e-6),
+        (true, 1e6, -5e-4),
+        (true, 1e7, 5e-4),
+        (true, 1e8, -5e-4),
+        (false, 1e8, 5e-4),
+    ] {
+        let theta = vec![1.0, 6.0, angle_deg, shift_for(1.0, delta)];
+        let loc = Capture::new(local_unsplit.clone(), theta.clone(), 48, 2, None).unwrap();
+        let prog = Arc::new(Program::from_spec(build_spec(split, None, [dx, 0.0, 0.0])).unwrap());
+        let build = prog.build_with_history(&theta).unwrap();
+        assert!(build.slot(prog.spec().output).is_ok());
+
+        for n in [48, 128] {
+            let cap = Capture::new(prog.clone(), theta.clone(), n, 2, None).unwrap();
+            check_closed(&cap, 2);
+            cap.check_mesh_motion().unwrap();
+            let stats = cap.analytical_seeding_stats(1e-6).unwrap();
+            assert_eq!(stats.local_probe_steps, 0);
+            assert_eq!(stats.full_fallback_params, 0);
+            let vol = cap.plate_moments().unwrap()[0];
+            let loc_vol = loc.plate_moments().unwrap()[0];
+            assert!((vol - loc_vol).abs() / loc_vol < 1e-9);
+        }
+        let cap48 = Capture::new(prog, theta, 48, 2, None).unwrap();
+        let jac = cap48.plate_inertia_jacobian().unwrap();
+        let pb = cap48.plate_inertia_pullback(weights).unwrap();
+        assert_eq!(jac.len(), 4);
+        assert_eq!(pb.len(), 4);
+        assert!(pb.iter().all(|v| v.is_finite()));
+    }
+
+    // 2. 3D-tilted distant operand-first split-arc cuts (enclosed & notch):
+    // verify construction, closed meshes, plate moments/inertia, and full angular velocity parity.
+    for &(notch, shift) in &[
+        (false, [0.0, 7.48e7, 0.0]),
+        (true, [0.0, -5.48e7, 0.0]),
+        (true, [6.2e7, 0.0, 0.0]),
+    ] {
+        let tilt = [21.5, -17.0, 11.0];
+        let theta = if notch {
+            vec![1.1, 5.4, 23.0, 20.35 - 10.0 - (2.7 * 23.0_f64.to_radians().cos() + 1.1)]
+        } else {
+            vec![1.1, 5.4, 23.0, 0.4]
+        };
+        let p_loc = Arc::new(Program::from_spec(build_spec(true, Some(tilt), [0.; 3])).unwrap());
+        let p_far = Arc::new(Program::from_spec(build_spec(true, Some(tilt), shift)).unwrap());
+        let h_loc = Capture::new(p_loc, theta.clone(), 48, 2, None).unwrap();
+        let h_far = Capture::new(p_far, theta, 48, 2, None).unwrap();
+        check_closed(&h_far, if notch { 2 } else { 0 });
+        h_far.check_mesh_motion().unwrap();
+        let stats = h_far.analytical_seeding_stats(1e-6).unwrap();
+        assert_eq!(stats.local_probe_steps, 0);
+        assert_eq!(stats.full_fallback_params, 0);
+
+        let v_loc = h_loc.plate_moments().unwrap()[0];
+        let v_far = h_far.plate_moments().unwrap()[0];
+        assert!((v_far - v_loc).abs() / v_loc < 1e-8);
+        let i_loc = h_loc.plate_inertia().unwrap();
+        let i_far = h_far.plate_inertia().unwrap();
+        for (a, b) in i_far.iter().zip(i_loc.iter()) {
+            assert!((a - b).abs() / b.abs().max(1.0) < 1e-7);
+        }
+
+        // Match translated vertices back to tilted-local and verify angle velocity (param 2)
+        // keeps the shared split-arc meridian spin (error << 1e-6 vs ~0.02 if spin were dropped).
+        let vel_loc = h_loc.forward_velocities(2, 1e-6).unwrap();
+        let vel_far = h_far.forward_velocities(2, 1e-6).unwrap();
+        let pos_loc = h_loc.positions();
+        let pos_far = h_far.positions();
+        assert_eq!(pos_loc.len(), pos_far.len());
+        let sq_dist = |a: [f64; 3], b: [f64; 3]| {
+            (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+        };
+        for (&pf, &vf) in pos_far.iter().zip(vel_far.iter()) {
+            let unshifted = [pf[0] - shift[0], pf[1] - shift[1], pf[2] - shift[2]];
+            let (idx, _) = pos_loc
+                .iter()
+                .enumerate()
+                .min_by(|(_, &a), (_, &b)| sq_dist(a, unshifted).total_cmp(&sq_dist(b, unshifted)))
+                .unwrap();
+            let diff = sq_dist(vf, vel_loc[idx]).sqrt();
+            let denom = sq_dist(vel_loc[idx], [0.; 3]).sqrt().max(1.0);
+            assert!(
+                diff / denom < 1e-6,
+                "tilted split-arc angle velocity mismatch: rel={:.3e} (notch={notch})",
+                diff / denom
+            );
+        }
+    }
+
+    // 3. Strict negative controls at 1e8 mm: zero-gap / sub-ULP and sub-CLEAR unresolved
+    // junctions must remain refused (never falsely certify exact incidence at 1e8 mm).
+    let far_prog = Arc::new(Program::from_spec(build_spec(false, None, [1e8, 0.0, 0.0])).unwrap());
+    for delta in [-5e-7, -1e-10, 0.0, 1e-10, 5e-7] {
+        let theta = vec![1.0, 6.0, angle_deg, shift_for(1.0, delta)];
+        assert!(
+            Capture::new(far_prog.clone(), theta, 48, 2, None).is_err(),
+            "expected refusal for unresolved/zero-gap delta={delta} at x=1e8"
+        );
+    }
+}

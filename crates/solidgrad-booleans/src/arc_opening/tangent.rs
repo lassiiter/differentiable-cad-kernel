@@ -4,7 +4,7 @@
 //! moving sketch endpoint during sewing.
 mod notch;
 
-use super::{Section, CLEAR, EPS, TANGENCY};
+use super::{coord_excess, projected_roundoff, Section, CLEAR, EPS, TANGENCY};
 use crate::ssi::SsiError;
 use solidgrad_geom::{CylinderSurface, GeometryStore, Plane, SurfaceKind};
 use solidgrad_math::{Point3, Vec3};
@@ -141,7 +141,7 @@ struct Profile {
 // Refine the sweep from the best resolved station coordinate.
 // For fraction u, d(position)/d(sweep) = u * radius * tangent. Require
 // enough resolution to check tangency independently of the next wall.
-fn resolved_step(
+pub(crate) fn resolved_step(
     c: &CylinderSurface,
     z: Vec3,
     n: usize,
@@ -179,11 +179,15 @@ fn resolved_step(
     // in each coordinate. The absolute distance check still applies.
     for j in 0..=n {
         let (s, co) = (step * j as f64).sin_cos();
-        let error = point(j) - c.center - (x * co + y * s) * c.radius;
-        let fits = |delta: f64, center: f64| {
-            delta.abs() <= EPS * c.radius + 2. * f64::EPSILON * center.abs()
+        let pt = point(j);
+        let error = pt - c.center - (x * co + y * s) * c.radius;
+        let fits = |delta: f64, p: f64, center: f64| {
+            delta.abs() <= EPS * c.radius + 4. * f64::EPSILON * p.abs().max(center.abs())
         };
-        if !fits(error.x, c.center.x) || !fits(error.y, c.center.y) || !fits(error.z, c.center.z) {
+        if !fits(error.x, pt.x, c.center.x)
+            || !fits(error.y, pt.y, c.center.y)
+            || !fits(error.z, pt.z, c.center.z)
+        {
             return None;
         }
     }
@@ -248,18 +252,21 @@ fn profile(
             .as_any()
             .downcast_ref::<Plane>()
         {
+            let n = *p.normal_dir.as_ref();
             if ring.iter().any(|&v| {
-                (t.vertices[v].point - p.origin)
-                    .dot(*p.normal_dir.as_ref())
-                    .abs()
-                    > EPS
+                let pt = t.vertices[v].point;
+                (pt - p.origin).dot(n).abs() > EPS + projected_roundoff(pt, p.origin, n)
             }) {
                 return None;
             }
-            if p.normal_dir.as_ref().cross(z).norm() < 1e-12 {
-                let upper = usize::from(p.normal_dir.as_ref().dot(z) > 0.);
+            if n.cross(z).norm() < 1e-12 {
+                let upper = usize::from(n.dot(z) > 0.);
                 if caps[upper]
-                    .replace((height(p.origin), ring.len()))
+                    .replace((
+                        height(p.origin),
+                        ring.len(),
+                        projected_roundoff(p.origin, section.center, z),
+                    ))
                     .is_some()
                 {
                     return None;
@@ -279,8 +286,8 @@ fn profile(
             return None;
         }
     }
-    let [(bottom, count), (top, other)] = [caps[0]?, caps[1]?];
-    if bottom.abs() > EPS
+    let [(bottom, count, bottom_tol), (top, other, top_tol)] = [caps[0]?, caps[1]?];
+    if bottom.abs() > EPS + bottom_tol
         || section.low[2] <= bottom + CLEAR
         || section.high[2] >= top - CLEAR
         || count != other
@@ -288,6 +295,7 @@ fn profile(
     {
         return None;
     }
+    let lift_extra = Vec3::new(z.x.abs(), z.y.abs(), z.z.abs()) * (top_tol + bottom_tol);
 
     // Walk the lower wire in sketch order. A continuous outward normal
     // turning monotonically through exactly one revolution certifies
@@ -302,8 +310,11 @@ fn profile(
         let (key, i, n, ring) = runs.remove(&v)?;
         let point = |j: usize| t.vertices[ring[j]].point;
         for j in 0..=n {
-            if height(point(j)).abs() > EPS
-                || (point(2 * n + 1 - j) - point(j) - z * (top - bottom)).norm() > EPS
+            let bot = point(j);
+            let top_pt = point(2 * n + 1 - j);
+            if height(bot).abs() > EPS + projected_roundoff(bot, section.center, z)
+                || coord_excess(top_pt - bot - z * (top - bottom), top_pt, bot, lift_extra).norm()
+                    > EPS
             {
                 return None;
             }
@@ -314,7 +325,7 @@ fn profile(
         if let Some(c) = surface.as_any().downcast_ref::<CylinderSurface>() {
             if n < 2
                 || (*c.axis.as_ref() - z).norm() > 1e-12
-                || height(c.center).abs() > EPS
+                || height(c.center).abs() > EPS + projected_roundoff(c.center, section.center, z)
                 || c.radius <= CLEAR
             {
                 return None;
@@ -326,7 +337,7 @@ fn profile(
                 return None;
             }
             let mut end = radial(n);
-            if f64::EPSILON * c.center.coords().norm() > EPS * c.radius {
+            if 16. * (n as f64) * f64::EPSILON * c.center.coords().norm() > EPS * c.radius {
                 if let Some(refined) = resolved_step(c, z, n, point, n as f64 * step) {
                     step = refined;
                     let (s, co) = (step * n as f64).sin_cos();
@@ -335,8 +346,9 @@ fn profile(
             }
             for j in 0..=n {
                 let (s, co) = (step * j as f64).sin_cos();
-                if (point(j) - c.center - (first * co + z.cross(first) * s) * c.radius).norm() > EPS
-                {
+                let pt = point(j);
+                let err = pt - c.center - (first * co + z.cross(first) * s) * c.radius;
+                if coord_excess(err, pt, c.center, Vec3::zeros()).norm() > EPS {
                     return None;
                 }
             }

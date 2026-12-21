@@ -2,7 +2,9 @@
 //! boundary leaves the stock at the upper root and returns at the lower.
 //! Clip each directed line or arc against the same half-plane. The cap
 //! and wall share the solved endpoints, including on a split arc.
-use super::{CylinderSurface, GeometryStore, Plane, Point3, Vec3, CLEAR, EPS, TAU};
+use super::{
+    projected_roundoff, CylinderSurface, GeometryStore, Plane, Point3, Vec3, CLEAR, EPS, TAU,
+};
 
 use crate::history::{ArcJoin, NotchDraft};
 
@@ -140,6 +142,11 @@ pub(super) fn clip(
                 * f64::EPSILON
                 * (1. + r + c.center.coords().norm() + origin.coords().norm() + p.coords().norm());
             return (distance > error).then_some(None);
+        }
+        // Do not certify exact support-change incidence when world-coordinate
+        // rounding along the wall normal already exceeds the EPS incidence band.
+        if projected_roundoff(origin, p, normal) > EPS {
+            return None;
         }
         let center = c.center + z * (origin - c.center).dot(z);
         let (event, offset) = if advance > 0. {
@@ -354,8 +361,8 @@ pub(super) fn clip(
     if start <= CLEAR
         || stop - start <= CLEAR
         || length - stop <= CLEAR
-        || gap(lower).abs() > EPS
-        || gap(upper).abs() > EPS
+        || gap(lower).abs() > EPS + projected_roundoff(origin, lower, normal)
+        || gap(upper).abs() > EPS + projected_roundoff(origin, upper, normal)
     {
         return None;
     }

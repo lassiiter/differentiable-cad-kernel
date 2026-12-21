@@ -40,6 +40,7 @@ pub struct SlotHistory {
     caps: [FaceRef; 2],
     trims: Vec<SlotTrim>,
     discarded: Vec<FaceRef>,
+    support_change: bool,
     joined: Option<[FaceRef; 2]>,
 }
 
@@ -68,6 +69,12 @@ impl SlotHistory {
         &self.discarded
     }
 
+    /// A transverse crossing is exactly at a line/arc join. Infinitesimal
+    /// edits can add or remove a face even when normal flux is continuous.
+    pub fn at_support_change(&self) -> bool {
+        self.support_change
+    }
+
     /// Every live output face exactly once.
     pub fn faces(&self) -> &[SlotFace] {
         &self.faces
@@ -94,6 +101,7 @@ pub(crate) type ArcJoin = ([usize; 2], f64);
 pub(crate) struct NotchDraft {
     pub intervals: Vec<(usize, [f64; 2])>,
     pub discarded: Vec<usize>,
+    pub support_change: bool,
     // Surface slots in output traversal order, and the split fraction
     // in the original (opposite) angular direction.
     pub join: Option<ArcJoin>,
@@ -288,6 +296,7 @@ impl SlotDraft {
             faces,
             trims,
             discarded,
+            support_change: draft.support_change,
             joined,
             caps: caps.map(|id| scope.face(Space::Output, id)),
         })
@@ -402,6 +411,7 @@ impl SlotDraft {
             faces,
             trims: Vec::new(),
             discarded: Vec::new(),
+            support_change: false,
             joined: None,
             caps: caps.map(|id| scope.face(Space::Output, id)),
         })

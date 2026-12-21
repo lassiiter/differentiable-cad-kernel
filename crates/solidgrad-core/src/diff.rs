@@ -20,6 +20,7 @@ use solidgrad_tessellate::frozen::{capture_plan, evaluate_plan, topology_signatu
 use solidgrad_tessellate::TessellationParams;
 
 use crate::error::{CoreError, TopoSig};
+use crate::program::history::slot_motion_issue;
 use crate::program::{panic_message, Program};
 use crate::seed::{synthesize_single_with_probe_policy, synthesize_with_probe_policy, SeedingStats};
 
@@ -224,6 +225,37 @@ impl Capture {
         Ok(())
     }
 
+    /// Check all known restrictions before using a mesh loss, including
+    /// constraints that a zero or canceling cotangent could conceal.
+    pub fn check_mesh_motion(&self) -> Result<(), CoreError> {
+        self.check_bore_seam_motion()?;
+        self.check_slot_motion(None)
+    }
+
+    // The affected cut has no two-sided sampling correspondence. Be
+    // conservative about every input to it. A pose applied only after
+    // the difference still has an independent directional derivative.
+    fn slot_restriction(&self) -> Option<(usize, &'static str)> {
+        let (cut, record) = self.slot.as_ref()?;
+        let reason = slot_motion_issue(record.as_ref().map_err(|e| *e))?;
+        Some((*cut, reason))
+    }
+
+    fn check_slot_motion(&self, param: Option<usize>) -> Result<(), CoreError> {
+        let Some((cut, reason)) = self.slot_restriction() else {
+            return Ok(());
+        };
+        let depends = |k| self.program.node_depends_on(cut, k);
+        let affected = match param {
+            Some(k) => depends(k),
+            None => self.program.used_params().iter().copied().any(depends),
+        };
+        if affected {
+            return Err(CoreError::Diff(format!("{reason} at difference {cut}, cannot differentiate this mesh")));
+        }
+        Ok(())
+    }
+
     /// Compare the ordered mesh connectivity of two evaluations of one program.
     ///
     /// Parameters, positions and normal values may differ. Matching indices
@@ -371,12 +403,30 @@ impl Capture {
     // a distance refusal using a checked material correspondence.
     fn frozen_output(&self, theta: &[f64], normals: bool) -> Result<Vec<[f64; 3]>, CoreError> {
         use solidgrad_tessellate::frozen::FrozenError;
-        let recorded = matches!(&self.slot, Some((_, Ok(h))) if !h.trims().is_empty());
-        let (solid, rails) = if recorded {
+        let recorded = self.base_solids.is_some()
+            && matches!(&self.slot, Some((_, Ok(h))) if !h.trims().is_empty());
+        let (solid, rails) = if let Some(cut) = crate::seed::plate::trimmed::slot_candidate(&self.program) {
             let build = self.program.build_with_history(theta)?;
+            // An event can have the very same connectivity as one of
+            // its neighbors. Check both directions before evaluating it.
+            let issue = self.slot_restriction().map(|(_, reason)| reason)
+                .or_else(|| slot_motion_issue(build.slot(cut)));
+            if let Some(reason) = issue {
+                if self.theta.iter().zip(theta).enumerate().any(|(k, (a, b))| {
+                    a != b && self.program.node_depends_on(cut, k)
+                }) {
+                    return Err(CoreError::Diff(format!(
+                        "{reason} at difference {cut}, recapture the mesh"
+                    )));
+                }
+            }
             // Resolve scoped keys before releasing all intermediate solids.
-            let rails = catch_unwind(AssertUnwindSafe(|| self.edited_rails(&build)))
-                .map_err(|p| CoreError::KernelPanic(panic_message(p)))?;
+            let rails = if recorded {
+                catch_unwind(AssertUnwindSafe(|| self.edited_rails(&build)))
+                    .map_err(|p| CoreError::KernelPanic(panic_message(p)))?
+            } else {
+                None
+            };
             let solid = build.into_solids().swap_remove(self.program.spec().output);
             (solid, rails)
         } else {
@@ -549,7 +599,7 @@ impl Capture {
             None
         };
 
-        self.check_bore_seam_motion()?;
+        self.check_mesh_motion()?;
         if verts_all_zero && normals_all_zero {
             return Ok((
                 vec![0.0_f64; self.theta.len()],
@@ -796,6 +846,7 @@ impl Capture {
         for restriction in &self.bore_restrictions {
             restriction.check(Some(param_idx))?;
         }
+        self.check_slot_motion(Some(param_idx))?;
         if !self.program.used_params().contains(&param_idx) {
             return Ok(vec![[0.0, 0.0, 0.0]; self.positions.len()]);
         }

@@ -77,6 +77,14 @@ fn junction(
     Some(join)
 }
 
+// Along the clockwise tool contour, a transverse crossing at a
+// line/arc join belongs to the vertex, not to either open interval.
+#[derive(Clone, Copy, PartialEq)]
+enum Crossing {
+    Enter,
+    Exit,
+}
+
 pub(super) fn clip(
     geometry: &GeometryStore,
     z: Vec3,
@@ -96,6 +104,43 @@ pub(super) fn clip(
     let length = (path[(side + 1) % 4].1[0] - origin).dot(along);
     let gap = |p: Point3| (origin - p).dot(normal);
     let mut join = junction(geometry, origin, normal, z, hole)?;
+    // Reject near misses within CLEAR. Certify incidence only if the
+    // shared point also matches the analytic circle root to roundoff.
+    // profile() already checked the normals on either side of the join.
+    let endpoint = |i: usize| -> Option<Option<Crossing>> {
+        let prev = (i + hole.len() - 1) % hole.len();
+        let p = hole[i].1[0];
+        if gap(p).abs() > CLEAR {
+            return Some(None);
+        }
+        let cylinder = |j: usize| {
+            geometry.surfaces[hole[j].0]
+                .as_any()
+                .downcast_ref::<CylinderSurface>()
+        };
+        let (c, line) = match (cylinder(prev), cylinder(i)) {
+            (Some(c), None) => (c, hole[(i + 1) % hole.len()].1[0] - p),
+            (None, Some(c)) => (c, p - hole[prev].1[0]),
+            _ => return None,
+        };
+        let r = c.radius;
+        let d = gap(c.center);
+        let half = ((r - d) * (r + d)).sqrt();
+        let tol = roundoff(c);
+        let advance = -line.dot(normal);
+        if !half.is_finite() || half <= CLEAR || advance.abs() <= CLEAR || gap(p).abs() > tol {
+            return None;
+        }
+        let center = c.center + z * (origin - c.center).dot(z);
+        let (event, offset) = if advance > 0. {
+            (Crossing::Enter, -half)
+        } else {
+            (Crossing::Exit, half)
+        };
+        let root = center + normal * d + along * offset;
+        ((p - root).norm() <= (tol * r / half).min(EPS)).then_some(Some(event))
+    };
+    let mut support_change = false;
     let mut runs = Vec::new();
     let mut ranges = Vec::new();
     let mut discarded = Vec::new();
@@ -110,10 +155,19 @@ pub(super) fn clip(
         let joined = join.is_some_and(|([start, _], _)| start == *id);
         let (tail, tail_points) = &hole[(i + usize::from(joined)) % hole.len()];
         let b = hole[(i + 1 + usize::from(joined)) % hole.len()].1[0];
+        let at_a = endpoint(i)?;
+        let at_b = endpoint((i + 1 + usize::from(joined)) % hole.len())?;
+        // Use the side immediately inside this rail at each end.
+        // Register each crossing once, at the start of its next rail.
         let (da, db) = (gap(a), gap(b));
-        // A root at a change of support needs its own motion check.
-        if da.abs() <= CLEAR || db.abs() <= CLEAR {
-            return None;
+        let inside_a = at_a.map_or(da > 0., |e| e == Crossing::Enter);
+        let inside_b = at_b.map_or(db > 0., |e| e == Crossing::Exit);
+        if let Some(event) = at_a {
+            support_change = true;
+            match event {
+                Crossing::Enter => entry.replace((runs.len(), a)).is_none().then_some(())?,
+                Crossing::Exit => exit.replace(a).is_none().then_some(())?,
+            }
         }
         let mut whole = || {
             runs.push((*id, points.clone()));
@@ -123,9 +177,9 @@ pub(super) fn clip(
             .as_any()
             .downcast_ref::<CylinderSurface>()
         else {
-            if da > 0. && db > 0. {
+            if inside_a && inside_b {
                 whole();
-            } else if da < 0. && db < 0. {
+            } else if !inside_a && !inside_b {
                 discarded.push(*id);
             } else {
                 // The tool runs clockwise here, opposite its source.
@@ -164,7 +218,7 @@ pub(super) fn clip(
         // Intersect the support analytically, then test each root
         // against this arc's own directed interval. The support may
         // cross the plane outside the sketch sweep.
-        if da < 0. && db < 0. {
+        if !inside_a && !inside_b {
             // Two outside endpoints alone do not exclude a returning
             // arc. Its largest gap is at an endpoint or opposite the
             // wall normal, if that direction lies on its sweep.
@@ -180,8 +234,17 @@ pub(super) fn clip(
         }
         let lower = center + normal * d - along * half;
         let upper = center + normal * d + along * half;
-        let from = phase(lower - center);
-        let to = phase(upper - center);
+        // A certified endpoint must not also produce a tiny strip
+        // when atan2 wraps around zero or rounds just inside the arc.
+        let interior = |root: Point3, event| {
+            if at_a == Some(event) || at_b == Some(event) {
+                TAU
+            } else {
+                phase(root - center)
+            }
+        };
+        let from = interior(lower, Crossing::Enter);
+        let to = interior(upper, Crossing::Exit);
         if joined {
             if from >= sweep || to >= sweep || to >= from || half <= CLEAR {
                 return None;
@@ -201,13 +264,13 @@ pub(super) fn clip(
             }
         }
         if from >= sweep && to >= sweep {
-            if da < 0. || db < 0. {
+            if !inside_a || !inside_b {
                 return None;
             }
             whole();
             continue;
         }
-        if half <= CLEAR || (from < sweep) != (db > 0.) || (to < sweep) != (da > 0.) {
+        if half <= CLEAR || (from < sweep) != inside_b || (to < sweep) != inside_a {
             return None;
         }
         // Sample each surviving strip at equal angular fractions.
@@ -266,6 +329,7 @@ pub(super) fn clip(
     Some(NotchDraft {
         intervals,
         discarded,
+        support_change,
         join,
     })
 }

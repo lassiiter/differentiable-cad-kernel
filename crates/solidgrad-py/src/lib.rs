@@ -138,6 +138,11 @@ impl PyCapture {
         self.inner.check_bore_seam_motion().map_err(core_err_to_py)
     }
 
+    /// Check known mesh restrictions before evaluating an indexed loss.
+    fn check_mesh_motion(&self) -> PyResult<()> {
+        self.inner.check_mesh_motion().map_err(core_err_to_py)
+    }
+
     /// Compare program, settings, topology, counts, both index arrays and face ownership.
     /// This permits changes to geometry values and does not validate capture reuse.
     fn same_mesh_layout(&self, other: &PyCapture) -> bool {

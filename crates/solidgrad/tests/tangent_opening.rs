@@ -72,13 +72,57 @@ fn rounded_rectangle_preserves_closed_rails_in_a_rotated_block() {
 }
 
 #[test]
-fn blind_and_side_clipped_pockets_are_excluded() {
+fn blind_pockets_are_excluded() {
     let stock = Solid::cube(20., 15., 10.);
-    for (x, h) in [(10., 6.), (17., 12.)] {
-        let tool = rounded_rectangle(h).translate(x, 7.5, -1.);
-        if let Ok(part) = stock.try_difference(&tool) {
-            assert!(!part.as_brep().unwrap().topology.split_arc_opening);
+    let tool = rounded_rectangle(6.).translate(10., 7.5, -1.);
+    if let Ok(part) = stock.try_difference(&tool) {
+        assert!(!part.as_brep().unwrap().topology.split_arc_opening);
+    }
+}
+
+#[test]
+fn both_ends_of_an_opening_can_land_on_line_arc_junctions() {
+    let stock = Solid::cube(20., 15., 10.);
+    // At x=17 the top and bottom lines end exactly at x=20.
+    let tool = rounded_rectangle(12.).translate(17., 7.5, -1.);
+    let ordinary = stock.try_difference(&tool).unwrap();
+    let mut history = None;
+    let (part, _) = stock
+        .try_difference_with_slot(&tool, |_, record| {
+            history = Some(record.unwrap());
+        })
+        .unwrap();
+    let history = history.unwrap();
+    assert!(history.at_support_change());
+    assert_eq!(history.discarded_walls().len(), 3);
+    assert_eq!(history.trims().len(), 10);
+    for solid in [ordinary, part] {
+        let t = &solid.as_brep().unwrap().topology;
+        assert!(t.split_arc_opening);
+        assert_eq!(t.faces.len(), 12);
+        assert_eq!(
+            t.faces
+                .values()
+                .filter(|f| f.sketch_arc_steps.is_some())
+                .count(),
+            2
+        );
+        for (id, edge) in &t.half_edges {
+            let other = &t.half_edges[edge.twin.unwrap()];
+            assert_eq!(other.twin, Some(id));
+            assert_eq!(other.origin, t.half_edge_dest(id));
         }
+        let mut mouth = t
+            .vertices
+            .values()
+            .filter_map(|v| {
+                let p = v.point;
+                ((p.x - 20.).abs() < 1e-10 && p.y > 0. && p.y < 15.).then_some(p.y)
+            })
+            .collect::<Vec<_>>();
+        mouth.sort_by(f64::total_cmp);
+        assert_eq!(mouth, [5.5, 5.5, 9.5, 9.5]);
+        assert!(solid.try_to_mesh(48).is_ok());
     }
 }
 

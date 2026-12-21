@@ -141,7 +141,7 @@ pub fn difference_with_slot(
     )?;
     let BooleanResult::BRep(output) = &result;
     let slot = match draft.slot.take() {
-        Some(record) => record.finish(stock, tool, output, &report),
+        Some(record) => record.and_then(|draft| draft.finish(stock, tool, output, &report)),
         None => Err(HistoryError::UnsupportedCut),
     };
     let history = draft.finish(stock, tool, output, &report);
@@ -149,7 +149,7 @@ pub fn difference_with_slot(
 }
 
 pub(crate) struct Draft {
-    pub(crate) slot: Option<SlotDraft>,
+    pub(crate) slot: Option<Result<SlotDraft, HistoryError>>,
     pub(crate) stock: Parts,
     pub(crate) tool: Parts,
 }

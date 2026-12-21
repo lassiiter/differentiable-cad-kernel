@@ -404,3 +404,86 @@ fn clipped_lines_keep_source_coordinates_and_missing_walls_have_provenance() {
         h.evaluate_frozen_at(&theta(0.5)).unwrap();
     }
 }
+
+#[test]
+fn transverse_endpoint_uses_one_incident_wall_and_blocks_mesh_edits() {
+    for split in [false, true] {
+        let p = Arc::new(Program::from_spec(spec(split)).unwrap());
+        for angle in [15_f64, -35.] {
+            let turn = angle.to_radians();
+            for k in [-1., 1.] {
+                let t = vec![1., 6., angle, 10. - k * turn.sin().abs() - 3. * turn.cos()];
+                let build = p.build_with_history(&t).unwrap();
+                let history = build.slot(4).unwrap();
+                assert!(history.at_support_change());
+                assert_eq!(
+                    history.discarded_walls().len(),
+                    usize::from(split) + usize::from(k < 0.)
+                );
+                for &source in history.discarded_walls() {
+                    build.input(4, source).unwrap();
+                    assert!(!history
+                        .trims()
+                        .iter()
+                        .any(|trim| trim.face.source == source));
+                }
+                for trim in history.trims() {
+                    assert!((trim.interval[0] - trim.interval[1]).abs() > 1e-6);
+                }
+                for retain in [false, true] {
+                    let capture =
+                        |v| Capture::new_with_options(p.clone(), v, 48, 2, None, retain).unwrap();
+                    let h = capture(t.clone());
+                    assert!(h.check_mesh_motion().is_err());
+                    assert!(h.forward_velocities(3, 1e-6).is_err());
+                    assert!(h
+                        .backward(&vec![[0.; 3]; h.positions().len()], 1e-6)
+                        .is_err());
+                    for delta in [-0.0002, 0.0002] {
+                        let mut moved = t.clone();
+                        moved[3] += delta;
+                        let neighbor = capture(moved.clone());
+                        neighbor.check_mesh_motion().unwrap();
+                        for evaluate in [
+                            Capture::evaluate_frozen_at,
+                            Capture::evaluate_frozen_normals_at,
+                        ] {
+                            for trial in [evaluate(&h, &moved), evaluate(&neighbor, &t)] {
+                                assert!(trial
+                                    .unwrap_err()
+                                    .to_string()
+                                    .contains("slot support change"));
+                            }
+                            evaluate(&h, &t).unwrap();
+                            evaluate(&neighbor, &moved).unwrap();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn uncertain_short_strips_do_not_inherit_exact_junction_motion() {
+    let turn = 15_f64.to_radians();
+    let p = Arc::new(Program::from_spec(spec(false)).unwrap());
+    for gap in [-5e-7, 5e-7] {
+        let t = vec![1., 6., 15., 10. + turn.sin() - 3. * turn.cos() + gap];
+        let b = p.build_with_history(&t).unwrap();
+        assert_eq!(b.slot(4).unwrap_err(), HistoryError::IncompleteLineage);
+        for retain in [false, true] {
+            let h = Capture::new_with_options(p.clone(), t.clone(), 48, 2, None, retain).unwrap();
+            assert!(h.export_step_bytes().is_ok());
+            assert!(h
+                .check_mesh_motion()
+                .unwrap_err()
+                .to_string()
+                .contains("uncertified slot"));
+            assert!(h.forward_velocities(3, 1e-6).is_err());
+            assert!(h
+                .backward(&vec![[0.; 3]; h.positions().len()], 1e-6)
+                .is_err());
+        }
+    }
+}

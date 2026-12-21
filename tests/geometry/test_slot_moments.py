@@ -367,3 +367,63 @@ def test_trimmed_slot_lines_transfer_endpoint_loads(split, place_sketch, angle, 
     shared, = torch.autograd.grad(weights @ y, t)
     expected = t.new_tensor(h.plate_inertia_jacobian()) @ weights
     torch.testing.assert_close(shared, expected, atol=1e-8, rtol=1e-10)
+
+
+@pytest.mark.parametrize("split,place_sketch", [(False, False), (True, True)])
+@pytest.mark.parametrize("angle,k", [(25., 1.), (-25., -1.)])
+def test_line_arc_event_preserves_flux_but_rejects_mesh_motion(split, place_sketch, angle, k):
+    a = math.radians(angle)
+    shift = 10. - k * 1.5 * abs(math.sin(a)) - 2.5 * math.cos(a)
+    p = profile(0., split, True, angle=angle, shift=shift, tilt=13., place_sketch=place_sketch)
+    t = p.initial_theta(dtype=torch.float64)
+    h = p.capture(t, circle_segments=48)
+    # Post-cut pose has no effect on the crossing. A full pullback also
+    # depends on the cutter, even when the incoming cotangent vanishes.
+    assert any(h.forward_velocities_bytes(4))
+    with pytest.raises(dc.DiffError, match="slot support change"):
+        h.forward_velocities_bytes(3)
+    v, _, n, _, _, _ = p.forward_with_normals(t, circle_segments=48)
+    for loss in [v.sum() * 0., n.sum() + v.sum() * 0.]:
+        with pytest.raises(dc.DiffError, match="slot support change"):
+            torch.autograd.grad(loss, t, retain_graph=True)
+
+    # At the two transitions the mouth spans a circular chord or the
+    # perpendicular width between the lines projected onto the wall.
+    width = 3. * math.cos(a) if k > 0. else 3. / math.cos(a)
+    mass = p.plate_moments(t, circle_segments=48, pre_captured=h)[0]
+    grad, = torch.autograd.grad(mass, t)
+    assert grad[3].item() == pytest.approx(10. * width, abs=1e-9)
+    w = t.new_tensor([.3, -.7, .4, -.2, .8, -.5])
+    y = p.plate_inertia(t, circle_segments=48, pre_captured=h, shared_reverse=True)
+    shared, = torch.autograd.grad(w @ y, t)
+    torch.testing.assert_close(shared, t.new_tensor(h.plate_inertia_jacobian()) @ w,
+                               atol=1e-8, rtol=1e-10)
+
+
+def test_slot_event_guard_precedes_loss_and_rolls_back_a_trial():
+    a = math.radians(15.)
+    shift = 10. + 1.5 * math.sin(a) - 2.5 * math.cos(a)
+    p = profile(0., False, True, angle=15., shift=shift, tilt=0.)
+    t = p.initial_theta(dtype=torch.float64)
+    extra = torch.ones(1, dtype=t.dtype, requires_grad=True)
+    bounds = [(v, v) for v in t.tolist()]
+    bounds[3] = (shift, shift + .1)
+    solver = dc.TrustRegionAdam(p, circle_segments=48, lr=.05, max_loss_ratio=None,
+                                bounds=bounds, max_backtracks=1, extra_param_groups=[{"params": [extra]}])
+    with pytest.raises(dc.DiffError, match="slot support change"):
+        solver.optimize(t, lambda *_: pytest.fail("invalid motion reached the loss"), steps=1)
+
+    # The step clamps to the exact junction from the straight-only side.
+    # Even matching connectivity cannot authorize a trial at that event.
+    start = t.detach().clone()
+    start[3] += .0002
+    h = p.capture(start, circle_segments=48)
+    assert h.same_mesh_layout(p.capture(t, circle_segments=48))
+    speed = torch.frombuffer(bytearray(h.forward_velocities_bytes(3)), dtype=t.dtype)
+
+    def loss(v, faces, meta):
+        return v.flatten() @ speed + extra.square().sum() + 10000.
+
+    result = solver.optimize(start, loss, steps=1)
+    assert result.total_backtracks == 1 and not result.history[0].trial_accepted
+    assert torch.equal(result.theta, start) and extra.item() == 1.

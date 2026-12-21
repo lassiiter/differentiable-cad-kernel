@@ -18,7 +18,7 @@ pub(super) fn apply(
     tool: &BRepSolid,
     first: &CylinderSurface,
     faces: &[usize],
-    history: Option<&mut crate::history::Draft>,
+    mut history: Option<&mut crate::history::Draft>,
 ) -> Option<Result<BRepSolid, SsiError>> {
     let t = &tool.topology;
     // Require at least two straight walls besides the two end caps.
@@ -97,6 +97,12 @@ pub(super) fn apply(
         {
             return None;
         }
+        // A transverse opening needs certified trim correspondence.
+        // If clipping or assembly declines and general sewing succeeds,
+        // keep the solid but do not silently infer motion from its faces.
+        if let Some(record) = history.as_deref_mut() {
+            record.slot = Some(Err(crate::history::HistoryError::IncompleteLineage));
+        }
         let trim = notch::clip(&geometry, z, side, &mut perimeter, &inner.rails)?;
         if history.is_some() {
             intervals = Some(trim);
@@ -121,13 +127,13 @@ pub(super) fn apply(
     if let Some(record) = history {
         // Commit only once the entire contour has been paired. A failed
         // candidate can still be followed by a different construction.
-        record.slot = Some(crate::history::SlotDraft {
+        record.slot = Some(Ok(crate::history::SlotDraft {
             walls,
             intervals,
             caps,
             lower: z * low[2],
             lift: z * (high[2] - low[2]),
-        });
+        }));
     }
     Some(Ok(solid))
 }

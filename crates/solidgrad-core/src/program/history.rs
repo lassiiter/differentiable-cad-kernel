@@ -23,6 +23,16 @@ pub(crate) struct CaptureBuild {
     pub slot: Option<(usize, SlotRecord)>,
 }
 
+// UnsupportedCut also covers candidates that never reached a transverse
+// opening (e.g. a disjoint tool). A failed trim proof is different.
+pub(crate) fn slot_motion_issue(record: Result<&SlotHistory, HistoryError>) -> Option<&'static str> {
+    match record {
+        Ok(h) if h.at_support_change() => Some("slot support change at a line and arc junction"),
+        Ok(_) | Err(HistoryError::UnsupportedCut) => None,
+        Err(_) => Some("uncertified slot trim correspondence"),
+    }
+}
+
 impl Program {
     pub(crate) fn build_for_capture(
         &self,
@@ -30,11 +40,9 @@ impl Program {
         retained: bool,
     ) -> Result<CaptureBuild, CoreError> {
         let tools = self.spinning_tools();
-        let slot = if retained {
-            crate::seed::plate::trimmed::slot_candidate(self)
-        } else {
-            None
-        };
+        // Even a capture without retained operands exposes mesh partials.
+        // Check for support changes before releasing its construction data.
+        let slot = crate::seed::plate::trimmed::slot_candidate(self);
         if tools.is_empty() && slot.is_none() {
             return Ok(CaptureBuild {
                 solids: self.build_all_solids(theta)?,
@@ -57,7 +65,9 @@ impl Program {
         Ok(CaptureBuild {
             solids: build.into_solids(),
             bore_restrictions: restrictions,
-            slot,
+            slot: slot.filter(|(_, h)| {
+                retained || slot_motion_issue(h.as_ref().map_err(|e| *e)).is_some()
+            }),
         })
     }
 }

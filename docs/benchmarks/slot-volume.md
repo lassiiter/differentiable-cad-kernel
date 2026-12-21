@@ -92,14 +92,15 @@ The volume Jacobian peaked at 9.91 × 10⁻⁹ error, inertia Jacobian at
 1.63 × 10⁻⁷. Value-only captures exported the same files. Forward
 probes without history refused at all three sizes.
 
-**The rotation derivative still fails on split ends.** All 128
+**Rotation error on split ends at `fa2556c5`.** All 128
 retained central comparisons kept their layouts. At 10⁻⁴ and 10⁻⁵
 degrees, both frozen and fresh velocities differ from the analytic
 result by up to 0.01686 radii per degree. [Station comparisons](https://github.com/lassiiter/solidgrad-benchmarks/blob/68666d6205af4fbdd117c623937a8c6782a407f6/results/architecture/a6-volume-fa2556c5/split-rate.jsonl.gz)
 locate this on the opposite circular end of 81, 87, 113 and 119.
 It also occurs when translating last. The local controls agree
 within 2.40 × 10⁻¹⁰. Matching forward and reverse implementations
-alone cannot detect this. Avoid relying on those angular gradients.
+alone cannot detect this. The [subsequent correction](slot-meridian.md)
+restores the missing rotation at the shared edge.
 
 The [weighted inertia graph](../../crates/solidgrad-core/src/program/inertia.rs)
 requires a direct cube as the left input to a difference. It

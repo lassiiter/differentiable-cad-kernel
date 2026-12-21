@@ -47,9 +47,10 @@ and reduced the largest sampled gap across adjacent faces to
 9.57 × 10⁻⁹. The inertia misses remain. [Resolving the sweep](slot-volume.md)
 recovered eight of 50 cuts that built only locally. There are now
 154 builds and 462 valid STEP imports. The eight additions miss the
-inertia target. Four split profiles have incorrect angular velocities
-at large offsets. Weighted inertia reverse still refuses translated
-stock. [Tilted cylinders](cylinder-orientation.md)
+inertia target. The [split arc correction](slot-meridian.md)
+reduced angular velocity failures from 108 to zero in 240 captures.
+Weighted inertia reverse still refuses 60 translated stock cases
+and four returned gradients disagree with the Jacobian. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

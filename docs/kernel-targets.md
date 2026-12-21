@@ -1,4 +1,4 @@
-# Kernel development targets v1.154
+# Kernel development targets v1.155
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -213,6 +213,9 @@ Version 1.153 verifies the short arc repair and prioritizes
 Version 1.154 records the translated volume diagnosis and targets
 [split arc motion at large offsets](#split-arc-motion-at-large-offsets)
 before extending the inertia graph to translated stock.
+
+Version 1.155 verifies the split arc rotation fix and targets
+[weighted inertia for translated stock](#weighted-inertia-for-translated-stock).
 
 ## What counts as success
 
@@ -4096,6 +4099,41 @@ unchanged connectivity. Address this before further coverage.
    Jacobians and fresh edits. Preserve the no-column reverse rule.
    Keep open the remaining 42 local-only builds, inertia misses and
    tilted cylinder discrepancies.
+
+[Rotation result](benchmarks/slot-meridian.md) at `6812f67c`. All
+240 captures passed the analytic angular and signed load tests.
+The worst angular error fell from 0.01724 to 4.10 × 10⁻¹⁰ radii per
+degree. Finite differences remain noisy at large offsets.
+
+##### Weighted inertia for translated stock
+
+1. Replay the [192 controls](https://github.com/lassiiter/solidgrad-benchmarks/blob/68666d6205af4fbdd117c623937a8c6782a407f6/results/architecture/a6-volume-fa2556c5/reverse.jsonl.gz) at both scales,
+   all six offsets and both placement orders. Preserve the 20 build
+   failures and eight closed-capture refusals as separate categories.
+   Support all 60 translated stock cases with a valid Jacobian. Retain
+   the 104 existing reverse results and isolate the four discrepancies
+   above 10⁻⁸. Require normalized signed load error below 10⁻⁸ across
+   the 164 eligible cases. Report unresolved accuracy misses separately
+   from coverage.
+2. Trace [the two operands](../crates/solidgrad-core/src/program/inertia.rs)
+   through actual construction ancestry. Distinguish the stock, the
+   cutter and transforms applied after the cut. Exercise both node
+   orders, chained shifts, shared expressions, equal and opposite
+   translations, stock dimensions and vertical motion within through
+   clearance. Require cancellation under a common translation and
+   zero load on a final shift. Preserve refusal for unsupported
+   ancestry, invalid history and non-through cuts.
+3. Test all six tensor components and mixed signed weights against
+   independent section quadrature, explicit Jacobians and fresh edits.
+   Separate rounding in the placed geometry from errors in the
+   reverse pass. Verify execution without parameter columns, local
+   probes or rebuild fallbacks. Measure runtime and memory. Keep the
+   240 motion checks, 337 construction outcomes, 462 STEP imports,
+   randomized neighbors, A5, replay, IDR and confirmation checks.
+4. Track the 42 local-only builds, 15 prior and eight new inverse
+   inertia misses, 57 direct world misses and five tilted cylinder
+   discrepancies independently. A successful reverse call alone
+   does not verify a physical property.
 
 ##### Tilted cylinder orientation
 

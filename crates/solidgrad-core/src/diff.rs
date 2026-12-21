@@ -369,36 +369,34 @@ impl Capture {
 
     // Rebuild exactly once. Only recorded transverse cuts can recover
     // a distance refusal using a checked material correspondence.
-    fn frozen_output(
-        &self,
-        theta: &[f64],
-        normals: bool,
-    ) -> Result<Vec<[f64; 3]>, CoreError> {
+    fn frozen_output(&self, theta: &[f64], normals: bool) -> Result<Vec<[f64; 3]>, CoreError> {
         use solidgrad_tessellate::frozen::FrozenError;
         let recorded = matches!(&self.slot, Some((_, Ok(h))) if !h.trims().is_empty());
-        let build = recorded.then(|| self.program.build_with_history(theta)).transpose()?;
-        let ordinary;
-        let brep = if let Some(b) = &build {
-            let solid = &b.solids()[self.program.spec().output];
-            if let Some(why) = solid.why_not_brep() {
-                return Err(CoreError::DegradedToMesh(why));
-            }
-            solid.as_brep().ok_or_else(|| {
-                CoreError::DegradedToMesh("solid has no B-rep payload".into())
-            })?
+        let (solid, rails) = if recorded {
+            let build = self.program.build_with_history(theta)?;
+            // Resolve scoped keys before releasing all intermediate solids.
+            let rails = catch_unwind(AssertUnwindSafe(|| self.edited_rails(&build)))
+                .map_err(|p| CoreError::KernelPanic(panic_message(p)))?;
+            let solid = build.into_solids().swap_remove(self.program.spec().output);
+            (solid, rails)
         } else {
-            ordinary = self.program.build_brep(theta)?;
-            &ordinary
+            (self.program.build_solid(theta)?, None)
         };
+        if let Some(why) = solid.why_not_brep() {
+            return Err(CoreError::DegradedToMesh(why));
+        }
+        let brep = solid
+            .as_brep()
+            .ok_or_else(|| CoreError::DegradedToMesh("solid has no B-rep payload".into()))?;
         let result = catch_unwind(AssertUnwindSafe(|| -> Result<_, DiffError> {
             let points = match evaluate_plan(brep, &self.plan) {
                 Ok(mesh) => mesh.positions,
-                Err(e @ FrozenError::CorrespondenceLost { .. }) => {
-                    let Some(b) = &build else { return Err(e.into()) };
-                    self.replay_slot(b, theta).ok_or(FrozenError::UnsupportedFace {
+                Err(FrozenError::CorrespondenceLost { .. }) if recorded => rails
+                    .as_ref()
+                    .and_then(|r| self.replay_slot(brep, r, theta))
+                    .ok_or(FrozenError::UnsupportedFace {
                         reason: "slot rails, samples or mesh layout could not be matched, recapture the mesh",
-                    })?
-                }
+                    })?,
                 Err(e) => return Err(e.into()),
             };
             if normals {
@@ -408,8 +406,13 @@ impl Capture {
                 Ok(points.iter().map(|p| [p.x, p.y, p.z]).collect())
             }
         }));
-        let context = if normals { "evaluate_frozen_normals_at" } else { "evaluate_plan" };
-        result.map_err(|p| CoreError::KernelPanic(panic_message(p)))?
+        let context = if normals {
+            "evaluate_frozen_normals_at"
+        } else {
+            "evaluate_plan"
+        };
+        result
+            .map_err(|p| CoreError::KernelPanic(panic_message(p)))?
             .map_err(|e| CoreError::from_diff(e, context))
     }
 

@@ -25,17 +25,19 @@ struct Rail {
     stock_ends: [bool; 2],
 }
 
+// A candidate, not proof of correspondence. Only operand-local lookups
+// need the full edited build. Check traversal and merged supports later,
+// if ordinary evaluation actually refuses the edit.
+pub(super) struct Rails {
+    faces: Vec<Rail>,
+    joined: Option<[usize; 2]>,
+}
+
 impl Capture {
     // Resolve scoped keys only in their own build. Index across builds
     // by the original cube plane or authored extrusion segment. The
     // program fixes the operand paths, including later rigid poses.
-    fn rails(
-        &self,
-        node: usize,
-        solids: &[Solid],
-        history: &SlotHistory,
-        theta: &[f64],
-    ) -> Option<Vec<Rail>> {
+    fn rails(&self, node: usize, solids: &[Solid], history: &SlotHistory) -> Option<Rails> {
         let spec = self.program.spec();
         let NodeOp::Difference { a, b } = spec.nodes[node] else {
             return None;
@@ -43,6 +45,62 @@ impl Capture {
         let stock = solids[a].as_brep()?;
         let tool = solids[b].as_brep()?;
         let out = solids[spec.output].as_brep()?;
+        let tool_index = |f: solidgrad::solidgrad_booleans::history::FaceRef| {
+            Some(tool.topology.faces.get(f.key())?.surface_index)
+        };
+        let joined = match history.joined_arcs() {
+            Some([first, second]) => Some([tool_index(first)?, tool_index(second)?]),
+            None => None,
+        };
+        if history.trims().is_empty() || !out.topology.split_arc_opening {
+            return None;
+        }
+        let mut faces = out.topology.solid_faces(out.solid_id);
+        let mut result = Vec::with_capacity(history.faces().len());
+        for face in history.faces() {
+            let id = faces.next()?;
+            if id != face.output.key() {
+                return None;
+            }
+            let dst = &out.topology.faces[id];
+            let source = face.source.space();
+            let (surface, stock_ends) = match source {
+                Space::Stock => {
+                    let src = stock.topology.faces.get(face.source.key())?;
+                    let ends = if history.caps().contains(&face.output) {
+                        [true, true]
+                    } else {
+                        let t = history
+                            .trims()
+                            .iter()
+                            .find(|t| t.face.output == face.output)?;
+                        [t.interval[0] == 0., t.interval[1] == 1.]
+                    };
+                    (src.surface_index, ends)
+                }
+                Space::Tool => (tool_index(face.source)?, [false, false]),
+                _ => return None,
+            };
+            result.push(Rail {
+                source,
+                surface,
+                steps: dst.sketch_arc_steps,
+                stock_ends,
+            });
+        }
+        faces.next().is_none().then_some(Rails {
+            faces: result,
+            joined,
+        })
+    }
+
+    pub(super) fn edited_rails(&self, build: &RecordedBuild<'_>) -> Option<Rails> {
+        let (node, _) = self.slot.as_ref()?;
+        self.rails(*node, build.solids(), build.slot(*node).ok()?)
+    }
+
+    fn check_traversal(&self, b: usize, rails: &Rails, theta: &[f64]) -> Option<()> {
+        let spec = self.program.spec();
         let mut base = b;
         while let NodeOp::Translate { target, .. }
         | NodeOp::Rotate { target, .. }
@@ -63,15 +121,10 @@ impl Capture {
         if sketch.signed_area() <= 0. || sketch.normal.as_ref().dot(Vec3::new(x, y, z)) <= 0. {
             return None;
         }
-        let tool_index = |f: solidgrad::solidgrad_booleans::history::FaceRef| {
-            Some(tool.topology.faces.get(f.key())?.surface_index)
-        };
-        if let Some([first, second]) = history.joined_arcs() {
+        if let Some([i, j]) = rails.joined {
             // A redundant split may enter or leave a surviving strip.
             // The ordered support frames remain the same. Do not share
             // this correspondence between independently authored centers.
-            let i = tool_index(first)?;
-            let j = tool_index(second)?;
             let segments = &profile.segments;
             let SegmentSpec::Arc {
                 start,
@@ -95,59 +148,27 @@ impl Capture {
                 return None;
             }
         }
-        if history.trims().is_empty() || !out.topology.split_arc_opening {
-            return None;
-        }
-        let mut faces = out.topology.solid_faces(out.solid_id);
-        let mut result = Vec::new();
-        for face in history.faces() {
-            let id = faces.next()?;
-            if id != face.output.key() {
-                return None;
-            }
-            let dst = &out.topology.faces[id];
-            let source = face.source.space();
-            let (surface, stock_ends) = match source {
-                Space::Stock => {
-                    let src = &stock.topology.faces[face.source.key()];
-                    let ends = if history.caps().contains(&face.output) {
-                        [true, true]
-                    } else {
-                        let t = history
-                            .trims()
-                            .iter()
-                            .find(|t| t.face.output == face.output)?;
-                        [t.interval[0] == 0., t.interval[1] == 1.]
-                    };
-                    (src.surface_index, ends)
-                }
-                Space::Tool => (tool_index(face.source)?, [false, false]),
-                _ => return None,
-            };
-            result.push(Rail {
-                source,
-                surface,
-                steps: dst.sketch_arc_steps,
-                stock_ends,
-            });
-        }
-        faces.next().is_none().then_some(result)
+        Some(())
     }
 
     pub(super) fn replay_slot(
         &self,
-        build: &RecordedBuild<'_>,
+        out: &BRepSolid,
+        new: &Rails,
         theta: &[f64],
     ) -> Option<Vec<Point3>> {
         let (node, Ok(h)) = self.slot.as_ref()? else {
             return None;
         };
-        let old = self.rails(*node, self.base_solids.as_deref()?, h, &self.theta)?;
-        let new = self.rails(*node, build.solids(), build.slot(*node).ok()?, theta)?;
-        if old != new {
+        let NodeOp::Difference { b, .. } = self.program.spec().nodes[*node] else {
+            return None;
+        };
+        let old = self.rails(*node, self.base_solids.as_deref()?, h)?;
+        if old.faces != new.faces {
             return None;
         }
-        let out = build.solids()[self.program.spec().output].as_brep()?;
+        self.check_traversal(b, &old, &self.theta)?;
+        self.check_traversal(b, new, theta)?;
         let (circle_segments, height_segments) = self.tessellation_segments;
         let params = TessellationParams {
             circle_segments,
@@ -156,6 +177,8 @@ impl Capture {
         };
         // Connectivity can change even with identical station recipes.
         // A fresh plan is a veto. Evaluate the original recipes below.
+        #[cfg(feature = "architecture-trace")]
+        crate::trace::SLOT_RECAPTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let check = capture_plan(out, &params).ok()?;
         replay(&self.plan, out, &check)
     }

@@ -5,6 +5,7 @@ use solidgrad_core::{trace, Capture, Program};
 
 #[test]
 fn transverse_slot_uses_the_same_native_records_for_mesh_and_integrals() {
+    check_frozen_build_counts();
     for shift in [6.1, 6.0001] {
         let p = Program::from_json(include_str!("fixtures/slot_inertia.json")).unwrap();
         let cap = Capture::new(p.into(), vec![1., 6., 0., shift], 48, 2, None).unwrap();
@@ -55,5 +56,33 @@ fn transverse_slot_uses_the_same_native_records_for_mesh_and_integrals() {
             }
         }
         assert_eq!(count, 4);
+    }
+}
+
+// Exercise the normal path, recovery and a vetoed change in connectivity
+// in the same isolated process as the derivative counters above.
+fn check_frozen_build_counts() {
+    let p = Program::from_json(include_str!("fixtures/slot_inertia.json")).unwrap();
+    let p = std::sync::Arc::new(p);
+    let theta = |gap: f64| {
+        let a = (0.9999 - gap).acos();
+        vec![1., 6., a.to_degrees(), 10. - 0.9999 - 3. * a.cos()]
+    };
+    for n in [48, 128] {
+        let cap = Capture::new(p.clone(), theta(0.), n, 2, None).unwrap();
+        for (gap, checks) in [(0., 0), (-2e-5, 1), (0., 0)] {
+            for evaluate in [
+                Capture::evaluate_frozen_at,
+                Capture::evaluate_frozen_normals_at,
+            ] {
+                trace::take();
+                let result = evaluate(&cap, &theta(gap));
+                let work = trace::take();
+                assert_eq!(result.is_ok(), n == 48 || checks == 0);
+                assert_eq!(work.full_builds, 1);
+                assert_eq!(work.slot_recaptures, checks);
+                assert_eq!(work.local_probes + work.output_probes, 0);
+            }
+        }
     }
 }

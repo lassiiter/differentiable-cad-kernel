@@ -3687,6 +3687,9 @@ fn evaluate_plan_impl(
         }
         face_match.insert(slot, fid);
     }
+    // All later lookups use the resolved face map. Release the per-face
+    // anchors before allocating the vertex grid and the output mesh.
+    drop(slot_samples);
     let resolve_face = |slot: u32| -> Result<FaceId, FrozenError> {
         face_match
             .get(&slot)

@@ -74,7 +74,13 @@ fn continuous_inertia_rejects_unsupported_motion_before_probing() {
         z: Expr::constant(0.),
     };
     shifted.nodes.push(NodeOp::Difference { a: 4, b: 2 });
-    shifted.output = 5;
+    shifted.nodes.push(NodeOp::Translate {
+        target: 5,
+        x: Expr::param(2),
+        y: Expr::constant(100_000.),
+        z: Expr::constant(0.),
+    });
+    shifted.output = 6;
     let p = Program::from_spec(shifted).unwrap();
     let cap = Capture::new(p.into(), vec![1., 6., 12., 2.], 48, 2, None).unwrap();
     trace::take();
@@ -82,7 +88,7 @@ fn continuous_inertia_rejects_unsupported_motion_before_probing() {
         let g = cap.plate_inertia_pullback(load).unwrap();
         assert_eq!(g[3], 0.);
         let work = trace::take();
-        assert_eq!(work.graph_reverse, [5, 4, 3, 2, 1, 0]);
+        assert_eq!(work.graph_reverse, [6, 5, 4, 3, 2, 1, 0]);
         assert!(work.scalar_reverse > 0);
         assert_eq!(
             work,

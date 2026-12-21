@@ -774,6 +774,26 @@ pub(crate) fn synthesize_with_probe_policy(
     probe_h: Option<f64>,
     slot: Option<(usize, &SlotHistory)>,
 ) -> Result<(Vec<(usize, ParamSeeding)>, SeedingStats), CoreError> {
+    synthesize_for_observation(program, theta, base_solids, Observation::Output(probe_h), slot)
+}
+
+// Numerical probes are only defined on the final output.
+#[derive(Clone, Copy)]
+pub(crate) enum Observation {
+    Output(Option<f64>),
+    Centroidal(usize),
+}
+
+/// A centroidal observation may read the section before trailing
+/// translations. Still validate every requested motion through the
+/// final output, including parameters shared with those translations.
+pub(crate) fn synthesize_for_observation(
+    program: &Program,
+    theta: &[f64],
+    base_solids: &[Solid],
+    observation: Observation,
+    slot: Option<(usize, &SlotHistory)>,
+) -> Result<(Vec<(usize, ParamSeeding)>, SeedingStats), CoreError> {
     let n_nodes = program.spec().nodes.len();
     let prepared_cache: Vec<OnceLock<Result<PreparedSynthesis, CoreError>>> =
         (0..n_nodes).map(|_| OnceLock::new()).collect();
@@ -783,7 +803,7 @@ pub(crate) fn synthesize_with_probe_policy(
         .into_par_iter()
         .map(|k| {
             let (seeding, stats) =
-                synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, probe_h, slot)?;
+                synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, observation, slot)?;
             Ok(((k, seeding), stats))
         })
         .collect::<Result<Vec<_>, CoreError>>()?;
@@ -822,7 +842,9 @@ pub(crate) fn synthesize_single_with_probe_policy(
     let n_nodes = program.spec().nodes.len();
     let prepared_cache: Vec<OnceLock<Result<PreparedSynthesis, CoreError>>> =
         (0..n_nodes).map(|_| OnceLock::new()).collect();
-    synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, probe_h, slot)
+    synthesize_param_analytical(
+        program, theta, base_solids, &prepared_cache, k, Observation::Output(probe_h), slot,
+    )
 }
 
 /// Run an isolated local-node `±h` probe ONLY on node `node_idx`'s ancestor subgraph.
@@ -884,10 +906,14 @@ fn synthesize_param_analytical(
     base_solids: &[Solid],
     prepared_cache: &[OnceLock<Result<PreparedSynthesis, CoreError>>],
     k: usize,
-    probe_h: Option<f64>,
+    observation: Observation,
     slot: Option<(usize, &SlotHistory)>,
 ) -> Result<(ParamSeeding, SeedingStats), CoreError> {
     let out_idx = program.spec().output;
+    let (observation, probe_h) = match observation {
+        Observation::Output(h) => (out_idx, h),
+        Observation::Centroidal(node) => (node, None),
+    };
     let mut stats = SeedingStats::default();
     if !program.node_depends_on(out_idx, k) {
         return Ok((ParamSeeding::new(), stats));
@@ -2081,12 +2107,12 @@ fn synthesize_param_analytical(
         node_derivs[i] = Some(derivs);
     }
 
-    let out_brep = base_solids[out_idx]
+    let out_brep = base_solids[observation]
         .as_brep()
         .ok_or_else(|| CoreError::DegradedToMesh("output solid has no B-rep payload".into()))?;
     // Check provenance even when k only enters after the Boolean
     // and synthesis skipped both of its operands.
-    let mut source = out_idx;
+    let mut source = observation;
     let boolean = loop {
         match &program.spec().nodes[source] {
             NodeOp::Translate { target, .. }
@@ -2098,7 +2124,7 @@ fn synthesize_param_analytical(
             _ => break false,
         }
     };
-    let seeding = match &node_derivs[out_idx] {
+    let seeding = match &node_derivs[observation] {
         Some(d) => {
             // The circular chart only persists while the two axes stay parallel.
             // A relative tilt needs a different intersection curve even at first order.
@@ -2129,7 +2155,7 @@ fn synthesize_param_analytical(
                     }
                 }
             }
-            derivs_to_seeding(out_brep, d, boolean, extrude::line_prism(program, out_idx))
+            derivs_to_seeding(out_brep, d, boolean, extrude::line_prism(program, observation))
         }
         None => ParamSeeding::new(),
     };

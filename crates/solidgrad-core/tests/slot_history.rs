@@ -735,3 +735,66 @@ fn translated_stock_receives_the_opposite_of_the_placed_tool_force() {
         }
     }
 }
+
+#[test]
+fn centroidal_inertia_ignores_only_the_final_translations() {
+    let mut s = spec(false);
+    let NodeOp::Extrude { direction, .. } = &mut s.nodes[0] else {
+        unreachable!()
+    };
+    *direction = [0., 0., 0.012].map(Expr::constant);
+    s.nodes[2] = NodeOp::Translate {
+        target: 1,
+        x: Expr::Add {
+            a: Box::new(Expr::constant(0.01)),
+            b: Box::new(Expr::param(3)),
+        },
+        y: Expr::constant(0.0075),
+        z: Expr::constant(-0.001),
+    };
+    s.nodes[3] = NodeOp::Cube {
+        sx: Expr::constant(0.02),
+        sy: Expr::constant(0.015),
+        sz: Expr::constant(0.01),
+    };
+    let a = 15_f64.to_radians();
+    let shift = 0.001 * (10. - a.sin() - 3. * a.cos()) + 5e-7;
+    let capture = |spec: &ProgramSpec, retain| {
+        let p = Program::from_spec(spec.clone()).unwrap();
+        let theta = vec![0.001, 0.006, 15., shift];
+        Capture::new_with_options(p.into(), theta, 48, 2, None, retain).unwrap()
+    };
+    let local = capture(&s, true);
+    // Reuse the tool rotation and shift parameters in the final pose.
+    // Their shape contributions must survive even when the shift is large.
+    for x in [Expr::constant(100_000.), Expr::param(2), Expr::param(3)] {
+        s.nodes.push(NodeOp::Translate {
+            target: s.output,
+            x,
+            y: Expr::constant(0.),
+            z: Expr::constant(0.),
+        });
+        s.output += 1;
+    }
+    let placed = capture(&s, true);
+    let value = capture(&s, false);
+    let w = [0.3, -0.7, 0.4, -0.2, 0.8, -0.5];
+    assert!(placed.positions()[0][0] > 100_000.);
+    assert_eq!(
+        placed.plate_inertia().unwrap(),
+        local.plate_inertia().unwrap()
+    );
+    assert_eq!(
+        value.plate_inertia().unwrap(),
+        local.plate_inertia().unwrap()
+    );
+    assert_eq!(
+        placed.plate_inertia_jacobian().unwrap(),
+        local.plate_inertia_jacobian().unwrap()
+    );
+    assert_eq!(
+        placed.plate_inertia_pullback(w).unwrap(),
+        local.plate_inertia_pullback(w).unwrap()
+    );
+    assert!(value.plate_inertia_pullback(w).is_err());
+}

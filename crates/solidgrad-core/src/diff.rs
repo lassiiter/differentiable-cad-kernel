@@ -75,6 +75,46 @@ pub struct BackwardTiming {
     pub total_ms: f64,
 }
 
+// A trailing translation cancels from every centered coordinate.
+// Use the actual earlier solid, never subtract the offset from rounded
+// world points. Inference captures release that solid after integration.
+enum InertiaFrame {
+    Output,
+    Retained(usize),
+    Inference(Option<Box<[f64; 6]>>),
+}
+
+impl InertiaFrame {
+    fn select(
+        program: &Program,
+        solids: &[Solid],
+        trim: Option<crate::seed::plate::trimmed::Trim>,
+        retain: bool,
+    ) -> Self {
+        use crate::seed::plate::trimmed::Trim;
+        let Some(trim @ (Trim::Prism | Trim::Cut)) = trim else {
+            return Self::Output;
+        };
+        let spec = program.spec();
+        let mut i = spec.output;
+        while let crate::NodeOp::Translate { target, .. } = spec.nodes[i] {
+            i = target;
+        }
+        if i == spec.output {
+            Self::Output
+        } else if retain {
+            Self::Retained(i)
+        } else {
+            let value = solids[i].as_brep().and_then(|b| {
+                crate::seed::plate::inertia(b, None, trim)
+                    .ok()
+                    .map(|v| Box::new(v.map(|x| x.real)))
+            });
+            Self::Inference(value)
+        }
+    }
+}
+
 /// A frozen-topology B-rep capture at a concrete parameter vector `theta`.
 ///
 /// Holds the exact capture-time `BRepSolid` and `FrozenPlan` so that PyTorch's
@@ -90,6 +130,7 @@ pub struct Capture {
     base_solids: Option<Vec<Solid>>,
     bore_restrictions: Vec<crate::program::rim_motion::BoreRestriction>,
     slot: Option<(usize, SlotRecord)>,
+    inertia_frame: InertiaFrame,
     inertia_graph: std::sync::OnceLock<Option<Box<crate::program::inertia::Graph>>>,
     trimmed_plate: Option<crate::seed::plate::trimmed::Trim>,
     canonical: BRepSolid,
@@ -196,6 +237,7 @@ impl Capture {
             trimmed_plate,
             bore_restrictions: build.bore_restrictions,
             slot: build.slot,
+            inertia_frame: InertiaFrame::select(&program, &base_solids, trimmed_plate, retain_for_grad),
             inertia_graph: Default::default(),
             program,
             theta,
@@ -746,11 +788,28 @@ impl Capture {
         Ok(trim)
     }
 
+    fn inertia_geometry(&self) -> Result<(usize, &BRepSolid), CoreError> {
+        if let InertiaFrame::Retained(i) = self.inertia_frame {
+            let b = self.base_solids.as_ref().and_then(|s| s[i].as_brep())
+                .ok_or_else(|| CoreError::DegradedToMesh("missing inertia section".into()))?;
+            Ok((i, b))
+        } else {
+            Ok((self.program.spec().output, &self.canonical))
+        }
+    }
+
     /// Continuous centroidal inertia in world axes at unit density.
-    /// Components are xx, yy, zz, xy, xz, yz. The mesh only guards closure.
+    /// Components are xx, yy, zz, xy, xz, yz. Integrate before any
+    /// trailing translations. The placed mesh still guards closure.
     pub fn plate_inertia(&self) -> Result<[f64; 6], CoreError> {
         let trim = self.inertia_section()?;
-        Ok(crate::seed::plate::inertia(&self.canonical, None, trim)?.map(|x| x.real))
+        if let InertiaFrame::Inference(value) = &self.inertia_frame {
+            return value.as_deref().copied().ok_or_else(|| {
+                CoreError::InvalidSpec("invalid section before final translation".into())
+            });
+        }
+        let (_, b) = self.inertia_geometry()?;
+        Ok(crate::seed::plate::inertia(b, None, trim)?.map(|x| x.real))
     }
 
     // Other cuts can also be slot candidates, including a disjoint
@@ -789,8 +848,9 @@ impl Capture {
         } else {
             let trim = self.inertia_section()?;
             let slot = self.slot_history()?;
+            let (_, section) = self.inertia_geometry()?;
             self.inertia_graph.get_or_init(|| {
-                crate::program::inertia::Graph::bind(&self.program, &self.theta, solids, trim, slot)
+                crate::program::inertia::Graph::bind(&self.program, &self.theta, solids, section, trim, slot)
                     .map(Box::new)
             })
         };
@@ -810,16 +870,17 @@ impl Capture {
             CoreError::InvalidSpec("capture was created with retain_for_grad=false".into())
         })?;
         let trim = self.inertia_section()?;
-        crate::seed::plate::inertia(&self.canonical, None, trim)?;
+        let (section, b) = self.inertia_geometry()?;
+        crate::seed::plate::inertia(b, None, trim)?;
         let slot = self.slot_history()?;
-        let (seeds, _) = crate::seed::synthesize_with_probe_policy(
-            &self.program, &self.theta, solids, None, slot,
+        let (seeds, _) = crate::seed::synthesize_for_observation(
+            &self.program, &self.theta, solids, crate::seed::Observation::Centroidal(section), slot,
         )?;
         let mut rows = vec![[0.; 6]; self.theta.len()];
         for (k, seed) in seeds {
             #[cfg(feature = "architecture-trace")]
             crate::trace::MOMENT_COLUMNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            rows[k] = crate::seed::plate::inertia(&self.canonical, Some(&seed), trim)?.map(|x| x.dual);
+            rows[k] = crate::seed::plate::inertia(b, Some(&seed), trim)?.map(|x| x.dual);
         }
         Ok(rows)
     }

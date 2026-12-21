@@ -16,6 +16,7 @@ use crate::seed::plate::trimmed::{
 };
 use solidgrad::solidgrad_booleans::history::{SlotHistory, Space};
 use solidgrad::Solid;
+use solidgrad_brep::BRepSolid;
 use solidgrad_geom::{CylinderSurface, Plane};
 use solidgrad_math::Vec3;
 
@@ -133,6 +134,7 @@ impl Graph {
         program: &Program,
         theta: &[f64],
         solids: &[Solid],
+        section: &BRepSolid,
         trim: Trim,
         history: Option<(usize, &SlotHistory)>,
     ) -> Option<Self> {
@@ -245,7 +247,7 @@ impl Graph {
             return None;
         }
         scalars.finish();
-        let boundary = Boundary::bind(solids[spec.output].as_brep()?, trim)?;
+        let boundary = Boundary::bind(section, trim)?;
         Some(Self {
             path: Traversal {
                 nodes,

@@ -13,8 +13,10 @@ lacks a broad comparison with production kernels.
 
 The [architecture review](architecture-acceptance.md) verified recorded
 Rust derivatives for fixed-axis through-cuts and all-edge box fillets.
-Ordinary Python captures still use the existing gradient path. Feature
-work resumes with [continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).
+Ordinary Python captures still use the existing gradient path. The [slot inertia study](plate-inertia.md)
+checks the continuous tensor and its rates on 208 symmetric programs.
+The new observation still needs recorded slot provenance and a shared
+reverse pass before the reserved evaluation.
 
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |

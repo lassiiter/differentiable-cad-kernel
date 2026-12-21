@@ -55,7 +55,7 @@ debug output and allocations stay out of memory measurements.
 mkdir -p target/review
 export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 cargo test --locked --release -p solidgrad-core --features architecture-trace \
-  --test trace_work --test trace_rim_motion --test trace_fillet_history
+  --test trace_work --test trace_rim_motion --test trace_fillet_history --test trace_plate_inertia
 cargo build --locked --release -p solidgrad-core -p solidgrad-booleans \
   --features solidgrad-core/architecture-trace,solidgrad-booleans/debug-boolean \
   --example architecture_trace

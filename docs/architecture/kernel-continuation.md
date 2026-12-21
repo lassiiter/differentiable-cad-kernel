@@ -17,7 +17,7 @@ Keep new raw runs outside the kernel. See [Contributing](../../CONTRIBUTING.md)
 for the current test commands. The [architecture review](../benchmarks/architecture-acceptance.md)
 cleared the two example families for A6.
 
-## Last modeling checkpoint
+## Earlier modeling results
 
 [Round 136](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-moments.md) uses `9f5c3d1cd` for the kernel and
 `b74ee8448` for replay. See the [manifest](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/slot-moments/manifest.json)
@@ -48,7 +48,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia) on slots and through-cuts. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. Record slot history and implement shared reverse before confirmation. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -358,31 +358,47 @@ reuses the two runs at `f266e8be` with unchanged runtime code.
 - The [independent evaluation](../kernel-targets.md#independent-evaluation)
   and general migration remain open.
 
-**Next action for A6.** Begin the [centroidal inertia target](../kernel-targets.md#continuous-centroidal-inertia)
-below. Reproduce the 208 analytical references and quantify the existing
-mesh bias before implementation. First verify a centered straight slot
-against an independent tensor and its rates. Use the shared construction,
-motion and validity rules for the new observation. Keep the four public
-plate moments and mesh simulation outputs unchanged. This comes first
-because the existing symmetric-slot study demonstrates two missing
-parameter directions that inertia can resolve. Reserve seed 137218.
+**A6 continuous centroidal inertia.** At `d0023465` the [checked
+reference](../benchmarks/plate-inertia.md) integrates second moments on
+the moving line-and-arc section. All 208 original and confirmation
+programs passed tensors, analytical Jacobians and reverse contractions
+at 48 and 128 segments with fresh and retained captures. Maximum
+scaled error was below 1.21e-12 across 832 observations. Additional
+measurements cover tapered slots, rigid motion, STEP, finite
+differences and 16 noiseless fits. Inertia raised the rank from two
+to four. A half turn remains indistinguishable.
+
+- Retain the 59 cases exceeding 1e-6 at step 1e-5 and both cases
+  refused at displacement 1e8 as diagnostics. The checked path refuses
+  changing arc sweeps before invoking a probe.
+- Release Rust passed 1,286 with five ignored. Four instrumented tests
+  passed separately. Both ignored STEP tests passed over seven exchanges.
+  Two diagnostics and the flywheel canary remain unrun. Pytest
+  passed 1,188 with 18 optional joined-bore or GPU skips. OCCT
+  passed 30 solids and 42 derivative rows. Release extension
+  `python/solidgrad/_solidgrad.abi3.so` has SHA-256
+  `52be73035cf8634fd773278a81ddf90a9fd4755dcbb3b2ac1424359225c0849f`.
+
+**Next action for A6.** Preserve operand and source face identity as
+[the enclosed opening builder](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
+copies the tool walls into the stock and assembles the shared rails.
+The [trace](../../crates/solidgrad-core/tests/trace_plate_inertia.rs)
+currently counts 480 surface comparisons on one slot and four
+parameter columns. Extend opt-in history through the exact dispatch
+and verify final ownership, placement, split arcs and the refusal cases.
+Use this record to replace surface matching and transpose the six
+loads through the shared graph. Compare against the checked reference
+and track cost. Do not use seed 137218 until the method is fixed.
 
 ## Feature backlog
 
 1. [Continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).
-   In the historical replay checkout, extract [inertia136.py](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/slot-moments/inertia136.py.gz),
-   `sections.py.gz` and `contact.py.gz` from [Round 134](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/clip-clearance.md)
-   plus [original](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/slot-moments/after/original.json.gz) and
-   [confirmation](https://github.com/lassiiter/solidgrad-benchmarks/blob/83223eb9fbb6e97648541fead7c3dcf3992f5554/historical/0ddbd2714/docs/results/slot-moments/after/confirmation.json.gz) JSON files
-   to one directory. Run
-   `PYTHONPATH=tests:scripts python path/to/inertia136.py path/to/inertia136.json`.
-   The 208 formulas use centered second moments, xx, yy, zz,
-   xy, xz and yz inertia components. Compare all rates. Extend
-   the [section flux](../../crates/solidgrad-core/src/seed/plate/trimmed.rs)
-   with position products in the moving midplane. Start with
-   the slot families. Preserve existing plate and simulation
-   interfaces. Track costs separately. Reserve seed 137218 until
-   the method is fixed.
+   The [development report](../benchmarks/plate-inertia.md) links the
+   archived 208 cases and drivers. Complete recorded motion and then
+   test 24 fresh placements with all four prism, cut and arc variants.
+   Use the original confirmation distribution in
+   [study136.py](https://github.com/lassiiter/solidgrad-benchmarks/blob/62b8b4f4884d9150f7e4860b9d0d8be77a7a0568/historical/0ddbd2714/docs/results/slot-moments/study136.py.gz)
+   and keep the reserved results separate.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and

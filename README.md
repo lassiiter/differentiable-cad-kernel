@@ -128,6 +128,15 @@ when the finishes are disjoint.
 Divide the last three entries by the first for the centroid. Unsupported boundaries raise
 an error. Existing mesh measurements are unchanged.
 
+## Measure a slot's inertia
+
+Use [program.plate_inertia(theta)](docs/benchmarks/plate-inertia.md#usage)
+for the six centroidal inertia components of a convex line-and-arc
+prism or a supported slot through rectangular stock. The calculation
+integrates the B-rep at unit density and supports first derivatives.
+For symmetric slots, these measurements distinguish changes in radius,
+span and angle that leave volume and centroid unchanged.
+
 ## Model an editable freeform roof
 
 Use `m.bicubic_block(12., 10., 8., [lift, -1., 4., -3.])` for a rectangular

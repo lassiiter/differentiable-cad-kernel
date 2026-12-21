@@ -100,7 +100,7 @@ Y translation and tilt. Placed point velocities differed from
 those differences by up to 0.02362 and the combined position
 and normal adjoint by up to 0.00289. All placed angle edits
 at 0.01 and 0.1 degrees exceeded the correspondence limit.
-Keep these refusals in the [next investigation](../kernel-targets.md#tilted-slot-angular-motion).
+The [angular motion study](slot-tilted-spin.md) retains these refusals.
 
 ## Cost and verification
 

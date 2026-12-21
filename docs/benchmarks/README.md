@@ -28,6 +28,7 @@
 - [A6 weighted inertia for translated stock](slot-stock.md)
 - [A6 centroidal inertia before final translation](slot-centroid.md)
 - [A6 tilted slot mesh closure](slot-tilted-mesh.md)
+- [A6 tilted slot angular motion](slot-tilted-spin.md)
 - [A6 short transverse arcs and translated plane origins](slot-short-arcs.md)
 - [A6 STEP trim closure on adjacent faces](slot-trim-closure.md)
 - [A6 opposite cap frames and signed face contributions](slot-cap-frames.md)

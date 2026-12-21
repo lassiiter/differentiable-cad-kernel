@@ -1,4 +1,4 @@
-# Kernel development targets v1.158
+# Kernel development targets v1.159
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -225,6 +225,9 @@ and targets [tilted slot mesh closure](#tilted-slot-mesh-closure).
 
 Version 1.158 verifies tilted slot mesh closure and targets
 [tilted slot angular motion](#tilted-slot-angular-motion).
+
+Version 1.159 verifies tilted slot angular motion and targets
+[stable layouts after small edits](#tilted-slot-layout-stability).
 
 ## What counts as success
 
@@ -4246,6 +4249,41 @@ motion check still fails for 35 placed cuts and 47 placed prisms.
    imports, randomized controls, A5, replay budgets and IDR. Retain
    operand-first inertia errors, construction failures, earlier STEP
    property discrepancies and tilted cylinder limitations.
+
+[Angular motion result](benchmarks/slot-tilted-spin.md) at `eb510ad4`.
+The 192 placed cases now have zero angular velocity failures.
+All 48 additional oblique tests pass. Large frozen probes retain
+their correspondence refusals. Small fresh edits still switch
+layouts in 123 cases.
+
+##### Tilted slot layout stability
+
+1. Keep the [192 placed stencils](https://github.com/lassiiter/solidgrad-benchmarks/blob/0a75842fbfde197da1376c508df42c4b87619731/results/architecture/a6-tilted-spin-eb510ad4/layout.jsonl.gz) and
+   their local controls at ±10⁻⁴ degrees. Start at original prism
+   1 at 48 segments and additional cut 3 at both resolutions for
+   changed counts. Compare original cut 0 at 48 for fixed counts.
+   Separate rail recognition, height rows, diagonal selection,
+   cap triangulation, face order and vertex indexing. Verify
+   station ancestry before and after translation.
+2. Recover stable row counts for the six switches first. Keep all
+   69 stable layouts and target zero changes on the 117 other
+   fixed-count switches where both triangulations are regular.
+   Report genuine event boundaries, verify signed orientation,
+   nondegeneracy, support residuals, edge pairing and chord error.
+   Require the same B-rep and continuous results. Keep strict
+   layout comparison and rejection on real correspondence loss.
+   Never hide an index change by relaxing the solver guard.
+3. Test neighboring steps and signed offsets, the 48 extra
+   [arbitrary-axis cases](https://github.com/lassiiter/solidgrad-benchmarks/blob/0a75842fbfde197da1376c508df42c4b87619731/results/architecture/a6-tilted-spin-eb510ad4/split.jsonl.gz) and new
+   independent rotations. Require angular velocity errors below
+   10⁻⁶ mm per degree, check normals and signed pullbacks, and
+   compare fresh and frozen differences where the layouts agree.
+   Measure rounding against rigid translation controls.
+4. Retain 384 closures, 192 paired tensors and STEP imports,
+   172 earlier inertia successes, 240 station checks, 337
+   construction outcomes, 462 imports, randomized controls,
+   A5, replay budgets and IDR. Retain known operand-first,
+   construction, STEP property and tilted cylinder issues.
 
 ##### Tilted cylinder orientation
 

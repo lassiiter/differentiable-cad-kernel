@@ -3202,8 +3202,14 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
         true
     };
 
-    // First, find candidates with good geometry (sharp angles, long edges)
-    let mut candidates: Vec<(usize, f64)> = Vec::new();
+    // First, find candidates with good geometry (sharp angles, long edges).
+    // Track each vertex's score uncertainty from world-coordinate quantization
+    // so symmetric caps translated far from the origin keep their tie group.
+    let world = verts.iter().fold(0.0_f64, |m, p| {
+        m.max(p.x.abs()).max(p.y.abs()).max(p.z.abs())
+    });
+    let dp = 4.0 * f64::EPSILON * world;
+    let mut candidates: Vec<(usize, f64, f64)> = Vec::new();
 
     let mut corners = [0; 4];
     let mut corner_count = 0;
@@ -3235,17 +3241,21 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
             }
             corner_count += 1;
         }
-        let angle = cos_angle.clamp(-1.0, 1.0).acos();
+        let angle = to_prev.cross(to_next).norm().atan2(to_prev.dot(to_next));
 
         // Also consider edge lengths - prefer vertices adjacent to longer edges
         // (curved portions tend to have many short edges)
-        let edge_factor = 1.0 / (len_prev + len_next + 0.001);
+        let denom = len_prev + len_next + 0.001;
+        let edge_factor = 1.0 / denom;
 
         // Score: lower is better. Prefer sharp angles with longer adjacent edges.
         // Sharp angle = small angle value, so we want to minimize (angle * edge_factor).
         let score = angle * edge_factor;
+        let tie_rel = (2.0 * dp / (len_prev.min(len_next) * angle.max(1e-6))
+            + 4.0 * dp / denom)
+            .clamp(1e-10, 1e-4);
 
-        candidates.push((i, score));
+        candidates.push((i, score, tie_rel));
     }
 
     // Four parallel chamfers leave two equiangular octagons. Ranking
@@ -3276,19 +3286,19 @@ fn find_best_fan_center(verts: &[Point3]) -> Option<usize> {
     candidates.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
 
     // Symmetric line/arc caps have several equally good junctions.
-    // Rotation perturbs their measured angles by a few ulps. Group
-    // ties against the best valid score, never in the sort comparator
-    // (a pairwise tolerance would not define a total order).
-    if let Some(&(idx, best)) = candidates.iter().find(|(idx, _)| is_valid_fan_center(*idx)) {
-        let tied = candidates
+    // Rotation or distant translation perturbs their measured angles by a few
+    // ulps. Group ties against the best valid score using its quantization
+    // uncertainty, never in the sort comparator (a pairwise tolerance would
+    // not define a total order).
+    if let Some(pos) = candidates.iter().position(|&(idx, _, _)| is_valid_fan_center(idx)) {
+        let (idx, best, tie_rel) = candidates[pos];
+        let tied = candidates[pos..]
             .iter()
-            .take_while(|(_, score)| *score <= best * (1. + 1e-10))
-            .map(|&(i, _)| i)
+            .take_while(|&&(_, score, _)| score <= best * (1. + tie_rel))
+            .filter(|&&(i, _, _)| is_valid_fan_center(i))
+            .map(|&(i, _, _)| i)
             .min();
-        if let Some(first) = tied.filter(|&i| i < idx && is_valid_fan_center(i)) {
-            return Some(first);
-        }
-        return Some(idx);
+        return Some(tied.unwrap_or(idx));
     }
 
     // If no candidate is valid, try all vertices as a fallback
@@ -5072,6 +5082,7 @@ fn cylindrical_face_grid(
                 })
             })
         });
+        let perp_caps = perpendicular_planar_caps(topo, geom, face_id, cyl);
         if let Some(mesh) = tessellate_ruled_two_chain(
             cyl,
             &verts,
@@ -5090,6 +5101,7 @@ fn cylindrical_face_grid(
             topo.shallow_drill,
             topo.fixed_blind,
             graph_bore,
+            perp_caps,
             topo.follows_rounded_stock(face.surface_index),
             precise.as_deref_mut(),
             // Clipped turns retain moving angular stations on their
@@ -5712,6 +5724,77 @@ fn orient_strip_outward(
 /// neighboring faces and the twin blend sharing the cut curve; where one
 /// chain lacks a column present in the other, its value is interpolated
 /// between its own adjacent points.
+/// Whether a cylindrical face's outer loop consists of two contiguous rails on
+/// distinct planar caps perpendicular to `cyl.axis`, joined by two single
+/// non-cap (generator or seam) half-edges.
+///
+/// Uses translation-invariant surface directions (`Plane::normal_dir × cyl.axis`)
+/// and B-rep twin adjacency, so world-coordinate roundoff at large translations
+/// cannot misclassify constant-`v` rails as non-flat.
+fn perpendicular_planar_caps(
+    topo: &Topology,
+    geom: &GeometryStore,
+    face_id: FaceId,
+    cyl: &solidgrad_geom::CylinderSurface,
+) -> bool {
+    let face = &topo.faces[face_id];
+    if !face.inner_loops.is_empty() {
+        return false;
+    }
+    let axis = *cyl.axis.as_ref();
+    let mut n_gaps = 0u8;
+    let mut cap_a: Option<FaceId> = None;
+    let mut cap_b: Option<FaceId> = None;
+    let mut len_a = 0usize;
+    let mut len_b = 0usize;
+    for he in topo.loop_half_edges(face.outer_loop) {
+        let Some(twin) = topo.half_edges.get(he).and_then(|h| h.twin) else {
+            return false;
+        };
+        let Some(peer) = topo
+            .half_edges
+            .get(twin)
+            .and_then(|h| h.loop_id)
+            .and_then(|l| topo.loops.get(l))
+            .and_then(|l| l.face)
+        else {
+            return false;
+        };
+        let Some(peer_face) = topo.faces.get(peer) else {
+            return false;
+        };
+        let Some(surface) = geom.surfaces.get(peer_face.surface_index) else {
+            return false;
+        };
+        let cap = surface
+            .as_any()
+            .downcast_ref::<solidgrad_geom::Plane>()
+            .filter(|p| p.normal_dir.as_ref().cross(axis).norm() < 1e-9)
+            .map(|_| peer);
+        match cap {
+            None => {
+                if n_gaps == 2 {
+                    return false;
+                }
+                n_gaps += 1;
+            }
+            Some(c) if n_gaps == 1 => {
+                if *cap_a.get_or_insert(c) != c {
+                    return false;
+                }
+                len_a += 1;
+            }
+            Some(c) => {
+                if *cap_b.get_or_insert(c) != c {
+                    return false;
+                }
+                len_b += 1;
+            }
+        }
+    }
+    n_gaps == 2 && len_a > 0 && len_b > 0 && cap_a != cap_b
+}
+
 fn tessellate_ruled_two_chain(
     cyl: &solidgrad_geom::CylinderSurface,
     verts: &[Point3],
@@ -5724,6 +5807,7 @@ fn tessellate_ruled_two_chain(
     shallow: bool,
     fixed_blind: bool,
     graph_bore: bool,
+    perp_caps: bool,
     rounded_box: bool,
     precise: Option<&mut Vec<Point3>>,
     rulings: Option<&mut Vec<StripSample>>,
@@ -5867,6 +5951,27 @@ fn tessellate_ruled_two_chain(
         return None;
     }
 
+    // Allow one nanometre of tangential mismatch on rounded rims,
+    // increasing with the coordinate ulp, up to the same angular
+    // limit used above for connector steps. Preserve both rims.
+    let world = cyl
+        .center
+        .x
+        .abs()
+        .max(cyl.center.y.abs())
+        .max(cyl.center.z.abs());
+    let linear = (16.0 * f64::EPSILON * world).clamp(1e-6, 1e-5);
+    let paired_tol = (linear / cyl.radius.abs().max(1e-12)).clamp(1e-7, SPIKE_U);
+    // When topology proves both rails lie on distinct planes perpendicular to
+    // the cylinder axis, allow world-coordinate roundoff in axial `v` (still
+    // strictly below 1% of wall height). Unproven rails retain the 1e-9 floor.
+    let height = (chain_a[0].1 - chain_b[0].1).abs();
+    let v_tol = if perp_caps {
+        (16.0 * f64::EPSILON * world).min(0.01 * height).max(1e-9)
+    } else {
+        1e-9
+    };
+
     // Constant-v on both chains → rectangle → grid path.
     let spread = |c: &[(f64, f64)]| {
         let (mn, mx) = c
@@ -5892,8 +5997,8 @@ fn tessellate_ruled_two_chain(
             .windows(2)
             .all(|p| p[1].0 - p[0].0 <= 2.0 * PI / target_segments.max(3) as f64 + RUN_EPS);
     if !short_strip
-        && spread(&chain_a) < 1e-9
-        && spread(&chain_b) < 1e-9
+        && spread(&chain_a) < v_tol
+        && spread(&chain_b) < v_tol
         && (chain_a.len() <= 4 || chain_b.len() <= 4)
     {
         return None;
@@ -5961,11 +6066,12 @@ fn tessellate_ruled_two_chain(
         // safe at any density: their rails ARE the neighboring faces'
         // curves. Only unpaired chains need the density gate, where
         // verbatim rendering of a sparse rail would lose real volume.
+        let u_pair_tol = if perp_caps { paired_tol } else { RUN_EPS.max(1e-7) };
         let paired = chain_a.len() == chain_b.len()
             && chain_a
                 .iter()
                 .zip(chain_b.iter())
-                .all(|(a, b)| (a.0 - b.0).abs() <= RUN_EPS.max(1e-7));
+                .all(|(a, b)| (a.0 - b.0).abs() <= u_pair_tol);
         let sag_step = 2.0
             * (1.0 - 5e-3 / cyl.radius.abs().max(1e-6))
                 .clamp(-1.0, 1.0)
@@ -6022,21 +6128,9 @@ fn tessellate_ruled_two_chain(
     // — get the requested height subdivision, as the grid path would have
     // given them. Columns at equal u on a cylinder are rulings, so the row
     // points interpolate exactly onto the surface; the rails stay verbatim.
-    let flat = |c: &[(f64, f64)]| c.iter().all(|p| (p.1 - c[0].1).abs() < 1e-9);
+    let flat = |c: &[(f64, f64)]| c.iter().all(|p| (p.1 - c[0].1).abs() < v_tol);
     let rows = height_rows.max(1) as usize;
-    // Allow one nanometre of tangential mismatch on rounded rims,
-    // increasing with the coordinate ulp, up to the same angular
-    // limit used above for connector steps. Preserve both rims.
-    let world = cyl
-        .center
-        .x
-        .abs()
-        .max(cyl.center.y.abs())
-        .max(cyl.center.z.abs());
-    let linear = (16.0 * f64::EPSILON * world).clamp(1e-6, 1e-5);
-    let paired_tol = (linear / cyl.radius.abs().max(1e-12)).clamp(1e-7, SPIKE_U);
-    if rows > 1
-        && pts_a.len() == pts_b.len()
+    let paired_flat = pts_a.len() == pts_b.len()
         && chain_a.len() == chain_b.len()
         // A periodic wall in a trimmed graph has matching
         // generators even on a curved roof. Interpolate both moving
@@ -6045,8 +6139,8 @@ fn tessellate_ruled_two_chain(
         && chain_a
             .iter()
             .zip(chain_b.iter())
-            .all(|(a, b)| (a.0 - b.0).abs() <= paired_tol)
-    {
+            .all(|(a, b)| (a.0 - b.0).abs() <= paired_tol);
+    if rows > 1 && paired_flat {
         // Keep the straight generators at the ends of an open strip
         // unsplit, just like the grid path. Its planar neighbours use
         // one edge. A closed strip has no such boundary.
@@ -6204,6 +6298,11 @@ fn tessellate_ruled_two_chain(
         // at a regular, centered two-ring crossing.
         if aligned_columns || transverse_stock || crossing_wall {
             midpoint(&chain_a, i, project_a) <= midpoint(&chain_b, j, project_b) + 2.0 * RUN_EPS
+        } else if perp_caps && paired_flat {
+            // Every column on the two perpendicular planar caps is paired
+            // within `paired_tol`. Step in column order so world-coordinate
+            // roundoff in `u` cannot flip diagonals on a single-row wall.
+            i <= j
         } else {
             // Paired generators have equal longitudes. An edit can
             // reverse their last-bit order without moving the column.
@@ -11569,6 +11668,7 @@ mod tests {
                 false,
                 false,
                 false,
+                false,
                 Some(&mut precise),
                 Some(&mut rulings),
             )
@@ -11583,6 +11683,197 @@ mod tests {
                 let StripSample::Generator(mid, a, b, t) = sample else { panic!("expected generator") };
                 let p = precise[a as usize];
                 assert_eq!(precise[mid as usize], p + (precise[b as usize] - p) * t);
+            }
+        }
+    }
+
+    #[test]
+    fn perpendicular_caps_keep_rows_under_distant_tilt_and_reject_slanted_or_unproven_rails() {
+        use solidgrad_geom::{CylinderSurface, Plane};
+        use solidgrad_topo::{HalfEdgeId, Orientation, Topology, VertexId};
+
+        // Construct a tilted cylinder wall with 1e8-scale world coordinates where
+        // axial `v` roundoff (~2e-8 mm) exceeds the 1e-9 floor.
+        let tilt = 44.509_f64.to_radians();
+        let (s, c) = tilt.sin_cos();
+        let axis = solidgrad_math::Dir3::new_normalize(Vec3::new(0., -s, c));
+        let ref_dir = solidgrad_math::Dir3::new_normalize(Vec3::new(1., 0., 0.));
+        let y_dir = axis.as_ref().cross(ref_dir.as_ref());
+        let center = Point3::new(47_584_697.8, -79_077_748.0, -30_075_857.0);
+        let cyl = CylinderSurface {
+            center,
+            axis,
+            ref_dir,
+            radius: 1.0,
+        };
+        let eval = |i: usize, v: f64, du: f64| -> Point3 {
+            let u = PI * i as f64 / 24. + du;
+            center + *ref_dir.as_ref() * (cyl.radius * u.cos()) + y_dir * (cyl.radius * u.sin()) + *axis.as_ref() * v
+        };
+        let rim_a: Vec<_> = (0..=24).map(|i| eval(i, 0., 0.)).chain((0..=24).rev().map(|i| eval(i, 10., 2e-8))).collect();
+        let rim_b: Vec<_> = (0..=24).map(|i| eval(i, 0., 0.)).chain((0..=24).rev().map(|i| eval(i, 10., -2e-8))).collect();
+        // Without B-rep proof (`perp_caps = false`), roundoff drops to 1 row
+        // and flips diagonals at height_rows = 1.
+        let mut r_unproven = vec![];
+        tessellate_ruled_two_chain(
+            &cyl, &rim_a, false, 48, 2, false, false, None, false, false, false, false, false,
+            None, Some(&mut r_unproven),
+        ).unwrap();
+        assert_eq!(r_unproven.len(), 0);
+        // With B-rep proof (`perp_caps = true`), 2-row rulings survive and 1-row
+        // diagonals stay identical across ±2e-8 rad longitude roundoff.
+        let mut r_proven = vec![];
+        tessellate_ruled_two_chain(
+            &cyl, &rim_a, false, 48, 2, false, false, None, false, false, false, true, false,
+            None, Some(&mut r_proven),
+        ).unwrap();
+        assert_eq!(r_proven.len(), 23);
+        let m1_a = tessellate_ruled_two_chain(
+            &cyl, &rim_a, false, 48, 1, false, false, None, false, false, false, true, false,
+            None, None,
+        ).unwrap();
+        let m1_b = tessellate_ruled_two_chain(
+            &cyl, &rim_b, false, 48, 1, false, false, None, false, false, false, true, false,
+            None, None,
+        ).unwrap();
+        assert_eq!(m1_a.indices, m1_b.indices);
+
+        // Verify `perpendicular_planar_caps` accepts two distinct perpendicular
+        // planar caps and rejects slanted, curved, same-cap, or split-generator loops.
+        let build_wall = |top_kind: u8, split_gen: bool| -> (Topology, GeometryStore, FaceId) {
+            let mut topo = Topology::new();
+            let mut geom = GeometryStore::new();
+            let s_cyl = geom.add_surface(Box::new(cyl.clone()));
+            let s_bot = geom.add_surface(Box::new(Plane::from_normal(center, *axis.as_ref())));
+            let s_top = match top_kind {
+                0 => geom.add_surface(Box::new(Plane::from_normal(
+                    center + *axis.as_ref() * 10.,
+                    *axis.as_ref(),
+                ))),
+                1 => {
+                    // Slanted by 1 degree: must be rejected.
+                    let slant = (45.509_f64).to_radians();
+                    geom.add_surface(Box::new(Plane::from_normal(
+                        center + *axis.as_ref() * 10.,
+                        Vec3::new(0., -slant.sin(), slant.cos()),
+                    )))
+                }
+                _ => geom.add_surface(Box::new(CylinderSurface::new(2.0))),
+            };
+            let s_side = geom.add_surface(Box::new(Plane::from_normal(center, *ref_dir.as_ref())));
+            let pts = [
+                eval(0, 0., 0.),
+                eval(24, 0., 0.),
+                eval(24, 10., 0.),
+                eval(0, 10., 0.),
+                eval(0, 5., 0.),
+            ];
+            let vs: Vec<_> = pts.iter().map(|&p| topo.add_vertex(p)).collect();
+            fn add_dummy_face(
+                topo: &mut Topology,
+                surf: usize,
+                u: VertexId,
+                v: VertexId,
+            ) -> HalfEdgeId {
+                let h1 = topo.add_half_edge(u);
+                let h2 = topo.add_half_edge(v);
+                let l = topo.add_loop(&[h1, h2]);
+                topo.add_face(l, surf, Orientation::Forward);
+                h1
+            }
+            let bot_twin = add_dummy_face(&mut topo, s_bot, vs[1], vs[0]);
+            let top_twin = add_dummy_face(&mut topo, s_top, vs[3], vs[2]);
+            let side1_twin = add_dummy_face(&mut topo, s_side, vs[2], vs[1]);
+            let (gen_hes, gen_twins) = if split_gen {
+                let ha = topo.add_half_edge(vs[3]);
+                let hb = topo.add_half_edge(vs[4]);
+                let ta = add_dummy_face(&mut topo, s_side, vs[4], vs[3]);
+                let tb = add_dummy_face(&mut topo, s_side, vs[0], vs[4]);
+                (vec![ha, hb], vec![ta, tb])
+            } else {
+                let ha = topo.add_half_edge(vs[3]);
+                let ta = add_dummy_face(&mut topo, s_side, vs[0], vs[3]);
+                (vec![ha], vec![ta])
+            };
+            let h_bot = topo.add_half_edge(vs[0]);
+            let h_s1 = topo.add_half_edge(vs[1]);
+            let h_top = topo.add_half_edge(vs[2]);
+            let mut ring = vec![h_bot, h_s1, h_top];
+            ring.extend_from_slice(&gen_hes);
+            let outer = topo.add_loop(&ring);
+            let wall = topo.add_face(outer, s_cyl, Orientation::Forward);
+            topo.add_edge(h_bot, bot_twin);
+            topo.add_edge(h_s1, side1_twin);
+            topo.add_edge(h_top, top_twin);
+            for (h, t) in gen_hes.into_iter().zip(gen_twins) {
+                topo.add_edge(h, t);
+            }
+            (topo, geom, wall)
+        };
+        let (t0, g0, w0) = build_wall(0, false);
+        assert!(perpendicular_planar_caps(&t0, &g0, w0, &cyl));
+        let (t1, g1, w1) = build_wall(1, false);
+        assert!(!perpendicular_planar_caps(&t1, &g1, w1, &cyl));
+        let (t2, g2, w2) = build_wall(2, false);
+        assert!(!perpendicular_planar_caps(&t2, &g2, w2, &cyl));
+        let (t3, g3, w3) = build_wall(0, true);
+        assert!(!perpendicular_planar_caps(&t3, &g3, w3, &cyl));
+    }
+
+    #[test]
+    fn distant_fan_center_preserves_symmetric_ties_without_merging_asymmetric_corners() {
+        let stadium = |r1: f64, r2: f64, len: f64, segs: usize, spin_deg: f64, offset: Vec3| -> Vec<Point3> {
+            let (ss, cs) = spin_deg.to_radians().sin_cos();
+            let (st, ct) = 44.5_f64.to_radians().sin_cos();
+            let map = |x: f64, y: f64| -> Point3 {
+                let rx = cs * x - ss * y;
+                let ry = ss * x + cs * y;
+                Point3::new(rx, ct * ry, st * ry) + offset
+            };
+            let mut pts = Vec::new();
+            let alpha = ((r2 - r1) / len).asin();
+            // Right arc (r1) centered at (+len/2, 0), tangent to both sides
+            let r1_start = -0.5 * PI + alpha;
+            let r1_span = PI - 2.0 * alpha;
+            for i in 0..=segs {
+                let a = r1_start + r1_span * i as f64 / segs as f64;
+                pts.push(map(0.5 * len + r1 * a.cos(), r1 * a.sin()));
+            }
+            // Left arc (r2) centered at (-len/2, 0), tangent to both sides
+            let r2_start = 0.5 * PI - alpha;
+            let r2_span = PI + 2.0 * alpha;
+            for i in 0..=segs {
+                let a = r2_start + r2_span * i as f64 / segs as f64;
+                pts.push(map(-0.5 * len + r2 * a.cos(), r2 * a.sin()));
+            }
+            pts
+        };
+        let far = Vec3::new(47_584_697.8, -79_077_748.0, -30_075_857.0);
+        for segs in [24, 64] {
+            let local = stadium(1.0, 1.0, 5.0, segs, 29.0, Vec3::zeros());
+            let expected = find_best_fan_center(&local).unwrap();
+            assert_eq!(expected, 0);
+            for delta in [-1e-4, 0.0, 1e-4] {
+                let placed = stadium(1.0, 1.0, 5.0, segs, 29.0 + delta, far);
+                assert_eq!(
+                    find_best_fan_center(&placed),
+                    Some(expected),
+                    "segs={segs} delta={delta}"
+                );
+            }
+            // Asymmetric tapered stadium (r1=1.0 < r2=1.2): wider end has strictly
+            // longer adjacent chords (lower score) and must stay distinct from r1,
+            // while its two symmetric junctions tie to the first index on r2 (segs + 1).
+            let asym_local = stadium(1.0, 1.2, 5.0, segs, 29.0, Vec3::zeros());
+            let asym_expected = find_best_fan_center(&asym_local).unwrap();
+            assert_eq!(asym_expected, segs + 1);
+            for delta in [-1e-4, 0.0, 1e-4] {
+                let asym_placed = stadium(1.0, 1.2, 5.0, segs, 29.0 + delta, far);
+                assert_eq!(
+                    find_best_fan_center(&asym_placed),
+                    Some(asym_expected),
+                    "asym segs={segs} delta={delta}"
+                );
             }
         }
     }

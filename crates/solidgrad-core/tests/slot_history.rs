@@ -888,3 +888,93 @@ fn distant_sketch_rims_follow_the_full_tool_spin() {
         }
     }
 }
+
+#[test]
+fn tilted_slot_and_prism_keep_fresh_mesh_layouts_across_small_angle_edits() {
+    let poses = [
+        (44.509_f64, None, [0., -11_281_934.6, 0.]),
+        (65.242_f64, None, [47_584_697.8, -79_077_748.0, -30_075_857.0]),
+        (
+            17.0_f64,
+            Some(([0.43, -0.71, 0.55], 112.4)),
+            [-32_100_000.0, 61_400_000.0, -18_900_000.0],
+        ),
+    ];
+    let theta = vec![1., 6., 29., 0.7];
+    for target in [2, 4] {
+        for &(tilt_x, oblique, shift) in &poses {
+            let mut local_spec = spec(false);
+            local_spec.nodes.push(NodeOp::Rotate {
+                target,
+                x_deg: Expr::constant(tilt_x),
+                y_deg: Expr::constant(0.),
+                z_deg: Expr::constant(0.),
+            });
+            local_spec.output = 5;
+            if let Some((axis, angle_deg)) = oblique {
+                local_spec.nodes.push(NodeOp::RotateAxis {
+                    target: local_spec.output,
+                    axis: axis.map(Expr::constant),
+                    origin: [0.; 3].map(Expr::constant),
+                    angle_deg: Expr::constant(angle_deg),
+                });
+                local_spec.output += 1;
+            }
+            let mut placed_spec = local_spec.clone();
+            placed_spec.nodes.push(NodeOp::Translate {
+                target: placed_spec.output,
+                x: Expr::constant(shift[0]),
+                y: Expr::constant(shift[1]),
+                z: Expr::constant(shift[2]),
+            });
+            placed_spec.output += 1;
+            placed_spec.nodes.push(NodeOp::Translate {
+                target: placed_spec.output,
+                x: Expr::param(2),
+                y: Expr::constant(0.),
+                z: Expr::param(0),
+            });
+            placed_spec.output += 1;
+            let local_prog = Arc::new(Program::from_spec(local_spec).unwrap());
+            let placed_prog = Arc::new(Program::from_spec(placed_spec).unwrap());
+            for (n, hs) in [(48, 2), (128, 2), (48, 1)] {
+                let loc = Capture::new(local_prog.clone(), theta.clone(), n, hs, None).unwrap();
+                let base = Capture::new(placed_prog.clone(), theta.clone(), n, hs, None).unwrap();
+                assert_eq!(base.triangles(), loc.triangles());
+                assert_eq!(base.attr_triangles(), loc.attr_triangles());
+                assert_eq!(base.triangle_faces(), loc.triangle_faces());
+                base.check_mesh_motion().unwrap();
+                // Verify watertight closure and Euler characteristic (0 cut, 2 prism).
+                let mut edges = HashSet::new();
+                for &[u, v, w] in base.triangles() {
+                    for (i, j) in [(u, v), (v, w), (w, u)] {
+                        assert!(i != j && edges.insert((i, j)));
+                    }
+                }
+                assert!(edges.iter().all(|&(i, j)| edges.contains(&(j, i))));
+                let euler = base.positions().len() as isize - (edges.len() / 2) as isize
+                    + base.triangles().len() as isize;
+                assert_eq!(euler, if target == 4 { 0 } else { 2 });
+                // Small fresh edits retain exact layout at every step size.
+                for delta in [-1e-3, -1e-4, -1e-5, 1e-5, 1e-4, 1e-3] {
+                    let mut q = theta.clone();
+                    q[2] += delta;
+                    let edited = Capture::new(placed_prog.clone(), q, n, hs, None).unwrap();
+                    assert!(
+                        base.same_mesh_layout(&edited),
+                        "layout switched for target={target}, tilt={tilt_x}, n={n}, hs={hs}, delta={delta}"
+                    );
+                }
+                // Strict frozen replay correspondence guard remains intact.
+                for big in [0.01, 0.1] {
+                    let mut q = theta.clone();
+                    q[2] += big;
+                    assert!(
+                        base.evaluate_frozen_at(&q).is_err(),
+                        "expected frozen correspondence refusal at delta={big}"
+                    );
+                }
+            }
+        }
+    }
+}

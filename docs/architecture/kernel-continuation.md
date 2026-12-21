@@ -46,7 +46,7 @@ apply throughout. Update this table in place with verified evidence.
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
-| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md), [shared traversal, fillet motion and costs](../benchmarks/fillet-motion.md) verified on the recorded examples. Events and acceptance review remain open. |
+| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. Rank loss, per-output validity and acceptance review remain open. |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
@@ -272,15 +272,35 @@ even at zero loss. The ordinary Python path remains the reference.
   `b586487d351b2ba400cdfdaf6438a6b6b0910dde7d9ac1f9e3a62922c4136e1e`.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A5.** Verify the boundary between a valid local
-derivative and a reusable mesh on edits. Start with the 4.9999
-ambiguity above and the existing plate layout and seam controls.
-Use recorded identities to test stale or unrelated builds, topology
-and grid changes, rank loss and both sides of contact. Preserve generic
-replay refusals unless a separate correspondence proof applies. Check
-that the optimizer rejects invalid gradients and retains the accepted
-parameters. Distinguish continuous and mesh validity. Compare equivalent
-orders for invariant outputs and retain the side-wall construction errors.
+**A5 box replay and optimizer checks.** The [closure sweep and replay](../benchmarks/fillet-replay.md)
+at `7e1d1e6d` supersede the near-contact mesh evidence above. The
+local rates were accurate even with open edges. Using a common weld
+tolerance for precise rounded-box samples reduced defective meshes
+from 31/56 to 0/56. Recorded replay verifies ordered generating walls,
+trim loops and samples on a fresh graph. It accepted all 240 edits
+and all 32 near-contact perturbations. Generic replay still refused
+the latter. The Python optimizer now rejects nonfinite gradients in
+all groups before Adam. Two invalid trials restored both variables,
+then a new run accepted a smaller step inside the contact limit.
+
+- All ten workloads met the A0 timing and heap limits in the paired
+  comparisons. Nine plate traces matched the previous checkpoint.
+- Release Rust passed 1,280 with five ignored. All three instrumented
+  tests and two separate exchange tests passed across seven STEP
+  round trips. Two diagnostics and the long flywheel remain unrun.
+- Pytest passed 1,149 with 18 GPU or optional joined-bore skips using
+  `python/solidgrad/_solidgrad.abi3.so` with SHA-256
+  `a28209fa1f52858c9f473686097251c60201d40cdd6d9cf40dee9fc5054cd889`.
+  OCCT passed 30 solids and 42 derivative rows.
+
+**Next action for A5.** Test loss of rank and unsupported derivatives
+on geometry that still builds. Start with the [plate seam and grid
+controls](../benchmarks/frozen-plate.md) and the fillet constraints.
+Check mesh and continuous validity independently, including zero loads
+and cancellation. Ensure a derivative refusal cannot cause an optimizer
+update. Preserve the distinction between ordinary Python captures and
+opt-in recorded Rust replay. Compare invariant outputs for equivalent
+construction orders and retain the side-wall construction errors.
 Review both families against every
 [acceptance criterion](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
 before A6. Feature expansion stays gated.

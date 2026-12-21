@@ -67,8 +67,9 @@ correctly refused all four perturbed samples within its 0.001 ambiguity
 radius. We kept that guard. Fresh meshes matched vertex slots, UV
 samples and triangles, allowing an independent central difference at
 step 10⁻⁵. Maximum position-rate error was 1.19 × 10⁻¹⁰ across 832
-rates. This establishes local accuracy. Safe reuse across edits still
-requires its own correspondence check.
+rates. This establishes local position accuracy only. The subsequent
+[mesh and replay study](fillet-replay.md) found 84 open edges on this
+mesh and corrected the weld. Use that study for closure and reuse.
 
 ## Accuracy
 

@@ -48,7 +48,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. Implement shared reverse before confirmation. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) verified on development cases. Run reserved confirmation. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -397,24 +397,40 @@ timing runs and all heap checks passed.
   Release extension SHA-256 is
   `bb4890f116bbb6060584e77e71140df18225eb9b100dfae94cde56f986fd3164`.
 
-**Next action for A6.** Bind the centered prism and cut to the
-[shared traversal](../../crates/solidgrad-core/src/program/traversal.rs).
-Start with a signed tensor loss. Transpose the moving section integral
-to local wall, cap and placement inputs and propagate through the
-[scalar graph](../../crates/solidgrad-core/src/program/linear.rs).
-Check the dot product against the analytical columns before expanding
-to tilted, split and unequal-radius cases. Require one reverse visit
-per reached node and no column loop, surface searches, probes or
-rebuilds in the new pullback. Check shared parameters, cancellation,
-changing sweeps at zero load and stale records. Keep the Jacobian
-reference available. Measure cost and leave seed 137218 untouched
-until the method is fixed.
+**A6 shared inertia reverse pass.** At `9d742691` the
+[opt-in pullback](../benchmarks/inertia-reverse.md) passed all 832
+Python checks. It visited each reached operation once on 216 native
+inputs with zero columns, searches, probes or rebuilds. It binds
+fixed XY sketches, normal extrusions, in-plane tool placements,
+unplaced box stock and final Euler poses. The default retains
+the analytical Jacobian. Both architecture timing runs and all
+heap checks passed.
+
+- The 64-parameter, 64-translation development case measured 173 µs
+  for the first shared backward versus 2,859 µs for columns, and
+  44 versus 54 µs on repeat. Keep the 59 small-step discrepancies,
+  two large-offset refusals and 56 rejected wall controls visible.
+- Rust passed 1,289 with five ignored. Four trace tests and two
+  ignored STEP tests passed separately. Pytest passed 1,205 with
+  18 skips. OCCT passed 30 solids and 42 derivative checks. See
+  the report for unrun cases and limits. The release extension
+  SHA-256 is
+  `246b3de42df0e474240ccbb43f0adc21852b3de467de2201a483379dabbff7c5`.
+
+**Next action for A6.** Freeze the method at `9d742691` and run
+the reserved slot evaluation below. Before running, record the
+distribution, variants, reference formulas, signed weights, grids,
+capture modes, thresholds and exact revisions. Compare the reference
+Jacobian and shared pullback against the independent formulas on all
+96 programs. Check native STEP at all three OCCT tolerances. Preserve
+the first results including refusals. Keep any follow-up development
+separate from this confirmation and the section 9 independent study.
 
 ## Feature backlog
 
 1. [Continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).
    The [development report](../benchmarks/plate-inertia.md) links the
-   archived 208 cases and drivers. Complete recorded motion and then
+   archived 208 cases and drivers. Use seed 137218 to
    test 24 fresh placements with all four prism, cut and arc variants.
    Use the original confirmation distribution in
    [study136.py](https://github.com/lassiiter/solidgrad-benchmarks/blob/62b8b4f4884d9150f7e4860b9d0d8be77a7a0568/historical/0ddbd2714/docs/results/slot-moments/study136.py.gz)

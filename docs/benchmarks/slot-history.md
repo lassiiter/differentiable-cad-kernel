@@ -122,7 +122,6 @@ tests of those crates also reached the existing approximate constant
 in [the sphere test](../../crates/solidgrad-booleans/src/trim.rs)
 and failed there.
 
-The remaining task is to send all six inertia weights through the
-shared reverse traversal once. Retain the full analytical Jacobian
-as a development reference. The reserved 24 placements remain
-unopened pending a fixed method.
+The [next checkpoint](inertia-reverse.md) sends all six inertia
+weights through the shared reverse traversal once. It retains the
+full analytical Jacobian as a development reference.

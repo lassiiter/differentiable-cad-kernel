@@ -16,8 +16,9 @@ Rust derivatives for fixed-axis through-cuts and all-edge box fillets.
 The [slot inertia study](plate-inertia.md) checks the continuous
 tensor and its rates on 208 symmetric programs. Python inertia
 gradients now use [recorded slot faces](slot-history.md) on supported
-cuts. The shared reverse pass for inertia remains open. Ordinary mesh
-and first-moment gradients retain their existing paths.
+cuts. The [opt-in shared reverse pass](inertia-reverse.md) handles
+weighted inertia losses on XY profiles. Reserved confirmation remains
+open. Ordinary mesh and first-moment gradients retain their existing paths.
 
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |

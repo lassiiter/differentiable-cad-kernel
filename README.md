@@ -137,6 +137,11 @@ integrates the B-rep at unit density and supports first derivatives.
 For symmetric slots, these measurements distinguish changes in radius,
 span and angle that leave volume and centroid unchanged.
 
+For weighted losses on supported XY sketches, use
+[`program.plate_inertia(theta, shared_reverse=True)`](docs/benchmarks/inertia-reverse.md#usage-and-limits)
+to visit each operation once in backward. The default caches the full
+analytical Jacobian.
+
 ## Model an editable freeform roof
 
 Use `m.bicubic_block(12., 10., 8., [lift, -1., 4., -3.])` for a rectangular

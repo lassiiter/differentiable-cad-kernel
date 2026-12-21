@@ -122,7 +122,8 @@ arc sweep control returned a value and refused derivatives before a
 probe, even under zero load. The through-cut path still made 480
 surface comparisons on this centered fixture at the tested revision.
 The [next checkpoint](slot-history.md) replaced those searches with
-recorded face transfers. The parameter loop remains.
+recorded face transfers. An [opt-in reverse pass](inertia-reverse.md)
+now avoids the parameter loop on supported XY profiles.
 
 At 48 segments, median Python forward time across the 208 inputs
 was 714 µs with a fresh capture and 80 µs with a retained one. The

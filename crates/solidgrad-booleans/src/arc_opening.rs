@@ -231,6 +231,18 @@ impl Section {
     }
 }
 
+/// In an arc extrusion, count two straight rails in addition to the
+/// planar caps. A circular segment closed by one chord is a separate
+/// construction whose cap and wall may have different subdivisions.
+pub(super) fn has_slot_walls(tool: &BRepSolid) -> bool {
+    tool.topology
+        .faces
+        .values()
+        .filter(|f| f.sketch_arc_steps.is_none())
+        .nth(3)
+        .is_some()
+}
+
 pub(super) fn apply(
     stock: &BRepSolid,
     tool: &BRepSolid,

@@ -20,14 +20,7 @@ pub(super) fn apply(
     faces: &[usize],
     mut history: Option<&mut crate::history::Draft>,
 ) -> Option<Result<BRepSolid, SsiError>> {
-    let t = &tool.topology;
-    // Require at least two straight walls besides the two end caps.
-    if t.faces
-        .values()
-        .filter(|f| f.sketch_arc_steps.is_none())
-        .count()
-        < 4
-    {
+    if !super::has_slot_walls(tool) {
         return None;
     }
     let z = *first.axis.as_ref();

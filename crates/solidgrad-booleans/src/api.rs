@@ -470,13 +470,27 @@ pub(crate) fn boolean_op_with_ssi_mode(
         let input = &solid_a.topology;
         if op == BooleanOp::Difference
             && matches!(ssi_mode, SsiMode::Exact)
-            && (report.open_edges > 0 || report.overused_edges > 0)
             && solid_b.topology.faces.values().any(|f| f.sketch_arc_steps.is_some())
         {
-            if crate::validate::overused_generator(brep) {
+            if (report.open_edges > 0 || report.overused_edges > 0)
+                && crate::validate::overused_generator(brep)
+            {
                 return Err(BooleanError::InvalidResult(ValidityError::NonManifoldGenerator));
             }
-            if report.open_edges > 0 && crate::validate::exposed_stock_edge(solid_a, brep) {
+            // A tessellation can close a gap between unmatched arc and
+            // cap uses. Check the exact result independently of the mesh
+            // report, including cuts that fell through to general sewing.
+            let slot = !report.degraded_p()
+                && input.faces.len() == 6
+                && crate::arc_opening::has_slot_walls(solid_b)
+                && input.faces.values().all(|face| {
+                    solid_a.geometry.surfaces[face.surface_index]
+                        .as_any()
+                        .is::<solidgrad_geom::Plane>()
+                });
+            if (slot && !crate::validate::paired_boundary(brep))
+                || (report.open_edges > 0 && crate::validate::exposed_stock_edge(solid_a, brep))
+            {
                 return Err(BooleanError::InvalidResult(ValidityError::OpenBoundary));
             }
         }

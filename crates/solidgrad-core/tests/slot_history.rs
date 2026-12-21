@@ -567,3 +567,49 @@ fn short_arc_replay_rejects_a_cap_diagonal_switch_even_for_a_small_edit() {
         }
     }
 }
+
+#[test]
+fn exact_slot_requires_sewn_edges_even_when_the_mesh_looks_closed() {
+    let angle = 15_f64.to_radians();
+    // At the larger origin the result had open triangles. At the
+    // smaller one the triangle report was clean despite missing twins.
+    for (origin, k, offset) in [
+        (100_000., 1., -1e-7),
+        (100_000., 1., -9e-8),
+        (50_000., -1., -1e-7),
+    ] {
+        let mut s = spec(false);
+        let NodeOp::Translate { x, .. } = &mut s.nodes[2] else {
+            unreachable!()
+        };
+        *x = Expr::Add {
+            a: Box::new(Expr::constant(origin + 10.)),
+            b: Box::new(Expr::param(3)),
+        };
+        s.nodes[4] = NodeOp::Translate {
+            target: 3,
+            x: Expr::constant(origin),
+            y: Expr::constant(0.),
+            z: Expr::constant(0.),
+        };
+        s.nodes.push(NodeOp::Difference { a: 4, b: 2 });
+        s.output = 5;
+        let p = Arc::new(Program::from_spec(s).unwrap());
+        let shift = 10. - k * angle.sin() - 3. * angle.cos();
+        let theta = |dx| vec![1., 6., 15., shift + dx];
+        let t = theta(offset);
+        for err in [
+            p.build_solid(&t).err(),
+            p.build_with_history(&t).err(),
+            p.export_step_bytes(&t).err(),
+            Capture::new_with_options(p.clone(), t.clone(), 48, 2, None, false).err(),
+            Capture::new(p.clone(), t, 128, 2, None).err(),
+        ] {
+            assert!(err.unwrap().to_string().contains("open boundary"));
+        }
+        let resolved = theta(-5e-7);
+        let h = Capture::new(p.clone(), resolved, 48, 2, None).unwrap();
+        h.check_mesh_motion().unwrap();
+        h.export_step_bytes().unwrap();
+    }
+}

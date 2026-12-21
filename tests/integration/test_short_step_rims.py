@@ -234,3 +234,55 @@ def test_subnanoradian_slot_wall(tmp_path, side):
     assert wall.Area() == pytest.approx(width * 10000., rel=.01)
     assert sorted(e.Length() for e in wall.Edges()) == pytest.approx(
         [width, width, 10000., 10000.], rel=.01)
+
+
+def test_distant_slot_preserves_inertia_symmetry(tmp_path):
+    """Decimal rounding on opposing caps can break mid-plane symmetry."""
+    import solidgrad as sg
+
+    cq = pytest.importorskip("cadquery")
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+
+    model = sg.Model()
+    r = model.param("radius", 1.)
+    angle = math.radians(15.)
+    shift = 10. - math.sin(angle) - 3. * math.cos(angle) - 2e-7
+    slot = (model.sketch().move_to(-3., -r).line_to(3., -r)
+            .arc_to(3., r, center=(3., 0.)).line_to(-3., r)
+            .arc_to(-3., -r, center=(-3., 0.)))
+    tool = slot.extrude(12.).rotate(0., 0., 15.).translate(100010. + shift, 7.5, -1.)
+    stock = model.cube(20., 15., 10.).translate(100000., 0., 0.)
+    program = model.compile(stock - tool)
+    path = tmp_path / "distant.step"
+    program.export_step([1.], path)
+    assert program.capture([1.], circle_segments=48).export_step_bytes() == path.read_bytes()
+    part = cq.importers.importStep(str(path)).val()
+    assert part.isValid() and len(part.Solids()) == 1
+    assert part.BoundingBox().xmin == pytest.approx(100000., abs=1e-7)
+    local = part.translate((-100000., 0., 0.))
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(local.wrapped, props, 1e-14)
+    inertia = props.MatrixOfInertia()
+    assert abs(inertia.Value(1, 3)) <= 1e-8
+    assert abs(inertia.Value(2, 3)) <= 1e-8
+
+
+@pytest.mark.parametrize("offset", [1e8, 1e9])
+def test_distant_tilted_cylinder_has_positive_volume(tmp_path, offset):
+    """A reader can accept an inverted shell at a periodic seam."""
+    import solidgrad as sg
+
+    cq = pytest.importorskip("cadquery")
+    model = sg.Model()
+    delta = (offset, -2 * offset, 3 * offset)
+    cylinder = model.cylinder(model.param("r", 3.), 8.)
+    program = model.compile(cylinder.translate(*delta).rotate(31., 0., 0.))
+    path = tmp_path / "tilted.step"
+    program.export_step([3.], path)
+    assert program.capture([3.], circle_segments=32).export_step_bytes() == path.read_bytes()
+    part = cq.importers.importStep(str(path)).val()
+    assert part.isValid() and len(part.Solids()) == 1
+    local = part.rotate((0., 0., 0.), (1., 0., 0.), -31.).translate(tuple(-v for v in delta))
+    assert local.Volume() == pytest.approx(72 * math.pi, rel=1e-6)
+    assert math.dist(local.Center().toTuple(), (0., 0., 4.)) < 1e-5

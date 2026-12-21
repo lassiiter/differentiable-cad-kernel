@@ -187,9 +187,15 @@ pub fn parse_any_axis_placement(file: &StepFile, id: u64) -> Result<AxisPlacemen
 
 /// Write a CARTESIAN_POINT to STEP format, returning the entity string (without ID).
 pub fn write_cartesian_point(p: &Point3, name: &str) -> String {
+    cartesian_point(p, name, 15)
+}
+
+/// With 16 digits after the leading digit, any finite binary64 coordinate
+/// round-trips. A rounded rim can otherwise drift relative to its cylinder.
+pub(crate) fn cartesian_point(p: &Point3, name: &str, decimals: usize) -> String {
     format!(
-        "CARTESIAN_POINT('{}', ({:.15E}, {:.15E}, {:.15E}))",
-        name, p.x, p.y, p.z
+        "CARTESIAN_POINT('{}', ({:.d$E}, {:.d$E}, {:.d$E}))",
+        name, p.x, p.y, p.z, d = decimals
     )
 }
 
@@ -286,6 +292,18 @@ END-ISO-10303-21;
         assert!(placement.location.x.abs() < 1e-10);
         assert!((placement.z_axis().as_ref().z - 1.0).abs() < 1e-10);
         assert!((placement.x_axis().as_ref().x - 1.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn point_round_trips_adjacent_world_coordinates() {
+        let x = 100_000_f64;
+        let next = f64::from_bits(x.to_bits() + 1);
+        let p = Point3::new(x, next, -next);
+        let point = cartesian_point(&p, "", 16);
+        let file = parse_step(&format!(
+            "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1 = {point};\nENDSEC;\nEND-ISO-10303-21;"
+        ));
+        assert_eq!(parse_cartesian_point(&file, 1).unwrap(), p);
     }
 
     #[test]

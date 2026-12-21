@@ -434,6 +434,7 @@ struct StepWriter<'a> {
     /// Off for edges whose two sides are already twinned half-edges: those
     /// are complete, and sharing them could only over-use them.
     share_curves: bool,
+    point_decimals: usize,
 }
 
 /// An emitted EDGE_CURVE, for reuse by the other side of its boundary.
@@ -451,6 +452,34 @@ enum CachedGeom {
         radius: f64,
         normal: Dir3,
     },
+}
+
+/// Preserve the extra digit on plane/cylinder solids with open trims.
+/// Periodic seams have a separate serialization contract (see seam.rs).
+/// Changing their point precision alone can invert distant tilted solids
+/// on import even when the reader reports a valid shell.
+fn point_decimals(solid: &BRepSolid) -> usize {
+    let t = &solid.topology;
+    let mut cylinder = false;
+    for face in t.faces.values() {
+        match solid.geometry.surfaces[face.surface_index].surface_type() {
+            SurfaceKind::Plane => (),
+            SurfaceKind::Cylinder => {
+                if !face.inner_loops.is_empty() {
+                    return 15;
+                }
+                for h in t.loop_half_edges(face.outer_loop) {
+                    let Some(twin) = t.half_edges[h].twin else { return 15; };
+                    if t.half_edges[twin].loop_id == Some(face.outer_loop) {
+                        return 15;
+                    }
+                }
+                cylinder = true;
+            }
+            _ => return 15,
+        }
+    }
+    if cylinder { 16 } else { 15 }
 }
 
 impl<'a> StepWriter<'a> {
@@ -479,6 +508,7 @@ impl<'a> StepWriter<'a> {
             junctions: Default::default(),
             orphan_faces: Default::default(),
             share_curves: true,
+            point_decimals: point_decimals(solid),
         }
     }
 
@@ -592,11 +622,15 @@ impl<'a> StepWriter<'a> {
         self.loop_map.insert(lid, id);
     }
 
+    fn point_text(&self, p: &Point3) -> String {
+        crate::entities::cartesian_point(p, "", self.point_decimals)
+    }
+
     fn write_points(&mut self) -> Result<(), StepError> {
         let topo = &self.solid.topology;
         for (vid, vertex) in &topo.vertices {
             let id = self.alloc_id();
-            let entity = write_cartesian_point(&vertex.point, "");
+            let entity = self.point_text(&vertex.point);
             self.emit(id, &entity);
             self.point_map.insert(vid, id);
         }
@@ -765,7 +799,7 @@ impl<'a> StepWriter<'a> {
     fn write_axis_placement(&mut self, placement: &AxisPlacement) -> Result<u64, StepError> {
         // Write location point
         let loc_id = self.alloc_id();
-        self.emit(loc_id, &write_cartesian_point(&placement.location, ""));
+        self.emit(loc_id, &self.point_text(&placement.location));
 
         // Write axis direction if present
         let axis_id = if let Some(axis) = placement.axis {
@@ -1047,7 +1081,7 @@ impl<'a> StepWriter<'a> {
                 let [u, v] = coords[i];
                 self.emit(id, &format!("CARTESIAN_POINT('',({u:.16E},{v:.16E}))"));
             } else {
-                self.emit(id, &write_cartesian_point(&pole.point, ""));
+                self.emit(id, &self.point_text(&pole.point));
             }
             points.push(format!("#{id}"));
         }
@@ -1248,7 +1282,7 @@ impl<'a> StepWriter<'a> {
                     .iter()
                     .map(|p| {
                         let pid = self.alloc_id();
-                        self.emit(pid, &write_cartesian_point(p, ""));
+                        self.emit(pid, &self.point_text(p));
                         format!("#{pid}")
                     })
                     .collect::<Vec<_>>()
@@ -1373,7 +1407,7 @@ impl<'a> StepWriter<'a> {
                     return (id, p);
                 }
                 let point_id = self.alloc_id();
-                self.emit(point_id, &write_cartesian_point(&p, ""));
+                self.emit(point_id, &self.point_text(&p));
                 let vertex_id = self.alloc_id();
                 self.emit(vertex_id, &write_vertex_point("", point_id));
                 synth_ids[i] = Some(vertex_id);
@@ -1486,7 +1520,7 @@ impl<'a> StepWriter<'a> {
         };
 
         let line_point_id = self.alloc_id();
-        self.emit(line_point_id, &write_cartesian_point(&start_point, ""));
+        self.emit(line_point_id, &self.point_text(&start_point));
 
         let dir_id = self.alloc_id();
         self.emit(dir_id, &write_direction(&dir, ""));
@@ -2086,7 +2120,7 @@ impl<'a> StepWriter<'a> {
 
             let sv = self.vertex_map[&v_end];
             let anti_point_id = self.alloc_id();
-            self.emit(anti_point_id, &write_cartesian_point(&antipode, ""));
+            self.emit(anti_point_id, &self.point_text(&antipode));
             let anti_vertex_id = self.alloc_id();
             self.emit(anti_vertex_id, &write_vertex_point("", anti_point_id));
 

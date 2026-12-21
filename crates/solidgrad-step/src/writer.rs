@@ -2320,6 +2320,23 @@ impl<'a> StepWriter<'a> {
         Ok(())
     }
 
+    /// OCCT can reverse an entire distant cylinder on import when its
+    /// periodic wall is the first face it classifies. A planar cap gives
+    /// the reader a stable first face. CLOSED_SHELL is a set, so changing
+    /// its iteration order preserves all face senses and edge uses.
+    fn prefer_caps_first(&self, faces: &[FaceId]) -> bool {
+        let [wall, a, b] = faces else { return false; };
+        let surface = |id: FaceId| {
+            &self.solid.geometry.surfaces[self.solid.topology.faces[id].surface_index]
+        };
+        surface(*wall)
+            .as_any()
+            .downcast_ref::<CylinderSurface>()
+            .is_some_and(distant_axis)
+            && surface(*a).surface_type() == SurfaceKind::Plane
+            && surface(*b).surface_type() == SurfaceKind::Plane
+    }
+
     fn write_shell(&mut self, id: solidgrad_topo::ShellId) -> u64 {
         let shell = &self.solid.topology.shells[id];
         let mut face_ids: Vec<u64> = shell.faces.iter().map(|fid| self.face_map[fid]).collect();
@@ -2327,6 +2344,8 @@ impl<'a> StepWriter<'a> {
             if let Some(i) = shell.faces.iter().position(|&id| id == first) {
                 face_ids[..=i].rotate_right(1);
             }
+        } else if self.prefer_caps_first(&shell.faces) {
+            face_ids.rotate_left(1);
         }
 
         let shell_id = self.alloc_id();

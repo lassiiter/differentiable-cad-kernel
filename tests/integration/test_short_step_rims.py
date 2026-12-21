@@ -268,8 +268,11 @@ def test_distant_slot_preserves_inertia_symmetry(tmp_path):
     assert abs(inertia.Value(2, 3)) <= 1e-8
 
 
-@pytest.mark.parametrize("offset", [1e8, 1e9])
-def test_distant_tilted_cylinder_has_positive_volume(tmp_path, offset):
+@pytest.mark.parametrize(
+    "offset, angle, move_first",
+    [(1e8, 31., True), (1e9, 31., True), (1e8, 73., True), (1e8, -73., False)],
+)
+def test_distant_tilted_cylinder_has_positive_volume(tmp_path, offset, angle, move_first):
     """A reader can accept an inverted shell at a periodic seam."""
     import solidgrad as sg
 
@@ -277,12 +280,22 @@ def test_distant_tilted_cylinder_has_positive_volume(tmp_path, offset):
     model = sg.Model()
     delta = (offset, -2 * offset, 3 * offset)
     cylinder = model.cylinder(model.param("r", 3.), 8.)
-    program = model.compile(cylinder.translate(*delta).rotate(31., 0., 0.))
+    if move_first:
+        cylinder = cylinder.translate(*delta)
+    cylinder = cylinder.rotate(angle, 0., 0.)
+    if not move_first:
+        cylinder = cylinder.translate(*delta)
+    program = model.compile(cylinder)
     path = tmp_path / "tilted.step"
     program.export_step([3.], path)
     assert program.capture([3.], circle_segments=32).export_step_bytes() == path.read_bytes()
     part = cq.importers.importStep(str(path)).val()
     assert part.isValid() and len(part.Solids()) == 1
-    local = part.rotate((0., 0., 0.), (1., 0., 0.), -31.).translate(tuple(-v for v in delta))
+    assert part.Volume() == pytest.approx(72 * math.pi, rel=1e-6)
+    undo = tuple(-v for v in delta)
+    local = part if move_first else part.translate(undo)
+    local = local.rotate((0., 0., 0.), (1., 0., 0.), -angle)
+    if move_first:
+        local = local.translate(undo)
     assert local.Volume() == pytest.approx(72 * math.pi, rel=1e-6)
     assert math.dist(local.Center().toTuple(), (0., 0., 4.)) < 1e-5

@@ -89,9 +89,8 @@ attribute or face arrays between local and distant placements. All
 48 local meshes paired each edge with a reverse use. On 12 translated
 cuts, 670 edges had only one use, ranging from eight to 98 per cut.
 Even the largest sampled surface residual was just 1.87 × 10⁻⁸ mm.
-Distance to the surface cannot certify connectivity. The [next
-target](../kernel-targets.md#tilted-slot-mesh-closure) is to trace
-the missing edges and restore closure.
+Distance to the surface cannot certify connectivity. The [next study](slot-tilted-mesh.md)
+traces these edges and verifies closure at both resolutions.
 
 ## Verification and cost
 

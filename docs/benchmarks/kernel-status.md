@@ -53,8 +53,11 @@ reduced angular velocity failures from 108 to zero in 240 captures.
 164 eligible placements, including 60 translated stock cases. The
 [centroidal frame](slot-centroid.md) resolves the four signed
 disagreements with the Jacobian. Eight signed errors remain against
-quadrature when moving both operands before cutting. In a separate
-stress test 12 of 24 tilted cuts have open meshes after translation. [Tilted cylinders](cylinder-orientation.md)
+quadrature when moving both operands before cutting. [Shared stations](slot-tilted-mesh.md)
+recover eight previously refused cases, giving 172 transpose passes
+and 20 construction failures. In a separate test all 384 tilted
+meshes close, but 82 of the 192 placed angle velocities miss the
+independent reference. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

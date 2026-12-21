@@ -1,4 +1,4 @@
-# Kernel development targets v1.157
+# Kernel development targets v1.158
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -222,6 +222,9 @@ Version 1.156 records translated stock coverage and follows the open
 
 Version 1.157 verifies centroidal gradients after final translations
 and targets [tilted slot mesh closure](#tilted-slot-mesh-closure).
+
+Version 1.158 verifies tilted slot mesh closure and targets
+[tilted slot angular motion](#tilted-slot-angular-motion).
 
 ## What counts as success
 
@@ -4208,6 +4211,41 @@ closure after translation.
    outcomes, 462 imports, all randomized controls, IDR, A5 and
    replay budgets. Keep the operand-first inertia errors, local-only
    builds, earlier STEP property and tilted cylinder misses open.
+
+[Mesh result](benchmarks/slot-tilted-mesh.md) at `07d2377f`. Every
+edge has a reverse use across all 384 captures. All 192 local and
+placed pairs agree exactly on inertia and gradients. All 192
+STEP imports passed. The earlier 192 attempts now have 172
+successful transposes and 20 build failures. The separate angular
+motion check still fails for 35 placed cuts and 47 placed prisms.
+
+##### Tilted slot angular motion
+
+1. Keep all [192 pairs](https://github.com/lassiiter/solidgrad-benchmarks/blob/cd539f8906e7699531d12f919a663755edf0b07d/results/architecture/a6-tilted-mesh-07d2377f/candidate.jsonl.gz) and the
+   [independent rotation law](https://github.com/lassiiter/solidgrad-benchmarks/blob/cd539f8906e7699531d12f919a663755edf0b07d/results/architecture/a6-tilted-mesh-07d2377f/spin.py). At 48 segments
+   begin with original cut 0 and prism 0, then repeat at 128.
+   Parameter 2 turns the profile about its own center and also
+   translates the finished part in X. Check each contribution
+   and their sum. Stock corners receive only the translation.
+2. Inspect the [native rails](https://github.com/lassiiter/solidgrad-benchmarks/blob/cd539f8906e7699531d12f919a663755edf0b07d/results/architecture/a6-tilted-mesh-07d2377f/rails.jsonl.gz) and
+   frozen sample recipes. In 52 of the [82 misses](https://github.com/lassiiter/solidgrad-benchmarks/blob/cd539f8906e7699531d12f919a663755edf0b07d/results/architecture/a6-tilted-mesh-07d2377f/spin.jsonl.gz)
+   at least one wall lacks a generator within 10⁻⁹ mm of parallel
+   to its axis. Isolate the other 30. Compare endpoint recovery,
+   angular station validation and new interior samples separately.
+   Retain real sketch ancestry. Preserve tiny distinct features,
+   clipped openings, reverse edge pairing and refusal boundaries.
+3. Target zero failures above 10⁻⁶ mm per degree in the maximum
+   per-node velocity norm for each local and placed capture. Check
+   common translations, tilt, radius, normals and signed adjoints.
+   Compare same-plan differences at 10⁻⁴ with the independent
+   reference and fresh builds where correspondence holds. Account
+   for rounding and report refusals at 0.01 and 0.1 degrees.
+4. Preserve all 384 closed captures, 192 paired tensor and gradient
+   identities, 192 STEP imports and 172 prior transpose passes.
+   Keep 240 station checks, 337 construction outcomes, 462 earlier
+   imports, randomized controls, A5, replay budgets and IDR. Retain
+   operand-first inertia errors, construction failures, earlier STEP
+   property discrepancies and tilted cylinder limitations.
 
 ##### Tilted cylinder orientation
 

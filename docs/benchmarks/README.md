@@ -23,6 +23,7 @@
 - [A6 exact changes of slot support](slot-support.md)
 - [A6 short circular walls at a slot opening](slot-strips.md)
 - [A6 translated slot closure](slot-closure.md)
+- [A6 STEP placement, physical copies and compound inertia](slot-placement.md)
 - [A6 shared cap circles and translation error](slot-stations.md)
 - [A6 tilted cylinder orientation](cylinder-orientation.md)
 - [A6 translated slot inertia and signed volume](slot-frame.md)

@@ -37,7 +37,9 @@ now rejects 28 unpaired boundaries. All [438 STEP imports](slot-step.md)
 from 146 retained solids now pass validity and volume. [Full precision on open trims](slot-frame.md)
 reduced off-diagonal inertia misses from 27 to 20 programs.
 [Reusing the wall circle](slot-stations.md) removed 76 cap mismatches.
-All 20 inertia misses remain. [Tilted cylinders](cylinder-orientation.md)
+The [STEP reader](slot-placement.md) now preserves standalone
+poses. Flat imports refuse known nonidentity poses. The 20 world
+inertia failures remain. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

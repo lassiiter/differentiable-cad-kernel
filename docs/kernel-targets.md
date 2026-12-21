@@ -1,4 +1,4 @@
-# Kernel development targets v1.149
+# Kernel development targets v1.150
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -201,6 +201,8 @@ Version 1.148 records the signed volume fix and resumes
 [translated slot inertia](#translated-slot-inertia).
 Version 1.149 records cap and wall agreement and targets
 [local geometry and placement](#local-geometry-and-placement).
+Version 1.150 records placement and physical copy errors and targets
+[face contributions to translated inertia](#face-contributions-to-translated-inertia).
 
 ## What counts as success
 
@@ -3905,6 +3907,37 @@ xy regressions on 88 and 96 and xz regressions on 98 and 106.
    and [80 rotations](https://github.com/lassiiter/solidgrad-benchmarks/blob/7518ea2eef4f48042def6c09defe9c9fde28b2a7/results/architecture/a6-stations-d25265e2/rotation-new.jsonl.gz). Track the
    total, each pass lost or gained and every inertia component.
    Preserve the A5, derivative, replay and IDR checks.
+
+At `1c54c472` the [reader comparison](benchmarks/slot-placement.md)
+passed 78 translation and 80 rotation checks on standalone and
+assembly placements. Mapped items remain unsupported. The alternative
+physical copy missed on 21 translations and all 80 rotations.
+Retain the world export and the original 20 open cases.
+
+##### Face contributions to translated inertia
+
+1. Start with [case 66](https://github.com/lassiiter/solidgrad-benchmarks/blob/f7aee7a234b3ce8058ad93a206e2ac8092b8c886/results/architecture/a6-local-1c54c472/66-world.step) at scale 0.001,
+   [336](https://github.com/lassiiter/solidgrad-benchmarks/blob/f7aee7a234b3ce8058ad93a206e2ac8092b8c886/results/architecture/a6-local-1c54c472/336-world.step) at unit scale and 320 as a passing
+   world control. Include 72, 80, 88, 96 and 328 where the world
+   cap estimates pass and the full inertia fails. Keep the original
+   order of operations and both direct and captured files.
+2. Compare each 3D trim with its two uses on the adjacent surfaces
+   after OCCT import and physical inverse translation. Measure the
+   endpoint and interior gaps, face orientation and the signed
+   closure residual. Distinguish what was written in STEP from
+   what the reader reconstructed. Check both caps against the
+   [independent section integrals](https://github.com/lassiiter/solidgrad-benchmarks/blob/f7aee7a234b3ce8058ad93a206e2ac8092b8c886/results/architecture/a6-local-1c54c472/caps.jsonl.gz).
+3. Integrate signed contributions to volume, first moments and all
+   six inertia entries in a nearby frame. Check convergence, compare
+   with OCCT and isolate xz and yz cancellation. Only infer zero
+   from symmetry in the reference. Preserve measured cross terms in
+   the implementation. Test any proposed correction on real exported
+   solids before accepting it.
+4. Require a reduction in the original 20 misses at 10⁻⁸ without
+   losing a passing program. Report all changes per component. Retain
+   every [placement and exchange control](#local-geometry-and-placement),
+   A5 budgets, derivative checks, replay and IDR. Keep the five
+   distant tilted-cylinder volume discrepancies open.
 
 ##### Tilted cylinder orientation
 

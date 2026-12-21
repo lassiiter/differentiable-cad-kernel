@@ -104,6 +104,8 @@ still failed all 20. Centering the integration or tightening its
 tolerance did not recover the world results. Local diagnostics
 count for no extra passes. Compare exact local-frame storage and
 reader placement semantics before changing further curve fits.
+The [placement study](slot-placement.md) follows this comparison
+through both readers and the consumer’s physical inverse copy.
 
 ## Regression checks and cost
 

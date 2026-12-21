@@ -8,6 +8,24 @@ has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
 
+## IDR integration
+
+Adopted the [IDR handoff rules](../../KERNEL_GOAL.md#idr-integration)
+from `dddf2a25` in `6e4e566d`. IDR runs reconstruction, selects
+the kernel version and scores results. SolidGrad verifies reusable
+CAD programs through the installed Python API and native exports.
+Check the [current IDR checkpoint](https://github.com/lassiiter/inverse-differentiable-renderer/blob/main/docs/architecture/idr-continuation.md)
+at each milestone. Prioritize reproducible correctness and delivery
+failures alongside the general roadmap.
+
+The [review at IDR 3d091cad](https://github.com/lassiiter/inverse-differentiable-renderer/blob/3d091cadbe772095e39286285693d03c6f6e6d5f/docs/architecture/idr-continuation.md)
+found no new kernel reproducer or affected version. The [U2 controls](https://github.com/lassiiter/inverse-differentiable-renderer/blob/3d091cadbe772095e39286285693d03c6f6e6d5f/docs/results/u2.md)
+cover a box, cylinder and frustum on earlier builds. The first
+handoff still needs versioned rounded-box and slotted-plate cases.
+Record the case ID, affected versions, priority, evidence, next
+action, tested range and replay commands here. Track kernel results
+and downstream confirmation separately. Continue A6 independently.
+
 ## Repository migration
 
 The [evidence archive](https://github.com/lassiiter/solidgrad-benchmarks/tree/83223eb9fbb6e97648541fead7c3dcf3992f5554)

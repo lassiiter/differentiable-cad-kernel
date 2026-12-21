@@ -1,6 +1,7 @@
 # Benchmark summaries
 
 - [Coverage and limitations](kernel-status.md)
+- [Architecture acceptance and A6 scope](architecture-acceptance.md)
 - [A0 architecture baseline](architecture.md)
 - [A1 through-cut rim correspondence](through-cut-rims.md)
 - [A1 shared-tool history](shared-tool-history.md)

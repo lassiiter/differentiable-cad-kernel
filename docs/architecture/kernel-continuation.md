@@ -14,7 +14,8 @@ The [evidence archive](https://github.com/lassiiter/solidgrad-benchmarks/tree/83
 contains the original studies through SolidGrad `0ddbd2714`. Use the
 [replay instructions](../../validation/README.md) for old scripts.
 Keep new raw runs outside the kernel. See [Contributing](../../CONTRIBUTING.md)
-for the current test commands. The architecture milestone remains open.
+for the current test commands. The [architecture review](../benchmarks/architecture-acceptance.md)
+cleared the two example families for A6.
 
 ## Last modeling checkpoint
 
@@ -46,8 +47,8 @@ apply throughout. Update this table in place with verified evidence.
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
-| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. Acceptance review remains open. |
-| A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
+| A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
+| A6 | Active | [Continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia) on slots and through-cuts. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -337,14 +338,34 @@ keep foreign capture replay separate from agreement across programs.
   `python/solidgrad/_solidgrad.abi3.so` has SHA-256
   `d28d88e3990060e4ca19e34251c48059fcb049a8c4990b836c18a15bfa919cde`.
 
-**Next action for A5.** Audit both families against all four
-[acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion).
-For each claim, link the implemented path, permanent test and reproduced
-measurement. Separate the recorded Rust examples from ordinary Python
-execution and continuous outputs from mesh outputs. Check shared and
-independent motions, cancellation, refusal before optimization and A0
-costs as parameter count and depth grow. Reproduce and close any gaps
-before A6. Feature expansion stays gated.
+**A5 acceptance.** All four [architecture checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
+passed for recorded plate positions and moments and box fillet positions.
+The [report](../benchmarks/architecture-acceptance.md) links each
+implementation, permanent tests, archive and reproducer. The new
+[M13 test](../../crates/solidgrad-diff/tests/m13_soundness_regressions.rs)
+at `7ecee511` accepts rigid translation and rejects moving a tangent
+plane alone even when opposite loads cancel. All 87 recorded reverse
+phases used zero probes, rebuilds and surface matching. All 30 heap
+checks and 49 time comparisons per run passed. The time comparison
+reuses the two runs at `f266e8be` with unchanged runtime code.
+
+- Release Rust passed 1,286 with five ignored. Three instrumented tests
+  passed separately. Two ignored STEP tests passed over seven exchanges.
+  Two diagnostics and the flywheel canary remain unrun.
+- Pytest passed 1,173 with 18 optional joined-bore or GPU skips. The
+  extension hash matches the order checkpoint. OCCT passed 30 solids and
+  42 derivative comparisons. Ordinary Python backward still uses Capture.
+- The [independent evaluation](../kernel-targets.md#independent-evaluation)
+  and general migration remain open.
+
+**Next action for A6.** Begin the [centroidal inertia target](../kernel-targets.md#continuous-centroidal-inertia)
+below. Reproduce the 208 analytical references and quantify the existing
+mesh bias before implementation. First verify a centered straight slot
+against an independent tensor and its rates. Use the shared construction,
+motion and validity rules for the new observation. Keep the four public
+plate moments and mesh simulation outputs unchanged. This comes first
+because the existing symmetric-slot study demonstrates two missing
+parameter directions that inertia can resolve. Reserve seed 137218.
 
 ## Feature backlog
 

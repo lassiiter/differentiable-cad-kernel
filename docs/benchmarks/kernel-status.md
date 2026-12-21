@@ -11,6 +11,11 @@ the edited solid in these tested families. The [independent
 evaluation](../kernel-targets.md#independent-evaluation) still
 lacks a broad comparison with production kernels.
 
+The [architecture review](architecture-acceptance.md) verified recorded
+Rust derivatives for fixed-axis through-cuts and all-edge box fillets.
+Ordinary Python captures still use the existing gradient path. Feature
+work resumes with [continuous centroidal inertia](../kernel-targets.md#continuous-centroidal-inertia).
+
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |
 | Solid modeling | [Mounting plates](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mounting-rims.md), [crossing bores](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-crossings.md) and [editable bicubic blocks](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bicubic-block.md) | General curved intersections, joined freeform patches and long mixed feature histories |

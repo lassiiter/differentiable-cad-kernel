@@ -54,7 +54,8 @@ debug output and allocations stay out of memory measurements.
 ```bash
 mkdir -p target/review
 export RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-cargo test --locked --release -p solidgrad-core --features architecture-trace --test trace_work
+cargo test --locked --release -p solidgrad-core --features architecture-trace \
+  --test trace_work --test trace_rim_motion --test trace_fillet_history
 cargo build --locked --release -p solidgrad-core -p solidgrad-booleans \
   --features solidgrad-core/architecture-trace,solidgrad-booleans/debug-boolean \
   --example architecture_trace
@@ -75,6 +76,11 @@ Live bytes exclude it. Use `--recorded-fillet` instead to trace the A5
 box fillet with the same position weights. This mode has no continuous
 observation. It checks 120 dependent rows on the full local motion
 space in each reverse pass and requires zero wall searches.
+
+The [acceptance report](../docs/benchmarks/architecture-acceptance.md)
+links the workloads, cancellation tests and paired cost measurements.
+Run the fillet motion check with
+`cargo test --release --locked -p solidgrad-diff --test m13_soundness_regressions`.
 
 The [driver](gradients/native_trace.py) sends each program and loss weights
 to a separate [process](../crates/solidgrad-core/examples/architecture_trace.rs).

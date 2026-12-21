@@ -3,11 +3,12 @@
 //! variables are three lengths, center velocity, spatial angular velocity
 //! and rolling radius. Every combination preserves tangency in the open
 //! interval certified by the history.
+mod replay;
 use super::{
     history::RecordedBuild,
     linear::{Linearization, Value},
     traversal::Traversal,
-    NodeOp,
+    NodeOp, Program,
 };
 use solidgrad_brep::BRepSolid;
 use solidgrad_diff::{
@@ -32,6 +33,14 @@ pub enum FilletError {
     UnsupportedNode(usize),
     #[error("stock and rounded surface frames disagree")]
     Frame,
+    #[error("fillet trial belongs to a different program or node")]
+    ForeignCapture,
+    #[error("fillet settings, topology or mesh layout changed")]
+    ChangedLayout,
+    #[error("fillet trim or generating walls changed")]
+    ChangedGenerator,
+    #[error("fillet material correspondence changed at sample {0}")]
+    ChangedSample(usize),
     #[error("invalid tessellation dimensions")]
     Resolution,
     #[error("expected {expected} parameter rates, got {got}")]
@@ -102,7 +111,8 @@ impl Motion {
 
 #[derive(Clone, Copy)]
 struct Wall {
-    axis: usize,
+    // Signed axis of the original primitive, before any placement.
+    side: usize,
     normal: Vec3,
 }
 
@@ -152,7 +162,7 @@ impl Patch {
             }
         };
         for w in self.walls() {
-            v += w.normal * (0.5 * m.size[w.axis] - inset);
+            v += w.normal * (0.5 * m.size[w.side / 2] - inset);
         }
         let (velocity, angular_velocity) = self.project(v, m.omega);
         if !finite(velocity) || !finite(angular_velocity) {
@@ -170,7 +180,7 @@ impl Patch {
         let mut radial = c.radius;
         for w in self.walls() {
             let load = w.normal.dot(force);
-            m.size[w.axis] += 0.5 * load;
+            m.size[w.side / 2] += 0.5 * load;
             radial -= load;
         }
         if !matches!(self.support, Support::Plane(_)) {
@@ -182,6 +192,9 @@ impl Patch {
 /// Frozen position observation tied to the single build that supplied
 /// the generating faces. Separate from the legacy per-parameter seeder.
 pub struct FilletGraph<'a> {
+    program: &'a Program,
+    output: usize,
+    params: TessellationParams,
     graph: Traversal<Op>,
     body: &'a BRepSolid,
     patches: Vec<Patch>,
@@ -291,7 +304,7 @@ impl RecordedBuild<'_> {
                 .position(|a| local == a || local == -a)
                 .ok_or(FilletError::Frame)?;
             Ok(Wall {
-                axis,
+                side: 2 * axis + usize::from(components(local)[axis] > 0.),
                 normal: normal(stock)?,
             })
         };
@@ -340,6 +353,9 @@ impl RecordedBuild<'_> {
             .ok_or(FilletError::Frame)?;
         let plan = capture_plan(body, params).map_err(DiffError::from)?;
         Ok(FilletGraph {
+            program: self.program,
+            output,
+            params: *params,
             graph,
             body,
             patches,
@@ -489,7 +505,7 @@ mod tests {
             }
             let saved = graph.patches[i].support;
             if let Support::Corner(w) = &mut graph.patches[i].support {
-                w[0].axis = w[1].axis;
+                w[0].side = w[1].side;
             }
             assert!(matches!(
                 graph.vjp(&zeros),

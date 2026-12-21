@@ -248,11 +248,15 @@ class TrustRegionAdam:
             grad = theta.grad
             grad_norm = float(grad.norm().item()) if grad is not None else 0.0
 
+            # A finite objective can have a singular derivative. Check every
+            # group before Adam updates parameters or accumulates moments,
+            # including ordinary captures with the trial loss guard disabled.
+            if any(p.grad is not None and not torch.isfinite(p.grad).all()
+                   for p in (theta, *extra_tensors)):
+                opt.zero_grad(set_to_none=True)
+                raise FloatingPointError("nonfinite gradient at the current parameters")
             if persistent:
                 final_cap = current_cap
-                if any(p.grad is not None and not torch.isfinite(p.grad).all()
-                       for p in (theta, *extra_tensors)):
-                    raise FloatingPointError("nonfinite gradient at the current parameters")
 
             if loss_val < best_loss:
                 best_loss = loss_val

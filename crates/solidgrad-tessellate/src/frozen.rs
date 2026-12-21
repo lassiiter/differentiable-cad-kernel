@@ -2398,12 +2398,58 @@ pub fn capture_plan(
     // canonical grid: the canonical grid's count and angles depend on the
     // radius, so a plan re-captured at θ ± h (every FD oracle does this)
     // would change discretization between the two sides of the stencil.
-    crate::edge_samples::with_uniform_arc_grid(
+    let plan = crate::edge_samples::with_uniform_arc_grid(
         &brep.topology,
         &brep.geometry,
         params.circle_segments,
         || capture_plan_inner(brep, params),
-    )
+    )?;
+    if brep.topology.rounded_box && brep.topology.faces.len() == 26 {
+        check_box_shell(&plan)?;
+    }
+    Ok(plan)
+}
+
+// An all-edge rectangular roundover is convex and has one genus-zero
+// shell. A positive local derivative cannot certify the mesh connectivity.
+// Check the final f64 positions and indices after all face-local welds.
+fn check_box_shell(plan: &FrozenPlan) -> Result<(), FrozenError> {
+    let invalid = FrozenError::UnsupportedFace {
+        reason: "rounded box requires a closed, outward triangle mesh",
+    };
+    let points = &plan.base_positions;
+    if points.len() < 4 || plan.triangles.len() != 2 * points.len() - 4 {
+        return Err(invalid);
+    }
+    let anchor = points[0];
+    let center = anchor + points.iter().fold(Vec3::zeros(), |sum, &p| sum + (p - anchor))
+        / points.len() as f64;
+    let mut edges = Vec::with_capacity(3 * plan.triangles.len());
+    let mut used = vec![false; points.len()];
+    for &[a, b, c] in &plan.triangles {
+        let [x, y, z] = [a, b, c].map(|i| points[i as usize]);
+        let sign = (y - x).cross(z - x).dot(x - center);
+        if !sign.is_finite() || sign <= 0. {
+            return Err(invalid);
+        }
+        for (u, v) in [(a, b), (b, c), (c, a)] {
+            used[u as usize] = true;
+            edges.push((u.min(v), u.max(v), u < v));
+        }
+    }
+    edges.sort_unstable();
+    let mut last = None;
+    for pair in edges.chunks_exact(2) {
+        let (u, v, forward) = pair[0];
+        if last == Some((u, v)) || forward || pair[1] != (u, v, true) {
+            return Err(invalid);
+        }
+        last = Some((u, v));
+    }
+    if used.contains(&false) {
+        return Err(invalid);
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone)]
@@ -2943,7 +2989,11 @@ fn capture_plan_inner(
         let chain = topo.drilled_chain.is_some();
         // Paired cap and corner samples use the same f64 rails. A
         // close drill can sit inside the ordinary 1e-3 mm weld cell.
-        let exact_grid = chain || crate::edge_samples::bore_grid(topo) || topo.transverse_drill.is_some()
+        // On a rounded box the planes and strips share f64 endpoints
+        // with the spherical corners. Use the same weld tolerance on
+        // both sides, even when opposite rails share a coarse grid cell.
+        let rounded_grid = topo.rounded_box && topo.faces.len() == 26 && !precise.is_empty();
+        let exact_grid = rounded_grid || chain || crate::edge_samples::bore_grid(topo) || topo.transverse_drill.is_some()
             || shared_outer || topo.split_arc_opening || corner_grid || !rims.is_empty()
             || (face.bezier_grid.is_none() && !coords.is_empty());
         // An intersected sketch can have an extremely short but
@@ -4172,6 +4222,18 @@ impl FrozenMesh {
 mod tests {
     use super::*;
     use solidgrad_primitives::{make_cube, make_cylinder};
+
+    #[test]
+    fn convex_shell_guard_rejects_open_duplicate_and_reversed_triangles() {
+        let mut plan = capture_plan(&make_cube(2., 3., 4.), &TessellationParams::default()).unwrap();
+        check_box_shell(&plan).unwrap();
+        let triangle = plan.triangles.pop().unwrap();
+        assert!(check_box_shell(&plan).is_err());
+        plan.triangles.push(plan.triangles[0]);
+        assert!(check_box_shell(&plan).is_err());
+        *plan.triangles.last_mut().unwrap() = [triangle[0], triangle[2], triangle[1]];
+        assert!(check_box_shell(&plan).is_err());
+    }
 
     #[test]
     fn cap_neighbors_require_one_absorbed_split_and_a_surviving_corner() {

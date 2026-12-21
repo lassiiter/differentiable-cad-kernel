@@ -692,3 +692,46 @@ fn small_slot_at_large_offset_keeps_native_trims_and_motion() {
         assert!(p.build_with_history(&theta(-1e-7)).is_err());
     }
 }
+
+#[test]
+fn translated_stock_receives_the_opposite_of_the_placed_tool_force() {
+    for stock_first in [false, true] {
+        let mut s = spec(stock_first);
+        s.num_params = 9;
+        s.param_names.clear();
+        s.nodes.pop();
+        let shift = |target, x, y, z| NodeOp::Translate { target, x, y, z };
+        let zero = || Expr::constant(0.);
+        s.nodes
+            .push(shift(3, Expr::param(4), zero(), Expr::param(5)));
+        s.nodes.push(shift(4, zero(), Expr::param(6), zero()));
+        s.nodes
+            .push(shift(2, Expr::param(4), Expr::param(7), zero()));
+        if stock_first {
+            s.nodes[..6].rotate_left(3);
+            for (i, op) in s.nodes.iter_mut().enumerate() {
+                if let NodeOp::Translate { target, .. } | NodeOp::Rotate { target, .. } = op {
+                    *target = i - 1;
+                }
+            }
+        }
+        s.nodes.push(NodeOp::Difference {
+            a: if stock_first { 2 } else { 5 },
+            b: 6,
+        });
+        s.nodes.push(shift(7, zero(), Expr::param(8), zero()));
+        s.output = 8;
+        let p = Program::from_spec(s).unwrap();
+        let theta = vec![1., 6., 29., 0.7, 3., 0.1, -0.4, 0.3, 5.];
+        let cap = Capture::new(p.into(), theta, 48, 2, None).unwrap();
+        let weights = [0.3, -0.7, 0.4, -0.2, 0.8, -0.5];
+        let g = cap.plate_inertia_pullback(weights).unwrap();
+        assert!(g[6].abs() > 1.);
+        assert_eq!(g[6], -g[7]);
+        assert_eq!([g[4], g[5], g[8]], [0.; 3]);
+        for (row, v) in cap.plate_inertia_jacobian().unwrap().iter().zip(g) {
+            let expected: f64 = row.iter().zip(weights).map(|(x, w)| x * w).sum();
+            assert!((v - expected).abs() < 1e-9 * expected.abs().max(1.));
+        }
+    }
+}

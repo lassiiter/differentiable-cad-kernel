@@ -64,6 +64,36 @@ fn continuous_inertia_rejects_unsupported_motion_before_probing() {
         }
     }
 
+    // Bind and reuse the translated-stock graph. The shift parameter
+    // also places the tool, so their horizontal forces must cancel.
+    let mut shifted = spec.clone();
+    shifted.nodes[4] = NodeOp::Translate {
+        target: 3,
+        x: Expr::param(3),
+        y: Expr::constant(0.),
+        z: Expr::constant(0.),
+    };
+    shifted.nodes.push(NodeOp::Difference { a: 4, b: 2 });
+    shifted.output = 5;
+    let p = Program::from_spec(shifted).unwrap();
+    let cap = Capture::new(p.into(), vec![1., 6., 12., 2.], 48, 2, None).unwrap();
+    trace::take();
+    for load in [[0.3, -0.7, 0.4, -0.2, 0.8, -0.5], [-1.; 6]] {
+        let g = cap.plate_inertia_pullback(load).unwrap();
+        assert_eq!(g[3], 0.);
+        let work = trace::take();
+        assert_eq!(work.graph_reverse, [5, 4, 3, 2, 1, 0]);
+        assert!(work.scalar_reverse > 0);
+        assert_eq!(
+            work,
+            trace::Work {
+                graph_reverse: work.graph_reverse.clone(),
+                scalar_reverse: work.scalar_reverse,
+                ..Default::default()
+            }
+        );
+    }
+
     spec.output = 0;
     let NodeOp::Extrude { profile, .. } = &mut spec.nodes[0] else {
         unreachable!()

@@ -27,6 +27,7 @@ enum Op {
     Box(Triple),
     Cut,
     Shift(Triple),
+    StockShift(Triple),
     Turn(Triple, Columns, Columns),
 }
 
@@ -139,6 +140,23 @@ impl Graph {
             return None;
         }
         let spec = program.spec();
+        // The two operands may be interleaved in topological order. Walk
+        // the recorded stock input, accepting only translations of a box.
+        // This chain is collected from tip to base, then consumed in
+        // dependency order. A plain box requires no extra allocation.
+        let mut stock_shifts = Vec::new();
+        if let Some((node, _)) = history {
+            let NodeOp::Difference { mut a, .. } = spec.nodes[node] else {
+                return None;
+            };
+            while let NodeOp::Translate { target, .. } = spec.nodes[a] {
+                stock_shifts.push(a);
+                a = target;
+            }
+            if !matches!(spec.nodes[a], NodeOp::Cube { .. }) {
+                return None;
+            }
+        }
         let mut scalars = Linearization::shared(theta.len());
         let mut nodes = Vec::new();
         let mut profile = None;
@@ -172,7 +190,7 @@ impl Graph {
                     Op::Extrude
                 }
                 NodeOp::Cube { sx, sy, sz } => Op::Box(triple(sx, sy, sz)?),
-                NodeOp::Difference { a, b } if matches!(spec.nodes[*a], NodeOp::Cube { .. }) => {
+                NodeOp::Difference { a, b } => {
                     let (node, h) = history?;
                     if node != i {
                         return None;
@@ -184,6 +202,10 @@ impl Graph {
                     }
                     cut = Some(Cut::bind(solids, i, *a, *b, h)?);
                     Op::Cut
+                }
+                NodeOp::Translate { x, y, z, .. } if stock_shifts.last() == Some(&i) => {
+                    stock_shifts.pop();
+                    Op::StockShift(triple(x, y, z)?)
                 }
                 NodeOp::Translate { x, y, z, .. } => Op::Shift(triple(x, y, z)?),
                 NodeOp::Rotate {
@@ -239,6 +261,7 @@ impl Graph {
     pub(crate) fn reverse(&self, solids: &[Solid], weights: [f64; 6]) -> Option<Vec<f64>> {
         let (mut loads, height, mut torque) = self.boundary.transpose(weights);
         let mut box_load = Vec3::default();
+        let mut stock_force = Vec3::default();
         let mut tool = false;
         let mut seeds = Vec::new();
         for (idx, op) in self.path.reverse_ops() {
@@ -256,10 +279,13 @@ impl Graph {
                         f.last = rotation.transpose(f.last);
                     }
                 }
+                Op::StockShift(offset) => push(&mut seeds, offset, stock_force),
                 Op::Shift(offset) => {
                     // Global translations vanish about the centroid.
                     if tool {
-                        push(&mut seeds, offset, resultant(&loads));
+                        let mut force = resultant(&loads);
+                        force.z = 0.;
+                        push(&mut seeds, offset, force);
                     }
                 }
                 Op::Cut => {
@@ -267,6 +293,11 @@ impl Graph {
                         self.cut
                             .as_ref()?
                             .split(&loads, self.profile.walls.len(), height);
+                    // Centroidal inertia sees only relative displacement.
+                    // Save this before any earlier tool rotation changes
+                    // frames. A through cutter can slide freely along Z.
+                    stock_force = -resultant(&loads);
+                    stock_force.z = 0.;
                     tool = true;
                 }
                 Op::Box(size) => push(&mut seeds, size, box_load),

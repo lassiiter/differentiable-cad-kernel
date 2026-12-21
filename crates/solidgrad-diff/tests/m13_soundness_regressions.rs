@@ -229,3 +229,85 @@ fn m13_reverse_contract_checked_catches_inconsistent_dependent_rows() {
         "expected InconsistentConstraints, got {err:?}"
     );
 }
+
+#[test]
+fn m13_fillet_motion_validity_is_independent_of_cancelling_loads() {
+    let brep =
+        solidgrad_fillet::fillet_all_edges(&solidgrad_primitives::make_cube(10., 10., 10.), 1.5);
+    let top = brep
+        .geometry
+        .surfaces
+        .iter()
+        .position(|s| {
+            s.as_any()
+                .downcast_ref::<Plane>()
+                .is_some_and(|p| p.normal_dir.as_ref().z > 0.99)
+        })
+        .unwrap();
+    let velocity = Vec3::new(0., 0., 1.);
+    let mut rigid = ParamSeeding::new();
+    let mut independent = ParamSeeding::new();
+    assert_eq!(
+        rigid.seed_where(
+            &brep.geometry,
+            |_| true,
+            SurfaceSeed::Translate { velocity }
+        ),
+        26
+    );
+    independent.seed(top, SurfaceSeed::Translate { velocity });
+
+    for (circle_segments, height_segments) in [(12, 1), (24, 2), (48, 4)] {
+        let plan = capture_plan(
+            &brep,
+            &TessellationParams {
+                circle_segments,
+                height_segments,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let shared = evaluate_with_sensitivity(&brep, &plan, &rigid).unwrap();
+        for &v in &shared.velocities {
+            assert!((v - velocity).norm() < 1e-10);
+        }
+        assert!(matches!(
+            evaluate_with_sensitivity(&brep, &plan, &independent),
+            Err(DiffError::InconsistentConstraints { .. })
+        ));
+
+        // Two consumers measure mean height with opposite signs. Their
+        // sum is zero at every vertex, even on a broken motion map.
+        let n = plan.nodes.len();
+        let up = vec![velocity / n as f64; n];
+        let down: Vec<_> = up.iter().map(|&w| -w).collect();
+        let sum: Vec<_> = up.iter().zip(&down).map(|(&a, &b)| a + b).collect();
+        for (weights, expected) in [(&up, 1.), (&down, -1.), (&sum, 0.)] {
+            let pb = evaluate_with_pullback(&brep, &plan, weights).unwrap();
+            let checked = pb.contract_checked(&rigid).unwrap();
+            let projected = pb
+                .project_checked(
+                    |rows| rows.values().map(|c| c.translate.z).sum::<f64>(),
+                    |v| v.abs(),
+                )
+                .unwrap();
+            assert!((checked - expected).abs() < 1e-10);
+            assert!((projected - expected).abs() < 1e-10);
+            if expected == 0. {
+                assert_eq!(pb.contract(&independent), 0.);
+            }
+            assert!(matches!(
+                pb.contract_checked(&independent),
+                Err(DiffError::InconsistentConstraints { .. })
+            ));
+            assert!(matches!(
+                pb.project_checked(
+                    |rows| rows.get(&top).map_or(0., |c| c.translate.z),
+                    |v| v.abs(),
+                ),
+                Err(DiffError::InconsistentConstraints { .. })
+            ));
+            println!("fillet_load,{circle_segments},{height_segments},{n},{expected},{checked:e},{projected:e}");
+        }
+    }
+}

@@ -1,7 +1,7 @@
 //! Check actual analytical work and fail before executing a numerical probe.
 #![cfg(feature = "architecture-trace")]
 
-use solidgrad_core::{trace, Capture, Expr, NodeOp, Program, SegmentSpec};
+use solidgrad_core::{trace, Capture, EdgeQuerySpec, Expr, NodeOp, Program, ProgramSpec, SegmentSpec};
 
 #[test]
 fn continuous_inertia_rejects_unsupported_motion_before_probing() {
@@ -147,4 +147,159 @@ fn continuous_inertia_rejects_unsupported_motion_before_probing() {
             ..Default::default()
         }
     );
+}
+
+#[test]
+fn drilled_plate_shared_reverse_scales_independently_of_parameter_count() {
+    let c = Expr::constant;
+    let sum_range = |base: f64, indices: &[usize]| {
+        let mut expr = c(base);
+        for &idx in indices {
+            expr = Expr::Add {
+                a: Box::new(expr),
+                b: Box::new(Expr::Mul {
+                    a: Box::new(c(0.01)),
+                    b: Box::new(Expr::param(idx)),
+                }),
+            };
+        }
+        expr
+    };
+
+    let load1 = [0.3, -0.7, 0.4, -0.2, 0.8, -0.5];
+    let load2 = [-0.4, 0.5, -0.2, 0.6, -0.3, 0.9];
+    let mut bind_comparisons = None;
+
+    for n_params in [8usize, 32, 128] {
+        // Distribute all P active parameters across 8 geometric/pose channels.
+        let mut buckets: [Vec<usize>; 8] = Default::default();
+        for k in 0..n_params {
+            buckets[k % 8].push(k);
+        }
+        let spec = ProgramSpec {
+            num_params: n_params,
+            param_names: Vec::new(),
+            output: 9,
+            nodes: vec![
+                NodeOp::Cube {
+                    sx: sum_range(26.0, &buckets[0]),
+                    sy: sum_range(18.0, &buckets[1]),
+                    sz: sum_range(10.0, &buckets[2]),
+                },
+                NodeOp::EdgeBlend {
+                    target: 0,
+                    query: EdgeQuerySpec::Direction {
+                        axis: [c(0.), c(0.), c(1.)],
+                        tol_deg: c(5.),
+                    },
+                    size: sum_range(2.2, &buckets[3]),
+                    shape: c(1.0),
+                },
+                NodeOp::Cylinder {
+                    radius: sum_range(1.8, &buckets[4]),
+                    height: c(18.),
+                    segments: 32,
+                },
+                NodeOp::Translate {
+                    target: 2,
+                    x: sum_range(8.5, &buckets[5]),
+                    y: c(7.0),
+                    z: c(-4.),
+                },
+                NodeOp::Difference { a: 1, b: 3 },
+                NodeOp::Cylinder {
+                    radius: c(2.0),
+                    height: c(18.),
+                    segments: 32,
+                },
+                NodeOp::Translate {
+                    target: 5,
+                    x: c(17.5),
+                    y: c(10.5),
+                    z: c(-4.),
+                },
+                NodeOp::Difference { a: 4, b: 6 },
+                NodeOp::EdgeBlend {
+                    target: 7,
+                    query: EdgeQuerySpec::Near {
+                        point: [c(10.3), c(7.0), c(10.0)],
+                    },
+                    size: sum_range(0.55, &buckets[6]),
+                    shape: c(1.0),
+                },
+                NodeOp::Rotate {
+                    target: 8,
+                    x_deg: sum_range(24.0, &buckets[7]),
+                    y_deg: c(-17.0),
+                    z_deg: c(31.0),
+                },
+            ],
+        };
+        let theta: Vec<f64> = (0..n_params).map(|k| ((k % 7) as f64 - 3.0) * 0.25).collect();
+        let prog = Program::from_spec(spec).unwrap();
+        let cap = Capture::new(prog.into(), theta, 24, 2, None).unwrap();
+
+        trace::take();
+        let g1 = cap.plate_inertia_pullback(load1).unwrap();
+        let w1 = trace::take();
+        println!(
+            "drilled_reverse_first,{n_params},{}",
+            serde_json::to_string(&w1).unwrap()
+        );
+        assert_eq!(w1.graph_reverse, (0..=9).rev().collect::<Vec<_>>());
+        assert_eq!(
+            (
+                w1.full_builds,
+                w1.built_nodes,
+                w1.seed_nodes,
+                w1.local_probes,
+                w1.output_probes,
+                w1.moment_columns,
+                w1.fillet_wall_tests,
+            ),
+            (0, 0, 0, 0, 0, 0, 0)
+        );
+        assert!(w1.scalar_reverse > 0);
+        // Bind-time surface comparisons stay O(1) independent of parameter count P.
+        if let Some(prev) = bind_comparisons {
+            assert_eq!(w1.surface_comparisons, prev);
+        } else {
+            bind_comparisons = Some(w1.surface_comparisons);
+        }
+
+        // Repeat pullback reuses the bound graph with ZERO surface comparisons.
+        let g2 = cap.plate_inertia_pullback(load2).unwrap();
+        let w2 = trace::take();
+        println!(
+            "drilled_reverse_repeat,{n_params},{}",
+            serde_json::to_string(&w2).unwrap()
+        );
+        assert_eq!(w2.graph_reverse, (0..=9).rev().collect::<Vec<_>>());
+        assert_eq!(
+            w2,
+            trace::Work {
+                graph_reverse: w2.graph_reverse.clone(),
+                scalar_reverse: w2.scalar_reverse,
+                ..Default::default()
+            }
+        );
+        assert_eq!(g1.len(), n_params);
+        assert_eq!(g2.len(), n_params);
+
+        // Verify exact transpose agreement with forward Jacobian on P = 8 and P = 32.
+        if n_params <= 32 {
+            let jac = cap.plate_inertia_jacobian().unwrap();
+            let wj = trace::take();
+            assert_eq!(wj.moment_columns, n_params);
+            for (load, g) in [(load1, &g1), (load2, &g2)] {
+                for (k, (row, &actual)) in jac.iter().zip(g).enumerate() {
+                    let expected: f64 = row.iter().zip(load).map(|(a, b)| a * b).sum();
+                    assert!(
+                        (actual - expected).abs() < 1e-11 * expected.abs().max(1.0),
+                        "P={n_params} k={k}: {actual} vs {expected}"
+                    );
+                }
+            }
+        }
+    }
 }

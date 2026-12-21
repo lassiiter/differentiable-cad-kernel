@@ -110,10 +110,20 @@ impl Linearization {
                     slot: index + 1,
                 });
             }
-            Neg { a } | Sin { a } | Cos { a } => (self.expr(a, theta)?, Value::constant(0.)),
-            Add { a, b } | Sub { a, b } | Mul { a, b } | Div { a, b } => {
+            Neg { a }
+            | Sin { a }
+            | Cos { a }
+            | Tan { a }
+            | Asin { a }
+            | Acos { a }
+            | Atan { a }
+            | Exp { a }
+            | Log { a }
+            | Sqrt { a } => (self.expr(a, theta)?, Value::constant(0.)),
+            Add { a, b } | Sub { a, b } | Mul { a, b } | Div { a, b } | Pow { a, b } => {
                 (self.expr(a, theta)?, self.expr(b, theta)?)
             }
+            Atan2 { y, x } => (self.expr(y, theta)?, self.expr(x, theta)?),
             _ => return None,
         };
         let key = Key::new(e, a, b);
@@ -124,12 +134,97 @@ impl Linearization {
             Neg { .. } => self.unary(a, |d| -d),
             Sin { .. } => self.unary(a, |d| d.sin()),
             Cos { .. } => self.unary(a, |d| d.cos()),
+            Tan { .. } => {
+                let c = a.value.cos();
+                if c.abs() < 1e-15 {
+                    return None;
+                }
+                self.record(a.value.tan(), a, Value::constant(0.), [1. / (c * c), 0.])
+            }
+            Asin { .. } => {
+                let rem = 1. - a.value * a.value;
+                if a.value.abs() > 1. || (rem <= 1e-15 && a.slot != 0) {
+                    return None;
+                }
+                let p = if a.slot == 0 { 0. } else { 1. / rem.sqrt() };
+                self.record(a.value.asin(), a, Value::constant(0.), [p, 0.])
+            }
+            Acos { .. } => {
+                let rem = 1. - a.value * a.value;
+                if a.value.abs() > 1. || (rem <= 1e-15 && a.slot != 0) {
+                    return None;
+                }
+                let p = if a.slot == 0 { 0. } else { -1. / rem.sqrt() };
+                self.record(a.value.acos(), a, Value::constant(0.), [p, 0.])
+            }
+            Atan { .. } => self.record(
+                a.value.atan(),
+                a,
+                Value::constant(0.),
+                [1. / (1. + a.value * a.value), 0.],
+            ),
+            Atan2 { .. } => {
+                let r2 = a.value * a.value + b.value * b.value;
+                if r2 <= 1e-24 {
+                    if a.slot == 0 && b.slot == 0 {
+                        Value::constant(a.value.atan2(b.value))
+                    } else {
+                        return None;
+                    }
+                } else {
+                    self.record(a.value.atan2(b.value), a, b, [b.value / r2, -a.value / r2])
+                }
+            }
+            Exp { .. } => {
+                let y = a.value.exp();
+                self.record(y, a, Value::constant(0.), [y, 0.])
+            }
+            Log { .. } => {
+                if a.value <= 0. {
+                    return None;
+                }
+                self.record(a.value.ln(), a, Value::constant(0.), [1. / a.value, 0.])
+            }
+            Sqrt { .. } => {
+                if a.value < 0. || (a.value == 0. && a.slot != 0) {
+                    return None;
+                }
+                let s = a.value.sqrt();
+                let p = if a.slot == 0 { 0. } else { 0.5 / s };
+                self.record(s, a, Value::constant(0.), [p, 0.])
+            }
             Add { .. } => self.add(a, b),
             Sub { .. } => self.sub(a, b),
             Mul { .. } => self.mul(a, b),
             Div { .. } => {
+                if b.value == 0. {
+                    return None;
+                }
                 let y = a.value / b.value;
                 self.record(y, a, b, [1. / b.value, -y / b.value])
+            }
+            Pow { .. } => {
+                let y = a.value.powf(b.value);
+                if a.slot == 0 && b.slot == 0 {
+                    Value::constant(y)
+                } else if b.slot == 0 {
+                    if a.value == 0. && b.value < 1. {
+                        return None;
+                    }
+                    let pa = if b.value == 0. {
+                        0.
+                    } else {
+                        b.value * a.value.powf(b.value - 1.)
+                    };
+                    self.record(y, a, b, [pa, 0.])
+                } else {
+                    if a.value <= 0. {
+                        return None;
+                    }
+                    let pa = b.value * a.value.powf(b.value - 1.);
+                    let pb = y * a.value.ln();
+                    self.record(y, a, b, [pa, pb])
+                }
             }
             _ => return None,
         };

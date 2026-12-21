@@ -68,21 +68,226 @@ impl ProfileMoments {
 
 /// Symmetric 3x3 accumulator of volume, first moments and second moments
 /// `[uu, vv, ww, uv, uw, vw]` about the stock midpoint in the local frame.
-struct LocalMoments {
-    v: D,
-    m: [D; 3],
-    s: [D; 6],
+#[derive(Clone, Copy)]
+pub(crate) struct LocalPiece {
+    pub(crate) v: D,
+    pub(crate) m: [D; 3],
+    pub(crate) s: [D; 6],
 }
 
-impl LocalMoments {
-    fn sub(&mut self, v: D, m: [D; 3], s: [D; 6]) {
-        self.v = self.v - v;
+impl LocalPiece {
+    pub(crate) fn sub(&mut self, other: Self) {
+        self.v = self.v - other.v;
         for k in 0..3 {
-            self.m[k] = self.m[k] - m[k];
+            self.m[k] = self.m[k] - other.m[k];
         }
         for k in 0..6 {
-            self.s[k] = self.s[k] - s[k];
+            self.s[k] = self.s[k] - other.s[k];
         }
+    }
+
+    pub(crate) fn to_reals(self) -> [f64; 10] {
+        [
+            self.v.real,
+            self.m[0].real,
+            self.m[1].real,
+            self.m[2].real,
+            self.s[0].real,
+            self.s[1].real,
+            self.s[2].real,
+            self.s[3].real,
+            self.s[4].real,
+            self.s[5].real,
+        ]
+    }
+
+    pub(crate) fn to_duals(self) -> [f64; 10] {
+        [
+            self.v.dual,
+            self.m[0].dual,
+            self.m[1].dual,
+            self.m[2].dual,
+            self.s[0].dual,
+            self.s[1].dual,
+            self.s[2].dual,
+            self.s[3].dual,
+            self.s[4].dual,
+            self.s[5].dual,
+        ]
+    }
+}
+
+pub(crate) fn piece_box(width: D, depth: D, height: D) -> LocalPiece {
+    let box_vol = width * depth * height;
+    LocalPiece {
+        v: box_vol,
+        m: [scalar(0.); 3],
+        s: [
+            box_vol * width * width / scalar(12.),
+            box_vol * depth * depth / scalar(12.),
+            box_vol * height * height / scalar(12.),
+            scalar(0.),
+            scalar(0.),
+            scalar(0.),
+        ],
+    }
+}
+
+pub(crate) fn piece_corners(width: D, depth: D, height: D, corner: D) -> LocalPiece {
+    let a = width * scalar(0.5) - corner;
+    let b_span = depth * scalar(0.5) - corner;
+    let r2 = corner * corner;
+    let r3 = r2 * corner;
+    let r4 = r2 * r2;
+    let area4 = scalar(4. - PI) * r2;
+    let v_rem = height * area4;
+    let s_uu = height
+        * (scalar(4. - PI) * a * a * r2
+            + scalar(4. / 3.) * a * r3
+            + scalar(4. / 3. - PI / 4.) * r4);
+    let s_vv = height
+        * (scalar(4. - PI) * b_span * b_span * r2
+            + scalar(4. / 3.) * b_span * r3
+            + scalar(4. / 3. - PI / 4.) * r4);
+    let s_ww = v_rem * height * height / scalar(12.);
+    LocalPiece {
+        v: v_rem,
+        m: [scalar(0.); 3],
+        s: [s_uu, s_vv, s_ww, scalar(0.), scalar(0.), scalar(0.)],
+    }
+}
+
+pub(crate) fn piece_drilled_chain(
+    width: D,
+    depth: D,
+    height: D,
+    corner: D,
+    c: D,
+    s_z: f64,
+    round: bool,
+) -> LocalPiece {
+    let pm = ProfileMoments::get(round);
+    let c2 = c * c;
+    let c3 = c2 * c;
+    let c4 = c2 * c2;
+    let a_span = width * scalar(0.5) - corner;
+    let b_span = depth * scalar(0.5) - corner;
+    let perim = scalar(2.) * (width + depth - scalar(4. - PI) * corner);
+    let quad = scalar(-PI);
+    let v_rem = c2 * (scalar(pm.i01) * perim + scalar(pm.i02) * quad * c);
+    let z1 = c3 * (scalar(pm.i11) * perim + scalar(pm.i12) * quad * c);
+    let z2 = c4 * (scalar(pm.i21) * perim + scalar(pm.i22) * quad * c);
+    let half_h = height * scalar(0.5);
+    let m_w = scalar(s_z) * (half_h * v_rem - z1);
+    let s_uu = rounded_chain_second_axis(a_span, b_span, corner, c, pm);
+    let s_vv = rounded_chain_second_axis(b_span, a_span, corner, c, pm);
+    let s_ww = half_h * half_h * v_rem - height * z1 + z2;
+    LocalPiece {
+        v: v_rem,
+        m: [scalar(0.), scalar(0.), m_w],
+        s: [s_uu, s_vv, s_ww, scalar(0.), scalar(0.), scalar(0.)],
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn piece_exterior_blend(
+    extent_j: D,
+    length: D,
+    height: D,
+    c: D,
+    j: usize,
+    s_j: f64,
+    s_z: f64,
+    round: bool,
+) -> LocalPiece {
+    let pm = ProfileMoments::get(round);
+    let c2 = c * c;
+    let c3 = c2 * c;
+    let c4 = c2 * c2;
+    let area = scalar(pm.i01) * c2;
+    let p1 = scalar(pm.i11) * c3;
+    let p2 = scalar(pm.i21) * c4;
+    let pq = scalar(0.5 * pm.i12) * c4;
+    let half_e = extent_j * scalar(0.5);
+    let half_h = height * scalar(0.5);
+    let v_rem = length * area;
+    let m_j = scalar(s_j) * length * (half_e * area - p1);
+    let m_w = scalar(s_z) * length * (half_h * area - p1);
+    let s_jj = length * (half_e * half_e * area - extent_j * p1 + p2);
+    let s_kk = v_rem * length * length / scalar(12.);
+    let s_ww = length * (half_h * half_h * area - height * p1 + p2);
+    let s_jw = scalar(s_j * s_z) * length * (half_e * half_h * area - (half_e + half_h) * p1 + pq);
+    let (m, s) = if j == 0 {
+        (
+            [m_j, scalar(0.), m_w],
+            [s_jj, s_kk, s_ww, scalar(0.), s_jw, scalar(0.)],
+        )
+    } else {
+        (
+            [scalar(0.), m_j, m_w],
+            [s_kk, s_jj, s_ww, scalar(0.), scalar(0.), s_jw],
+        )
+    };
+    LocalPiece { v: v_rem, m, s }
+}
+
+pub(crate) fn piece_bore(u0: D, v0: D, w0: D, r: D, length: D) -> LocalPiece {
+    let v_cyl = scalar(PI) * r * r * length;
+    let r2_quarter = r * r * scalar(0.25);
+    LocalPiece {
+        v: v_cyl,
+        m: [v_cyl * u0, v_cyl * v0, v_cyl * w0],
+        s: [
+            v_cyl * (u0 * u0 + r2_quarter),
+            v_cyl * (v0 * v0 + r2_quarter),
+            v_cyl * (w0 * w0 + length * length / scalar(12.)),
+            v_cyl * u0 * v0,
+            v_cyl * u0 * w0,
+            v_cyl * v0 * w0,
+        ],
+    }
+}
+
+pub(crate) fn piece_bore_rim(
+    u0: D,
+    v0: D,
+    r: D,
+    height: D,
+    size: D,
+    s_z: f64,
+    round: bool,
+) -> LocalPiece {
+    let pm = ProfileMoments::get(round);
+    let perim = scalar(2. * PI) * r;
+    let quad = scalar(PI);
+    let s2 = size * size;
+    let s3 = s2 * size;
+    let s4 = s2 * s2;
+    let v_ann = s2 * (scalar(pm.i01) * perim + scalar(pm.i02) * quad * size);
+    let z1 = s3 * (scalar(pm.i11) * perim + scalar(pm.i12) * quad * size);
+    let z2 = s4 * (scalar(pm.i21) * perim + scalar(pm.i22) * quad * size);
+    let r2 = r * r;
+    let r3 = r2 * r;
+    let r2_ann = scalar(PI * 0.25)
+        * size
+        * (scalar(4. * pm.i01) * r3 * size
+            + scalar(6. * pm.i02) * r2 * s2
+            + scalar(4. * pm.i03) * r * s3
+            + scalar(pm.i04) * s4);
+    let half_h = height * scalar(0.5);
+    let m_w = scalar(s_z) * (half_h * v_ann - z1);
+    let s_ww = half_h * half_h * v_ann - height * z1 + z2;
+    LocalPiece {
+        v: v_ann,
+        m: [v_ann * u0, v_ann * v0, m_w],
+        s: [
+            r2_ann + v_ann * u0 * u0,
+            r2_ann + v_ann * v0 * v0,
+            s_ww,
+            v_ann * u0 * v0,
+            u0 * m_w,
+            v0 * m_w,
+        ],
     }
 }
 
@@ -235,19 +440,7 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
     }
 
     // Piece 1: Full rectangular stock box centered at `center`.
-    let box_vol = width * depth * height;
-    let mut acc = LocalMoments {
-        v: box_vol,
-        m: [scalar(0.); 3],
-        s: [
-            box_vol * width * width / scalar(12.),
-            box_vol * depth * depth / scalar(12.),
-            box_vol * height * height / scalar(12.),
-            scalar(0.),
-            scalar(0.),
-            scalar(0.),
-        ],
-    };
+    let mut acc = piece_box(width, depth, height);
 
     // Piece 2: Four identical vertical corner fillets (if vertically rounded).
     let mut corner = scalar(0.);
@@ -272,27 +465,7 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
         corner = D::new(c.radius, d.cyl_r);
     }
     if has_corners {
-        let a = width * scalar(0.5) - corner;
-        let b_span = depth * scalar(0.5) - corner;
-        let r2 = corner * corner;
-        let r3 = r2 * corner;
-        let r4 = r2 * r2;
-        let area4 = scalar(4. - PI) * r2;
-        let v_rem = height * area4;
-        let s_uu = height
-            * (scalar(4. - PI) * a * a * r2
-                + scalar(4. / 3.) * a * r3
-                + scalar(4. / 3. - PI / 4.) * r4);
-        let s_vv = height
-            * (scalar(4. - PI) * b_span * b_span * r2
-                + scalar(4. / 3.) * b_span * r3
-                + scalar(4. / 3. - PI / 4.) * r4);
-        let s_ww = v_rem * height * height / scalar(12.);
-        acc.sub(
-            v_rem,
-            [scalar(0.); 3],
-            [s_uu, s_vv, s_ww, scalar(0.), scalar(0.), scalar(0.)],
-        );
+        acc.sub(piece_corners(width, depth, height, corner));
     }
 
     // Pieces 5 & 6: Exterior single-edge blend or 8-segment perimeter cap chain.
@@ -309,8 +482,8 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
         if j > 1 || na.real().cross(z).norm() > EPS {
             return None;
         }
-        let s_z = scalar(na.real().dot(z).signum());
-        let s_j = scalar(nb.real().dot(axes[j]).signum());
+        let s_z = na.real().dot(z).signum();
+        let s_j = nb.real().dot(axes[j]).signum();
         let edge = na
             .scale(height)
             .add(nb.scale(extents[j]))
@@ -327,58 +500,24 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
         if c.real <= 0. {
             return None;
         }
-        let pm = ProfileMoments::get(round);
-        let c2 = c * c;
-        let c3 = c2 * c;
-        let c4 = c2 * c2;
         if t.drilled_chain.is_some() {
             if !has_corners || c.real >= corner.real {
                 return None;
             }
-            let a_span = width * scalar(0.5) - corner;
-            let b_span = depth * scalar(0.5) - corner;
-            let perim = scalar(2.) * (width + depth - scalar(4. - PI) * corner);
-            let quad = scalar(-PI);
-            let v_rem = c2 * (scalar(pm.i01) * perim + scalar(pm.i02) * quad * c);
-            let z1 = c3 * (scalar(pm.i11) * perim + scalar(pm.i12) * quad * c);
-            let z2 = c4 * (scalar(pm.i21) * perim + scalar(pm.i22) * quad * c);
-            let half_h = height * scalar(0.5);
-            let m_w = s_z * (half_h * v_rem - z1);
-            let s_uu = rounded_chain_second_axis(a_span, b_span, corner, c, pm);
-            let s_vv = rounded_chain_second_axis(b_span, a_span, corner, c, pm);
-            let s_ww = half_h * half_h * v_rem - height * z1 + z2;
-            acc.sub(
-                v_rem,
-                [scalar(0.), scalar(0.), m_w],
-                [s_uu, s_vv, s_ww, scalar(0.), scalar(0.), scalar(0.)],
-            );
+            acc.sub(piece_drilled_chain(
+                width, depth, height, corner, c, s_z, round,
+            ));
         } else {
-            let length = extents[1 - j];
-            let area = scalar(pm.i01) * c2;
-            let p1 = scalar(pm.i11) * c3;
-            let p2 = scalar(pm.i21) * c4;
-            let pq = scalar(0.5 * pm.i12) * c4;
-            let half_e = extents[j] * scalar(0.5);
-            let half_h = height * scalar(0.5);
-            let v_rem = length * area;
-            let m_j = s_j * length * (half_e * area - p1);
-            let m_w = s_z * length * (half_h * area - p1);
-            let s_jj = length * (half_e * half_e * area - extents[j] * p1 + p2);
-            let s_kk = v_rem * length * length / scalar(12.);
-            let s_ww = length * (half_h * half_h * area - height * p1 + p2);
-            let s_jw = s_j * s_z * length * (half_e * half_h * area - (half_e + half_h) * p1 + pq);
-            let (m_loc, s_loc) = if j == 0 {
-                (
-                    [m_j, scalar(0.), m_w],
-                    [s_jj, s_kk, s_ww, scalar(0.), s_jw, scalar(0.)],
-                )
-            } else {
-                (
-                    [scalar(0.), m_j, m_w],
-                    [s_kk, s_jj, s_ww, scalar(0.), scalar(0.), s_jw],
-                )
-            };
-            acc.sub(v_rem, m_loc, s_loc);
+            acc.sub(piece_exterior_blend(
+                extents[j],
+                extents[1 - j],
+                height,
+                c,
+                j,
+                s_j,
+                s_z,
+                round,
+            ));
         }
     }
 
@@ -415,20 +554,7 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
         } else {
             (scalar(0.), height)
         };
-        let v_cyl = scalar(PI) * r * r * length;
-        let r2_quarter = r * r * scalar(0.25);
-        acc.sub(
-            v_cyl,
-            [v_cyl * u0, v_cyl * v0, v_cyl * w0],
-            [
-                v_cyl * (u0 * u0 + r2_quarter),
-                v_cyl * (v0 * v0 + r2_quarter),
-                v_cyl * (w0 * w0 + length * length / scalar(12.)),
-                v_cyl * u0 * v0,
-                v_cyl * u0 * w0,
-                v_cyl * v0 * w0,
-            ],
-        );
+        acc.sub(piece_bore(u0, v0, w0, r, length));
 
         if let Some([_, _, band]) = t.bore_finishes().find(|f| f[1] == i) {
             let db = rate(band);
@@ -452,39 +578,8 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D
             {
                 return None;
             }
-            let pm = ProfileMoments::get(round);
-            let s_z = scalar(n.dot(z).signum());
-            let perim = scalar(2. * PI) * r;
-            let quad = scalar(PI);
-            let s2 = size * size;
-            let s3 = s2 * size;
-            let s4 = s2 * s2;
-            let v_ann = s2 * (scalar(pm.i01) * perim + scalar(pm.i02) * quad * size);
-            let z1 = s3 * (scalar(pm.i11) * perim + scalar(pm.i12) * quad * size);
-            let z2 = s4 * (scalar(pm.i21) * perim + scalar(pm.i22) * quad * size);
-            let r2 = r * r;
-            let r3 = r2 * r;
-            let r2_ann = scalar(PI * 0.25)
-                * size
-                * (scalar(4. * pm.i01) * r3 * size
-                    + scalar(6. * pm.i02) * r2 * s2
-                    + scalar(4. * pm.i03) * r * s3
-                    + scalar(pm.i04) * s4);
-            let half_h = height * scalar(0.5);
-            let m_w = s_z * (half_h * v_ann - z1);
-            let s_ww = half_h * half_h * v_ann - height * z1 + z2;
-            acc.sub(
-                v_ann,
-                [v_ann * u0, v_ann * v0, m_w],
-                [
-                    r2_ann + v_ann * u0 * u0,
-                    r2_ann + v_ann * v0 * v0,
-                    s_ww,
-                    v_ann * u0 * v0,
-                    u0 * m_w,
-                    v0 * m_w,
-                ],
-            );
+            let s_z = n.dot(z).signum();
+            acc.sub(piece_bore_rim(u0, v0, r, height, size, s_z, round));
         }
     }
 

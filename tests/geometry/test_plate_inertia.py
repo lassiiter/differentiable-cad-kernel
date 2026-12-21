@@ -191,7 +191,8 @@ def test_notch_reverse_includes_both_fragments_of_moving_stock():
 
 @pytest.mark.parametrize("rounded", [False, True])
 @pytest.mark.parametrize("finish", [None, "fillet_edges", "chamfer_edges"])
-def test_drilled_plate_inertia_values_rates_and_invariance(rounded, finish):
+@pytest.mark.parametrize("shared", [False, True])
+def test_drilled_plate_inertia_values_rates_and_invariance(rounded, finish, shared):
     m = sg.Model()
     w, d, h = m.param("width", 22.), m.param("depth", 16.), m.param("height", 10.)
     r, x = m.param("r", 2.0), m.param("x", 8.5)
@@ -204,20 +205,36 @@ def test_drilled_plate_inertia_values_rates_and_invariance(rounded, finish):
     part = part.rotate(m.param("rx", 28.), m.param("ry", -17.), 21.).translate(3., m.param("ty", -4.), 2.)
     p = m.compile(part)
     t = p.initial_theta(dtype=torch.float64).requires_grad_()
-    i24 = p.plate_inertia(t, circle_segments=24)
-    i64 = p.plate_inertia(t, circle_segments=64)
+    i24 = p.plate_inertia(t, circle_segments=24, shared_reverse=shared)
+    i64 = p.plate_inertia(t, circle_segments=64, shared_reverse=shared)
     torch.testing.assert_close(i24, i64, rtol=0., atol=1e-10)
     with torch.no_grad():
-        assert torch.equal(i24, p.plate_inertia(t, circle_segments=24))
+        assert torch.equal(i24, p.plate_inertia(t, circle_segments=24, shared_reverse=shared))
     cap = p.capture(t, circle_segments=24)
     stats = cap.analytical_seeding_stats()
     assert stats["local_probe_steps"] == 0 and stats["full_fallback_params"] == 0
-    with pytest.raises(sg.SolidGradError):
-        cap.plate_inertia_pullback([1., 0., 0., 0., 0., 0.])
-    assert torch.autograd.gradcheck(p.plate_inertia, t, eps=1e-5, atol=1e-5, rtol=1e-5)
+    if shared:
+        load = [0.3, -0.7, 0.4, -0.2, 0.8, -0.5]
+        pb = t.new_tensor(cap.plate_inertia_pullback(load))
+        exp = t.new_tensor(cap.plate_inertia_jacobian()) @ t.new_tensor(load)
+        torch.testing.assert_close(pb, exp, atol=1e-9, rtol=1e-11)
+        torch.testing.assert_close(
+            t.new_tensor(cap.plate_inertia_pullback([0.0] * 6)),
+            torch.zeros_like(t),
+            atol=0.0,
+            rtol=0.0,
+        )
+    assert torch.autograd.gradcheck(
+        lambda x: p.plate_inertia(x, shared_reverse=shared),
+        t,
+        eps=1e-5,
+        atol=1e-5,
+        rtol=1e-5,
+    )
 
 
-def test_drilled_plate_stepped_and_perimeter_chain_inertia():
+@pytest.mark.parametrize("shared", [False, True])
+def test_drilled_plate_stepped_and_perimeter_chain_inertia(shared):
     # 1. Stepped coaxial counterbore in 3D pose.
     m = sg.Model()
     w, d, h = m.param("w", 24.), m.param("d", 18.), m.param("h", 12.)
@@ -227,7 +244,13 @@ def test_drilled_plate_stepped_and_perimeter_chain_inertia():
     b = b - m.cylinder(r2, 10.).translate(10.5, 8.2, zs)
     p = m.compile(b.rotate(m.param("rx", 25.), -14., 19.))
     t = p.initial_theta(dtype=torch.float64).requires_grad_()
-    assert torch.autograd.gradcheck(p.plate_inertia, t, eps=1e-5, atol=1e-5, rtol=1e-5)
+    assert torch.autograd.gradcheck(
+        lambda x: p.plate_inertia(x, shared_reverse=shared),
+        t,
+        eps=1e-5,
+        atol=1e-5,
+        rtol=1e-5,
+    )
 
     # 2. Full 8-segment perimeter cap chain (fillet & chamfer) on vertically rounded drilled plate.
     for kind in ("fillet_edges", "chamfer_edges"):
@@ -239,10 +262,24 @@ def test_drilled_plate_stepped_and_perimeter_chain_inertia():
         b2 = getattr(b2, kind)(sc, near=(12., 0., 10.))
         p2 = m2.compile(b2.rotate(m2.param("rx", 25.), -14., 19.))
         t2 = p2.initial_theta(dtype=torch.float64).requires_grad_()
-        assert torch.autograd.gradcheck(p2.plate_inertia, t2, eps=1e-5, atol=1e-5, rtol=1e-5)
+        assert torch.autograd.gradcheck(
+            lambda x: p2.plate_inertia(x, shared_reverse=shared),
+            t2,
+            eps=1e-5,
+            atol=1e-5,
+            rtol=1e-5,
+        )
 
-    # 3. Plain undrilled cube remains refused.
+    # 3. Plain undrilled cube and invalid drill tilt at zero load remain refused.
     mc = sg.Model()
     pc = mc.compile(mc.cube(10., 5., mc.param("h", 3.)))
     with pytest.raises(sg.SolidGradError):
-        pc.plate_inertia(pc.initial_theta(dtype=torch.float64))
+        pc.plate_inertia(pc.initial_theta(dtype=torch.float64), shared_reverse=shared)
+
+    mt = sg.Model()
+    w3, tilt = mt.param("w", 22.), mt.param("tilt", 0.)
+    pt = mt.compile(mt.cube(w3, 16., 10.) - mt.cylinder(2., 16.).rotate(tilt, 0., 0.).translate(8., 7., -3.))
+    ut = pt.initial_theta(dtype=torch.float64).requires_grad_()
+    yt = pt.plate_inertia(ut, shared_reverse=shared)
+    with pytest.raises(sg.SolidGradError):
+        torch.autograd.grad((yt - yt).sum(), ut)

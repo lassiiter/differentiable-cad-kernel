@@ -162,13 +162,25 @@ fn drilled_and_rounded_plates_match_analytic_inertia_and_central_differences() {
     assert!(rel_max(&ifar, &i24) < 1e-13);
     assert_eq!(hinf.plate_inertia().unwrap(), ifar);
     assert!(hinf.plate_inertia_jacobian().is_err());
-    assert!(h24.plate_inertia_pullback([1., 0., 0., 0., 0., 0.]).is_err());
+    assert!(hinf.plate_inertia_pullback([1., 0., 0., 0., 0., 0.]).is_err());
+    assert!(h24.plate_inertia_pullback([f64::NAN; 6]).is_err());
 
     let stats = h24.analytical_seeding_stats(1e-6).unwrap();
     assert_eq!((stats.local_probe_steps, stats.full_fallback_params), (0, 0));
 
     let jac = h24.plate_inertia_jacobian().unwrap();
     let jac_far = hfar.plate_inertia_jacobian().unwrap();
+    let load = [0.3, -0.7, 0.4, -0.2, 0.8, -0.5];
+    let pb = h24.plate_inertia_pullback(load).unwrap();
+    let pb_far = hfar.plate_inertia_pullback(load).unwrap();
+    let pb_zero = h24.plate_inertia_pullback([0.0; 6]).unwrap();
+    assert_eq!(pb_zero, vec![0.0; theta.len()]);
+    let expected_pb: Vec<f64> = jac
+        .iter()
+        .map(|row| row.iter().zip(load).map(|(a, b)| a * b).sum())
+        .collect();
+    assert!(rel_max(&pb, &expected_pb) < 1e-12, "pb vs jac: {pb:?} vs {expected_pb:?}");
+    assert!(rel_max(&pb_far, &expected_pb) < 1e-12, "pb_far vs jac");
     for k in 0..theta.len() {
         assert!(rel_max(&jac[k], &jac_far[k]) < 1e-12);
         let h_step = 1e-6;
@@ -250,6 +262,16 @@ fn drilled_and_rounded_plates_match_analytic_inertia_and_central_differences() {
     for k in 0..7 {
         assert!(rel_max(&j_sf[k], &j_sl[k]) < 1e-11, "stepped param {k}");
     }
+    let pb_sl = h_sl.plate_inertia_pullback(load).unwrap();
+    let pb_sf = h_sf.plate_inertia_pullback(load).unwrap();
+    let exp_step: Vec<f64> = j_sl
+        .iter()
+        .map(|row| row.iter().zip(load).map(|(a, b)| a * b).sum())
+        .collect();
+    assert!(rel_max(&pb_sl, &exp_step) < 1e-12);
+    assert!(rel_max(&pb_sf, &exp_step) < 1e-12);
+    assert_eq!(pb_sf[5], 0.0);
+    assert_eq!(pb_sf[6], 0.0);
 
     // 3. Negative controls: plain undrilled Cube and non-differentiable Abs(0) remain refused.
     let p_cube = Arc::new(
@@ -263,6 +285,7 @@ fn drilled_and_rounded_plates_match_analytic_inertia_and_central_differences() {
     );
     let h_cube = Capture::new(p_cube, vec![3.0], 24, 2, None).unwrap();
     assert!(h_cube.plate_inertia().is_err());
+    assert!(h_cube.plate_inertia_pullback([0.0; 6]).is_err());
 
     let p_abs = Arc::new(
         Program::from_spec(ProgramSpec {
@@ -286,4 +309,101 @@ fn drilled_and_rounded_plates_match_analytic_inertia_and_central_differences() {
     );
     let h_abs = Capture::new(p_abs, vec![0.0], 24, 2, None).unwrap();
     assert!(h_abs.plate_inertia_jacobian().is_err());
+    assert!(h_abs.plate_inertia_pullback([0.0; 6]).is_err());
+}
+
+#[test]
+fn drilled_plate_pullback_checks_motion_validity_and_shared_cancellation() {
+    let c = Expr::constant;
+    let p = Expr::param;
+    let load = [0.3, -0.7, 0.4, -0.2, 0.8, -0.5];
+
+    // 1. Independent relative drill tilt at rx=0 MUST be refused even at zero loss weights.
+    let p_tilt = Arc::new(
+        Program::from_spec(ProgramSpec {
+            num_params: 2,
+            param_names: Vec::new(),
+            output: 4,
+            nodes: vec![
+                NodeOp::Cube { sx: p(0), sy: c(16.), sz: c(10.) },
+                NodeOp::Cylinder { radius: c(2.), height: c(16.), segments: 32 },
+                NodeOp::Rotate { target: 1, x_deg: p(1), y_deg: c(0.), z_deg: c(0.) },
+                NodeOp::Translate { target: 2, x: c(8.), y: c(7.), z: c(-3.) },
+                NodeOp::Difference { a: 0, b: 3 },
+            ],
+        })
+        .unwrap(),
+    );
+    let h_tilt = Capture::new(p_tilt, vec![22.0, 0.0], 24, 2, None).unwrap();
+    assert!(h_tilt.plate_inertia_jacobian().is_err());
+    assert!(h_tilt.plate_inertia_pullback([0.0; 6]).is_err());
+
+    // 2. Shared identical pre-cut tilt (stock and drill rotate together) MUST succeed
+    //    and match plate_inertia_jacobian()^T * load.
+    let p_shared_tilt = Arc::new(
+        Program::from_spec(ProgramSpec {
+            num_params: 2,
+            param_names: Vec::new(),
+            output: 5,
+            nodes: vec![
+                NodeOp::Cube { sx: p(0), sy: c(16.), sz: c(10.) },
+                NodeOp::Rotate { target: 0, x_deg: p(1), y_deg: c(0.), z_deg: c(0.) },
+                NodeOp::Cylinder { radius: c(2.), height: c(16.), segments: 32 },
+                NodeOp::Translate { target: 2, x: c(8.), y: c(7.), z: c(-3.) },
+                NodeOp::Rotate { target: 3, x_deg: p(1), y_deg: c(0.), z_deg: c(0.) },
+                NodeOp::Difference { a: 1, b: 4 },
+            ],
+        })
+        .unwrap(),
+    );
+    let h_st = Capture::new(p_shared_tilt, vec![22.0, 23.0], 24, 2, None).unwrap();
+    let j_st = h_st.plate_inertia_jacobian().unwrap();
+    let pb_st = h_st.plate_inertia_pullback(load).unwrap();
+    let exp_st: Vec<f64> = j_st
+        .iter()
+        .map(|row| row.iter().zip(load).map(|(a, b)| a * b).sum())
+        .collect();
+    assert!(rel_max(&pb_st, &exp_st) < 1e-12, "shared tilt: {pb_st:?} vs {exp_st:?}");
+
+    // 3. Shared pre-cut translation of stock and drill cancels identically in centroidal inertia.
+    let add = |a: Expr, b: Expr| Expr::Add { a: Box::new(a), b: Box::new(b) };
+    let p_shift = Arc::new(
+        Program::from_spec(ProgramSpec {
+            num_params: 3,
+            param_names: Vec::new(),
+            output: 5,
+            nodes: vec![
+                NodeOp::Cube { sx: p(0), sy: c(16.), sz: c(10.) },
+                NodeOp::Translate { target: 0, x: p(2), y: p(2), z: c(0.) },
+                NodeOp::Cylinder { radius: p(1), height: c(16.), segments: 32 },
+                NodeOp::Translate {
+                    target: 2,
+                    x: add(c(8.5), p(2)),
+                    y: add(c(6.5), p(2)),
+                    z: c(-3.),
+                },
+                NodeOp::Difference { a: 1, b: 3 },
+                NodeOp::Rotate { target: 4, x_deg: c(25.), y_deg: c(-18.), z_deg: c(12.) },
+            ],
+        })
+        .unwrap(),
+    );
+    let h_sh = Capture::new(p_shift, vec![22.0, 2.0, 5.0], 24, 2, None).unwrap();
+    let j_sh = h_sh.plate_inertia_jacobian().unwrap();
+    let pb_sh = h_sh.plate_inertia_pullback(load).unwrap();
+    let exp_sh: Vec<f64> = j_sh
+        .iter()
+        .map(|row| row.iter().zip(load).map(|(a, b)| a * b).sum())
+        .collect();
+    let scale = exp_sh.iter().fold(1.0_f64, |m, v| m.max(v.abs()));
+    let err_sh = pb_sh
+        .iter()
+        .zip(&exp_sh)
+        .map(|(a, b)| (a - b).abs() / scale)
+        .fold(0.0_f64, f64::max);
+    assert!(
+        err_sh < 1e-13,
+        "shared shift mismatch: err={err_sh:.3e} pb={pb_sh:?} exp={exp_sh:?}"
+    );
+    assert!(pb_sh[2].abs() < 1e-11, "shared shift should cancel: {}", pb_sh[2]);
 }

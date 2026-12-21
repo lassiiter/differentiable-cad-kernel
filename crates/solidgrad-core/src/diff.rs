@@ -835,9 +835,10 @@ impl Capture {
         })
     }
 
-    /// Weighted inertia gradient on a normal XY prism or certified tangent
-    /// slot with an in-plane tool placement and a rigid final Euler pose.
-    /// The graph belongs to this capture. No parameter-column fallback.
+    /// Weighted inertia gradient on a normal XY prism, a certified tangent
+    /// slot with an in-plane tool placement, or a certified drilled and
+    /// vertically rounded plate under rigid 3D poses. The graph belongs to
+    /// this capture. No parameter-column fallback.
     pub fn plate_inertia_pullback(&self, weights: [f64; 6]) -> Result<Vec<f64>, CoreError> {
         if !weights.iter().all(|x| x.is_finite()) {
             return Err(CoreError::NonFiniteValue("inertia load".into()));
@@ -848,35 +849,49 @@ impl Capture {
         let graph = if let Some(graph) = self.inertia_graph.get() {
             graph
         } else {
-            let Some(trim) = self.inertia_section()? else {
-                return Err(CoreError::Diff(
-                    "inertia pullback requires compatible analytic surface rates on a fixed XY sketch \
-                     with constant arc sweeps, a normal extrusion and supported placements; \
-                     use plate_inertia_jacobian for certified drilled plates"
-                        .into(),
-                ));
-            };
-            let slot = self.slot_history()?;
-            let (_, section) = self.inertia_geometry()?;
-            let cut_slot = match &self.inertia_frame {
-                InertiaFrame::Centered(cs) if cs.cut().is_some() => cs.cut(),
-                _ => slot.and_then(|(node, h)| Some((node, solids[node].as_brep()?, h))),
-            };
-            self.inertia_graph.get_or_init(|| {
-                crate::program::inertia::Graph::bind(
-                    &self.program,
-                    &self.theta,
-                    solids,
-                    section,
-                    trim,
-                    cut_slot,
-                )
-                .map(Box::new)
-            })
+            let trim = self.inertia_section()?;
+            let (obs_node, section) = self.inertia_geometry()?;
+            match trim {
+                Some(trim) => {
+                    let slot = self.slot_history()?;
+                    let cut_slot = match &self.inertia_frame {
+                        InertiaFrame::Centered(cs) if cs.cut().is_some() => cs.cut(),
+                        _ => slot.and_then(|(node, h)| Some((node, solids[node].as_brep()?, h))),
+                    };
+                    self.inertia_graph.get_or_init(|| {
+                        crate::program::inertia::Graph::bind(
+                            &self.program,
+                            &self.theta,
+                            solids,
+                            section,
+                            trim,
+                            cut_slot,
+                        )
+                        .map(Box::new)
+                    })
+                }
+                None => {
+                    let centered = match &self.inertia_frame {
+                        InertiaFrame::Centered(cs) => Some(cs.as_ref()),
+                        _ => None,
+                    };
+                    self.inertia_graph.get_or_init(|| {
+                        crate::program::inertia::Graph::bind_drilled(
+                            &self.program,
+                            &self.theta,
+                            solids,
+                            section,
+                            obs_node,
+                            centered,
+                        )
+                        .map(Box::new)
+                    })
+                }
+            }
         };
         let graph = graph.as_ref().ok_or_else(|| CoreError::Diff(
-            "inertia pullback requires compatible analytic surface rates on a fixed XY sketch \
-             with constant arc sweeps, a normal extrusion and supported placements".into()
+            "inertia pullback requires compatible analytic surface rates on a supported sketch prism, \
+             certified through slot, or certified drilled plate with supported placements".into()
         ))?;
         graph.reverse(solids, weights).ok_or_else(|| CoreError::Diff(
             "invalid inertia load or non-finite parameter gradient".into()

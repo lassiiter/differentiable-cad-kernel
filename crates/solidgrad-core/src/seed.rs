@@ -51,7 +51,7 @@ use crate::program::{panic_message, NodeOp, Program};
 
 pub(crate) mod extrude;
 mod bore;
-mod chamfer;
+pub(crate) mod chamfer;
 mod fillet;
 mod loft;
 pub(crate) mod plate;
@@ -506,8 +506,40 @@ fn skew_axial(w: &Mat3) -> Vec3 {
     )
 }
 
+/// Exact Rodrigues rotation columns and angular-velocity Jacobian columns
+/// with respect to `[axis.x, axis.y, axis.z, angle_deg]` (in radians per unit).
+pub(crate) fn rodrigues_frame(axis: Vec3, angle_deg: f64) -> Option<([Vec3; 3], [Vec3; 4])> {
+    if !axis.norm().is_finite() || axis.norm() < 1e-12 || !angle_deg.is_finite() {
+        return None;
+    }
+    let deg2rad = Dual::new(std::f64::consts::PI / 180.0, 0.0);
+    let mut cols = [Vec3::zeros(); 3];
+    let mut omega_jac = [Vec3::zeros(); 4];
+    let seeds = [
+        (Vec3::x(), 0.0),
+        (Vec3::y(), 0.0),
+        (Vec3::z(), 0.0),
+        (Vec3::zeros(), 1.0),
+    ];
+    for (idx, (d_ax, d_ang)) in seeds.into_iter().enumerate() {
+        let ax_hat = DVec3::from_real_dual(axis, d_ax).normalize()?;
+        let r_dual = dmat3_rodrigues(ax_hat, Dual::new(angle_deg, d_ang) * deg2rad);
+        let (r_mat, dr_mat) = dmat3_split(&r_dual);
+        if idx == 0 {
+            cols = [
+                Vec3::new(r_mat[0][0], r_mat[1][0], r_mat[2][0]),
+                Vec3::new(r_mat[0][1], r_mat[1][1], r_mat[2][1]),
+                Vec3::new(r_mat[0][2], r_mat[1][2], r_mat[2][2]),
+            ];
+        }
+        let w_mat = mat3_mul_transpose(&dr_mat, &r_mat);
+        omega_jac[idx] = skew_axial(&w_mat);
+    }
+    Some((cols, omega_jac))
+}
+
 /// Canonical geometric reference point for an analytic B-rep surface.
-fn surface_ref_point(surface: &dyn Surface) -> Option<Point3> {
+pub(crate) fn surface_ref_point(surface: &dyn Surface) -> Option<Point3> {
     match surface.surface_type() {
         SurfaceKind::Plane => surface
             .as_any()
@@ -566,7 +598,7 @@ fn align_stock_spin(brep: &BRepSolid, pair: [usize; 2], out: &mut [SurfDeriv]) -
 
 /// Check exact geometric identity between a Boolean output surface and a parent
 /// operand surface (`solidgrad-booleans::sew` clones surfaces verbatim).
-fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
+pub(crate) fn surfaces_identical(a: &dyn Surface, b: &dyn Surface) -> bool {
     #[cfg(feature = "architecture-trace")]
     crate::trace::SURFACE_COMPARISONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let kind = a.surface_type();

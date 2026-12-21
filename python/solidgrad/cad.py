@@ -1409,11 +1409,13 @@ class CompiledProgram:
         for quantitative work.
 
         With shared_reverse=True, backward visits the operation graph once
-        for each weighted loss. This requires a fixed XY sketch, a normal
-        extrusion and fixed arc sweeps. Cuts require a positive depth and
-        an in-plane tool rotation in axis-aligned stock. Euler poses of the
-        entire result are supported. Unsupported motion raises an error.
-        The default caches the full analytical Jacobian.
+        for each weighted loss, independent of parameter count. This supports
+        normal XY extrusions with fixed arc sweeps, certified through slots
+        with in-plane tool rotations in axis-aligned stock, and certified
+        drilled or vertically rounded plates (including blind/stepped cavities,
+        bore rim finishes and exterior/perimeter blends) under 3D Euler or
+        arbitrary-axis poses and distant translations. Unsupported motion
+        raises an error. The default caches the full analytical Jacobian.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
             raise TypeError("plate_inertia requires a 1D float32 or float64 tensor")

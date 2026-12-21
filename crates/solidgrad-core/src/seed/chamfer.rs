@@ -7,7 +7,7 @@ use std::f64::consts::FRAC_1_SQRT_2;
 
 /// Only rigidly placed boxes stay rectangular under edits. A general
 /// solid could happen to have right angles just at the current parameters.
-pub(super) fn rigid_box(program: &Program, mut id: usize) -> bool {
+pub(crate) fn rigid_box(program: &Program, mut id: usize) -> bool {
     loop {
         match &program.spec().nodes[id] {
             NodeOp::Cube { .. } => return true,
@@ -20,7 +20,7 @@ pub(super) fn rigid_box(program: &Program, mut id: usize) -> bool {
 }
 
 /// Leave ties, moving hints and angular boundaries to the local probe.
-pub(super) fn stable(source: &BRepSolid, query: &EdgeQuerySpec, theta: &[f64]) -> Option<usize> {
+pub(crate) fn stable(source: &BRepSolid, query: &EdgeQuerySpec, theta: &[f64]) -> Option<usize> {
     let t = &source.topology;
     let edges = t.edges.values().map(|edge| {
         let he = &t.half_edges[edge.half_edge];

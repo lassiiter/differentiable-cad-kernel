@@ -1,6 +1,8 @@
-//! One weighted reverse pass for a normal XY extrusion or a single
-//! tangent slot in axis-aligned stock. The whole result can be posed.
-//! Binding is private to an immutable capture, including the slot record.
+//! One weighted reverse pass for a normal XY extrusion, a single tangent
+//! slot in axis-aligned stock, or a certified drilled and vertically rounded
+//! plate. The whole result can be posed. Binding is private to an immutable
+//! capture, including any slot record.
+mod drilled;
 mod profile;
 
 use self::profile::{Profile, Wall};
@@ -123,11 +125,18 @@ impl Cut {
     }
 }
 
-pub(crate) struct Graph {
+struct TrimmedGraph {
     path: Traversal<Op>,
     profile: Profile,
     cut: Option<Cut>,
     boundary: Boundary,
+}
+
+pub(crate) struct Graph(GraphKind);
+
+enum GraphKind {
+    Trimmed(TrimmedGraph),
+    Drilled(drilled::DrilledGraph),
 }
 
 fn push(seeds: &mut Vec<(Value, f64)>, slots: Triple, g: Vec3) {
@@ -136,6 +145,39 @@ fn push(seeds: &mut Vec<(Value, f64)>, slots: Triple, g: Vec3) {
 
 impl Graph {
     pub(crate) fn bind(
+        program: &Program,
+        theta: &[f64],
+        solids: &[Solid],
+        section: &BRepSolid,
+        trim: Trim,
+        history: Option<(usize, &BRepSolid, &SlotHistory)>,
+    ) -> Option<Self> {
+        TrimmedGraph::bind(program, theta, solids, section, trim, history)
+            .map(|g| Self(GraphKind::Trimmed(g)))
+    }
+
+    pub(crate) fn bind_drilled(
+        program: &Program,
+        theta: &[f64],
+        solids: &[Solid],
+        section: &BRepSolid,
+        obs_node: usize,
+        centered: Option<&crate::diff::inertia_frame::CenteredSection>,
+    ) -> Option<Self> {
+        drilled::DrilledGraph::bind(program, theta, solids, section, obs_node, centered)
+            .map(|g| Self(GraphKind::Drilled(g)))
+    }
+
+    pub(crate) fn reverse(&self, solids: &[Solid], weights: [f64; 6]) -> Option<Vec<f64>> {
+        match &self.0 {
+            GraphKind::Trimmed(g) => g.reverse(solids, weights),
+            GraphKind::Drilled(g) => g.reverse(weights),
+        }
+    }
+}
+
+impl TrimmedGraph {
+    fn bind(
         program: &Program,
         theta: &[f64],
         solids: &[Solid],
@@ -265,7 +307,7 @@ impl Graph {
         })
     }
 
-    pub(crate) fn reverse(&self, solids: &[Solid], weights: [f64; 6]) -> Option<Vec<f64>> {
+    fn reverse(&self, solids: &[Solid], weights: [f64; 6]) -> Option<Vec<f64>> {
         let (mut loads, height, mut torque) = self.boundary.transpose(weights);
         let mut box_load = Vec3::default();
         let mut stock_force = Vec3::default();

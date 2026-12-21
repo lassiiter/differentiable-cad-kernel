@@ -136,7 +136,7 @@ pub(crate) fn crossing(
 }
 
 /// Discrete sampling choices for an interior station on a cylinder.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ChordPair {
     spans: usize,
     upper: f64,

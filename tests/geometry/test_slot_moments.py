@@ -305,3 +305,35 @@ def test_coincident_arcs_with_different_center_motion_reject_even_zero_load():
     # Distinct tangent circles cannot inherit the co-circular path.
     with pytest.raises(dc.CadBuildError):
         p.capture(x + .01, circle_segments=48)
+
+
+def test_slot_replay_rejects_a_different_angular_grid_with_the_same_indices():
+    # A change in the angular bin redistributes paired chord midpoints,
+    # even when the span count, triangle indices and face keys survive.
+    m = dc.Model()
+    r = m.param("radius", 0.9511112787280088)
+    a = m.param("span", 4.124218626450017) / 2
+    angle = m.param("angle", 88.94863714969087)
+    offset = m.param("offset", 4.48728668920853)
+    tilt = m.param("tilt", 2.885907081433718)
+    cutter = (m.sketch().move_to(-a, -r).line_to(a, -r)
+              .arc_to(a+r, 0., center=(a, 0.)).arc_to(a, r, center=(a, 0.))
+              .line_to(-a, r).arc_to(-a-r, 0., center=(-a, 0.))
+              .arc_to(-a, -r, center=(-a, 0.)).extrude(12.)
+              .rotate(0., 0., angle).translate(10., 7.5+offset, -1.))
+    p = m.compile((m.cube(20., 15., 10.) - cutter).rotate(tilt, -23., 37.))
+    t = p.initial_theta(dtype=torch.float64)
+    u = t.detach().clone()
+    u[2:] = u.new_tensor([88.92590117405624, 4.487301865944961, 2.905907081433718])
+    u.requires_grad_()
+    h = p.capture(t, circle_segments=48)
+    fresh = p.capture(u, circle_segments=48)
+    assert h.same_mesh_layout(fresh)
+    for f in [h.evaluate_frozen_f64_bytes, h.evaluate_frozen_normals_f64_bytes]:
+        with pytest.raises(dc.DiffError, match="recapture the mesh"):
+            f(u.tolist())
+    with pytest.raises(dc.SolidGradError, match="capture theta differs"):
+        p.plate_moments(u, circle_segments=48, pre_captured=h)
+    # The angular grid switch does not invalidate continuous properties.
+    assert fresh.plate_moments()[0] == pytest.approx(h.plate_moments()[0], abs=1e-9, rel=0.)
+    assert torch.isfinite(u.new_tensor(fresh.plate_inertia_jacobian())).all()

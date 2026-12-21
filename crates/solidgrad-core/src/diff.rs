@@ -1,3 +1,5 @@
+mod slot_replay;
+
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -365,28 +367,64 @@ impl Capture {
         )
     }
 
-    /// Evaluate a perturbed `theta` under this capture's frozen plan (same-plan FD oracle).
-    pub fn evaluate_frozen_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
-        let brep = self.program.build_brep(theta)?;
-        let mesh = match catch_unwind(AssertUnwindSafe(|| evaluate_plan(&brep, &self.plan))) {
-            Ok(res) => res.map_err(|e| CoreError::from_diff(e.into(), "evaluate_plan"))?,
-            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
+    // Rebuild exactly once. Only recorded transverse cuts can recover
+    // a distance refusal using a checked material correspondence.
+    fn frozen_output(
+        &self,
+        theta: &[f64],
+        normals: bool,
+    ) -> Result<Vec<[f64; 3]>, CoreError> {
+        use solidgrad_tessellate::frozen::FrozenError;
+        let recorded = matches!(&self.slot, Some((_, Ok(h))) if !h.trims().is_empty());
+        let build = recorded.then(|| self.program.build_with_history(theta)).transpose()?;
+        let ordinary;
+        let brep = if let Some(b) = &build {
+            let solid = &b.solids()[self.program.spec().output];
+            if let Some(why) = solid.why_not_brep() {
+                return Err(CoreError::DegradedToMesh(why));
+            }
+            solid.as_brep().ok_or_else(|| {
+                CoreError::DegradedToMesh("solid has no B-rep payload".into())
+            })?
+        } else {
+            ordinary = self.program.build_brep(theta)?;
+            &ordinary
         };
-        Ok(mesh.positions.iter().map(|p| [p.x, p.y, p.z]).collect())
+        let result = catch_unwind(AssertUnwindSafe(|| -> Result<_, DiffError> {
+            let points = match evaluate_plan(brep, &self.plan) {
+                Ok(mesh) => mesh.positions,
+                Err(e @ FrozenError::CorrespondenceLost { .. }) => {
+                    let Some(b) = &build else { return Err(e.into()) };
+                    self.replay_slot(b, theta).ok_or(FrozenError::UnsupportedFace {
+                        reason: "slot rails, samples or mesh layout could not be matched, recapture the mesh",
+                    })?
+                }
+                Err(e) => return Err(e.into()),
+            };
+            if normals {
+                let values = evaluate_corner_normals_at(brep, &self.plan, &points)?;
+                Ok(values.iter().map(|n| [n.x, n.y, n.z]).collect())
+            } else {
+                Ok(points.iter().map(|p| [p.x, p.y, p.z]).collect())
+            }
+        }));
+        let context = if normals { "evaluate_frozen_normals_at" } else { "evaluate_plan" };
+        result.map_err(|p| CoreError::KernelPanic(panic_message(p)))?
+            .map_err(|e| CoreError::from_diff(e, context))
+    }
+
+    /// Evaluate a perturbed `theta` under this capture's frozen plan (same-plan FD oracle).
+    /// Retained transverse slots can verify wider motion from their trim
+    /// history. This can require a fresh tessellation to check connectivity.
+    /// A successful replay does not authorize reusing this capture at new parameters.
+    pub fn evaluate_frozen_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
+        self.frozen_output(theta, false)
     }
 
     /// Evaluate analytical corner normals at a perturbed `theta` under this
     /// capture's frozen plan (same-plan normal FD oracle).
     pub fn evaluate_frozen_normals_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
-        let brep = self.program.build_brep(theta)?;
-        let normals = match catch_unwind(AssertUnwindSafe(|| -> Result<_, DiffError> {
-            let mesh = evaluate_plan(&brep, &self.plan)?;
-            evaluate_corner_normals_at(&brep, &self.plan, &mesh.positions)
-        })) {
-            Ok(res) => res.map_err(|e| CoreError::from_diff(e, "evaluate_frozen_normals_at"))?,
-            Err(payload) => return Err(CoreError::KernelPanic(panic_message(payload))),
-        };
-        Ok(normals.iter().map(|n| [n.x, n.y, n.z]).collect())
+        self.frozen_output(theta, true)
     }
 
     /// Synthesize the surface seeding for parameter `k` using fail-closed pre-built

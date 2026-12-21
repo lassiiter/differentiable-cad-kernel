@@ -276,3 +276,69 @@ fn redundant_arc_junctions_partition_the_retained_angle_without_a_sliver_face() 
         }
     }
 }
+
+#[test]
+fn wider_station_motion_needs_history_and_matching_connectivity() {
+    let theta = |gap: f64| {
+        let a = (0.9999 - gap).acos();
+        vec![1., 6., a.to_degrees(), 10. - 0.9999 - 3. * a.cos()]
+    };
+    let close = |a: &[[f64; 3]], b: &[[f64; 3]]| {
+        assert_eq!(a.len(), b.len());
+        assert!(a
+            .iter()
+            .flatten()
+            .zip(b.iter().flatten())
+            .all(|(x, y)| (x - y).abs() < 1e-10));
+    };
+    for split in [true, false] {
+        let p = Arc::new(Program::from_spec(spec(split)).unwrap());
+        let moved = theta(-2e-5);
+        let fresh = |t: Vec<f64>, n| Capture::new(p.clone(), t, n, 2, None).unwrap();
+        let base = fresh(theta(0.), 48);
+        let other = fresh(moved.clone(), 48);
+        assert!(base.same_mesh_layout(&other));
+        let plain = Capture::new_with_options(p.clone(), theta(0.), 48, 2, None, false).unwrap();
+        assert!(plain.evaluate_frozen_at(&moved).is_err());
+        assert!(plain.evaluate_frozen_normals_at(&moved).is_err());
+
+        // This higher resolution flips triangles even though the
+        // B-rep and individual angular sample instructions agree.
+        let dense = fresh(theta(0.), 128);
+        let dense_edit = fresh(moved.clone(), 128);
+        assert_eq!(dense.signature(), dense_edit.signature());
+        assert!(!dense.same_mesh_layout(&dense_edit));
+        for err in [
+            dense.evaluate_frozen_at(&moved),
+            dense.evaluate_frozen_normals_at(&moved),
+        ] {
+            assert!(err.unwrap_err().to_string().contains("recapture the mesh"));
+        }
+        close(
+            &dense_edit.evaluate_frozen_at(&moved).unwrap(),
+            dense_edit.positions(),
+        );
+        if split {
+            let changed = theta(2e-5);
+            assert_ne!(base.signature(), fresh(changed.clone(), 48).signature());
+            assert!(matches!(
+                base.evaluate_frozen_at(&changed),
+                Err(solidgrad_core::CoreError::TopologyChanged { .. })
+            ));
+        }
+        // Rejecting an edit leaves the capture usable in either direction.
+        close(&base.evaluate_frozen_at(&moved).unwrap(), other.positions());
+        close(
+            &base.evaluate_frozen_normals_at(&moved).unwrap(),
+            other.corner_normals(),
+        );
+        close(
+            &other.evaluate_frozen_at(&theta(0.)).unwrap(),
+            base.positions(),
+        );
+        close(
+            &other.evaluate_frozen_normals_at(&theta(0.)).unwrap(),
+            base.corner_normals(),
+        );
+    }
+}

@@ -1168,7 +1168,7 @@ impl ConeRay {
 pub use crate::paired_chords::ChordPair;
 
 /// An angular sample between two nodes on a cylinder.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RimSample {
     /// Boundary or stock interior node to update.
     pub node: usize,

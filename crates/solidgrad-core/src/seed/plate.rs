@@ -2,6 +2,7 @@
 //! The Boolean and rim builders certify intact stock and independent voids.
 //! The checks below restrict the stock further to a rectangular extrusion,
 //! optionally with four identical quarter circles along the drill direction.
+pub(crate) mod drilled_inertia;
 pub(crate) mod trimmed;
 
 use super::{
@@ -38,15 +39,23 @@ pub(crate) fn moments(
         })
 }
 
+pub(crate) fn is_certified_drilled(b: &BRepSolid) -> bool {
+    drilled_inertia::is_certified(b)
+}
+
 pub(crate) fn inertia(
     b: &BRepSolid,
     seed: Option<&ParamSeeding>,
-    trim: trimmed::Trim,
+    trimmed: Option<trimmed::Trim>,
 ) -> Result<[D; 6], CoreError> {
     let rates = seed.map(|s| seeding_to_derivs(b, s));
-    trimmed::inertia::integrate(b, rates.as_deref(), trim).ok_or_else(|| {
+    let value = match trimmed {
+        Some(trim) => trimmed::inertia::integrate(b, rates.as_deref(), trim),
+        None => drilled_inertia::integrate(b, rates.as_deref()),
+    };
+    value.ok_or_else(|| {
         CoreError::InvalidSpec(
-            "plate_inertia requires a certified perpendicular line and arc section with compatible motion".into(),
+            "plate_inertia requires a certified perpendicular line and arc section or certified drilled plate with compatible motion".into(),
         )
     })
 }

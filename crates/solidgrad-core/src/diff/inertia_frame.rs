@@ -245,8 +245,10 @@ impl InertiaFrame {
         trim: Option<Trim>,
         retain: bool,
     ) -> Self {
-        let Some(trim @ (Trim::Prism | Trim::Cut)) = trim else {
-            return Self::Output;
+        let kind = match trim {
+            Some(t @ (Trim::Prism | Trim::Cut)) => Some(t),
+            None if crate::seed::plate::is_certified_drilled(canonical) => None,
+            _ => return Self::Output,
         };
         let spec = program.spec();
         let mut i = spec.output;
@@ -260,13 +262,13 @@ impl InertiaFrame {
             canonical,
             slot,
             triangles,
-            trim,
+            kind,
             i,
         ) {
             return if retain {
                 Self::Centered(Box::new(centered))
             } else {
-                let value = crate::seed::plate::inertia(centered.section(), None, trim)
+                let value = crate::seed::plate::inertia(centered.section(), None, kind)
                     .ok()
                     .map(|v| Box::new(v.map(|x| x.real)));
                 Self::Inference(value)
@@ -278,7 +280,7 @@ impl InertiaFrame {
             Self::Retained(i)
         } else {
             let value = solids[i].as_brep().and_then(|b| {
-                crate::seed::plate::inertia(b, None, trim)
+                crate::seed::plate::inertia(b, None, kind)
                     .ok()
                     .map(|v| Box::new(v.map(|x| x.real)))
             });
@@ -295,40 +297,39 @@ fn try_center(
     canonical: &BRepSolid,
     slot: Option<&(usize, SlotRecord)>,
     triangles: &[[u32; 3]],
-    trim: Trim,
+    kind: Option<Trim>,
     obs_node: usize,
 ) -> Option<CenteredSection> {
-    if trim == Trim::Cut && !canonical.topology.split_arc_opening {
+    if kind == Some(Trim::Cut) && !canonical.topology.split_arc_opening {
         return None;
     }
-    // Walk back from `obs_node` through post-origin rigid placements to find
-    // the intrinsic shape (`Difference` for `Cut`, `Extrude` for `Prism`).
+    // Zero-allocation walk back from `obs_node` through post-origin rigid
+    // placements so near-origin captures pay zero heap cost.
     let mut cur = obs_node;
-    let mut post_ops = Vec::new();
+    let mut post_len = 0usize;
     let mut has_post_translate = false;
     let mut has_post_rotate = false;
     loop {
         match nodes[cur] {
             NodeOp::Translate { target, .. } => {
                 has_post_translate = true;
-                post_ops.push(cur);
+                post_len += 1;
                 cur = target;
             }
             NodeOp::Rotate { target, .. } | NodeOp::RotateAxis { target, .. } => {
                 has_post_rotate = true;
-                post_ops.push(cur);
+                post_len += 1;
                 cur = target;
             }
             _ => break,
         }
     }
-    post_ops.reverse();
     let origin = cur;
 
-    // Fast path: check zero-allocation distance trigger BEFORE closing check
-    // or rebuilding anything, so near-origin workloads pay zero heap cost.
-    let (recenter_cut, stock_shifts, base_solid, cut_history_info) = match trim {
-        Trim::Cut => {
+    // Fast path: check zero-allocation distance trigger BEFORE closing check,
+    // collecting post_ops, or rebuilding anything.
+    let (recenter_cut, stock_shifts, base_solid, cut_history_info) = match kind {
+        Some(Trim::Cut) => {
             let NodeOp::Difference { a, b } = nodes[origin] else {
                 return None;
             };
@@ -403,7 +404,7 @@ fn try_center(
                 (false, Vec::new(), solids[origin].clone(), None)
             }
         }
-        Trim::Prism => {
+        Some(Trim::Prism) => {
             if !matches!(nodes[origin], NodeOp::Extrude { .. })
                 || !has_post_translate
                 || !has_post_rotate
@@ -420,8 +421,44 @@ fn try_center(
             }
             (false, Vec::new(), solids[origin].clone(), None)
         }
-        Trim::Retained => return None,
+        None => {
+            if !has_post_translate || !has_post_rotate {
+                return None;
+            }
+            let origin_brep = solids[origin].as_brep()?;
+            if !crate::seed::plate::is_certified_drilled(origin_brep) {
+                return None;
+            }
+            let (diag, base_mag) = brep_scale(origin_brep)?;
+            let (_, world_mag) = brep_scale(solids[obs_node].as_brep()?)?;
+            if world_mag <= CENTER_TRIGGER_RATIO * diag.max(1e-12) || base_mag >= 0.25 * world_mag {
+                return None;
+            }
+            if canonical
+                .topology
+                .half_edges
+                .values()
+                .any(|he| he.twin.is_none())
+            {
+                return None;
+            }
+            (false, Vec::new(), solids[origin].clone(), None)
+        }
+        Some(Trim::Retained) => return None,
     };
+
+    let mut post_ops = Vec::with_capacity(post_len);
+    let mut walk = obs_node;
+    while walk != origin {
+        post_ops.push(walk);
+        walk = match nodes[walk] {
+            NodeOp::Translate { target, .. }
+            | NodeOp::Rotate { target, .. }
+            | NodeOp::RotateAxis { target, .. } => target,
+            _ => return None,
+        };
+    }
+    post_ops.reverse();
 
     // Replay ONLY pure origin-centered rotations along `post_ops`.
     let mut current = base_solid;

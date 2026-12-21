@@ -187,3 +187,62 @@ def test_notch_reverse_includes_both_fragments_of_moving_stock():
         h = 1e-5
         diff = w @ (p.plate_inertia(t+h) - p.plate_inertia(t-h)) / (2*h)
     torch.testing.assert_close(g[0], diff, atol=1e-5, rtol=1e-7)
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+@pytest.mark.parametrize("finish", [None, "fillet_edges", "chamfer_edges"])
+def test_drilled_plate_inertia_values_rates_and_invariance(rounded, finish):
+    m = sg.Model()
+    w, d, h = m.param("width", 22.), m.param("depth", 16.), m.param("height", 10.)
+    r, x = m.param("r", 2.0), m.param("x", 8.5)
+    block = m.cube(w, d, h)
+    if rounded:
+        block = block.fillet_edges(m.param("corner", 1.8), direction=(0., 0., 1.))
+    part = block - m.cylinder(r, 16.).translate(x, 6.5, -3.)
+    if finish:
+        part = getattr(part, finish)(m.param("size", .6), near=(10.5, 6.5, 10.))
+    part = part.rotate(m.param("rx", 28.), m.param("ry", -17.), 21.).translate(3., m.param("ty", -4.), 2.)
+    p = m.compile(part)
+    t = p.initial_theta(dtype=torch.float64).requires_grad_()
+    i24 = p.plate_inertia(t, circle_segments=24)
+    i64 = p.plate_inertia(t, circle_segments=64)
+    torch.testing.assert_close(i24, i64, rtol=0., atol=1e-10)
+    with torch.no_grad():
+        assert torch.equal(i24, p.plate_inertia(t, circle_segments=24))
+    cap = p.capture(t, circle_segments=24)
+    stats = cap.analytical_seeding_stats()
+    assert stats["local_probe_steps"] == 0 and stats["full_fallback_params"] == 0
+    with pytest.raises(sg.SolidGradError):
+        cap.plate_inertia_pullback([1., 0., 0., 0., 0., 0.])
+    assert torch.autograd.gradcheck(p.plate_inertia, t, eps=1e-5, atol=1e-5, rtol=1e-5)
+
+
+def test_drilled_plate_stepped_and_perimeter_chain_inertia():
+    # 1. Stepped coaxial counterbore in 3D pose.
+    m = sg.Model()
+    w, d, h = m.param("w", 24.), m.param("d", 18.), m.param("h", 12.)
+    r1, r2, zs = m.param("r1", 1.5), m.param("r2", 2.8), m.param("zs", 7.0)
+    b = m.cube(w, d, h)
+    b = b - m.cylinder(r1, 20.).translate(10.5, 8.2, -4.)
+    b = b - m.cylinder(r2, 10.).translate(10.5, 8.2, zs)
+    p = m.compile(b.rotate(m.param("rx", 25.), -14., 19.))
+    t = p.initial_theta(dtype=torch.float64).requires_grad_()
+    assert torch.autograd.gradcheck(p.plate_inertia, t, eps=1e-5, atol=1e-5, rtol=1e-5)
+
+    # 2. Full 8-segment perimeter cap chain (fillet & chamfer) on vertically rounded drilled plate.
+    for kind in ("fillet_edges", "chamfer_edges"):
+        m2 = sg.Model()
+        w2, d2, h2 = m2.param("w", 24.), m2.param("d", 18.), m2.param("h", 10.)
+        rc, sc, r = m2.param("rc", 2.6), m2.param("sc", .75), m2.param("r", 1.9)
+        b2 = m2.cube(w2, d2, h2).fillet_edges(rc, direction=(0., 0., 1.))
+        b2 = b2 - m2.cylinder(r, 16.).translate(10.5, 8.2, -3.)
+        b2 = getattr(b2, kind)(sc, near=(12., 0., 10.))
+        p2 = m2.compile(b2.rotate(m2.param("rx", 25.), -14., 19.))
+        t2 = p2.initial_theta(dtype=torch.float64).requires_grad_()
+        assert torch.autograd.gradcheck(p2.plate_inertia, t2, eps=1e-5, atol=1e-5, rtol=1e-5)
+
+    # 3. Plain undrilled cube remains refused.
+    mc = sg.Model()
+    pc = mc.compile(mc.cube(10., 5., mc.param("h", 3.)))
+    with pytest.raises(sg.SolidGradError):
+        pc.plate_inertia(pc.initial_theta(dtype=torch.float64))

@@ -1397,8 +1397,11 @@ class CompiledProgram:
 
         Returns [xx, yy, zz, xy, xz, yz] in length units to the fifth power,
         with negative products of inertia off the diagonal. Supports convex
-        perpendicular sketch prisms with lines and circular arcs and certified
-        through cuts in rectangular stock. A circular end may cross one side
+        perpendicular sketch prisms with lines and circular arcs, certified
+        through cuts in rectangular stock, and certified rectangular or
+        vertically rounded plates with independent perpendicular through bores,
+        blind or stepped cylindrical cavities, bore rim blends and exterior
+        edge/perimeter blends. A circular slot end may cross one side
         transversely, away from stock corners. At a redundant sketch
         junction both circular arcs must share the same support and motion.
         Sampling controls the capture and closure check. Integrals use the B-rep.

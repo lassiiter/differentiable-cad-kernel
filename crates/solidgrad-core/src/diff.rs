@@ -749,19 +749,38 @@ impl Capture {
         Ok(rows)
     }
 
-    fn inertia_section(&self) -> Result<crate::seed::plate::trimmed::Trim, CoreError> {
+    fn inertia_section(&self) -> Result<Option<crate::seed::plate::trimmed::Trim>, CoreError> {
         use crate::seed::plate::trimmed::{closed, Trim};
-        let trim = match self.trimmed_plate {
-            Some(Trim::Prism) => Trim::Prism,
-            Some(Trim::Cut) if self.canonical.topology.split_arc_opening => Trim::Cut,
-            _ => return Err(CoreError::InvalidSpec(
-                "plate_inertia requires a convex line and arc sketch prism or a certified through cut".into(),
-            )),
+        let kind = match self.trimmed_plate {
+            Some(Trim::Prism) => Some(Trim::Prism),
+            Some(Trim::Cut) if self.canonical.topology.split_arc_opening => Some(Trim::Cut),
+            None if crate::seed::plate::is_certified_drilled(&self.canonical) => None,
+            _ => {
+                return Err(CoreError::InvalidSpec(
+                    "plate_inertia requires a convex line and arc sketch prism, a certified through cut, \
+                     or a certified drilled plate"
+                        .into(),
+                ));
+            }
         };
-        if !closed(&self.triangles) {
-            return Err(CoreError::InvalidSpec("plate_inertia requires a closed capture".into()));
+        if kind.is_some() {
+            if !closed(&self.triangles) {
+                return Err(CoreError::InvalidSpec(
+                    "plate_inertia requires a closed capture".into(),
+                ));
+            }
+        } else if self
+            .canonical
+            .topology
+            .half_edges
+            .values()
+            .any(|he| he.twin.is_none())
+        {
+            return Err(CoreError::InvalidSpec(
+                "plate_inertia requires a closed B-rep capture".into(),
+            ));
         }
-        Ok(trim)
+        Ok(kind)
     }
 
     fn inertia_geometry(&self) -> Result<(usize, &BRepSolid), CoreError> {
@@ -829,7 +848,14 @@ impl Capture {
         let graph = if let Some(graph) = self.inertia_graph.get() {
             graph
         } else {
-            let trim = self.inertia_section()?;
+            let Some(trim) = self.inertia_section()? else {
+                return Err(CoreError::Diff(
+                    "inertia pullback requires compatible analytic surface rates on a fixed XY sketch \
+                     with constant arc sweeps, a normal extrusion and supported placements; \
+                     use plate_inertia_jacobian for certified drilled plates"
+                        .into(),
+                ));
+            };
             let slot = self.slot_history()?;
             let (_, section) = self.inertia_geometry()?;
             let cut_slot = match &self.inertia_frame {

@@ -93,8 +93,9 @@ files. After physical inversion, one or both caps missed on 15 world
 exports and 19 placed definitions. Changing from 16 to 32 quadrature
 points changed normalized components by at most 4.27 × 10⁻¹¹.
 This test cannot explain nonzero xz or yz by itself. A straight
-extrusion forces both to zero. Next, compare the actual boundary
-curves on both adjacent faces and integrate their signed contributions.
+extrusion forces both to zero. The [signed face study](slot-cap-frames.md) compares
+both uses of the boundary curves and recovers five programs by
+aligning the cap frames.
 
 ## Controls and cost
 

@@ -38,8 +38,9 @@ from 146 retained solids now pass validity and volume. [Full precision on open t
 reduced off-diagonal inertia misses from 27 to 20 programs.
 [Reusing the wall circle](slot-stations.md) removed 76 cap mismatches.
 The [STEP reader](slot-placement.md) now preserves standalone
-poses. Flat imports refuse known nonidentity poses. The 20 world
-inertia failures remain. [Tilted cylinders](cylinder-orientation.md)
+poses. Flat imports refuse known nonidentity poses. [Aligning cap frames](slot-cap-frames.md)
+reduced physical inverse inertia misses from 20 to 15. Direct
+measurement at the world pose still misses on 57 of 78 finished cuts. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

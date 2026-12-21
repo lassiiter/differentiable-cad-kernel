@@ -1,4 +1,4 @@
-# Kernel development targets v1.150
+# Kernel development targets v1.151
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -203,6 +203,8 @@ Version 1.149 records cap and wall agreement and targets
 [local geometry and placement](#local-geometry-and-placement).
 Version 1.150 records placement and physical copy errors and targets
 [face contributions to translated inertia](#face-contributions-to-translated-inertia).
+Version 1.151 records the common cap direction and prioritizes
+[trim closure on adjacent faces](#trim-closure-on-adjacent-faces).
 
 ## What counts as success
 
@@ -3938,6 +3940,39 @@ Retain the world export and the original 20 open cases.
    every [placement and exchange control](#local-geometry-and-placement),
    A5 budgets, derivative checks, replay and IDR. Keep the five
    distant tilted-cylinder volume discrepancies open.
+
+At `e76135fb`, [matching the cap directions](benchmarks/slot-cap-frames.md)
+recovered five programs. Fifteen still miss at 10⁻⁸. The world
+measurement before inverse translation misses on 57 of 78, with
+a larger peak. Preserve the separate measurements.
+
+##### Trim closure on adjacent faces
+
+1. Reproduce the [15 physical misses](https://github.com/lassiiter/solidgrad-benchmarks/blob/d86790020a3cf15cd700909a45606384e1aa6c00/results/architecture/a6-cap-frames-e76135fb/summary.json).
+   Track 330 and 336 where the peak error worsened and 334 where
+   xz remains high. Use 72 for a near-threshold xy miss, 98 for
+   a short segment, 104 for a larger xy error and 66, 320 and 328
+   as passing controls. Preserve the original componentwise gate.
+2. Trace each endpoint from the writer’s 3D trim to the imported
+   3D curve and both reconstructed parameter curves. Compare equal
+   parameters, closest physical points and vertex agreement separately.
+   Locate orientation or parameter mismatches, gaps within each face
+   loop and disagreement across each edge. Compare adjacent faces
+   with the independent section and [signed surface integral](https://github.com/lassiiter/solidgrad-benchmarks/blob/d86790020a3cf15cd700909a45606384e1aa6c00/results/architecture/a6-cap-frames-e76135fb/flux-new.jsonl.gz).
+3. Test explicit STEP parameter curves against reader reconstruction
+   on the same solids. Show that curve geometry, both endpoint senses,
+   signed closure, validity and cross-reader placement survive. Measure
+   how the result changes when the integration starting point moves.
+   [Closing gaps in quadrature](https://github.com/lassiiter/solidgrad-benchmarks/blob/d86790020a3cf15cd700909a45606384e1aa6c00/results/architecture/a6-cap-frames-e76135fb/links_uv.jsonl.gz) remains
+   diagnostic. Count only real world exports and physical inverse
+   copies toward the exchange target.
+4. Reduce the 15 misses without losing a passing program. Track
+   all six inertia terms and the larger direct-world peak. Keep
+   all 337 construction outcomes, 438 valid imports, 48 neighbors,
+   169 short faces, 76 shared rims, 160 offsets, 80 oblique rotations,
+   80 signed Y and Z placements and all earlier placement, cylinder,
+   A5, derivative, replay and IDR controls. Repeat separate and paired
+   export timings. Keep the five distant cylinder volume misses open.
 
 ##### Tilted cylinder orientation
 

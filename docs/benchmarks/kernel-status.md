@@ -61,7 +61,13 @@ resolved all 82 velocity misses and passed 48 new oblique checks.
 [Perpendicular-cap flatness and scaled fan ties](slot-tilted-layout.md)
 stabilize all 192 placed fresh edits, all 48 oblique cases and 144
 independent arbitrary-axis confirmations, and match local and placed
-layouts on all 192 pairs. [Tilted cylinders](cylinder-orientation.md)
+layouts on all 192 pairs. [Componentwise roundoff bounds](slot-distant-construction.md)
+recover all 20 previously failing operand-first distant cuts in the 192
+inertia controls (192/192), recover well-clear `10⁸ mm` cases 52 and 64
+(156/337) while preserving zero-gap/unresolved refusals, and pass 48/48
+unseen distant cuts (including 32 3D-tilted placements) after restoring
+tilted split-arc generator meridian matching. Operand-first `10⁷–10⁸`-radius
+inertia derivative errors (up to `2.56 × 10⁻⁷` vs local) remain open. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

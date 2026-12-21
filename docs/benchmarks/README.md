@@ -30,6 +30,7 @@
 - [A6 tilted slot mesh closure](slot-tilted-mesh.md)
 - [A6 tilted slot angular motion](slot-tilted-spin.md)
 - [A6 tilted slot fresh layout stability](slot-tilted-layout.md)
+- [A6 distant operand-first slot construction](slot-distant-construction.md)
 - [A6 short transverse arcs and translated plane origins](slot-short-arcs.md)
 - [A6 STEP trim closure on adjacent faces](slot-trim-closure.md)
 - [A6 opposite cap frames and signed face contributions](slot-cap-frames.md)

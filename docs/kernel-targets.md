@@ -1,4 +1,4 @@
-# Kernel development targets v1.160
+# Kernel development targets v1.161
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -231,6 +231,9 @@ Version 1.159 verifies tilted slot angular motion and targets
 
 Version 1.160 verifies tilted slot fresh layout stability and targets
 [distant operand-first slot construction](#distant-operand-first-slot-construction).
+
+Version 1.161 verifies distant operand-first slot construction and targets
+[operand-first distant centroidal inertia accuracy](#operand-first-distant-centroidal-inertia-accuracy).
 
 ## What counts as success
 
@@ -4316,6 +4319,36 @@ layouts with 192/192 local-to-placed layout parity, 384/384 closures,
 4. Retain all 384 tilted closures, 192+48+144 layout stability checks,
    A5 timing/heap budgets, full Rust/Python/OCCT suites and IDR
    compatibility.
+
+[Distant operand-first construction result](benchmarks/slot-distant-construction.md)
+at `0c3c1b17` (`neon/solidgrad-goal`). All 192/192 translated slot inertia
+controls build cleanly (recovering 20/20 prior failures with 0 mesh, probe or
+OCCT failures), 337 programs rise from 154 to 156 (recovering 52 and 64 with
+154/154 prior preserved and 16/16 guards refused), and 48/48 unseen `seed 160`
+distant cuts (32 3D-tilted) pass closure, STEP, plate moments/inertia and
+angular velocity parity (`3.58 × 10⁻⁸` relative).
+
+##### Operand-first distant centroidal inertia accuracy
+
+1. Reproduce the operand-first `10⁷–10⁸`-radius centroidal inertia derivative
+   discrepancies across the now-complete 192 translated slot inertia controls
+   (up to `7.59 × 10⁻⁸` reverse-vs-Jacobian transpose error and
+   `2.56 × 10⁻⁷` signed / `1.62 × 10⁻⁷` component error vs local/quadrature
+   at `10⁸` radii, and `1.71 × 10⁻⁸` at `10⁷` radii, whereas all 96
+   `order = after` controls stay below `4.40 × 10⁻¹⁴`).
+2. Locate where shared operand translations cancel in
+   `crates/solidgrad-core/src/seed/plate/trimmed.rs`, `trimmed/inertia.rs`,
+   `program/inertia.rs` and `diff.rs` (e.g., world-frame plane origins and
+   tool torque lever arms when stock and tool share a large common shift
+   before cutting).
+3. Require all 192/192 translated slot inertia controls (both `order = before`
+   and `order = after`, `s ∈ {0.001, 1}`, `radii ∈ [0, 10⁸]`) and unseen
+   distant operand-first cohorts to pass both reverse-vs-Jacobian transpose
+   and independent quadrature checks below `10⁻⁸`, with zero local probes,
+   zero full fallbacks and exact cancellation of common stock+tool shifts.
+4. Preserve all 156/337 distant constructions, 48/48 `seed 160`, 384 tilted
+   closures, 192+48+144 layout stability checks, A5 timing/heap budgets, full
+   Rust/Python/OCCT suites and IDR compatibility.
 
 ##### Tilted cylinder orientation
 

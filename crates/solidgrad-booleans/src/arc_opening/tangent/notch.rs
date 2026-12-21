@@ -104,13 +104,15 @@ pub(super) fn clip(
     let length = (path[(side + 1) % 4].1[0] - origin).dot(along);
     let gap = |p: Point3| (origin - p).dot(normal);
     let mut join = junction(geometry, origin, normal, z, hole)?;
-    // Reject near misses within CLEAR. Certify incidence only if the
-    // shared point also matches the analytic circle root to roundoff.
+    // Certify incidence only if the shared point also matches the
+    // analytic circle root to roundoff. Otherwise a transverse join
+    // with a well-resolved sign can use the ordinary open intervals.
     // profile() already checked the normals on either side of the join.
     let endpoint = |i: usize| -> Option<Option<Crossing>> {
         let prev = (i + hole.len() - 1) % hole.len();
         let p = hole[i].1[0];
-        if gap(p).abs() > CLEAR {
+        let distance = gap(p).abs();
+        if distance > CLEAR {
             return Some(None);
         }
         let cylinder = |j: usize| {
@@ -128,8 +130,16 @@ pub(super) fn clip(
         let half = ((r - d) * (r + d)).sqrt();
         let tol = roundoff(c);
         let advance = -line.dot(normal);
-        if !half.is_finite() || half <= CLEAR || advance.abs() <= CLEAR || gap(p).abs() > tol {
+        if !half.is_finite() || half <= CLEAR || advance.abs() <= CLEAR {
             return None;
+        }
+        if distance > tol {
+            // Include the scale of both projected points. The cap on
+            // the incidence tolerance must not shrink this uncertainty.
+            let error = 64.
+                * f64::EPSILON
+                * (1. + r + c.center.coords().norm() + origin.coords().norm() + p.coords().norm());
+            return (distance > error).then_some(None);
         }
         let center = c.center + z * (origin - c.center).dot(z);
         let (event, offset) = if advance > 0. {
@@ -186,6 +196,10 @@ pub(super) fn clip(
                 // Interpolate the crossing once in that traversal.
                 let t = da / (da - db);
                 let root = a + (b - a) * t;
+                let kept = if da > 0. { a } else { b };
+                if (root - kept).norm() <= CLEAR {
+                    return None;
+                }
                 if da > 0. {
                     if exit.replace(root).is_some() {
                         return None;
@@ -278,9 +292,36 @@ pub(super) fn clip(
         // exactly by the cap and wall rather than rounded separately.
         let mut strip = |support, n, start: Point3, lo: f64, hi: f64| {
             let delta = hi - lo;
-            if delta * r <= CLEAR {
+            // Keep the analytic cylinder and source interval. A short
+            // arc needs no interior stations when even its full bend is
+            // below STEP resolution. Resampling a nearly straight rail
+            // can otherwise switch the cap triangulation on tiny edits.
+            const RESOLUTION: f64 = 1e-7; // mm, OCCT linear confusion
+            let length = delta * r;
+            // Sagitta = r (1 - cos(delta/2)) <= length * delta / 8.
+            // Use the same small-angle limit as refine_single.
+            let flat = length * delta <= 8. * RESOLUTION;
+            // A redundant arc/arc split has its own sampling and
+            // ownership rules in junction(). Only simplify a strip
+            // whose surviving sketch endpoint adjoins a straight line.
+            let neighbor = if lo == 0. {
+                (i + hole.len() - 1) % hole.len()
+            } else {
+                (i + 1 + usize::from(joined)) % hole.len()
+            };
+            let beside_line = geometry.surfaces[hole[neighbor].0].as_any().is::<Plane>();
+            let n = if beside_line && (length <= CLEAR || (delta <= 2e-4 && flat)) {
+                // Require disjoint endpoint tolerance balls. Use chord
+                // length rather than an angular or projected distance.
+                if !flat || 2. * r * (delta * 0.5).sin() <= 2. * RESOLUTION {
+                    return None;
+                }
+                1
+            } else if length <= CLEAR {
                 return None;
-            }
+            } else {
+                n
+            };
             let u = start - center;
             let v = u.cross(z);
             let mut rail = Vec::with_capacity(n);

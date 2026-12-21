@@ -468,7 +468,7 @@ fn transverse_endpoint_uses_one_incident_wall_and_blocks_mesh_edits() {
 fn uncertain_short_strips_do_not_inherit_exact_junction_motion() {
     let turn = 15_f64.to_radians();
     let p = Arc::new(Program::from_spec(spec(false)).unwrap());
-    for gap in [-5e-7, 5e-7] {
+    for gap in [-1e-8, -1e-10] {
         let t = vec![1., 6., 15., 10. + turn.sin() - 3. * turn.cos() + gap];
         let b = p.build_with_history(&t).unwrap();
         assert_eq!(b.slot(4).unwrap_err(), HistoryError::IncompleteLineage);
@@ -484,6 +484,86 @@ fn uncertain_short_strips_do_not_inherit_exact_junction_motion() {
             assert!(h
                 .backward(&vec![[0.; 3]; h.positions().len()], 1e-6)
                 .is_err());
+        }
+    }
+}
+
+#[test]
+fn transverse_offsets_keep_only_the_resolved_arc_and_replay_its_motion() {
+    let a = 15_f64.to_radians();
+    for split in [false, true] {
+        let p = Arc::new(Program::from_spec(spec(split)).unwrap());
+        for k in [1., -1.] {
+            let shift = 10. - k * a.sin() - 3. * a.cos();
+            let theta = |dx| vec![1., 6., 15., shift + dx];
+            for dx in [-5e-7, 5e-7, 1e-10] {
+                let b = p.build_with_history(&theta(dx)).unwrap();
+                let slot = b.slot(4).unwrap();
+                assert!(!slot.at_support_change());
+                let topology = &b.solids()[4].as_brep().unwrap().topology;
+                let mut short = 0;
+                for trim in slot.trims() {
+                    let [start, end] = trim.interval;
+                    if (start - end).abs() < 1e-6 {
+                        assert_eq!(trim.face.source.space(), Space::Tool);
+                        let face = &topology.faces[trim.face.output.key()];
+                        assert_eq!(face.sketch_arc_steps, Some(1));
+                        let sweep = std::f64::consts::PI / if split { 2. } else { 1. };
+                        let expected = (k * a.sin()).acos() - (k * a.sin() - dx).acos();
+                        assert!(((start - end) * sweep - expected).abs() < 1e-13);
+                        short += 1;
+                    }
+                }
+                assert_eq!(short, usize::from(dx < 0.));
+
+                let capture = |d| Capture::new(p.clone(), theta(d), 48, 2, None).unwrap();
+                let h = capture(dx);
+                h.check_mesh_motion().unwrap();
+                h.plate_inertia_jacobian().unwrap();
+                h.export_step_bytes().unwrap();
+                let v = h.forward_velocities(3, 1e-6).unwrap();
+                let step = 1e-7 * dx.signum();
+                let moved = capture(dx + step);
+                assert!(h.same_mesh_layout(&moved));
+                let replay = h.evaluate_frozen_at(&theta(dx + step)).unwrap();
+                for (((q, y), x), rate) in replay
+                    .iter()
+                    .zip(moved.positions())
+                    .zip(h.positions())
+                    .zip(v)
+                {
+                    for j in 0..3 {
+                        assert!((q[j] - y[j]).abs() < 1e-10);
+                        assert!(((y[j] - x[j]) / step - rate[j]).abs() < 1e-6);
+                    }
+                }
+                assert!(h.evaluate_frozen_at(&theta(-dx.signum() * 5e-7)).is_err());
+            }
+        }
+    }
+}
+
+#[test]
+fn short_arc_replay_rejects_a_cap_diagonal_switch_even_for_a_small_edit() {
+    let a = 15_f64.to_radians();
+    let shift = 10. - a.sin() - 3. * a.cos();
+    let theta = |delta| vec![1., 6., 15., shift + delta];
+    let p = Arc::new(Program::from_spec(spec(false)).unwrap());
+    for retain in [false, true] {
+        let capture = |t| Capture::new_with_options(p.clone(), t, 48, 2, None, retain).unwrap();
+        let h = capture(theta(-2e-6));
+        let t = theta(-1.6e-6);
+        let moved = capture(t.clone());
+        assert!(!h.same_mesh_layout(&moved));
+        for evaluate in [
+            Capture::evaluate_frozen_at,
+            Capture::evaluate_frozen_normals_at,
+        ] {
+            assert!(evaluate(&h, &t)
+                .unwrap_err()
+                .to_string()
+                .contains("short slot mesh layout"));
+            evaluate(&h, &theta(-2e-6)).unwrap();
         }
     }
 }

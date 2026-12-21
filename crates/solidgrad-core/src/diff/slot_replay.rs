@@ -12,7 +12,9 @@ use solidgrad::{solidgrad_booleans::history::Space, Solid};
 use solidgrad_brep::BRepSolid;
 use solidgrad_geom::CylinderSurface;
 use solidgrad_math::{Point3, Vec3};
-use solidgrad_tessellate::frozen::{canonical_index, capture_plan, FrozenPlan, NodeRecipe};
+use solidgrad_tessellate::frozen::{
+    canonical_index, capture_plan, FrozenError, FrozenPlan, NodeRecipe,
+};
 use solidgrad_tessellate::TessellationParams;
 
 #[derive(PartialEq)]
@@ -169,6 +171,27 @@ impl Capture {
         }
         self.check_traversal(b, &old, &self.theta)?;
         self.check_traversal(b, new, theta)?;
+        let check = self.recapture_slot(out).ok()?;
+        replay(&self.plan, out, &check)
+    }
+
+    // A single chord can move less than the distance tolerance yet
+    // change the diagonal of the adjacent planar cap. Equal positions
+    // and normals alone cannot detect that connectivity change.
+    pub(super) fn check_short_slot_layout(&self, out: &BRepSolid) -> Result<(), FrozenError> {
+        let t = &out.topology;
+        if t.split_arc_opening
+            && t.faces.values().any(|f| f.sketch_arc_steps == Some(1))
+            && !same_connectivity(&self.plan, &self.recapture_slot(out)?)
+        {
+            return Err(FrozenError::UnsupportedFace {
+                reason: "short slot mesh layout changed, recapture the mesh",
+            });
+        }
+        Ok(())
+    }
+
+    fn recapture_slot(&self, out: &BRepSolid) -> Result<FrozenPlan, FrozenError> {
         let (circle_segments, height_segments) = self.tessellation_segments;
         let params = TessellationParams {
             circle_segments,
@@ -179,19 +202,21 @@ impl Capture {
         // A fresh plan is a veto. Evaluate the original recipes below.
         #[cfg(feature = "architecture-trace")]
         crate::trace::SLOT_RECAPTURES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let check = capture_plan(out, &params).ok()?;
-        replay(&self.plan, out, &check)
+        capture_plan(out, &params)
     }
 }
 
+fn same_connectivity(plan: &FrozenPlan, check: &FrozenPlan) -> bool {
+    plan.signature == check.signature
+        && plan.triangles == check.triangles
+        && plan.triangle_faces == check.triangle_faces
+        && plan.corners == check.corners
+        && plan.attr_triangles == check.attr_triangles
+        && plan.nodes.len() == check.nodes.len()
+}
+
 fn replay(plan: &FrozenPlan, out: &BRepSolid, check: &FrozenPlan) -> Option<Vec<Point3>> {
-    if plan.signature != check.signature
-        || plan.triangles != check.triangles
-        || plan.triangle_faces != check.triangle_faces
-        || plan.corners != check.corners
-        || plan.attr_triangles != check.attr_triangles
-        || plan.nodes.len() != check.nodes.len()
-    {
+    if !same_connectivity(plan, check) {
         return None;
     }
     let ci = canonical_index(out);

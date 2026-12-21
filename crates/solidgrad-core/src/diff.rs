@@ -405,7 +405,8 @@ impl Capture {
         use solidgrad_tessellate::frozen::FrozenError;
         let recorded = self.base_solids.is_some()
             && matches!(&self.slot, Some((_, Ok(h))) if !h.trims().is_empty());
-        let (solid, rails) = if let Some(cut) = crate::seed::plate::trimmed::slot_candidate(&self.program) {
+        let slot = crate::seed::plate::trimmed::slot_candidate(&self.program);
+        let (solid, rails) = if let Some(cut) = slot {
             let build = self.program.build_with_history(theta)?;
             // An event can have the very same connectivity as one of
             // its neighbors. Check both directions before evaluating it.
@@ -440,7 +441,12 @@ impl Capture {
             .ok_or_else(|| CoreError::DegradedToMesh("solid has no B-rep payload".into()))?;
         let result = catch_unwind(AssertUnwindSafe(|| -> Result<_, DiffError> {
             let points = match evaluate_plan(brep, &self.plan) {
-                Ok(mesh) => mesh.positions,
+                Ok(mesh) => {
+                    if slot.is_some() && theta != self.theta {
+                        self.check_short_slot_layout(brep)?;
+                    }
+                    mesh.positions
+                }
                 Err(FrozenError::CorrespondenceLost { .. }) if recorded => rails
                     .as_ref()
                     .and_then(|r| self.replay_slot(brep, r, theta))

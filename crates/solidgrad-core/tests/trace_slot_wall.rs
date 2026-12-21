@@ -6,6 +6,7 @@ use solidgrad_core::{trace, Capture, Program};
 #[test]
 fn transverse_slot_uses_the_same_native_records_for_mesh_and_integrals() {
     check_frozen_build_counts();
+    check_short_slot_work();
     for shift in [6.1, 6.0001] {
         let p = Program::from_json(include_str!("fixtures/slot_inertia.json")).unwrap();
         let cap = Capture::new(p.into(), vec![1., 6., 0., shift], 48, 2, None).unwrap();
@@ -84,5 +85,30 @@ fn check_frozen_build_counts() {
                 assert_eq!(work.local_probes + work.output_probes, 0);
             }
         }
+    }
+}
+
+// One chord needs a connectivity check on edits, never in the derivative.
+fn check_short_slot_work() {
+    let p = Program::from_json(include_str!("fixtures/slot_inertia.json")).unwrap();
+    let a = 15_f64.to_radians();
+    let theta = |dx| vec![1., 6., 15., 10. - a.sin() - 3. * a.cos() + dx];
+    let h = Capture::new(p.into(), theta(-5e-7), 48, 2, None).unwrap();
+    trace::take();
+    h.plate_inertia_jacobian().unwrap();
+    h.forward_velocities(3, 1e-6).unwrap();
+    h.backward(&vec![[1., -2., 3.]; h.positions().len()], 1e-6)
+        .unwrap();
+    let work = trace::take();
+    assert_eq!(
+        work.slot_recaptures + work.full_builds + work.built_nodes,
+        0
+    );
+    assert_eq!(work.local_probes + work.output_probes, 0);
+    for dx in [-5e-7, -6e-7] {
+        h.evaluate_frozen_at(&theta(dx)).unwrap();
+        let work = trace::take();
+        assert_eq!(work.full_builds, 1);
+        assert_eq!(work.slot_recaptures, usize::from(dx != -5e-7));
     }
 }

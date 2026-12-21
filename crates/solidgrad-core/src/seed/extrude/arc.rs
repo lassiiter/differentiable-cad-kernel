@@ -1,6 +1,6 @@
-//! Normal extrusions of a mixed line/arc loop with fixed radial directions.
-//! A moving arc trim needs angular station velocities in addition to surface
-//! rates. Keep such edits on the existing probe path.
+//! Normal extrusions of a mixed line/arc loop. The endpoints of each
+//! circular arc may turn together. Changing the included angle requires
+//! separate trim rates and stays on the existing probe path.
 use super::super::{CylinderSurface, D};
 use super::{plane, BRepSolid, DVec3, Expr, SegmentSpec, SurfDeriv};
 use solidgrad_topo::Orientation;
@@ -134,20 +134,29 @@ pub(super) fn derivatives(
                     let rate = |delta: DVec3| {
                         let radial = delta.normalize()?;
                         let dr = radial.real().dot(delta.dual());
+                        // For a fixed unit axis, u' = spin (axis × u).
+                        // Spin is signed in the actual cylinder frame, even
+                        // when the loop or extrusion direction is reversed.
+                        let tangent = axis.real().cross(radial.real());
+                        let spin = tangent.dot(radial.dual());
                         ((delta.real().norm() - cylinder.radius).abs() < TOL
-                            && radial.dual().norm() < 1e-12
-                            && dr.is_finite())
-                        .then_some(dr)
+                            && (radial.dual() - tangent * spin).norm() < 1e-12
+                            && dr.is_finite()
+                            && spin.is_finite())
+                        .then_some((dr, spin))
                     };
                     let start = a.sub(c);
-                    let dr = rate(start)?;
+                    let (dr, spin) = rate(start)?;
+                    let (end_dr, end_spin) = rate(b.sub(c))?;
                     if !((*cylinder.ref_dir.as_ref() - start.normalize()?.real()).norm() < TOL
-                        && (dr - rate(b.sub(c))?).abs() < TOL)
+                        && (dr - end_dr).abs() < TOL
+                        && (spin - end_spin).abs() < 1e-12)
                     {
                         return None;
                     }
                     SurfDeriv {
                         vel: c.dual(),
+                        omega: axis.real() * spin,
                         cyl_r: dr,
                         ..Default::default()
                     }

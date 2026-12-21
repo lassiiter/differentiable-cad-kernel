@@ -7,7 +7,7 @@ import torch
 import solidgrad as dc
 
 
-def profile(slope, split, cut, *, angle=27., shift=.3, tilt=17., depth=12.):
+def profile(slope, split, cut, *, angle=27., shift=.3, tilt=17., depth=12., place_sketch=False):
     """Join two semicircles or unequal circular ends by common tangents."""
     model = dc.Model()
     r = model.param("left", 1.5)
@@ -18,14 +18,28 @@ def profile(slope, split, cut, *, angle=27., shift=.3, tilt=17., depth=12.):
     q = r-slope*span
     a = span/2.
     c = math.sqrt(1.-slope*slope)
-    wire = model.sketch().move_to(-a+r*slope, -r*c).line_to(a+q*slope, -q*c)
+
+    def point(u, v):
+        if not place_sketch:
+            return u, v
+        alpha = turn * (math.pi / 180.)
+        co, si = dc.cos(alpha), dc.sin(alpha)
+        return (10.+x + co*u - si*v, 7.5 + si*u + co*v)
+
+    # Use identical expressions for the repeated first and last point.
+    first = point(-a+r*slope, -r*c)
+    wire = model.sketch().move_to(*first).line_to(*point(a+q*slope, -q*c))
     if split:
-        wire.arc_to(a+q, 0., center=(a, 0.))
-    wire.arc_to(a+q*slope, q*c, center=(a, 0.)).line_to(-a+r*slope, r*c)
+        wire.arc_to(*point(a+q, 0.), center=point(a, 0.))
+    wire.arc_to(*point(a+q*slope, q*c), center=point(a, 0.)).line_to(*point(-a+r*slope, r*c))
     if split:
-        wire.arc_to(-a-r, 0., center=(-a, 0.))
-    wire.arc_to(-a+r*slope, -r*c, center=(-a, 0.))
-    tool = wire.extrude(depth).rotate(0., 0., turn).translate(10.+x, 7.5, -1.)
+        wire.arc_to(*point(-a-r, 0.), center=point(-a, 0.))
+    wire.arc_to(*first, center=point(-a, 0.))
+    tool = wire.extrude(depth)
+    if place_sketch:
+        tool = tool.translate(0., 0., -1.)
+    else:
+        tool = tool.rotate(0., 0., turn).translate(10.+x, 7.5, -1.)
     solid = model.cube(20., 15., 10.)-tool if cut else tool
     return model.compile(solid.rotate(pose, 0., 0.))
 
@@ -130,3 +144,47 @@ def test_reject_numerical_angle_rate():
     assert m[0].item() == pytest.approx(6.*(math.pi/2.-.2))
     with pytest.raises(dc.SolidGradError, match="analytic surface rates"):
         torch.autograd.grad(m[0], t)
+
+
+@pytest.mark.parametrize("cut", [False, True])
+@pytest.mark.parametrize("split", [False, True])
+@pytest.mark.parametrize("slope,angle", [(0., 0.), (-.13, 27.), (.12, -19.)])
+def test_placement_commutes_with_extrusion(cut, split, slope, angle):
+    def evaluate(place_sketch):
+        p = profile(slope, split, cut, angle=angle, place_sketch=place_sketch)
+        t = p.initial_theta(dtype=torch.float64)
+        h = p.capture(t, circle_segments=48)
+        stats = h.analytical_seeding_stats()
+        assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
+        m = p.plate_moments(t, circle_segments=48, pre_captured=h)
+        jac = torch.autograd.functional.jacobian(lambda u: reference(u, slope, cut), t)
+        torch.testing.assert_close(m, reference(t, slope, cut), atol=1e-9, rtol=1e-11)
+        torch.testing.assert_close(t.new_tensor(h.plate_moments_jacobian()).T, jac, atol=1e-8, rtol=1e-10)
+        w = t.new_tensor([-.2, .4, .3, -.6])
+        grad, = torch.autograd.grad(w@m, t)
+        torch.testing.assert_close(grad, w@jac, atol=1e-8, rtol=1e-10)
+        # Independently check the material angle column, including a
+        # normal-only loss on all the split corners of the frozen plan.
+        step = torch.zeros_like(t)
+        step[2] = 1e-5
+
+        def vectors(raw):
+            return torch.frombuffer(bytearray(raw), dtype=t.dtype).reshape(-1, 3)
+
+        def central(replay):
+            plus, minus = (vectors(replay((t + sign*step).tolist())) for sign in (1., -1.))
+            return (plus - minus) / 2e-5
+
+        speed = vectors(h.forward_velocities_bytes(2))
+        fd = central(h.evaluate_frozen_f64_bytes)
+        torch.testing.assert_close(speed, fd, atol=1e-7, rtol=0.)
+        normal = central(h.evaluate_frozen_normals_f64_bytes)
+        weights = (torch.arange(normal.numel(), dtype=t.dtype) * .3).cos().reshape_as(normal)
+        rates, _ = h.backward_with_normals_bytes(bytes(h.num_vertices*24), weights.numpy().tobytes())
+        error = abs(rates[2] - (normal*weights).sum().item())
+        print(f"slot_order,{int(cut)},{int(split)},{slope},{angle},{int(place_sketch)},"
+              f"{(speed-fd).abs().max().item()},{error}")
+        assert error < 1e-7
+        return m.detach(), grad
+
+    torch.testing.assert_close(evaluate(False), evaluate(True), atol=1e-8, rtol=1e-10)

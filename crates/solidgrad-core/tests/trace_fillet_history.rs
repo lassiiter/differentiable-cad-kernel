@@ -198,4 +198,47 @@ fn count_wall_scans_and_preserve_checks_at_zero_loss() {
     for (&a, b) in grad.iter().zip([0.5, 3.]) {
         assert!((a - b * (first[0] + first[1])).abs() < 1e-9);
     }
+
+    // A placement can be the final observation while the fillet retains
+    // ownership of the generating faces and trim records.
+    let mut placed = program.spec().clone();
+    placed.nodes.push(NodeOp::Rotate {
+        target: 1,
+        x_deg: Expr::param(0),
+        y_deg: Expr::constant(21.),
+        z_deg: Expr::constant(-17.),
+    });
+    placed.nodes.push(NodeOp::Translate {
+        target: 2,
+        x: Expr::constant(3.),
+        y: Expr::param(1),
+        z: Expr::constant(-1.),
+    });
+    placed.output = 3;
+    let p = Program::from_spec(placed).unwrap();
+    let placed = p.build_with_history(&[10., 1.5]).unwrap();
+    let graph = placed
+        .fillet_graph(3, &TessellationParams::default())
+        .unwrap();
+    assert_eq!(
+        trace::take(),
+        trace::Work {
+            full_builds: 1,
+            built_nodes: 4,
+            ..Default::default()
+        }
+    );
+    graph
+        .vjp(&vec![Vec3::new(1., -0.5, 0.3); graph.plan().nodes.len()])
+        .unwrap();
+    let work = trace::take();
+    println!("placed,{}", serde_json::to_string(&work).unwrap());
+    assert_eq!(
+        work,
+        trace::Work {
+            graph_reverse: vec![3, 2, 1, 0],
+            checked_rows: 120,
+            ..Default::default()
+        }
+    );
 }

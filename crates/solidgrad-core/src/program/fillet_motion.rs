@@ -1,5 +1,5 @@
-//! Differentiation of an all-edge rectangular box fillet. Only cube,
-//! rigid placement and one terminal roundover are admitted. The local
+//! Differentiation of an all-edge rectangular box fillet. The input is a
+//! cube with rigid placements before or after a single fillet. The local
 //! variables are three lengths, center velocity, spatial angular velocity
 //! and rolling radius. Every combination preserves tangency in the open
 //! interval certified by the history.
@@ -209,7 +209,19 @@ impl RecordedBuild<'_> {
         output: usize,
         params: &TessellationParams,
     ) -> Result<FilletGraph<'_>> {
-        let history = self.box_fillet(output).map_err(FilletError::History)?;
+        // A rigid placement clones the topology and transforms the surface
+        // frames in place. Follow only those edges back to the record owner.
+        // In particular, never skip a scale or a second fillet.
+        if !self.program.is_reachable(output) {
+            return Err(FilletError::History(HistoryError::Unsupported));
+        }
+        let mut round = output;
+        while let Some(NodeOp::Translate { target, .. } | NodeOp::Rotate { target, .. }) =
+            self.program.spec().nodes.get(round)
+        {
+            round = *target;
+        }
+        let history = self.box_fillet(round).map_err(FilletError::History)?;
         if params.circle_segments < 3 || params.height_segments == 0 {
             return Err(FilletError::Resolution);
         }
@@ -218,6 +230,7 @@ impl RecordedBuild<'_> {
         let mut center = Vec3::default();
         let mut cube = None;
         let mut stock = None;
+        let mut after_round: Option<Columns> = None;
         for (i, node) in self.ancestors(output) {
             let mut bind = |e| {
                 scalars
@@ -256,6 +269,15 @@ impl RecordedBuild<'_> {
                             .map(|axis| axis * 1_f64.to_radians()),
                     );
                     center = rotation.apply(center);
+                    if i > round {
+                        // The record's generating planes belong to the stock
+                        // at the fillet. Rotate their normals into the final
+                        // frame. The graph already carries the angular rates.
+                        after_round = Some(match after_round {
+                            Some(previous) => Columns(previous.0.map(|axis| rotation.apply(axis))),
+                            None => rotation,
+                        });
+                    }
                     Op::Turn {
                         angles,
                         rotation,
@@ -263,7 +285,7 @@ impl RecordedBuild<'_> {
                         center,
                     }
                 }
-                NodeOp::Fillet { target, radius } if i == output => {
+                NodeOp::Fillet { target, radius } if i == round => {
                     stock = self.solids()[*target].as_brep();
                     Op::Round(bind(radius)?)
                 }
@@ -303,9 +325,10 @@ impl RecordedBuild<'_> {
                 .into_iter()
                 .position(|a| local == a || local == -a)
                 .ok_or(FilletError::Frame)?;
+            let n = normal(stock)?;
             Ok(Wall {
                 side: 2 * axis + usize::from(components(local)[axis] > 0.),
-                normal: normal(stock)?,
+                normal: after_round.map_or(n, |r| r.apply(n)),
             })
         };
         let mut patches: Vec<_> = (0..body.geometry.surfaces.len()).map(|_| None).collect();

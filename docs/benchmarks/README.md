@@ -20,6 +20,7 @@
 - [A6 recorded face ownership for slot inertia](slot-history.md)
 - [A6 shared reverse pass for continuous inertia](inertia-reverse.md)
 - [A6 reserved slot inertia confirmation](inertia-confirmation.md)
+- [A6 slot exits on straight and circular walls](slot-mixed.md)
 - [A6 peak memory during slot replay](slot-replay-memory.md)
 - [A6 wider edits and slot mesh correspondence](slot-replay.md)
 - [A6 side exits at a circular sketch junction](slot-junction.md)

@@ -1,4 +1,4 @@
-# Kernel development targets v1.141
+# Kernel development targets v1.142
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -185,6 +185,8 @@ Version 1.140 records the replay results and targets
 [peak memory during slot replay](#slot-replay-cost).
 Version 1.141 records the memory reduction and adds
 [mixed line and arc exits](#mixed-line-and-arc-side-exits).
+Version 1.142 records regular exits and targets
+[exact line and arc junctions](#exact-line-and-arc-junctions).
 
 ## What counts as success
 
@@ -3686,8 +3688,8 @@ switch in the 64 posed neighbors.
 
 ##### Mixed line and arc side exits
 
-The [current clipper](../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
-keeps straight rails whole. Extending a slot farther through the
+At `e0931bbf` the [clipper](https://github.com/lassiiter/solidgrad/blob/e0931bbf/crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
+kept straight rails whole. Extending a slot farther through the
 same stock wall moves an exit from a circular arc to a straight rail.
 Use this transition to check general profile clipping, trim ownership
 and derivative validity when a source face disappears.
@@ -3713,6 +3715,30 @@ and derivative validity when a source face disappears.
    from a change in physical topology. Refuse unverifiable gradients
    and stale mesh reuse. Test neighboring dimensions and both sides
    of the junction before generalizing. Retain A5 and replay budgets.
+
+The [mixed study](benchmarks/slot-mixed.md) at `afae0450` passed
+all 64 regular programs and 48 additional crossings.
+
+##### Exact line and arc junctions
+
+1. Replay the 32 exact line and arc controls at k = ±1 on both
+   grids. First prevent unverified shift derivatives on the 16
+   existing builds. Check positions, corner normals, signed and
+   zero loads before contraction. Keep valid construction, STEP
+   and recapture available. Test solver rollback and stale reuse.
+2. Recover all 32 solids with the same paired, oriented boundary
+   and STEP checks as the regular exits. Prove the transverse
+   root at a shared endpoint using scale-aware roundoff bounds.
+   Avoid sliver faces and retain directed source ownership for
+   every surviving and discarded wall. Keep physical near-contact
+   refusals and the existing clearance policy.
+3. Check the ten continuous properties separately from mesh
+   correspondence. Verify four rates and signed pullbacks against
+   independent section integrals and both one-sided limits.
+   Refuse any unresolved derivative. Vary dimensions, orientation,
+   placement, profile partition and distance on either side of
+   the junction. Retain the regular exits, wider replay, trace
+   and A5 limits. Report unsupported cases separately.
 
 ##### Signed mesh volume
 

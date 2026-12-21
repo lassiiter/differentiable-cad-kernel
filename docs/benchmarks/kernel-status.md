@@ -27,6 +27,11 @@ capture. [Releasing intermediate solids and temporary samples](slot-replay-memor
 reduced ordinary replay peak heap by 49% for positions and 43% for
 normals. The 40 physical near-contact refusals remain separate.
 
+All [64 regular straight and circular exits](slot-mixed.md) now
+build and differentiate. Of 32 exact line and arc junctions, 16
+fail construction and 16 lack continuous rates. The latter return
+local mesh gradients despite layout changes in both directions.
+
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |
 | Solid modeling | [Mounting plates](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/mounting-rims.md), [crossing bores](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/drill-crossings.md) and [editable bicubic blocks](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/bicubic-block.md) | General curved intersections, joined freeform patches and long mixed feature histories |

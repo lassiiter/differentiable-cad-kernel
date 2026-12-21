@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.137 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.138 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
@@ -48,7 +48,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. Next, pair the trimmed contours. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. Next, handle redundant arc junctions. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -432,29 +432,40 @@ The original 128 rows matched A5. All 20 independent OCCT shapes
 and external STEP reimports passed. The release extension is unchanged.
 The eight new guard tests bring the focused Python count to 94.
 Pytest passed 1,213 with 18 optional skips. Four traced Rust tests
-passed. The full Rust suite was not rerun. No construction fix yet.
+passed. The full Rust suite was not rerun. This checkpoint isolated the defect.
 
-**Next action for A6.** Implement the geometry and ownership checks
-in the [single-wall protocol](../kernel-targets.md#slots-through-one-side-wall).
-Start with the [existing fixture](../../crates/solidgrad-core/tests/fixtures/slot_inertia.json)
-at `[1, 6, 0, 6.1]` and `[1, 6, 0, 6.0001]`. Extend the
-[convex profile walk](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
-to retain the circular subintervals inside one stock side.
-Use the same ordered stations on both caps and each wall, including
-both surviving strips on that side. Reuse the [contour assembly](../../crates/solidgrad-booleans/src/arc_opening.rs).
-Preserve the enclosed path and its guards. The [current record](../../crates/solidgrad-booleans/src/history/slot.rs)
-assumes one output per support and an inner loop on each cap.
-A notch needs fragment identities and a single outer contour.
-Keep incompatible derivative paths explicitly unavailable until
-their motion checks pass.
+**A6 transverse slot repair.** At `8386d5c2` a [single trimmed
+contour](../benchmarks/slot-notch.md) pairs each cap with the surviving
+walls. Directed source intervals distinguish multiple fragments on a
+support. All 48 exits and 88 enclosed controls build. The same 40
+near-contact trials remain uncertified. All 272 meshes and 320 STEP
+reimports passed. The largest scaled continuous Jacobian error was
+4.46 × 10⁻¹². Native traces showed no probes or rebuilds. Finite
+differences of inertia still show cancellation at small steps.
+Both A5 timing runs and the heap checks passed.
+
+The rebuilt release extension `python/solidgrad/_solidgrad.abi3.so`
+had SHA-256 `6f2b7f8d433d59e15ad910d589683e232ab9eeb798b98faf435c061dd5524852`.
+Rust passed 1,290 with five ignored. The two ignored exchange tests
+passed separately. The five trace tests passed. Python passed 1,226
+with 18 optional skips. OCCT passed the 30 revolved solids, 42 rates
+and seven void exchanges. The 96 earlier confirmation programs and
+832 development rows kept their accuracy. See [replay commands](https://github.com/lassiiter/solidgrad-benchmarks/blob/078847b7fa8567c6f535c29bf6fcc6ae723979cc/results/architecture/a6-notch-8386d5c2/manifest.json).
+
+**Next action for A6.** Reproduce the 12 failures in the
+[40 arc junction cases](../kernel-targets.md#transverse-exits-at-an-arc-junction).
+Start at 0.1 mm penetration and zero junction offset, then compare
+both signs at 0.0000005 and 0.000002 mm. The [clipping guard](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
+declines roots near an arc endpoint. Determine how to retain
+source identity when one fragment disappears. Verify the motion
+of both arcs before sharing a circle. Keep incompatible frozen
+motion unavailable.
 
 ## Feature backlog
 
-1. Verify all 48 transverse exits, 88 enclosures and 40 unresolved
-   contacts. Use the [measurement commands](https://github.com/lassiiter/solidgrad-benchmarks/blob/30b48b6c582f2e7506724498478fdff6f27a1d66/results/architecture/a6-wall-955e49f1/manifest.json)
-   for baseline reproduction. Test the [slot regressions](../kernel-targets.md#continuous-centroidal-inertia)
-   throughout. Check volume, moments, inertia and aperture motion
-   against the independent formulas before claiming derivative support.
+1. Preserve the [single-wall controls](../kernel-targets.md#slots-through-one-side-wall),
+   the 48 tilted neighbors and the [slot regressions](../kernel-targets.md#continuous-centroidal-inertia).
+   Keep the near-contact refusals distinct from the new junction cases.
 2. The blind rotation result is limited to a single complete
    cylinder with ample cap clearance. Preserve the previous
    invalid inputs, partition boundaries, angular variation and

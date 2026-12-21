@@ -18,10 +18,10 @@ tensor and its rates on 208 symmetric programs. Python inertia
 gradients now use [recorded slot faces](slot-history.md) on supported
 cuts. The [opt-in shared reverse pass](inertia-reverse.md) handles
 weighted inertia losses on XY profiles. Both methods passed the
-[96 reserved programs](inertia-confirmation.md). Eight larger
-[side-wall crossings](slot-wall.md) still fail in both orders.
-The cap and side retain different boundaries before sewing.
-Ordinary mesh and first-moment gradients retain their existing paths.
+[96 reserved programs](inertia-confirmation.md). All [48 transverse slot exits](slot-notch.md)
+now build and differentiate in the two tested orders. Of 40 additional
+cases near a split between two circular arcs, 12 still fail to build.
+The 40 near-contact refusals are a separate group.
 
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |

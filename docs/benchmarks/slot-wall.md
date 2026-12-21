@@ -5,7 +5,7 @@ all 48 transverse exits failed exact construction. Each had the two
 expected intersection positions. In every case the selected cap and
 side faces already disagreed on the surviving perimeter **before
 sewing**. The immediate repair target is the common trimmed contour.
-Keep the validity checks in place.
+The [subsequent repair](slot-notch.md) passes these 48 exits with the validity checks in place.
 
 [Measurements](https://github.com/lassiiter/solidgrad-benchmarks/blob/30b48b6c582f2e7506724498478fdff6f27a1d66/results/architecture/a6-wall-955e49f1/summary.json) ·
 [Trace and inputs](https://github.com/lassiiter/solidgrad-benchmarks/tree/30b48b6c582f2e7506724498478fdff6f27a1d66/results/architecture/a6-wall-955e49f1) ·

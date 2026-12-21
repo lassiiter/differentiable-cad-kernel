@@ -111,6 +111,9 @@ The signed volume of the triangles can give the wrong gradient sign.
 For [slots and tapered profiles](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/slot-moments.md#example),
 measure a convex line-and-arc extrusion alone or an enclosed through
 cut with tangent joins. The end arcs may have different radii.
+A circular end can also [open through one side](docs/benchmarks/slot-notch.md)
+of a rectangular plate. Keep the two crossings clear of sketch junctions
+and the corners of the plate.
 
 For through bores, you can [finish two openings](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/paired-finishes.md#example)
 or [select a single rim in a three-hole pattern](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/pattern-rims.md#example).

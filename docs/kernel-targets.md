@@ -1,4 +1,4 @@
-# Kernel development targets v1.137
+# Kernel development targets v1.138
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -177,6 +177,8 @@ Version 1.100 verifies half-disk weld accuracy and records motion failures on ca
 
 Version 1.137 records the slot inertia confirmation and adds the
 [side-wall slot protocol](#slots-through-one-side-wall).
+Version 1.138 records the transverse repair and adds the
+[split junction controls](#transverse-exits-at-an-arc-junction).
 
 ## What counts as success
 
@@ -3591,6 +3593,30 @@ belong to one arc or to different pieces of the same circle.
    and the enclosed-slot regressions. Report unsupported geometries
    separately. This screen covers a single transverse exit through
    a circular end. It does not establish corner or multi-wall support.
+
+The [first repair](benchmarks/slot-notch.md) builds all 48 transverse
+exits at `8386d5c2`. Preserve these results, including the fresh edit
+and finite-difference diagnostics, as regression data.
+
+##### Transverse exits at an arc junction
+
+Replay the [40 paired programs](https://github.com/lassiiter/solidgrad-benchmarks/blob/078847b7fa8567c6f535c29bf6fcc6ae723979cc/results/architecture/a6-notch-8386d5c2/junction.jsonl)
+with both placement orders and both penetration depths. The
+end radius is 1 mm, span is 6 mm and signed distances from the
+split vertex to the wall are 0, ±0.0000005 and ±0.000002 mm.
+All 20 whole arcs and eight split controls build. Twelve split
+cases fail despite regular circle intersections.
+
+1. Recover all 40 builds without relaxing the 40 physical contact guards.
+   Verify coincident supports, orientation and parameter motion before
+   treating a subdivision as redundant. Preserve source intervals and
+   reject incompatible histories. Test noncoincident and independently
+   movable neighbors as controls.
+2. Repeat the single-wall geometry, STEP, derivative and cost checks
+   above. Include edits crossing the sketch split. Compare continuous
+   properties to the unsplit reference and the segment formulas.
+   Distinguish a change in mesh correspondence from a physical change
+   of topology. Refuse invalid frozen motion and report all switches.
 
 ##### Signed mesh volume
 

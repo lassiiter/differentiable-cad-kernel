@@ -46,7 +46,7 @@ apply throughout. Update this table in place with verified evidence.
 | A2 | Verified | [Shared B-rep, construction identity and compatibility](../benchmarks/brep-compatibility.md) |
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
-| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. Equivalent orders and acceptance review remain open. |
+| A5 | Active | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. Acceptance review remains open. |
 | A6 | Gated | All [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion) verified before expansion |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
@@ -317,14 +317,33 @@ and rejected a contradictory row.
   `8cfdfd01277607a3571a06c88acb8616ab8cbcc888535cd5473c2ffb101d3823`.
   OCCT passed 30 solids and 42 derivative rows.
 
-**Next action for A5.** Compare equivalent construction orders for
-invariant outputs and rates. Start with swapped independent through-cuts
-and compare placing the box before or after rounding. Check which
-orders support the recorded derivative and preserve explicit refusals.
-Keep indexed mesh equality separate from geometry and continuous
-invariants. Recheck both orders of the known side-wall controls.
-Review both families against every
-[acceptance criterion](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
+**A5 equivalent orders.** At `f266e8be`, [construction order](../benchmarks/construction-order.md)
+checks cover 132 reordered fillets and 54 drilled plates. All 132
+fillet graphs now bind through rigid placement. The 45 reordered
+plates changed triangle indices while preserving the tested moments
+and joint gradients. [Permanent Rust tests](../../crates/solidgrad-core/tests/construction_order.rs)
+keep foreign capture replay separate from agreement across programs.
+
+- [Slot gradients](../../tests/geometry/test_slot_moments.py) now account
+  for endpoints that rotate together. Both orders passed the same 36
+  side-wall cases with analytical volume derivatives and valid single-solid
+  STEP. Both refused the same 28 builds. Side-wall crossings remain open.
+- Release Rust passed 1,285 with five ignored. Three trace tests passed
+  separately. Two ignored STEP tests passed with seven round trips. Two
+  diagnostics and the long flywheel remain unrun. All ten A0 workloads
+  passed both paired timing runs and the Rust heap limits.
+- Pytest passed 1,173 with 18 optional joined-bore or GPU skips. OCCT
+  passed 30 solids and 42 derivative rows. Rebuilt extension
+  `python/solidgrad/_solidgrad.abi3.so` has SHA-256
+  `d28d88e3990060e4ca19e34251c48059fcb049a8c4990b836c18a15bfa919cde`.
+
+**Next action for A5.** Audit both families against all four
+[acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion).
+For each claim, link the implemented path, permanent test and reproduced
+measurement. Separate the recorded Rust examples from ordinary Python
+execution and continuous outputs from mesh outputs. Check shared and
+independent motions, cancellation, refusal before optimization and A0
+costs as parameter count and depth grow. Reproduce and close any gaps
 before A6. Feature expansion stays gated.
 
 ## Feature backlog

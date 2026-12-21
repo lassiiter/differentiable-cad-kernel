@@ -303,3 +303,94 @@ fn positive_span_beside_contact() {
         assert!(p.build_with_history(&[10., radius]).is_err());
     }
 }
+
+#[test]
+fn tangency_completes_rank_one_trim_systems() {
+    use solidgrad_diff::{constraint_row, solve_vertex_velocity, tangency_rows, DiffError};
+    use solidgrad_geom::Plane;
+    use solidgrad_tessellate::frozen::{canonical_index, NodeRecipe};
+
+    let p = program();
+    let mut near = boxes().next().unwrap();
+    near[9] = 4.9999;
+    let mut d = [0.; 10];
+    d[9] = 1.;
+    for (case, theta) in boxes().chain([near]).enumerate() {
+        let build = p.build_with_history(&theta).unwrap();
+        let graph = build
+            .fillet_graph(3, &TessellationParams::default())
+            .unwrap();
+        let stock = build.solids()[2].as_brep().unwrap();
+        let body = build.solids()[3].as_brep().unwrap();
+        let ci = canonical_index(body);
+        let seeds = graph.surface_motion(&d).unwrap();
+        let v = graph.jvp(&d).unwrap();
+        let mut weights = vec![Vec3::zeros(); v.len()];
+        let mut worst = 0_f64;
+        let mut count = 0;
+        for trim in build.box_fillet(3).unwrap().trims() {
+            let x = body.topology.vertices[trim.output].point;
+            // With fixed stock, the trim is the original corner moved
+            // inward by one radius along each of two adjacent walls.
+            let corner = stock.topology.vertices[trim.corner].point;
+            let expected = (x - corner) / theta[9];
+            assert!((expected.norm() - 2_f64.sqrt()).abs() < 1e-9);
+            let wall = &stock.topology.faces[trim.wall.key()];
+            let plane = stock.geometry.surfaces[wall.surface_index]
+                .as_any()
+                .downcast_ref::<Plane>()
+                .unwrap();
+            let n = *plane.normal_dir.as_ref();
+            let mut rows = Vec::new();
+            let mut completion = Vec::new();
+            for f in body.topology.faces.values() {
+                if !body
+                    .topology
+                    .loop_vertices(f.outer_loop)
+                    .contains(&trim.output)
+                {
+                    continue;
+                }
+                let k = f.surface_index;
+                let surface = body.geometry.surfaces[k].as_ref();
+                let row = constraint_row(surface, seeds.get(k), &x).unwrap();
+                assert!(row.gradient.normalize().cross(n).norm() < 1e-9);
+                rows.push(row);
+                completion.extend(tangency_rows(n, surface, seeds.get(k), &x).unwrap());
+            }
+            assert_eq!((rows.len(), completion.len()), (4, 4));
+            assert!(solve_vertex_velocity(&rows).unwrap().norm() < 1e-9);
+            // Two independent in-plane directions complete the rank.
+            assert!(completion.iter().any(|a| completion.iter().any(|b| a
+                .gradient
+                .cross(b.gradient)
+                .dot(n)
+                .abs()
+                > 0.999)));
+            rows.extend(completion);
+            let solved = solve_vertex_velocity(&rows).unwrap();
+            let vertex = ci.vertex_position(trim.output).unwrap();
+            let slot = graph
+                .plan()
+                .nodes
+                .iter()
+                .position(|r| *r == NodeRecipe::TopoVertex { vertex })
+                .unwrap();
+            worst = worst
+                .max((solved - expected).norm())
+                .max((v[slot] - expected).norm());
+            weights[slot] = expected;
+            // Dropping a contradictory dependent row would hide a bad seed.
+            rows[3].rhs += rows[3].gradient.norm();
+            assert!(matches!(
+                solve_vertex_velocity(&rows),
+                Err(DiffError::InconsistentConstraints { .. })
+            ));
+            count += 1;
+        }
+        assert_eq!(count, 24);
+        let reverse = (graph.vjp(&weights).unwrap()[9] - 48.).abs();
+        println!("rank,{case},{count},{worst:e},{reverse:e}");
+        assert!(worst < 1e-9 && reverse < 1e-9);
+    }
+}

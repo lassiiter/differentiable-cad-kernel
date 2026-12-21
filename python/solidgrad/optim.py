@@ -210,6 +210,7 @@ class TrustRegionAdam:
             # The persistent pullback has no probes and must keep its plan.
             expected = active_sig if persistent or not self.allow_topology_change else None
             for attempt in range(4):
+                checking_seam = False
                 try:
                     opt.zero_grad(set_to_none=True)
                     verts, faces, meta = self.program.forward(
@@ -220,9 +221,17 @@ class TrustRegionAdam:
                         expected_signature=expected,
                         mesh_dtype=self.mesh_dtype,
                         pre_captured=cached_cap,
-                        retain_handle=check_layout,
+                        retain_handle=True,
                     )
                     current_cap = meta.handle
+                    if not persistent:
+                        # A smaller probe cannot separate a welded grid and
+                        # meridian. Stop before evaluating an indexed loss.
+                        checking_seam = True
+                        current_cap.check_bore_seam_motion()
+                        checking_seam = False
+                        if not check_layout:
+                            meta.handle = None
                     loss = loss_fn(verts, faces, meta)
                     loss_val = float(loss.detach().cpu().item())
                     if not math.isfinite(loss_val):
@@ -230,7 +239,7 @@ class TrustRegionAdam:
                     loss.backward()
                     break
                 except _RECOVERABLE_CAD_ERRORS:
-                    if persistent or attempt == 3:
+                    if persistent or checking_seam or attempt == 3:
                         raise
                     cached_cap = None
                     probe_h *= 0.25
@@ -305,6 +314,7 @@ class TrustRegionAdam:
                             expected_signature=trial_expected,
                             retain_for_grad=True,
                         )
+                        trial_cap.check_bore_seam_motion()
                     if check_layout and not current_cap.same_mesh_layout(trial_cap):
                         raise _MeshLayoutChanged
                     guard_loss = self.max_loss_ratio is not None and loss_val > 0.0

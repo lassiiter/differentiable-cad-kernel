@@ -3,6 +3,8 @@
 //! The plane and cylinder determine two coordinates. The grid or material
 //! meridian determines the third. Both witnesses constrain a welded station.
 
+mod capture;
+pub(crate) use capture::BoreRestriction;
 mod graph;
 mod parameters;
 pub use graph::{MeshGraph, MeshWithMoments, PlateGraph, PlateWithRims, RimGraph};

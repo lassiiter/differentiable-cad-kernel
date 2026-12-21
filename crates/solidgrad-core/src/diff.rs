@@ -78,6 +78,7 @@ pub struct Capture {
     /// Intermediate DAG solids retained only when gradients may be requested
     /// (`None` for no-grad inference captures, saving RAM).
     base_solids: Option<Vec<Solid>>,
+    bore_restrictions: Vec<crate::program::rim_motion::BoreRestriction>,
     trimmed_plate: Option<crate::seed::plate::trimmed::Trim>,
     canonical: BRepSolid,
     plan: FrozenPlan,
@@ -122,7 +123,7 @@ impl Capture {
         retain_for_grad: bool,
     ) -> Result<Self, CoreError> {
         let t0 = Instant::now();
-        let base_solids = program.build_all_solids(&theta)?;
+        let (base_solids, bore_restrictions) = program.build_for_capture(&theta, retain_for_grad)?;
         let out_solid = &base_solids[program.spec().output];
         if let Some(why) = out_solid.why_not_brep() {
             return Err(CoreError::DegradedToMesh(why));
@@ -180,6 +181,7 @@ impl Capture {
         let trimmed_plate = crate::seed::plate::trimmed::classify(&program, &base_solids, &canonical);
         Ok(Self {
             trimmed_plate,
+            bore_restrictions,
             program,
             theta,
             tessellation_segments: (tess.circle_segments, tess.height_segments),
@@ -197,6 +199,15 @@ impl Capture {
             capture_ms,
             seeding_cache: Mutex::new(None),
         })
+    }
+
+    /// Check known through-cut seam restrictions before requesting all
+    /// mesh partials. Other motion checks still run during differentiation.
+    pub fn check_bore_seam_motion(&self) -> Result<(), CoreError> {
+        for restriction in &self.bore_restrictions {
+            restriction.check(None)?;
+        }
+        Ok(())
     }
 
     /// Compare the ordered mesh connectivity of two evaluations of one program.
@@ -485,6 +496,7 @@ impl Capture {
             None
         };
 
+        self.check_bore_seam_motion()?;
         if verts_all_zero && normals_all_zero {
             return Ok((
                 vec![0.0_f64; self.theta.len()],
@@ -631,6 +643,9 @@ impl Capture {
                 index: param_idx,
                 len: self.theta.len(),
             });
+        }
+        for restriction in &self.bore_restrictions {
+            restriction.check(Some(param_idx))?;
         }
         if !self.program.used_params().contains(&param_idx) {
             return Ok(vec![[0.0, 0.0, 0.0]; self.positions.len()]);

@@ -506,3 +506,67 @@ fn equal_counts_do_not_hide_a_seam_crossing() {
         after.plate_graph(7).unwrap().values()
     );
 }
+
+#[test]
+fn ordinary_capture_respects_an_inherited_rim_restriction() {
+    use solidgrad_core::{Capture, CoreError};
+    use std::sync::Arc;
+    let p = Arc::new(spinning());
+    for angle in [0., 360., -0.02, 0.02] {
+        let t = [1.5, 4., angle, 0., -1.];
+        let b = p.build_with_history(&t).unwrap();
+        for (circle_segments, height_segments) in [(24, 2), (48, 3)] {
+            let params = TessellationParams {
+                circle_segments,
+                height_segments,
+                ..Default::default()
+            };
+            let mesh = b.mesh_graph(7, &params).unwrap();
+            let cap = Capture::new(
+                p.clone(),
+                t.to_vec(),
+                circle_segments,
+                height_segments,
+                None,
+            )
+            .unwrap();
+            let w = weights(cap.positions().len(), 7);
+            let load: Vec<_> = w.iter().map(|v| [v.x, v.y, v.z]).collect();
+            let pb = mesh.vjp(&w).unwrap();
+            let ordinary = cap.backward(&load, 1e-6);
+            let restricted = angle == 0. || angle == 360.;
+            if restricted {
+                assert!(matches!(
+                    pb.gradient(),
+                    Err(RimError::RestrictedGradient(_))
+                ));
+                assert!(matches!(ordinary, Err(CoreError::Diff(_))));
+            } else {
+                for (a, b) in ordinary.unwrap().0.iter().zip(pb.gradient().unwrap()) {
+                    assert!((a - b).abs() < 1e-9);
+                }
+            }
+            let mut worst = 0_f64;
+            for k in 0..t.len() {
+                let mut dir = [0.; 5];
+                dir[k] = 1.;
+                let rates = cap.forward_velocities(k, 1e-6);
+                if restricted && k == 2 {
+                    assert!(matches!(rates, Err(CoreError::Diff(_))));
+                    assert!(matches!(mesh.jvp(&dir), Err(RimError::ConflictingSeam(_))));
+                    continue;
+                }
+                let recorded = mesh.jvp(&dir).unwrap();
+                let rates = rates.unwrap();
+                assert_eq!(recorded.len(), rates.len());
+                for (v, u) in recorded.iter().zip(rates) {
+                    worst = worst.max((*v - Vec3::from(u)).norm());
+                }
+            }
+            println!(
+                "inherited,{angle},{circle_segments},{height_segments},{restricted},{worst:e}"
+            );
+            assert!(worst < 1e-9);
+        }
+    }
+}

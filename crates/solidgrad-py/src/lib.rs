@@ -133,6 +133,11 @@ impl PyCapture {
             .map_err(core_err_to_py)
     }
 
+    /// Refuse known incompatible through-cut seam motion before a mesh loss.
+    fn check_bore_seam_motion(&self) -> PyResult<()> {
+        self.inner.check_bore_seam_motion().map_err(core_err_to_py)
+    }
+
     /// Compare program, settings, topology, counts, both index arrays and face ownership.
     /// This permits changes to geometry values and does not validate capture reuse.
     fn same_mesh_layout(&self, other: &PyCapture) -> bool {

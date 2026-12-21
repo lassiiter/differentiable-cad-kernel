@@ -50,8 +50,11 @@ recovered eight of 50 cuts that built only locally. There are now
 inertia target. The [split arc correction](slot-meridian.md)
 reduced angular velocity failures from 108 to zero in 240 captures.
 [Weighted inertia](slot-stock.md) now returns gradients for all
-164 eligible placements, including 60 translated stock cases. Four
-signed loads disagree with the Jacobian and 14 with quadrature. [Tilted cylinders](cylinder-orientation.md)
+164 eligible placements, including 60 translated stock cases. The
+[centroidal frame](slot-centroid.md) resolves the four signed
+disagreements with the Jacobian. Eight signed errors remain against
+quadrature when moving both operands before cutting. In a separate
+stress test 12 of 24 tilted cuts have open meshes after translation. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

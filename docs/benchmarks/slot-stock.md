@@ -105,4 +105,4 @@ imports, 48 neighbors and 48 additional tools. All prior property
 misses remain open. Rust passed 1,312 tests with five ignored and
 five extra trace passes. Python passed 1,253 with 18 optional skips.
 Both local IDR cases, 96 confirmations, A5 and replay budgets passed.
-Next, isolate [inertia gradients after distant placement](../kernel-targets.md#inertia-gradients-after-distant-placement).
+The [next measurement](slot-centroid.md) isolates the four rotation discrepancies.

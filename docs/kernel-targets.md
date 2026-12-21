@@ -1,4 +1,4 @@
-# Kernel development targets v1.156
+# Kernel development targets v1.157
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -219,6 +219,9 @@ Version 1.155 verifies the split arc rotation fix and targets
 
 Version 1.156 records translated stock coverage and follows the open
 [inertia gradients after distant placement](#inertia-gradients-after-distant-placement).
+
+Version 1.157 verifies centroidal gradients after final translations
+and targets [tilted slot mesh closure](#tilted-slot-mesh-closure).
 
 ## What counts as success
 
@@ -4169,6 +4172,42 @@ four completed cuts translated by 10⁸ radii.
    cases, negative controls, 240 mesh gradients, 337 builds and
    refusals, 462 STEP imports, neighbors, A5, replay, costs and IDR.
    Keep the earlier construction, inertia and cylinder misses open.
+
+[Centroidal result](benchmarks/slot-centroid.md) at `16f6e5b1`. All
+164 eligible cases now pass both transpose checks, including all
+88 placed after construction. The 76 other cases still contain
+eight signed and ten component misses against quadrature. All 24
+additional tilted slots pass locally. Of those, 12 lose mesh
+closure after translation.
+
+##### Tilted slot mesh closure
+
+1. Use the [48 mesh pairs](https://github.com/lassiiter/solidgrad-benchmarks/blob/7cda0b76f69aeb7923ec7b57405861d0c7b64bcc/results/architecture/a6-centroid-16f6e5b1/mesh.jsonl.gz) and [pose generator](https://github.com/lassiiter/solidgrad-benchmarks/blob/7cda0b76f69aeb7923ec7b57405861d0c7b64bcc/results/architecture/a6-centroid-16f6e5b1/shift.py)
+   with seed 156. Start with cut 6, eight single-use edges, then
+   cut 0, 44 such edges. Retain all 24 through cuts, their 24 uncut
+   prisms, both original placements and signed shifts. Start at 48
+   segments and repeat at 128. Inspect the original B-rep, frozen
+   plan and native export separately. Check straight and curved
+   supports on the two caps and each corresponding wall.
+2. Trace the first change in station identity, sample count,
+   triangle ownership or vertex welding. Compare the same rotation
+   with and without translation, then vary the offset, axis and
+   stock dimensions. Keep small features distinct. Preserve actual
+   station ancestry and the existing closure and reuse rules.
+3. Require one reverse use per directed edge, no degenerate or
+   duplicate triangles, positive signed volume and Euler
+   characteristic zero on the through cuts and two on the prisms.
+   Target zero unpaired edges across all 48 placed cases, down
+   from 670 on 12 cuts at the original grid. Compare surface
+   residuals and volume with local controls and verify STEP and
+   motion separately. Require the same local and placed centroidal
+   tensor and gradients on every eligible pair.
+4. Retain the [192 inertia attempts](https://github.com/lassiiter/solidgrad-benchmarks/blob/7cda0b76f69aeb7923ec7b57405861d0c7b64bcc/results/architecture/a6-centroid-16f6e5b1/reverse.jsonl.gz) and
+   account for any recovered closure refusals. Keep the 164 prior
+   transpose successes, 240 station checks, 337 construction
+   outcomes, 462 imports, all randomized controls, IDR, A5 and
+   replay budgets. Keep the operand-first inertia errors, local-only
+   builds, earlier STEP property and tilted cylinder misses open.
 
 ##### Tilted cylinder orientation
 

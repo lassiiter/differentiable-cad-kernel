@@ -1,4 +1,4 @@
-# Kernel development targets v1.163
+# Kernel development targets v1.164
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -242,6 +242,10 @@ drilled and vertically rounded plates](#continuous-centroidal-inertia-for-drille
 Version 1.163 verifies continuous centroidal inertia and native Jacobians for
 all six certified drilled-plate families and adds an [O(1) shared reverse pass
 (`plate_inertia_pullback`) for certified drilled plates](#shared-reverse-pass-for-drilled-plate-inertia).
+
+Version 1.164 verifies the O(1) shared reverse pass for certified drilled-plate
+inertia and targets [distant tilted drilled-plate mesh closure and
+motion](#distant-tilted-drilled-plate-mesh-closure).
 
 ## What counts as success
 
@@ -4431,6 +4435,40 @@ plates until `v1.163`.
    inference captures and unsupported shapes explicitly refused.
 4. Preserve all prior A6 slot/prism/drilled inertia checks, A5 single-threaded
    timing and `0 B` heap budgets, full Rust/Python/OCCT suites and IDR
+   compatibility.
+
+[Shared reverse pass for certified drilled-plate inertia
+result](benchmarks/drilled-inertia-reverse.md) at `074fdf57`
+(`neon/solidgrad-goal`). All 18/18 feature-matrix plates (`≤ 1.59 × 10⁻¹⁵`
+transpose, 18/18 PyTorch `gradcheck`), 18/18 distant `10⁸ mm` plates
+(`1.32 × 10⁻¹⁵` transpose, `7.66 × 10⁻¹⁶` vs origin, exact `0.0` shift),
+48/48 `seed 162` plates (`≤ 1.41 × 10⁻¹⁵`), and 48/48 unseen `seed 163`
+coupled/`RotateAxis`/shared-shift/shared-rotation plates (`≤ 8.63 × 10⁻¹⁵`
+transpose, `4.77 × 10⁻¹⁶` shared-shift cancellation, `2.94 × 10⁻⁸` directional
+FD) pass with all 5 zero-load soundness controls refused, `17.9×` first /
+`403.6×` repeat speedup at `P = 128` (`10` DAG visits, `0` repeat surface
+comparisons, `2P + 1` scalar reverse steps), `79/79` A5 timing (`0.871`) and
+`84/84` native Rust heap checks (`[0, 0] B`).
+
+##### Distant tilted drilled-plate mesh closure
+
+1. Reproduce the `273–891` open mesh edges observed on all 18 `10⁸ mm` tilted
+   drilled and rounded plates from `v1.162` Part 2 (`post_origin_euler_1e8`,
+   `post_origin_rotaxis_1e8`, `trailing_1e8`, plain & rounded, none/fillet/chamfer),
+   where the B-rep topology is 100% closed (`half_edges` all twinned) yet
+   `solidgrad-tessellate`'s fixed `10⁻⁸ mm` spatial weld threshold falls below
+   `1 ULP ≈ 1.49 × 10⁻⁸ mm`.
+2. Close adjacent face boundaries in `solidgrad-tessellate` using exact
+   topological half-edge twin station matching (generalizing the `v1.158`
+   shared-station mechanism beyond `split_arc_opening` without loosening spatial
+   weld radii or merging distinct features), preserving local-frame sampling
+   precision and frozen-plan vertex/normal correspondence.
+3. Require **0 open edges** (watertight closed meshes), matching triangle counts
+   and vertex/normal derivatives (`< 10⁻⁸` relative to origin controls) across
+   all 18 distant `10⁸ mm` drilled plates and an unseen `seed 164` cohort of
+   distant 3D-tilted drilled, rounded, stepped and blended plates, while
+   preserving strict rejection of genuinely open B-reps, all prior A6 slot
+   closure/layout/inertia checks, A5 single-threaded budgets and IDR
    compatibility.
 
 ##### Tilted cylinder orientation

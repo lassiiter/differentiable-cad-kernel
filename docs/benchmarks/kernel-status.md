@@ -83,7 +83,12 @@ edge blends and eight-segment perimeter cap chains) across 18 feature-matrix
 cases (`≤ 6.40 × 10⁻¹²` OCCT, 18/18 `gradcheck`), 18 distant `10⁸ mm` cases
 (`8.64 × 10⁻¹⁶` val / `4.55 × 10⁻¹³` Jac) and 48 unseen `seed 162` 3D-posed
 multi-feature plates (`≤ 8.19 × 10⁻¹²` OCCT, `0.00` resolution/inference
-parity), with O(1) shared reverse (`plate_inertia_pullback`) queued next. [Tilted cylinders](cylinder-orientation.md)
+parity). [Shared reverse drilled-plate inertia](drilled-inertia-reverse.md)
+extends O(1) `plate_inertia_pullback` / `shared_reverse=True` to all six
+certified drilled-plate families, arbitrary 3D `Rotate`/`RotateAxis` poses,
+coupled smooth expressions and `10⁸ mm` centering (`≤ 8.63 × 10⁻¹⁵` transpose
+across 132 plates including 48 unseen `seed 163`, `17.9×` first / `403.6×`
+repeat speedup at `P = 128`, `0 B` heap delta). [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

@@ -33,6 +33,7 @@
 - [A6 distant operand-first slot construction](slot-distant-construction.md)
 - [A6 operand-first and pre-rotation distant centroidal inertia](slot-operand-inertia.md)
 - [A6 continuous centroidal inertia for certified drilled plates](drilled-plate-inertia.md)
+- [A6 shared reverse pass for certified drilled-plate inertia](drilled-inertia-reverse.md)
 - [A6 short transverse arcs and translated plane origins](slot-short-arcs.md)
 - [A6 STEP trim closure on adjacent faces](slot-trim-closure.md)
 - [A6 opposite cap frames and signed face contributions](slot-cap-frames.md)

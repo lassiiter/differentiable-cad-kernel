@@ -1,4 +1,4 @@
-# Kernel development targets v1.139
+# Kernel development targets v1.140
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -181,6 +181,8 @@ Version 1.138 records the transverse repair and adds the
 [split junction controls](#transverse-exits-at-an-arc-junction).
 Version 1.139 records the junction repair and adds
 [mesh correspondence for wider edits](#side-exit-mesh-correspondence).
+Version 1.140 records the replay results and targets
+[peak memory during slot replay](#slot-replay-cost).
 
 ## What counts as success
 
@@ -3647,6 +3649,34 @@ grids and each representation.
    separate controls. Reject stale correspondence. Compare time and
    memory with the existing paths and rerun the A5 and slot checks.
    Extend to nearby dimensions and poses before generalizing.
+
+The [wider replay study](benchmarks/slot-replay.md) at `dacdaf15`
+preserved 40 successes, recovered 32 and refused the 24 switches.
+Keep the 64 posed neighbors, including the angular bin change with
+unchanged indices. The short-face finite differences remain diagnostic.
+
+##### Slot replay cost
+
+The [recorded costs](https://github.com/lassiiter/solidgrad-benchmarks/blob/0bfec9e3ff5f450cc5e68bfaaba5dfbfdd1092b5/results/architecture/a6-replay-dacdaf15/summary.json)
+show the median peak requested heap on the 40 previously accepted
+edits grew from 96,011 to 141,506 bytes. Recovering correspondence
+on the other 32 successes currently needs a fresh tessellation.
+
+1. Measure live allocations at build, history resolution, ordinary
+   evaluation and checked replay. Compare retaining the full build
+   with keeping only the information needed to verify identity.
+   Preserve one edited solid build per call, zero fresh tessellations
+   on ordinary success and at most one on a distance refusal.
+2. For the 40 ordinary successes, target median peak requested heap
+   within 10% of 96,011 bytes for each output. For the recovered,
+   mesh switch and topology switch groups, keep median peak within
+   10% of the `dacdaf15` group medians. Check zero net allocation
+   after drop. Compare paired warmed times per group on the same
+   host, with a limit of 1.25 times baseline plus 50 µs per output.
+3. Preserve every decision in the 96 edits and 64 posed controls,
+   the geometry and derivative checks above, and A5 limits. Keep
+   the fresh connectivity check unless an equivalent independent
+   test is demonstrated. Report costs for refused calls separately.
 
 ##### Signed mesh volume
 

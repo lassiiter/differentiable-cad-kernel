@@ -96,8 +96,9 @@ where a short portion of the second arc becomes a separate face.
 The distance refusals occurred at shallow penetration in both
 representations. Holding the penetration fixed while rotating the
 slot can move a mesh node beyond the 0.001 mm correspondence
-threshold. A fresh capture is required today. Equal triangle indices
-alone cannot justify correspondence.
+threshold. The [subsequent replay check](slot-replay.md) recovered
+all 32 unchanged layouts using recorded trim and sample identity.
+The other 24 edits still require a fresh capture.
 
 ## Cost and regressions
 

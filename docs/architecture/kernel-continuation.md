@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.139 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.140 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
@@ -48,7 +48,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. Next, check mesh correspondence on wider edits. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. Next, reduce replay memory. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -471,14 +471,31 @@ checks passed for 30 revolved solids, 42 rates and seven void
 exchanges including the two ignored STEP tests. See the
 [commands and hashes](https://github.com/lassiiter/solidgrad-benchmarks/blob/21959fda2e73cf1f8a98f91ca6690c4638b56b69/results/architecture/a6-junction-c86a9091/manifest.json).
 
-**Next action for A6.** Follow the [96 wider edits](../kernel-targets.md#side-exit-mesh-correspondence).
-Start with `junction-30` at 48 segments, offset −0.000020 mm and
-its whole-arc control `junction-28`. Confirm the first distance
-refusal in [frozen evaluation](../../crates/solidgrad-tessellate/src/frozen.rs)
-and measure how the corresponding trim station moves. Compare
-with the [recorded intervals](../../crates/solidgrad-booleans/src/history/slot.rs).
-Separate 32 distance refusals on unchanged layouts from the 24
-layout changes. Preserve rejection when identity cannot be proved.
+**A6 wider slot edits.** At `dacdaf15` the [replay checks](../benchmarks/slot-replay.md)
+recover 32 distance refusals and preserve the 40 previous successes.
+Eight triangle switches and 16 topology changes require recapture.
+Of 64 posed neighbors, 55 replay, eight change topology and one
+changes angular sampling despite identical indices. All 160 edited
+STEP files reimported as valid single solids. On 16 short faces the
+first displaced sample agreed with a high-precision derivative
+within 3.76 × 10⁻⁹. Keep the larger finite-difference errors visible.
+
+The rebuilt release extension SHA-256 was
+`1937b934451ececcbf9fc77e96770d387c64ca68c0e7eea0d2311f9cae3054a5`.
+Rust passed 1,292 with five ignored and five trace tests passed
+separately. Python passed 1,232 with 18 optional skips. OCCT passed
+30 revolved checks, 42 rates and seven exchanges including the two
+ignored STEP tests. Both A5 timing screens and all heap checks passed.
+Run the [archived commands](https://github.com/lassiiter/solidgrad-benchmarks/blob/0bfec9e3ff5f450cc5e68bfaaba5dfbfdd1092b5/results/architecture/a6-replay-dacdaf15/manifest.json)
+sequentially to keep temporary examples out of workspace checks.
+
+**Next action for A6.** Measure [slot replay cost](../kernel-targets.md#slot-replay-cost).
+Start with the 40 ordinary successes. Trace which allocations live
+across [frozen evaluation](../../crates/solidgrad-core/src/diff.rs).
+Compare extracting [ordered rails](../../crates/solidgrad-core/src/diff/slot_replay.rs)
+before dropping operand solids with the current retained build.
+Keep the fresh tessellation veto on wider edits. Avoid an extra
+solid build or any relaxation of angular and layout checks.
 
 ## Feature backlog
 

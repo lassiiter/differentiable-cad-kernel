@@ -13,10 +13,11 @@ lacks a broad comparison with production kernels.
 
 The [architecture review](architecture-acceptance.md) verified recorded
 Rust derivatives for fixed-axis through-cuts and all-edge box fillets.
-Ordinary Python captures still use the existing gradient path. The [slot inertia study](plate-inertia.md)
-checks the continuous tensor and its rates on 208 symmetric programs.
-The new observation still needs recorded slot provenance and a shared
-reverse pass before the reserved evaluation.
+The [slot inertia study](plate-inertia.md) checks the continuous
+tensor and its rates on 208 symmetric programs. Python inertia
+gradients now use [recorded slot faces](slot-history.md) on supported
+cuts. The shared reverse pass for inertia remains open. Ordinary mesh
+and first-moment gradients retain their existing paths.
 
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |

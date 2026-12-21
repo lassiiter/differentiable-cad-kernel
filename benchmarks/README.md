@@ -88,7 +88,8 @@ It checks mesh and moment derivatives against the release extension. It also
 checks a regular prism that should trigger a local probe pair. Process-wide
 counters include all workers. Only read them between completed phases.
 `seed_nodes` counts active (node, parameter) evaluations, `surface_comparisons`
-counts calls to `surfaces_identical` and `checked_rows` counts individual
+counts calls to `surfaces_identical`, `slot_transfers` counts direct
+face transfers across active inertia columns, and `checked_rows` counts individual
 dependent residuals evaluated by `contract_checked`. The legacy fillet
 seeder compares each output surface with every stock plane separately.
 `fillet_wall_tests` counts those tests and is omitted when zero.

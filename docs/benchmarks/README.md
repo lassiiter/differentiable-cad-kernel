@@ -17,6 +17,7 @@
 - [A5 bore seam validity and fillet tangency constraints](motion-validity.md)
 - [A5 construction order, placement and slot gradients](construction-order.md)
 - [A6 continuous centroidal inertia for slots](plate-inertia.md)
+- [A6 recorded face ownership for slot inertia](slot-history.md)
 - [Shallow cone motion](shallow-cones.md)
 - [Comparison with differentiated Open CASCADE](adocct.md)
 - [Reproduction steps](../../validation/README.md)

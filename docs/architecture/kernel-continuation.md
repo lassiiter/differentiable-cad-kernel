@@ -48,7 +48,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. Record slot history and implement shared reverse before confirmation. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. Implement shared reverse before confirmation. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -379,16 +379,36 @@ to four. A half turn remains indistinguishable.
   `python/solidgrad/_solidgrad.abi3.so` has SHA-256
   `52be73035cf8634fd773278a81ddf90a9fd4755dcbb3b2ac1424359225c0849f`.
 
-**Next action for A6.** Preserve operand and source face identity as
-[the enclosed opening builder](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
-copies the tool walls into the stock and assembles the shared rails.
-The [trace](../../crates/solidgrad-core/tests/trace_plate_inertia.rs)
-currently counts 480 surface comparisons on one slot and four
-parameter columns. Extend opt-in history through the exact dispatch
-and verify final ownership, placement, split arcs and the refusal cases.
-Use this record to replace surface matching and transpose the six
-loads through the shared graph. Compare against the checked reference
-and track cost. Do not use seed 137218 until the method is fixed.
+**A6 recorded slot history.** At `81008313`, [native matching
+checks](../benchmarks/slot-history.md) verified 112 cuts and 104 prism
+controls. Inertia gradients now follow recorded face keys. All 832
+Python evaluations matched the reference. The 128 wall controls
+retained the same 72 successes and 56 construction errors. Both A0
+timing runs and all heap checks passed.
+
+- Whole and split cuts used 40 and 48 direct transfers across four
+  active columns, replacing 480 and 672 surface comparisons. Capture
+  heap increased by 480 and 576 bytes respectively. The centered
+  [work trace](../../crates/solidgrad-core/tests/trace_plate_inertia.rs)
+  still shows 13 seed visits and four moment columns.
+- Rust passed 1,289 with five ignored. All four trace tests and both
+  ignored STEP tests passed separately. Python passed 1,188 with 18
+  skips. The report lists the unrun tests and existing Clippy failure.
+  Release extension SHA-256 is
+  `bb4890f116bbb6060584e77e71140df18225eb9b100dfae94cde56f986fd3164`.
+
+**Next action for A6.** Bind the centered prism and cut to the
+[shared traversal](../../crates/solidgrad-core/src/program/traversal.rs).
+Start with a signed tensor loss. Transpose the moving section integral
+to local wall, cap and placement inputs and propagate through the
+[scalar graph](../../crates/solidgrad-core/src/program/linear.rs).
+Check the dot product against the analytical columns before expanding
+to tilted, split and unequal-radius cases. Require one reverse visit
+per reached node and no column loop, surface searches, probes or
+rebuilds in the new pullback. Check shared parameters, cancellation,
+changing sweeps at zero load and stale records. Keep the Jacobian
+reference available. Measure cost and leave seed 137218 untouched
+until the method is fixed.
 
 ## Feature backlog
 

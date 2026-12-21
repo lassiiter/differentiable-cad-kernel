@@ -23,7 +23,9 @@ now build and differentiate in the two tested orders. All [40 edits near a split
 a circular end](slot-junction.md) also pass. On [96 wider edits](slot-replay.md),
 72 preserve sampling correspondence, eight change triangles and 16 change
 topology. Checking the 32 recovered edits costs about as much as a fresh
-capture. The 40 physical near-contact refusals remain separate.
+capture. [Releasing intermediate solids and temporary samples](slot-replay-memory.md)
+reduced ordinary replay peak heap by 49% for positions and 43% for
+normals. The 40 physical near-contact refusals remain separate.
 
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |

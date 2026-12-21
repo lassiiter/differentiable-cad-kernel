@@ -1,4 +1,4 @@
-# Kernel development targets v1.140
+# Kernel development targets v1.141
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -183,6 +183,8 @@ Version 1.139 records the junction repair and adds
 [mesh correspondence for wider edits](#side-exit-mesh-correspondence).
 Version 1.140 records the replay results and targets
 [peak memory during slot replay](#slot-replay-cost).
+Version 1.141 records the memory reduction and adds
+[mixed line and arc exits](#mixed-line-and-arc-side-exits).
 
 ## What counts as success
 
@@ -3677,6 +3679,40 @@ on the other 32 successes currently needs a fresh tessellation.
    the geometry and derivative checks above, and A5 limits. Keep
    the fresh connectivity check unless an equivalent independent
    test is demonstrated. Report costs for refused calls separately.
+
+The [memory study](benchmarks/slot-replay-memory.md) at `7444ec77`
+met the replay limits. Retain the 96 wider edits and the angular
+switch in the 64 posed neighbors.
+
+##### Mixed line and arc side exits
+
+The [current clipper](../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
+keeps straight rails whole. Extending a slot farther through the
+same stock wall moves an exit from a circular arc to a straight rail.
+Use this transition to check general profile clipping, trim ownership
+and derivative validity when a source face disappears.
+
+1. Start with the 20 × 15 × 10 mm stock and 12 mm through cutter
+   centered at (10 + shift, 7.5) in section, radius 1 and span 6 mm.
+   Use angles θ = ±15° and ±35°. Set the right end center's signed
+   distance to the wall to d = k r |sin θ| with k = 1.25, 0.5, −0.5
+   and −1.25. Set shift = 10 − d − 3 cos θ. Use whole and split ends,
+   and both placement orders, for 64 regular programs. Report the
+   16 arc-only, 32 mixed and 16 straight-only exits separately. Add
+   32 junction controls at k = ±1. Keep all cases in the denominator.
+2. Establish a baseline before changing construction. Compare both
+   mouth roots with directed line and arc intersections. Check one
+   valid paired solid, retained and discarded intervals, orientations
+   and direct and captured STEP against independent OCCT cuts and
+   section integrals. Test 48 and 128 segments for mesh closure.
+   Keep exact-mode failures visible, including any wrong successes.
+3. Apply the [single-wall accuracy and derivative checks](#slots-through-one-side-wall)
+   on regular cases, including all ten properties, four rates per
+   property and signed loads. Trace native work and compare alternate
+   program orders. Distinguish an endpoint moving between supports
+   from a change in physical topology. Refuse unverifiable gradients
+   and stale mesh reuse. Test neighboring dimensions and both sides
+   of the junction before generalizing. Retain A5 and replay budgets.
 
 ##### Signed mesh volume
 

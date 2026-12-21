@@ -113,8 +113,9 @@ in a separate run. Times include the cost of refused evaluations.
 
 The recovered path costs roughly a fresh capture for each output.
 On the previously accepted edits, retaining the recorded build through
-evaluation raised median peak heap by 47%. These timings are from one
-shared host. Cached reverse heap was unchanged in every group.
+evaluation raised median peak heap by 47%. The [subsequent memory
+study](slot-replay-memory.md) brought both outputs below the earlier
+baseline. These timings are from one shared host. Cached reverse heap was unchanged in every group.
 
 Both [A5 timing runs](https://github.com/lassiiter/solidgrad-benchmarks/blob/0bfec9e3ff5f450cc5e68bfaaba5dfbfdd1092b5/results/architecture/a6-replay-dacdaf15/budgets.json)
 passed 49/49 limits and all 30 heap checks passed. Earlier results

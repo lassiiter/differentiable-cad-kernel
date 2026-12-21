@@ -203,3 +203,34 @@ def test_full_bore_seam_near_grid(tmp_path, spin):
         assert sum(f.geomType() == "CYLINDER" for f in body.Faces()) == 1
         assert body.Volume() == pytest.approx(expected, rel=1e-8)
         assert math.dist(body.Center().toTuple(), (5., 5., 3.)) < 1e-8
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_subnanoradian_slot_wall(tmp_path, side):
+    """The two trims are distinguishable in length even at a cylinder seam."""
+    import solidgrad as sg
+
+    cq = pytest.importorskip("cadquery")
+    model = sg.Model()
+    radius, gap = 1000., 5e-7
+    r = model.param("r", radius)
+    angle = math.radians(15.)
+    shift = radius * (10 - side * math.sin(angle) - 3 * math.cos(angle)) - gap
+    slot = (model.sketch().move_to(-3000., -r).line_to(3000., -r)
+            .arc_to(3000., r, center=(3000., 0.)).line_to(-3000., r)
+            .arc_to(-3000., -r, center=(-3000., 0.)))
+    tool = slot.extrude(12000.).rotate(0., 0., 15.).translate(110000. + shift, 7500., -1000.)
+    stock = model.cube(20000., 15000., 10000.).translate(100000., 0., 0.)
+    program = model.compile(stock - tool)
+    path = tmp_path / "strip.step"
+    program.export_step([radius], path)
+    assert program.capture([radius], circle_segments=48).export_step_bytes() == path.read_bytes()
+    part = cq.importers.importStep(str(path)).val()
+    assert part.isValid() and len(part.Solids()) == 1
+    wall = min(part.Faces(), key=lambda f: f.Area())
+    # The tangent's x component is cos(angle). Curvature contributes
+    # O(gap²/radius), negligible relative to the 1% exchange budget.
+    width = gap / math.cos(angle)
+    assert wall.Area() == pytest.approx(width * 10000., rel=.01)
+    assert sorted(e.Length() for e in wall.Edges()) == pytest.approx(
+        [width, width, 10000., 10000.], rel=.01)

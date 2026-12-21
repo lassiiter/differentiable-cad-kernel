@@ -614,6 +614,14 @@ impl<'a> StepWriter<'a> {
         Ok(())
     }
 
+    fn linear_extrusion(&mut self, curve: u64, axis: &Dir3) -> String {
+        let dir = self.alloc_id();
+        self.emit(dir, &write_direction(axis, ""));
+        let vector = self.alloc_id();
+        self.emit(vector, &format!("VECTOR('', #{dir}, 1.)"));
+        format!("SURFACE_OF_LINEAR_EXTRUSION('', #{curve}, #{vector})")
+    }
+
     fn write_surfaces(&mut self) -> Result<(), StepError> {
         let geom = &self.solid.geometry;
 
@@ -648,11 +656,7 @@ impl<'a> StepWriter<'a> {
                         // as the cylinder, including any associated trim curves.
                         let circle = self.alloc_id();
                         self.emit(circle, &format!("CIRCLE('', #{placement_id}, {:.15E})", cyl.radius));
-                        let dir = self.alloc_id();
-                        self.emit(dir, &write_direction(&cyl.axis, ""));
-                        let vector = self.alloc_id();
-                        self.emit(vector, &format!("VECTOR('', #{dir}, 1.)"));
-                        format!("SURFACE_OF_LINEAR_EXTRUSION('', #{circle}, #{vector})")
+                        self.linear_extrusion(circle, &cyl.axis)
                     } else {
                         write_cylindrical_surface(cyl.radius, "", placement_id)
                     };
@@ -2173,7 +2177,15 @@ impl<'a> StepWriter<'a> {
         }
 
         for (face_id, face) in &topo.faces {
-            let surface_id = self.surface_map[&face.surface_index];
+            let surface_id = if let Some((arc, axis)) = sketch::narrow_arc(self.solid, face_id) {
+                let curve = self.write_spline(&arc, None);
+                let surface = self.linear_extrusion(curve, &axis);
+                let id = self.alloc_id();
+                self.emit(id, &surface);
+                id
+            } else {
+                self.surface_map[&face.surface_index]
+            };
 
             // Write outer bound
             let direct = !reversed.get(&face_id).copied().unwrap_or(false);

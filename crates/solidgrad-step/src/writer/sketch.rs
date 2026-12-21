@@ -302,3 +302,62 @@ impl super::StepWriter<'_> {
         }
     }
 }
+
+/// OCCT can merge the two generators of a narrow cylindrical trim in
+/// parameter space (PConfusion = 1e-9 rad), even when they are distinct
+/// in millimetres. Give just this face a length-scaled chart. Other faces
+/// on the same cylinder can extend outside the chart.
+pub(super) fn narrow_arc(
+    solid: &BRepSolid,
+    id: FaceId,
+) -> Option<(solidgrad_nurbs::NurbsCurve, solidgrad_math::Dir3)> {
+    use solidgrad_nurbs::{NurbsCurve, WeightedPoint};
+
+    let t = &solid.topology;
+    let face = &t.faces[id];
+    if !t.split_arc_opening || face.sketch_arc_steps != Some(1) || !face.inner_loops.is_empty() {
+        return None;
+    }
+    let cyl = solid.geometry.surfaces[face.surface_index]
+        .as_any()
+        .downcast_ref::<CylinderSurface>()?;
+    let axis = *cyl.axis.as_ref();
+    let radius = cyl.radius;
+    let vertices = t.loop_vertices(face.outer_loop);
+    let radial = |v| {
+        let p = t.vertices[v].point - cyl.center;
+        p - axis * p.dot(axis)
+    };
+    let start = radial(*vertices.first()?);
+    let mut width: f64 = 0.;
+    for &v in &vertices {
+        let p = radial(v);
+        width = width.max((p - start).norm());
+    }
+    if !(width > 0. && width <= 1e-9 * radius && start.norm() > 0.) {
+        return None;
+    }
+
+    // A rational quadratic arc with half-angle a has tangent intersection
+    // at R / cos(a) and middle weight cos(a). Extend well past both trims
+    // to avoid projecting onto a knot. A milliradian keeps the weight
+    // well separated from 1 even when cos(trim angle) rounds to 1.
+    // The chord sets the knot span so
+    // the local speed is approximately one millimetre per parameter unit.
+    let u = start / start.norm();
+    let v = axis.cross(u);
+    let (s, c) = 0.001_f64.sin_cos();
+    let half = radius * s;
+    let base = cyl.center + u * (radius * c);
+    let span = 2. * half;
+    let curve = NurbsCurve::new(
+        vec![
+            WeightedPoint::new(base - v * half, 1.),
+            WeightedPoint::new(cyl.center + u * (radius / c), c),
+            WeightedPoint::new(base + v * half, 1.),
+        ],
+        vec![0., 0., 0., span, span, span],
+        2,
+    );
+    Some((curve, cyl.axis))
+}

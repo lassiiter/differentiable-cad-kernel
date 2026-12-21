@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.138 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.139 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
@@ -48,7 +48,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. Next, handle redundant arc junctions. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. Next, check mesh correspondence on wider edits. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -452,14 +452,33 @@ with 18 optional skips. OCCT passed the 30 revolved solids, 42 rates
 and seven void exchanges. The 96 earlier confirmation programs and
 832 development rows kept their accuracy. See [replay commands](https://github.com/lassiiter/solidgrad-benchmarks/blob/078847b7fa8567c6f535c29bf6fcc6ae723979cc/results/architecture/a6-notch-8386d5c2/manifest.json).
 
-**Next action for A6.** Reproduce the 12 failures in the
-[40 arc junction cases](../kernel-targets.md#transverse-exits-at-an-arc-junction).
-Start at 0.1 mm penetration and zero junction offset, then compare
-both signs at 0.0000005 and 0.000002 mm. The [clipping guard](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
-declines roots near an arc endpoint. Determine how to retain
-source identity when one fragment disappears. Verify the motion
-of both arcs before sharing a circle. Keep incompatible frozen
-motion unavailable.
+**A6 arc junction repair.** At `c86a9091` the [paired circular
+intervals](../benchmarks/slot-junction.md) resolve all 12 construction
+failures. All 40 programs and 40 more posed cuts passed. All
+160 STEP reimports were valid single solids. Both derivative paths
+reject independent arc motion. The largest scaled Jacobian error
+was 1.08 × 10⁻¹¹. Small-step continuous differences remain noisy.
+All 640 central pairs retained the mesh layout. Previous single-wall
+controls and all A5 heap limits passed. One depth-eight build
+exceeded its timing limit on the first run. Three full repeats
+passed all 49 timing comparisons.
+
+The release extension `python/solidgrad/_solidgrad.abi3.so` had
+SHA-256 `7681ef9c0ad530a564f5f121aa9855d75de14a9a14c4cb020f06ad212f24e881`.
+Rust passed 1,291 with five ignored and five trace tests passed
+separately. Python passed 1,231 with 18 optional skips. The OCCT
+checks passed for 30 revolved solids, 42 rates and seven void
+exchanges including the two ignored STEP tests. See the
+[commands and hashes](https://github.com/lassiiter/solidgrad-benchmarks/blob/21959fda2e73cf1f8a98f91ca6690c4638b56b69/results/architecture/a6-junction-c86a9091/manifest.json).
+
+**Next action for A6.** Follow the [96 wider edits](../kernel-targets.md#side-exit-mesh-correspondence).
+Start with `junction-30` at 48 segments, offset −0.000020 mm and
+its whole-arc control `junction-28`. Confirm the first distance
+refusal in [frozen evaluation](../../crates/solidgrad-tessellate/src/frozen.rs)
+and measure how the corresponding trim station moves. Compare
+with the [recorded intervals](../../crates/solidgrad-booleans/src/history/slot.rs).
+Separate 32 distance refusals on unchanged layouts from the 24
+layout changes. Preserve rejection when identity cannot be proved.
 
 ## Feature backlog
 

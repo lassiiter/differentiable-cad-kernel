@@ -108,6 +108,7 @@ of ±2 × 10⁻⁶ mm. All 12 cases at zero and ±5 × 10⁻⁷ mm fail.
 The builder declines a junction this close to the wall even though
 the circle crosses it transversely. The 28 successful volume and
 shift derivative checks agree within 4.55 × 10⁻¹³ mm³ and
-1.36 × 10⁻¹² mm². These cases are distinct from physical tangency.
+1.36 × 10⁻¹² mm². The [follow-up study](slot-junction.md) resolves the 12 failures.
+These cases are distinct from physical tangency.
 Straight rail clipping, corner exits and multiple sides remain outside
 the [tested domain](../kernel-targets.md#slots-through-one-side-wall).

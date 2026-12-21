@@ -1,4 +1,4 @@
-# Kernel development targets v1.138
+# Kernel development targets v1.139
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -179,6 +179,8 @@ Version 1.137 records the slot inertia confirmation and adds the
 [side-wall slot protocol](#slots-through-one-side-wall).
 Version 1.138 records the transverse repair and adds the
 [split junction controls](#transverse-exits-at-an-arc-junction).
+Version 1.139 records the junction repair and adds
+[mesh correspondence for wider edits](#side-exit-mesh-correspondence).
 
 ## What counts as success
 
@@ -3617,6 +3619,34 @@ cases fail despite regular circle intersections.
    properties to the unsplit reference and the segment formulas.
    Distinguish a change in mesh correspondence from a physical change
    of topology. Refuse invalid frozen motion and report all switches.
+
+The [junction repair](benchmarks/slot-junction.md) at `c86a9091` builds
+all 40 cases. Both frozen outputs pass the local edits. Keep the
+independent-motion rejection and all original controls.
+
+##### Side exit mesh correspondence
+
+Use the [96 wider edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/21959fda2e73cf1f8a98f91ca6690c4638b56b69/results/architecture/a6-junction-c86a9091/expanded.jsonl) as development
+data. The start is the exact split position, including matching
+whole-arc controls. Vary angle and shift together to place the
+split at ±0.000007, ±0.000010 and ±0.000020 mm while holding the
+penetration fixed. Separate both depths, both placements, both
+grids and each representation.
+
+1. Preserve the 40 successful replays. Investigate all 32 distance
+   refusals with unchanged mesh layout. Check trim ownership, station
+   order and branch identity independently of coordinate distance.
+   Keep the global matching tolerance unchanged. Never accept a
+   replay based on counts or connectivity alone.
+2. Require positions and corner normals within 10⁻⁸ scaled by
+   max(1, absolute reference) on verified corresponding fresh samples.
+   Exercise forward and reverse motion, normals, signed loads,
+   cancellation, fresh edits, rollback and a new capture after rejection.
+   Check geometry and continuous rates on all 96 fresh builds.
+3. Retain the 16 changed B-reps and eight further mesh switches as
+   separate controls. Reject stale correspondence. Compare time and
+   memory with the existing paths and rerun the A5 and slot checks.
+   Extend to nearby dimensions and poses before generalizing.
 
 ##### Signed mesh volume
 

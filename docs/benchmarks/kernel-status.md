@@ -19,9 +19,9 @@ gradients now use [recorded slot faces](slot-history.md) on supported
 cuts. The [opt-in shared reverse pass](inertia-reverse.md) handles
 weighted inertia losses on XY profiles. Both methods passed the
 [96 reserved programs](inertia-confirmation.md). All [48 transverse slot exits](slot-notch.md)
-now build and differentiate in the two tested orders. Of 40 additional
-cases near a split between two circular arcs, 12 still fail to build.
-The 40 near-contact refusals are a separate group.
+now build and differentiate in the two tested orders. All [40 edits near a split on
+a circular end](slot-junction.md) also pass. Larger edits can still require
+a new mesh capture. The 40 physical near-contact refusals remain separate.
 
 | Area | Demonstrated | Main gap |
 | --- | --- | --- |

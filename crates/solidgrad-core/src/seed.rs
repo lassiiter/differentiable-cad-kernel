@@ -779,9 +779,12 @@ pub(crate) fn synthesize_with_probe_policy(
 
 // Numerical probes are only defined on the final output.
 #[derive(Clone, Copy)]
-pub(crate) enum Observation {
+pub(crate) enum Observation<'a> {
     Output(Option<f64>),
-    Centroidal(usize),
+    Centroidal {
+        node: usize,
+        centered: Option<&'a crate::diff::inertia_frame::CenteredSection>,
+    },
 }
 
 /// A centroidal observation may read the section before trailing
@@ -791,7 +794,7 @@ pub(crate) fn synthesize_for_observation(
     program: &Program,
     theta: &[f64],
     base_solids: &[Solid],
-    observation: Observation,
+    observation: Observation<'_>,
     slot: Option<(usize, &SlotHistory)>,
 ) -> Result<(Vec<(usize, ParamSeeding)>, SeedingStats), CoreError> {
     let n_nodes = program.spec().nodes.len();
@@ -906,13 +909,13 @@ fn synthesize_param_analytical(
     base_solids: &[Solid],
     prepared_cache: &[OnceLock<Result<PreparedSynthesis, CoreError>>],
     k: usize,
-    observation: Observation,
+    observation: Observation<'_>,
     slot: Option<(usize, &SlotHistory)>,
 ) -> Result<(ParamSeeding, SeedingStats), CoreError> {
     let out_idx = program.spec().output;
-    let (observation, probe_h) = match observation {
-        Observation::Output(h) => (out_idx, h),
-        Observation::Centroidal(node) => (node, None),
+    let (observation, probe_h, centered) = match observation {
+        Observation::Output(h) => (out_idx, h, None),
+        Observation::Centroidal { node, centered } => (node, None, centered),
     };
     let mut stats = SeedingStats::default();
     if !program.node_depends_on(out_idx, k) {
@@ -1220,7 +1223,16 @@ fn synthesize_param_analytical(
                     y.eval_dual(theta, k)?,
                     z.eval_dual(theta, k)?,
                 ) {
-                    let dt = Vec3::new(dx.dual, dy.dual, dz.dual);
+                    // For a centered centroidal observation, translations after
+                    // the intrinsic shape node are uniform rigid shifts that
+                    // drop out of centroidal inertia; zeroing `dt` prevents
+                    // cancellation across subsequent post-cut rotations while
+                    // still validating expression differentiability above.
+                    let dt = if centered.is_some_and(|cs| i > cs.origin && i <= cs.node) {
+                        Vec3::zeros()
+                    } else {
+                        Vec3::new(dx.dual, dy.dual, dz.dual)
+                    };
                     let n_s = brep.geometry.surfaces.len();
                     let mut out = match &node_derivs[*target] {
                         Some(prev) if prev.len() == n_s => prev.clone(),
@@ -1261,12 +1273,13 @@ fn synthesize_param_analytical(
                     let w_mat = mat3_mul_transpose(&dr_mat, &r_mat);
                     let omega_t = skew_axial(&w_mat);
 
-                    let n_s = brep.geometry.surfaces.len();
+                    let rot_brep = centered.and_then(|cs| cs.step(i)).unwrap_or(brep);
+                    let n_s = rot_brep.geometry.surfaces.len();
                     let prev_slice = node_derivs[*target].as_deref();
                     if prev_slice.is_none_or(|p| p.len() == n_s) {
                         let mut out = Vec::with_capacity(n_s);
                         let mut ok = true;
-                        for (sidx, surf) in brep.geometry.surfaces.iter().enumerate() {
+                        for (sidx, surf) in rot_brep.geometry.surfaces.iter().enumerate() {
                             let prev =
                                 prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
                             if let Some(d) = base_solids[*target]
@@ -1577,9 +1590,42 @@ fn synthesize_param_analytical(
                 let a_derivs = node_derivs[*a].as_deref();
                 let b_derivs = node_derivs[*b].as_deref();
                 if let Some((_, history)) = slot.filter(|(cut, _)| *cut == i) {
-                    node_derivs[i] = Some(plate::trimmed::transfer(
+                    let mut transferred = plate::trimmed::transfer(
                         history, brep, (a_brep, a_derivs), (b_brep, b_derivs),
-                    )?);
+                    )?;
+                    if let Some(cs) =
+                        centered.filter(|cs| cs.origin == i && !cs.stock_shifts.is_empty())
+                    {
+                        let mut dx_terms = Vec::with_capacity(cs.stock_shifts.len());
+                        let mut dy_terms = Vec::with_capacity(cs.stock_shifts.len());
+                        let mut dz_terms = Vec::with_capacity(cs.stock_shifts.len());
+                        for &shift_node in &cs.stock_shifts {
+                            if let NodeOp::Translate { x, y, z, .. } =
+                                &program.spec().nodes[shift_node]
+                            {
+                                if let (Some(dx), Some(dy), Some(dz)) = (
+                                    x.eval_dual(theta, k)?,
+                                    y.eval_dual(theta, k)?,
+                                    z.eval_dual(theta, k)?,
+                                ) {
+                                    dx_terms.push(dx.dual);
+                                    dy_terms.push(dy.dual);
+                                    dz_terms.push(dz.dual);
+                                }
+                            }
+                        }
+                        let dt_a = Vec3::new(
+                            crate::diff::inertia_frame::exact_sum(dx_terms),
+                            crate::diff::inertia_frame::exact_sum(dy_terms),
+                            crate::diff::inertia_frame::exact_sum(dz_terms),
+                        );
+                        if dt_a != Vec3::zeros() {
+                            for d in &mut transferred {
+                                d.vel -= dt_a;
+                            }
+                        }
+                    }
+                    node_derivs[i] = Some(transferred);
                     stats.boolean_provenance_steps += 1;
                     continue;
                 }
@@ -1706,7 +1752,36 @@ fn synthesize_param_analytical(
                     let in_brep = base_solids[*target].as_brep();
                     let n_s = brep.geometry.surfaces.len();
                     let prev_slice = node_derivs[*target].as_deref();
-                    if let Some(in_b) = in_brep.filter(|b| {
+                    if let Some(rot_brep) = centered.and_then(|cs| cs.step(i)) {
+                        if rot_brep.geometry.surfaces.len() == n_s
+                            && prev_slice.is_none_or(|p| p.len() == n_s)
+                        {
+                            let mut out = Vec::with_capacity(n_s);
+                            let mut ok = true;
+                            for (sidx, surf) in rot_brep.geometry.surfaces.iter().enumerate() {
+                                let prev =
+                                    prev_slice.map_or_else(SurfDeriv::default, |p| p[sidx].clone());
+                                let Some(p_out) = surface_ref_point(surf.as_ref()) else {
+                                    ok = false;
+                                    break;
+                                };
+                                out.push(SurfDeriv {
+                                    vel: mat3_mul_vec(&r_mat, prev.vel)
+                                        + omega_t.cross(p_out.coords()),
+                                    omega: mat3_mul_vec(&r_mat, prev.omega) + omega_t,
+                                    ..prev
+                                });
+                            }
+                            if ok {
+                                stats.analytical_steps += 1;
+                                Some(out)
+                            } else {
+                                None
+                            }
+                        } else {
+                            None
+                        }
+                    } else if let Some(in_b) = in_brep.filter(|b| {
                         b.geometry.surfaces.len() == n_s
                             && prev_slice.is_none_or(|p| p.len() == n_s)
                     }) {
@@ -2107,9 +2182,12 @@ fn synthesize_param_analytical(
         node_derivs[i] = Some(derivs);
     }
 
-    let out_brep = base_solids[observation]
-        .as_brep()
-        .ok_or_else(|| CoreError::DegradedToMesh("output solid has no B-rep payload".into()))?;
+    let out_brep = match centered {
+        Some(cs) => cs.section(),
+        None => base_solids[observation]
+            .as_brep()
+            .ok_or_else(|| CoreError::DegradedToMesh("output solid has no B-rep payload".into()))?,
+    };
     // Check provenance even when k only enters after the Boolean
     // and synthesis skipped both of its operands.
     let mut source = observation;

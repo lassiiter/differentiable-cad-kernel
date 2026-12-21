@@ -47,8 +47,13 @@ struct Cut {
 }
 
 impl Cut {
-    fn bind(solids: &[Solid], i: usize, a: usize, b: usize, history: &SlotHistory) -> Option<Self> {
-        let output = solids[i].as_brep()?;
+    fn bind(
+        solids: &[Solid],
+        output: &BRepSolid,
+        a: usize,
+        b: usize,
+        history: &SlotHistory,
+    ) -> Option<Self> {
         let stock = solids[a].as_brep()?;
         let cutter = solids[b].as_brep()?;
         let mut tool = Vec::new();
@@ -136,7 +141,7 @@ impl Graph {
         solids: &[Solid],
         section: &BRepSolid,
         trim: Trim,
-        history: Option<(usize, &SlotHistory)>,
+        history: Option<(usize, &BRepSolid, &SlotHistory)>,
     ) -> Option<Self> {
         if (trim == Trim::Cut) != history.is_some() {
             return None;
@@ -147,7 +152,7 @@ impl Graph {
         // This chain is collected from tip to base, then consumed in
         // dependency order. A plain box requires no extra allocation.
         let mut stock_shifts = Vec::new();
-        if let Some((node, _)) = history {
+        if let Some((node, _, _)) = history {
             let NodeOp::Difference { mut a, .. } = spec.nodes[node] else {
                 return None;
             };
@@ -193,7 +198,7 @@ impl Graph {
                 }
                 NodeOp::Cube { sx, sy, sz } => Op::Box(triple(sx, sy, sz)?),
                 NodeOp::Difference { a, b } => {
-                    let (node, h) = history?;
+                    let (node, cut_output, h) = history?;
                     if node != i {
                         return None;
                     }
@@ -202,7 +207,7 @@ impl Graph {
                         let ids = pair.map(|f| t.faces[f.key()].surface_index);
                         profile.as_ref()?.check_join(&scalars, ids)?;
                     }
-                    cut = Some(Cut::bind(solids, i, *a, *b, h)?);
+                    cut = Some(Cut::bind(solids, cut_output, *a, *b, h)?);
                     Op::Cut
                 }
                 NodeOp::Translate { x, y, z, .. } if stock_shifts.last() == Some(&i) => {
@@ -219,7 +224,7 @@ impl Graph {
                     let angles = triple(x_deg, y_deg, z_deg)?;
                     // A cutter must stay normal to the stock. A later
                     // placement rotates both sides of the cut together.
-                    if history.is_some_and(|(node, _)| i < node)
+                    if history.is_some_and(|(node, _, _)| i < node)
                         && angles[..2].iter().any(|v| v.slot != 0 || v.value != 0.)
                     {
                         return None;

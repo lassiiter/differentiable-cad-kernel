@@ -65,9 +65,7 @@ impl Program {
         Ok(CaptureBuild {
             solids: build.into_solids(),
             bore_restrictions: restrictions,
-            slot: slot.filter(|(_, h)| {
-                retained || slot_motion_issue(h.as_ref().map_err(|e| *e)).is_some()
-            }),
+            slot,
         })
     }
 }

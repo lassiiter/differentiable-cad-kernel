@@ -1147,3 +1147,415 @@ fn distant_operand_first_slots_build_and_differentiate_with_guards() {
         );
     }
 }
+
+#[test]
+fn operand_first_and_posed_distant_centroidal_inertia_preserve_precision() {
+    let weights = [1.0, -0.7, 0.4, 0.3, -0.5, 0.2];
+    let rel_slice = |a: &[f64], b: &[f64]| -> f64 {
+        a.iter()
+            .zip(b)
+            .map(|(x, y)| (x - y).abs() / y.abs().max(1.0))
+            .fold(0.0_f64, f64::max)
+    };
+    let dot6 = |row: &[f64; 6], w: [f64; 6]| -> f64 {
+        row.iter().zip(w).map(|(x, y)| x * y).sum()
+    };
+
+    // 1. Operand-first distant notches at s = 0.001 and s = 1.0, radii = 1e8,
+    // split & unsplit, with separate stock+tool shifts (exact zero cancellation error).
+    let angle_deg = 15.0_f64;
+    let a_rad = angle_deg.to_radians();
+    for &(scale, split, delta_norm) in &[
+        (1.0_f64, false, -5e-4_f64),
+        (1.0, true, 5e-4),
+        (0.001, false, -5e-4),
+        (0.001, true, 5e-4),
+    ] {
+        let dx = 1e8 * scale;
+        let shift = scale * (10.0 - a_rad.sin() - 3.0 * a_rad.cos() + delta_norm);
+        let theta = vec![scale, 6.0 * scale, angle_deg, shift];
+        let norm_m = [scale, scale, 1.0, scale];
+        let inv_s5 = 1.0 / scale.powi(5);
+
+        let make_scaled = |with_dx: bool| {
+            let mut s = spec(split);
+            if let NodeOp::Extrude { direction, .. } = &mut s.nodes[0] {
+                direction[2] = Expr::Mul {
+                    a: Box::new(Expr::constant(12.0 * scale)),
+                    b: Box::new(Expr::constant(1.0)),
+                };
+            }
+            s.nodes[2] = NodeOp::Translate {
+                target: 1,
+                x: Expr::Add {
+                    a: Box::new(Expr::constant(10.0 * scale)),
+                    b: Box::new(Expr::param(3)),
+                },
+                y: Expr::constant(7.5 * scale),
+                z: Expr::constant(-scale),
+            };
+            s.nodes[3] = NodeOp::Cube {
+                sx: Expr::constant(20.0 * scale),
+                sy: Expr::constant(15.0 * scale),
+                sz: Expr::constant(10.0 * scale),
+            };
+            let NodeOp::Difference { mut a, mut b } = s.nodes.pop().unwrap() else {
+                unreachable!()
+            };
+            if with_dx {
+                s.nodes.push(NodeOp::Translate {
+                    target: b,
+                    x: Expr::constant(dx),
+                    y: Expr::constant(0.0),
+                    z: Expr::constant(0.0),
+                });
+                b = s.nodes.len() - 1;
+                s.nodes.push(NodeOp::Translate {
+                    target: a,
+                    x: Expr::constant(dx),
+                    y: Expr::constant(0.0),
+                    z: Expr::constant(0.0),
+                });
+                a = s.nodes.len() - 1;
+            }
+            s.nodes.push(NodeOp::Difference { a, b });
+            s.output = s.nodes.len() - 1;
+            Arc::new(Program::from_spec(s).unwrap())
+        };
+
+        let p_loc = make_scaled(false);
+        let p_far = make_scaled(true);
+        let h_loc = Capture::new(p_loc, theta.clone(), 48, 2, None).unwrap();
+        let h_far = Capture::new(p_far.clone(), theta.clone(), 48, 2, None).unwrap();
+        let h_inf = Capture::new_with_options(p_far, theta, 48, 2, None, false).unwrap();
+
+        // World mesh and first moments stay in the world frame.
+        assert!(h_far.positions()[0][0] > 0.99 * dx);
+        let moms = h_far.plate_moments().unwrap();
+        assert!(moms[1] / moms[0] > 0.99 * dx);
+
+        // Value and inference parity.
+        let i_loc: Vec<f64> = h_loc.plate_inertia().unwrap().into_iter().map(|v| v * inv_s5).collect();
+        let i_far: Vec<f64> = h_far.plate_inertia().unwrap().into_iter().map(|v| v * inv_s5).collect();
+        assert_eq!(h_inf.plate_inertia().unwrap(), h_far.plate_inertia().unwrap());
+        assert!(h_inf.plate_inertia_pullback(weights).is_err());
+        assert!(h_inf.plate_inertia_jacobian().is_err());
+        assert!(rel_slice(&i_far, &i_loc) < 1e-11);
+
+        // Forward Jacobian, reverse signed pullback, and all 6 basis pullbacks agree to < 1e-12.
+        let j_loc = h_loc.plate_inertia_jacobian().unwrap();
+        let j_far = h_far.plate_inertia_jacobian().unwrap();
+        let pb_far = h_far.plate_inertia_pullback(weights).unwrap();
+        for k in 0..4 {
+            let f_scale = norm_m[k] * inv_s5;
+            let row_loc: Vec<f64> = j_loc[k].iter().map(|v| v * f_scale).collect();
+            let row_far: Vec<f64> = j_far[k].iter().map(|v| v * f_scale).collect();
+            assert!(
+                rel_slice(&row_far, &row_loc) < 1e-12,
+                "scale={scale}, split={split}, k={k}: jac rel={:.3e}",
+                rel_slice(&row_far, &row_loc)
+            );
+            let s_far = pb_far[k] * f_scale;
+            let s_dot = dot6(&j_far[k], weights) * f_scale;
+            let s_loc = dot6(&j_loc[k], weights) * f_scale;
+            assert!((s_far - s_dot).abs() / s_dot.abs().max(1.0) < 1e-12);
+            assert!((s_far - s_loc).abs() / s_loc.abs().max(1.0) < 1e-12);
+        }
+    }
+
+    // 2. Chained stock+tool shifts with shared `common = 1e8` parameter + post-cut Euler Rotate
+    // + trailing Translate: both branch orders match `common = 0` to < 1e-12 and give exact 0.0 on `common`.
+    for stock_first in [false, true] {
+        let base = spec(false);
+        let mut nodes = Vec::new();
+        let mut add = |op: NodeOp| -> usize {
+            nodes.push(op);
+            nodes.len() - 1
+        };
+        let mut a = 0;
+        let mut b = 0;
+        let shared = || Expr::Mul {
+            a: Box::new(Expr::param(4)),
+            b: Box::new(Expr::constant(1.25)),
+        };
+        for branch_is_stock in [stock_first, !stock_first] {
+            if branch_is_stock {
+                let c = add(NodeOp::Cube {
+                    sx: Expr::constant(20.0),
+                    sy: Expr::constant(15.0),
+                    sz: Expr::constant(10.0),
+                });
+                let s1 = add(NodeOp::Translate {
+                    target: c,
+                    x: Expr::constant(-0.3),
+                    y: Expr::constant(0.25),
+                    z: Expr::constant(-0.1),
+                });
+                a = add(NodeOp::Translate {
+                    target: s1,
+                    x: shared(),
+                    y: Expr::constant(0.0),
+                    z: Expr::constant(0.0),
+                });
+            } else {
+                let e = add(base.nodes[0].clone());
+                let r = add(NodeOp::Rotate {
+                    target: e,
+                    x_deg: Expr::constant(0.0),
+                    y_deg: Expr::constant(0.0),
+                    z_deg: Expr::param(2),
+                });
+                let t1 = add(NodeOp::Translate {
+                    target: r,
+                    x: Expr::Add {
+                        a: Box::new(Expr::constant(10.0)),
+                        b: Box::new(Expr::param(3)),
+                    },
+                    y: Expr::constant(7.5),
+                    z: Expr::constant(-1.0),
+                });
+                let t2 = add(NodeOp::Translate {
+                    target: t1,
+                    x: Expr::constant(0.2),
+                    y: Expr::constant(-0.15),
+                    z: Expr::constant(0.0),
+                });
+                b = add(NodeOp::Translate {
+                    target: t2,
+                    x: shared(),
+                    y: Expr::constant(0.0),
+                    z: Expr::constant(0.0),
+                });
+            }
+        }
+        let cut = add(NodeOp::Difference { a, b });
+        let rot = add(NodeOp::Rotate {
+            target: cut,
+            x_deg: Expr::param(5),
+            y_deg: Expr::constant(0.0),
+            z_deg: Expr::constant(0.0),
+        });
+        let out = add(NodeOp::Translate {
+            target: rot,
+            x: Expr::constant(0.0),
+            y: Expr::param(6),
+            z: Expr::constant(0.0),
+        });
+        let prog = Arc::new(
+            Program::from_spec(ProgramSpec {
+                num_params: 7,
+                param_names: Vec::new(),
+                nodes,
+                output: out,
+            })
+            .unwrap(),
+        );
+        let t_loc = vec![1.05, 5.6, 28.0, 0.35, 0.0, -37.0, 4.2];
+        let t_far = vec![1.05, 5.6, 28.0, 0.35, 1e8, -37.0, 4.2];
+        let h_loc = Capture::new(prog.clone(), t_loc, 48, 2, None).unwrap();
+        let h_far = Capture::new(prog.clone(), t_far.clone(), 48, 2, None).unwrap();
+        let h_inf = Capture::new_with_options(prog, t_far, 48, 2, None, false).unwrap();
+
+        assert_eq!(h_inf.plate_inertia().unwrap(), h_far.plate_inertia().unwrap());
+        assert!(rel_slice(&h_far.plate_inertia().unwrap(), &h_loc.plate_inertia().unwrap()) < 1e-12);
+        let j_loc = h_loc.plate_inertia_jacobian().unwrap();
+        let j_far = h_far.plate_inertia_jacobian().unwrap();
+        let pb_far = h_far.plate_inertia_pullback(weights).unwrap();
+        // Shared common shift (4) and trailing final shift (6) vanish identically.
+        assert_eq!(j_far[4], [0.0; 6]);
+        assert_eq!(j_far[6], [0.0; 6]);
+        assert_eq!(pb_far[4], 0.0);
+        assert_eq!(pb_far[6], 0.0);
+        for k in 0..7 {
+            assert!(rel_slice(&j_far[k], &j_loc[k]) < 1e-11);
+            let expected = dot6(&j_far[k], weights);
+            assert!((pb_far[k] - expected).abs() / expected.abs().max(1.0) < 1e-12);
+        }
+    }
+
+    // 3. Distant post-origin Translate -> Rotate / RotateAxis for both Cut and Prism.
+    for is_prism in [false, true] {
+        for use_axis in [false, true] {
+            let build = |with_shift: bool| {
+                let mut s = spec(false);
+                if is_prism {
+                    s.nodes.truncate(1);
+                    s.output = 0;
+                }
+                s.num_params = 6;
+                s.param_names.clear();
+                let mut cur = s.output;
+                if with_shift {
+                    s.nodes.push(NodeOp::Translate {
+                        target: cur,
+                        x: Expr::Add {
+                            a: Box::new(Expr::constant(1e8)),
+                            b: Box::new(Expr::param(5)),
+                        },
+                        y: Expr::constant(-4e7),
+                        z: Expr::constant(3e7),
+                    });
+                    cur = s.nodes.len() - 1;
+                }
+                if use_axis {
+                    s.nodes.push(NodeOp::RotateAxis {
+                        target: cur,
+                        axis: [Expr::constant(0.3), Expr::constant(-0.7), Expr::constant(0.6)],
+                        angle_deg: Expr::param(4),
+                        origin: [Expr::param(5), Expr::constant(2.0), Expr::constant(-1.0)],
+                    });
+                } else {
+                    s.nodes.push(NodeOp::Rotate {
+                        target: cur,
+                        x_deg: Expr::param(4),
+                        y_deg: Expr::constant(19.0),
+                        z_deg: Expr::constant(-11.0),
+                    });
+                }
+                s.output = s.nodes.len() - 1;
+                Arc::new(Program::from_spec(s).unwrap())
+            };
+            let theta = vec![1.0, 5.5, 22.0, 0.4, 33.0, 0.25];
+            let h_loc = Capture::new(build(false), theta.clone(), 48, 2, None).unwrap();
+            let p_far = build(true);
+            let h_far = Capture::new(p_far.clone(), theta.clone(), 48, 2, None).unwrap();
+            let h_inf = Capture::new_with_options(p_far, theta, 48, 2, None, false).unwrap();
+
+            assert_eq!(h_inf.plate_inertia().unwrap(), h_far.plate_inertia().unwrap());
+            assert!(rel_slice(&h_far.plate_inertia().unwrap(), &h_loc.plate_inertia().unwrap()) < 1e-12);
+            let j_loc = h_loc.plate_inertia_jacobian().unwrap();
+            let j_far = h_far.plate_inertia_jacobian().unwrap();
+            assert_eq!(j_far[5], [0.0; 6]);
+            for k in 0..6 {
+                assert!(rel_slice(&j_far[k], &j_loc[k]) < 1e-11);
+            }
+            if !use_axis {
+                let pb_far = h_far.plate_inertia_pullback(weights).unwrap();
+                for k in 0..6 {
+                    let expected = dot6(&j_far[k], weights);
+                    assert!((pb_far[k] - expected).abs() / expected.abs().max(1.0) < 1e-12);
+                }
+            }
+        }
+    }
+
+    // 4. Negative controls: non-differentiable Abs(0) in stock/post-cut Translate or
+    // RotateAxis origin is still rejected even when centered; stock rotation before cut
+    // still refuses pullback.
+    for kind in 0..3 {
+        let mut s = spec(false);
+        s.num_params = 5;
+        s.param_names.clear();
+        let NodeOp::Difference { mut a, mut b } = s.nodes.pop().unwrap() else {
+            unreachable!()
+        };
+        let abs_p = Expr::Abs {
+            a: Box::new(Expr::param(4)),
+        };
+        match kind {
+            0 => {
+                s.nodes.push(NodeOp::Translate {
+                    target: a,
+                    x: Expr::Add {
+                        a: Box::new(Expr::constant(1e8)),
+                        b: Box::new(abs_p),
+                    },
+                    y: Expr::constant(0.0),
+                    z: Expr::constant(0.0),
+                });
+                a = s.nodes.len() - 1;
+                s.nodes.push(NodeOp::Translate {
+                    target: b,
+                    x: Expr::constant(1e8),
+                    y: Expr::constant(0.0),
+                    z: Expr::constant(0.0),
+                });
+                b = s.nodes.len() - 1;
+                s.nodes.push(NodeOp::Difference { a, b });
+            }
+            1 => {
+                s.nodes.push(NodeOp::Difference { a, b });
+                let cut = s.nodes.len() - 1;
+                s.nodes.push(NodeOp::Translate {
+                    target: cut,
+                    x: Expr::Add {
+                        a: Box::new(Expr::constant(1e8)),
+                        b: Box::new(abs_p),
+                    },
+                    y: Expr::constant(0.0),
+                    z: Expr::constant(0.0),
+                });
+                let tr = s.nodes.len() - 1;
+                s.nodes.push(NodeOp::Rotate {
+                    target: tr,
+                    x_deg: Expr::constant(15.0),
+                    y_deg: Expr::constant(0.0),
+                    z_deg: Expr::constant(0.0),
+                });
+            }
+            _ => {
+                s.nodes.push(NodeOp::Difference { a, b });
+                let cut = s.nodes.len() - 1;
+                s.nodes.push(NodeOp::Translate {
+                    target: cut,
+                    x: Expr::constant(1e8),
+                    y: Expr::constant(0.0),
+                    z: Expr::constant(0.0),
+                });
+                let tr = s.nodes.len() - 1;
+                s.nodes.push(NodeOp::RotateAxis {
+                    target: tr,
+                    axis: [Expr::constant(1.0), Expr::constant(0.0), Expr::constant(0.0)],
+                    angle_deg: Expr::constant(15.0),
+                    origin: [abs_p, Expr::constant(0.0), Expr::constant(0.0)],
+                });
+            }
+        }
+        s.output = s.nodes.len() - 1;
+        let prog = Arc::new(Program::from_spec(s).unwrap());
+        let cap = Capture::new(prog, vec![1.0, 6.0, 15.0, 0.5, 0.0], 48, 2, None).unwrap();
+        assert!(
+            cap.plate_inertia_jacobian().is_err(),
+            "expected non-differentiable refusal for negative control kind={kind}"
+        );
+    }
+
+    let mut s_rot = spec(false);
+    let NodeOp::Difference { a, b } = s_rot.nodes.pop().unwrap() else {
+        unreachable!()
+    };
+    s_rot.nodes.push(NodeOp::Rotate {
+        target: a,
+        x_deg: Expr::constant(15.0),
+        y_deg: Expr::constant(0.0),
+        z_deg: Expr::constant(0.0),
+    });
+    let ra = s_rot.nodes.len() - 1;
+    s_rot.nodes.push(NodeOp::Rotate {
+        target: b,
+        x_deg: Expr::constant(15.0),
+        y_deg: Expr::constant(0.0),
+        z_deg: Expr::constant(0.0),
+    });
+    let rb = s_rot.nodes.len() - 1;
+    s_rot.nodes.push(NodeOp::Translate {
+        target: ra,
+        x: Expr::constant(1e8),
+        y: Expr::constant(0.0),
+        z: Expr::constant(0.0),
+    });
+    let ta = s_rot.nodes.len() - 1;
+    s_rot.nodes.push(NodeOp::Translate {
+        target: rb,
+        x: Expr::constant(1e8),
+        y: Expr::constant(0.0),
+        z: Expr::constant(0.0),
+    });
+    let tb = s_rot.nodes.len() - 1;
+    s_rot.nodes.push(NodeOp::Difference { a: ta, b: tb });
+    s_rot.output = s_rot.nodes.len() - 1;
+    let p_rot = Arc::new(Program::from_spec(s_rot).unwrap());
+    let h_rot = Capture::new(p_rot, vec![1.0, 6.0, 15.0, 0.5], 48, 2, None).unwrap();
+    assert!(h_rot.plate_inertia_pullback(weights).is_err());
+    assert_eq!(h_rot.plate_inertia_jacobian().unwrap().len(), 4);
+}

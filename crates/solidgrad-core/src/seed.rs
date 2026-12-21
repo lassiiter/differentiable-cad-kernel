@@ -761,6 +761,17 @@ pub fn synthesize_all_analytical(
     base_solids: &[Solid],
     probe_h: f64,
 ) -> Result<(Vec<(usize, ParamSeeding)>, SeedingStats), CoreError> {
+    synthesize_with_probe_policy(program, theta, base_solids, Some(probe_h))
+}
+
+/// Continuous observations can require an analytic rate. In that mode
+/// refuse an unsupported operation before evaluating any perturbed solid.
+pub(crate) fn synthesize_with_probe_policy(
+    program: &Program,
+    theta: &[f64],
+    base_solids: &[Solid],
+    probe_h: Option<f64>,
+) -> Result<(Vec<(usize, ParamSeeding)>, SeedingStats), CoreError> {
     let n_nodes = program.spec().nodes.len();
     let prepared_cache: Vec<OnceLock<Result<PreparedSynthesis, CoreError>>> =
         (0..n_nodes).map(|_| OnceLock::new()).collect();
@@ -798,7 +809,7 @@ pub fn synthesize_single_analytical(
     let n_nodes = program.spec().nodes.len();
     let prepared_cache: Vec<OnceLock<Result<PreparedSynthesis, CoreError>>> =
         (0..n_nodes).map(|_| OnceLock::new()).collect();
-    synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, probe_h)
+    synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, Some(probe_h))
 }
 
 /// Run an isolated local-node `±h` probe ONLY on node `node_idx`'s ancestor subgraph.
@@ -860,7 +871,7 @@ fn synthesize_param_analytical(
     base_solids: &[Solid],
     prepared_cache: &[OnceLock<Result<PreparedSynthesis, CoreError>>],
     k: usize,
-    probe_h: f64,
+    probe_h: Option<f64>,
 ) -> Result<(ParamSeeding, SeedingStats), CoreError> {
     let out_idx = program.spec().output;
     let mut stats = SeedingStats::default();
@@ -2037,6 +2048,9 @@ fn synthesize_param_analytical(
         let derivs = match computed {
             Some(d) => d,
             None => {
+                let probe_h = probe_h.ok_or_else(|| CoreError::InvalidSpec(format!(
+                    "observation requires analytic surface rates at node {i} for parameter {k}"
+                )))?;
                 #[cfg(feature = "architecture-trace")]
                 crate::trace::LOCAL_PROBES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 stats.local_probe_steps += 1;

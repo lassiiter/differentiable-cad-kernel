@@ -621,6 +621,48 @@ impl Capture {
         Ok(rows)
     }
 
+    fn inertia_section(&self) -> Result<crate::seed::plate::trimmed::Trim, CoreError> {
+        use crate::seed::plate::trimmed::{closed, Trim};
+        let trim = match self.trimmed_plate {
+            Some(Trim::Prism) => Trim::Prism,
+            Some(Trim::Cut) if self.canonical.topology.split_arc_opening => Trim::Cut,
+            _ => return Err(CoreError::InvalidSpec(
+                "plate_inertia requires a convex line and arc sketch prism or an enclosed through cut".into(),
+            )),
+        };
+        if !closed(&self.triangles) {
+            return Err(CoreError::InvalidSpec("plate_inertia requires a closed capture".into()));
+        }
+        Ok(trim)
+    }
+
+    /// Continuous centroidal inertia in world axes at unit density.
+    /// Components are xx, yy, zz, xy, xz, yz. The mesh only guards closure.
+    pub fn plate_inertia(&self) -> Result<[f64; 6], CoreError> {
+        let trim = self.inertia_section()?;
+        Ok(crate::seed::plate::inertia(&self.canonical, None, trim)?.map(|x| x.real))
+    }
+
+    /// Analytical reference with one row per input parameter. Validate
+    /// every motion independently of the downstream inertia weights.
+    pub fn plate_inertia_jacobian(&self) -> Result<Vec<[f64; 6]>, CoreError> {
+        let solids = self.base_solids.as_deref().ok_or_else(|| {
+            CoreError::InvalidSpec("capture was created with retain_for_grad=false".into())
+        })?;
+        let trim = self.inertia_section()?;
+        crate::seed::plate::inertia(&self.canonical, None, trim)?;
+        let (seeds, _) = crate::seed::synthesize_with_probe_policy(
+            &self.program, &self.theta, solids, None,
+        )?;
+        let mut rows = vec![[0.; 6]; self.theta.len()];
+        for (k, seed) in seeds {
+            #[cfg(feature = "architecture-trace")]
+            crate::trace::MOMENT_COLUMNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            rows[k] = crate::seed::plate::inertia(&self.canonical, Some(&seed), trim)?.map(|x| x.dual);
+        }
+        Ok(rows)
+    }
+
     /// Return provenance-tracked analytical seeding statistics for this capture.
     pub fn analytical_seeding_stats(&self, probe_h: f64) -> Result<SeedingStats, CoreError> {
         let base_solids = self

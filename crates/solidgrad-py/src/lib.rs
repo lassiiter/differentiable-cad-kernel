@@ -185,6 +185,15 @@ impl PyCapture {
             .map_err(core_err_to_py)
     }
 
+    fn plate_inertia(&self) -> PyResult<[f64; 6]> {
+        self.inner.plate_inertia().map_err(core_err_to_py)
+    }
+
+    fn plate_inertia_jacobian(&self, py: Python<'_>) -> PyResult<Vec<[f64; 6]>> {
+        py.allow_threads(|| self.inner.plate_inertia_jacobian())
+            .map_err(core_err_to_py)
+    }
+
     /// Kernel mass properties: `(volume, mass, centroid, inertia_about_centroid)`.
     #[pyo3(signature = (density=1.0))]
     fn mass_properties(&self, density: f64) -> (f64, f64, [f64; 3], [[f64; 3]; 3]) {

@@ -1,0 +1,84 @@
+//! Check actual analytical work and fail before executing a numerical probe.
+#![cfg(feature = "architecture-trace")]
+
+use solidgrad_core::{trace, Capture, Expr, NodeOp, Program, SegmentSpec};
+
+#[test]
+fn continuous_inertia_rejects_unsupported_motion_before_probing() {
+    let p = Program::from_json(include_str!("fixtures/slot_inertia.json")).unwrap();
+    let mut spec = p.spec().clone();
+    for output in [4, 2] {
+        spec.output = output;
+        let p = Program::from_spec(spec.clone()).unwrap();
+        let cap = Capture::new(p.into(), vec![1., 6., 0., 0.], 48, 2, None).unwrap();
+        trace::take();
+        let inertia = cap.plate_inertia().unwrap();
+        assert!(inertia[0] > 0. && inertia[3].abs() < 1e-10);
+        assert_eq!(trace::take(), trace::Work::default());
+        let jac = cap.plate_inertia_jacobian().unwrap();
+        assert_eq!(jac.len(), 4);
+        assert!(jac[2][3].abs() > 1.);
+        let w = trace::take();
+        println!("inertia,{output},{}", serde_json::to_string(&w).unwrap());
+        assert_eq!(
+            (
+                w.local_probes,
+                w.output_probes,
+                w.full_builds,
+                w.built_nodes
+            ),
+            (0, 0, 0, 0)
+        );
+        assert_eq!(w.moment_columns, 4);
+        assert!(w.seed_nodes > 0);
+        if output == 2 {
+            assert_eq!(w.surface_comparisons, 0);
+        }
+    }
+
+    spec.output = 0;
+    let NodeOp::Extrude { profile, .. } = &mut spec.nodes[0] else {
+        unreachable!()
+    };
+    let origin = [Expr::constant(0.), Expr::constant(0.)];
+    let start = [Expr::constant(1.), Expr::constant(0.)];
+    let end = [
+        Expr::Cos {
+            a: Box::new(Expr::param(0)),
+        },
+        Expr::Sin {
+            a: Box::new(Expr::param(0)),
+        },
+    ];
+    profile.segments = vec![
+        SegmentSpec::Line {
+            start: origin.clone(),
+            end: start.clone(),
+        },
+        SegmentSpec::Arc {
+            start,
+            end: end.clone(),
+            center: origin.clone(),
+            ccw: true,
+        },
+        SegmentSpec::Line {
+            start: end,
+            end: origin,
+        },
+    ];
+    let p = Program::from_spec(spec).unwrap();
+    let cap = Capture::new(p.into(), vec![1., 6., 0., 0.], 48, 2, None).unwrap();
+    cap.plate_inertia().unwrap();
+    trace::take();
+    let err = cap.plate_inertia_jacobian().unwrap_err();
+    assert!(err.to_string().contains("analytic surface rates"));
+    let work = trace::take();
+    println!("inertia,refused,{}", serde_json::to_string(&work).unwrap());
+    assert_eq!(
+        work,
+        trace::Work {
+            seed_nodes: 1,
+            ..Default::default()
+        }
+    );
+}

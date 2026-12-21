@@ -38,6 +38,19 @@ pub(crate) fn moments(
         })
 }
 
+pub(crate) fn inertia(
+    b: &BRepSolid,
+    seed: Option<&ParamSeeding>,
+    trim: trimmed::Trim,
+) -> Result<[D; 6], CoreError> {
+    let rates = seed.map(|s| seeding_to_derivs(b, s));
+    trimmed::inertia::integrate(b, rates.as_deref(), trim).ok_or_else(|| {
+        CoreError::InvalidSpec(
+            "plate_inertia requires a certified perpendicular line and arc section with compatible motion".into(),
+        )
+    })
+}
+
 fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>) -> Option<[D; 4]> {
     let t = &b.topology;
     let first = t

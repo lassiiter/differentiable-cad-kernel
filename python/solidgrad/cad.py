@@ -11,7 +11,7 @@ import torch
 
 from . import _solidgrad
 from ._joined import JoinedCapture
-from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume, _PlateMoments, _SignedDistance, _capture_for_forward
+from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume, _PlateIntegral, _SignedDistance, _capture_for_forward
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
 
@@ -1365,8 +1365,8 @@ class CompiledProgram:
         Enclosed through cuts with tangent joins can have multiple
         arc centers and radii. Open trims and unsupported geometry
         raise errors. Use float64 near contact. First derivatives
-        require analytic surface rates, including fixed radial
-        directions at sketch arc endpoints in the sketch frame.
+        require analytic surface rates, including a fixed
+        included angle for each sketch arc.
         Sampling controls the capture only.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
@@ -1377,7 +1377,34 @@ class CompiledProgram:
             theta, self._rust, circle_segments, height_segments, None, pre_captured,
             torch.is_grad_enabled(),
         )
-        return _PlateMoments.apply(theta, handle)
+        return _PlateIntegral.apply(theta, handle.plate_moments, handle.plate_moments_jacobian)
+
+    def plate_inertia(
+        self,
+        theta: torch.Tensor,
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 2,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> torch.Tensor:
+        """Continuous centroidal inertia at unit density in world axes.
+
+        Returns [xx, yy, zz, xy, xz, yz] in length units to the fifth power,
+        with negative products of inertia off the diagonal. Supports convex
+        perpendicular sketch prisms with lines and circular arcs and certified
+        enclosed through cuts in rectangular stock. Sampling controls the
+        capture and closure check. Integrals use the B-rep. First derivatives
+        require analytical surface rates. Use float64 for quantitative work.
+        """
+        if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
+            raise TypeError("plate_inertia requires a 1D float32 or float64 tensor")
+        if pre_captured is not None and not isinstance(pre_captured, _solidgrad.CaptureHandle):
+            raise TypeError("plate_inertia requires an ordinary capture")
+        handle = _capture_for_forward(
+            theta, self._rust, circle_segments, height_segments, None, pre_captured,
+            torch.is_grad_enabled(),
+        )
+        return _PlateIntegral.apply(theta, handle.plate_inertia, handle.plate_inertia_jacobian)
 
     def joined_volume(
         self,

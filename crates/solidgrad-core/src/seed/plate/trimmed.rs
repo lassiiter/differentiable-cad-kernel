@@ -3,6 +3,7 @@
 //! Use the divergence theorem for values and normal boundary flux for
 //! first variations. No triangulation or moving endpoint solve enters
 //! these integrals.
+pub(super) mod inertia;
 use super::{BRepSolid, CylinderSurface, Plane, SurfDeriv, Vec3, D};
 use crate::{NodeOp, Program, SegmentSpec};
 use solidgrad::Solid;
@@ -157,14 +158,18 @@ pub(crate) fn closed(triangles: &[[u32; 3]]) -> bool {
 
 /// Integrals of a scalar normal speed and its product with position.
 #[derive(Default)]
-struct Flux {
+struct Flux<const SECOND: bool> {
+    second: inertia::Second,
     area: f64,
     first: Vec3,
 }
 
-impl Flux {
+impl<const SECOND: bool> Flux<SECOND> {
     fn line(&mut self, a: Vec3, b: Vec3, u: f64, v: f64) {
         let length = (b - a).norm();
+        if SECOND {
+            self.second.line(a, b, length, u, v);
+        }
         self.area += length * (u + v) * 0.5;
         self.first += (a * (2. * u + v) + b * (u + 2. * v)) * (length / 6.);
     }
@@ -186,7 +191,11 @@ impl Flux {
             ((w - z * w.dot(z)) * angle + a * w.dot(z.cross(a)) - b * w.dot(z.cross(b))) * 0.5;
         let area = sign * r * (k * angle + w.dot(e));
         self.area += area;
-        self.first += center * area + (e * k + ee_w) * (sign * r * r);
+        let relative = (e * k + ee_w) * (sign * r * r);
+        self.first += center * area + relative;
+        if SECOND {
+            self.second.arc(arc, k, w, area, relative);
+        }
     }
 }
 
@@ -219,7 +228,7 @@ impl Frame {
         d.vel + d.omega.cross(self.origin - anchor + q) - self.velocity - self.spin.cross(q)
     }
 
-    fn finish(&self, base: Flux, rate: Flux) -> Option<[D; 4]> {
+    fn finish(&self, base: Flux<false>, rate: Flux<false>) -> Option<[D; 4]> {
         // In 2D, div(x) = 2 and div(x_i x) = 3 x_i.
         let area = base.area * 0.5;
         let first = base.first / 3.;
@@ -340,6 +349,15 @@ fn sweep(points: &[Vec3], center: Vec3, z: Vec3, r: f64) -> Option<f64> {
 }
 
 pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) -> Option<[D; 4]> {
+    let (frame, base, rate) = section::<false>(b, rates, trim)?;
+    frame.finish(base, rate)
+}
+
+fn section<const SECOND: bool>(
+    b: &BRepSolid,
+    rates: Option<&[SurfDeriv]>,
+    trim: Trim,
+) -> Option<(Frame, Flux<SECOND>, Flux<SECOND>)> {
     let zeros;
     let rates = if let Some(r) = rates {
         r
@@ -486,5 +504,5 @@ pub(super) fn integrate(b: &BRepSolid, rates: Option<&[SurfDeriv]>, trim: Trim) 
             return None;
         }
     }
-    frame.finish(base, rate)
+    Some((frame, base, rate))
 }

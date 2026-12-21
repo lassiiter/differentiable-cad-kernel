@@ -146,7 +146,10 @@ impl RecordedBuild<'_> {
         use HistoryError::*;
         let slot = self.slot(node).ok();
         let present = match slot {
-            Some(h) => h.faces().iter().any(|f| f.source == source),
+            Some(h) => {
+                h.faces().iter().any(|f| f.source == source)
+                    || h.discarded_walls().contains(&source)
+            }
             None => self
                 .cut(node)?
                 .fragments()

@@ -39,6 +39,7 @@ pub struct SlotHistory {
     faces: Vec<SlotFace>,
     caps: [FaceRef; 2],
     trims: Vec<SlotTrim>,
+    discarded: Vec<FaceRef>,
     joined: Option<[FaceRef; 2]>,
 }
 
@@ -58,6 +59,13 @@ impl SlotHistory {
     /// have no partial walls and return an empty slice.
     pub fn trims(&self) -> &[SlotTrim] {
         &self.trims
+    }
+
+    /// Tool walls wholly beyond the side plane. Partial walls are
+    /// represented by their surviving intervals in [Self::trims].
+    /// The two tool caps are excluded in both cases.
+    pub fn discarded_walls(&self) -> &[FaceRef] {
+        &self.discarded
     }
 
     /// Every live output face exactly once.
@@ -85,6 +93,7 @@ pub(crate) type ArcJoin = ([usize; 2], f64);
 
 pub(crate) struct NotchDraft {
     pub intervals: Vec<(usize, [f64; 2])>,
+    pub discarded: Vec<usize>,
     // Surface slots in output traversal order, and the split fraction
     // in the original (opposite) angular direction.
     pub join: Option<ArcJoin>,
@@ -259,6 +268,16 @@ impl SlotDraft {
             }
             total += n;
         }
+        // Every support is accounted for. Only explicitly clipped tool
+        // walls may be absent. None of those can also have a live strip.
+        let mut discarded = Vec::with_capacity(draft.discarded.len());
+        for dst in &draft.discarded {
+            let &(space, key) = owners.get(dst)?;
+            if space != Space::Tool || !used.insert(*dst) {
+                return None;
+            }
+            discarded.push(scope.face(space, key));
+        }
         if outputs.next().is_some()
             || used.len() != owners.len()
             || loops.iter().any(|&l| t.loop_half_edges(l).count() != total)
@@ -268,6 +287,7 @@ impl SlotDraft {
         Some(SlotHistory {
             faces,
             trims,
+            discarded,
             joined,
             caps: caps.map(|id| scope.face(Space::Output, id)),
         })
@@ -381,6 +401,7 @@ impl SlotDraft {
         Some(SlotHistory {
             faces,
             trims: Vec::new(),
+            discarded: Vec::new(),
             joined: None,
             caps: caps.map(|id| scope.face(Space::Output, id)),
         })

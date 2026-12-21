@@ -337,3 +337,33 @@ def test_slot_replay_rejects_a_different_angular_grid_with_the_same_indices():
     # The angular grid switch does not invalidate continuous properties.
     assert fresh.plate_moments()[0] == pytest.approx(h.plate_moments()[0], abs=1e-9, rel=0.)
     assert torch.isfinite(u.new_tensor(fresh.plate_inertia_jacobian())).all()
+
+
+@pytest.mark.parametrize("split,place_sketch", [(False, True), (True, False)])
+@pytest.mark.parametrize("angle,k", [(25., .5), (-25., -.5), (25., -1.25)])
+def test_trimmed_slot_lines_transfer_endpoint_loads(split, place_sketch, angle, k):
+    a = math.radians(angle)
+    shift = 10. - k * 1.5 * abs(math.sin(a)) - 2.5 * math.cos(a)
+    p = profile(0., split, True, angle=angle, shift=shift, tilt=13., place_sketch=place_sketch)
+    t = p.initial_theta(dtype=torch.float64)
+    r, span, turn, x, _ = t
+    h = p.capture(t, circle_segments=48)
+    v = p.plate_moments(t, circle_segments=48, pre_captured=h)[0]
+    grad, = torch.autograd.grad(v, t)
+    c, s = turn.deg2rad().cos(), turn.deg2rad().sin()
+    # Flux through x = 20 equals the exposed width times the stock depth.
+    if k < -1:
+        area = math.pi * r**2 / 2 + 2 * r * (span / 2 + (10 - x) / c)
+        expected = 3000 - 10 * area
+        rate, = torch.autograd.grad(expected, t)
+        torch.testing.assert_close(v, expected, atol=1e-9, rtol=0.)
+        torch.testing.assert_close(grad, rate, atol=1e-9, rtol=0.)
+    else:
+        gap = 10 - x - span * c / 2
+        width = (r**2 - gap**2).sqrt() + (r - gap * s.abs()) / c
+        torch.testing.assert_close(grad[3], 10 * width, atol=1e-9, rtol=0.)
+    weights = t.new_tensor([.3, -.7, .4, -.2, .8, -.5])
+    y = p.plate_inertia(t, circle_segments=48, pre_captured=h, shared_reverse=True)
+    shared, = torch.autograd.grad(weights @ y, t)
+    expected = t.new_tensor(h.plate_inertia_jacobian()) @ weights
+    torch.testing.assert_close(shared, expected, atol=1e-8, rtol=1e-10)

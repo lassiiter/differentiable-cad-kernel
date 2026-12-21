@@ -32,8 +32,15 @@ enum Op {
 
 // Native surface slots on the two sides of the Boolean. Tool lines
 // run backwards around the hole. Arc centers have no traversal sign.
+struct ToolWall {
+    output: usize,
+    source: usize,
+    line_interval: Option<[f64; 2]>,
+}
+
 struct Cut {
-    tool: Vec<(usize, usize, bool)>,
+    tool: Vec<ToolWall>,
+    discarded: usize,
     size: [usize; 2],
 }
 
@@ -55,7 +62,19 @@ impl Cut {
             match f.source.space() {
                 Space::Tool => {
                     let src = &cutter.topology.faces[f.source.key()];
-                    tool.push((dst, src.surface_index, src.sketch_arc_steps.is_none()));
+                    let line = if src.sketch_arc_steps.is_some() {
+                        None
+                    } else if history.trims().is_empty() {
+                        Some([1., 0.])
+                    } else {
+                        let trim = history.trims().iter().find(|t| t.face.output == f.output)?;
+                        Some(trim.interval)
+                    };
+                    tool.push(ToolWall {
+                        output: dst,
+                        source: src.surface_index,
+                        line_interval: line,
+                    });
                 }
                 Space::Stock => {
                     let src = &stock.topology.faces[f.source.key()];
@@ -73,18 +92,24 @@ impl Cut {
         }
         Some(Self {
             tool,
+            discarded: history.discarded_walls().len(),
             size: [size[0]?, size[1]?],
         })
     }
 
     fn split(&self, loads: &[Load], count: usize, height: f64) -> (Vec<Load>, Vec3) {
         let mut tool = vec![Load::default(); count];
-        for &(dst, src, line) in &self.tool {
-            let mut f = loads[dst];
-            if line {
-                std::mem::swap(&mut f.first, &mut f.last);
+        for wall in &self.tool {
+            let mut f = loads[wall.output];
+            if let Some([a, b]) = wall.line_interval {
+                // The endpoint loads are normal to the line. Sliding the
+                // trim along it contributes no flux. Transpose interpolation
+                // to the authored endpoints before computing tool torque.
+                let (u, v) = (f.first, f.last);
+                f.first = u * (1. - a) + v * (1. - b);
+                f.last = u * a + v * b;
             }
-            tool[src] = f;
+            tool[wall.source] = f;
         }
         let [x, y] = self.size.map(|i| loads[i].first + loads[i].last);
         (tool, Vec3::new(x.x, y.y, height))
@@ -185,11 +210,11 @@ impl Graph {
         let profile = profile?;
         if let Some(ref cut) = cut {
             if profile.depth.value <= 0.
-                || cut.tool.len() != profile.walls.len()
+                || cut.tool.len() + cut.discarded != profile.walls.len()
                 || cut
                     .tool
                     .iter()
-                    .any(|&(_, src, _)| src >= profile.walls.len())
+                    .any(|wall| wall.source >= profile.walls.len())
             {
                 return None;
             }

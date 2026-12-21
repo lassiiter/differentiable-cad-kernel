@@ -1,7 +1,7 @@
 //! A single transverse opening in one planar side. The clockwise tool
 //! boundary leaves the stock at the upper root and returns at the lower.
-//! Keep whole lines and clip only circular arcs, including the case where
-//! two adjacent sketch arcs each supply one root.
+//! Clip each directed line or arc against the same half-plane. The cap
+//! and wall share the solved endpoints, including on a split arc.
 use super::{CylinderSurface, GeometryStore, Plane, Point3, Vec3, CLEAR, EPS, TAU};
 
 use crate::history::{ArcJoin, NotchDraft};
@@ -98,6 +98,7 @@ pub(super) fn clip(
     let mut join = junction(geometry, origin, normal, z, hole)?;
     let mut runs = Vec::new();
     let mut ranges = Vec::new();
+    let mut discarded = Vec::new();
     let mut entry = None;
     let mut exit = None;
 
@@ -110,8 +111,8 @@ pub(super) fn clip(
         let (tail, tail_points) = &hole[(i + usize::from(joined)) % hole.len()];
         let b = hole[(i + 1 + usize::from(joined)) % hole.len()].1[0];
         let (da, db) = (gap(a), gap(b));
-        // Exclude unresolved junctions, discarded walls and straight cuts.
-        if da.abs() <= CLEAR || db.abs() <= CLEAR || (da < 0. && db < 0.) {
+        // A root at a change of support needs its own motion check.
+        if da.abs() <= CLEAR || db.abs() <= CLEAR {
             return None;
         }
         let mut whole = || {
@@ -122,10 +123,29 @@ pub(super) fn clip(
             .as_any()
             .downcast_ref::<CylinderSurface>()
         else {
-            if da < 0. || db < 0. {
-                return None;
+            if da > 0. && db > 0. {
+                whole();
+            } else if da < 0. && db < 0. {
+                discarded.push(*id);
+            } else {
+                // The tool runs clockwise here, opposite its source.
+                // Interpolate the crossing once in that traversal.
+                let t = da / (da - db);
+                let root = a + (b - a) * t;
+                if da > 0. {
+                    if exit.replace(root).is_some() {
+                        return None;
+                    }
+                    runs.push((*id, vec![a]));
+                    ranges.push((*id, [1., 1. - t]));
+                } else {
+                    if entry.replace((runs.len(), root)).is_some() {
+                        return None;
+                    }
+                    runs.push((*id, vec![root]));
+                    ranges.push((*id, [1. - t, 0.]));
+                }
             }
-            whole();
             continue;
         };
         let r = c.radius;
@@ -144,6 +164,16 @@ pub(super) fn clip(
         // Intersect the support analytically, then test each root
         // against this arc's own directed interval. The support may
         // cross the plane outside the sketch sweep.
+        if da < 0. && db < 0. {
+            // Two outside endpoints alone do not exclude a returning
+            // arc. Its largest gap is at an endpoint or opposite the
+            // wall normal, if that direction lies on its sweep.
+            if joined || (phase(-normal) <= sweep && d + r >= -CLEAR) {
+                return None;
+            }
+            discarded.push(*id);
+            continue;
+        }
         let half = ((r - d) * (r + d)).sqrt();
         if !half.is_finite() {
             return None;
@@ -233,5 +263,9 @@ pub(super) fn clip(
     runs.push((wall, vec![upper]));
     path.splice(side + 1..side + 1, runs);
     intervals.splice(side + 1..side + 1, ranges);
-    Some(NotchDraft { intervals, join })
+    Some(NotchDraft {
+        intervals,
+        discarded,
+        join,
+    })
 }

@@ -105,3 +105,27 @@ fn tilted_stock_distinguishes_rounded_wall_clearance_from_contact() {
         }
     }
 }
+
+#[test]
+fn through_cut_can_remove_two_corners_and_the_wall_between_them() {
+    let stock = Solid::cube(20., 15., 10.).rotate(13., 23., 4.);
+    let tool = rounded_rectangle(12.)
+        .translate(18., 7.5, -1.)
+        .rotate(13., 23., 4.);
+    let part = stock.try_difference(&tool).unwrap();
+    let b = part.as_brep().unwrap();
+    let t = &b.topology;
+    assert!(t.split_arc_opening);
+    // Seven stock faces including two strips on the exit plane.
+    // Both clipped straight rails, the left side and its two corners survive.
+    assert_eq!(t.faces.len(), 12);
+    assert_eq!(
+        t.faces
+            .values()
+            .filter(|f| f.sketch_arc_steps.is_some())
+            .count(),
+        2
+    );
+    assert!(t.half_edges.values().all(|e| e.twin.is_some()));
+    assert!(part.try_to_mesh(48).is_ok());
+}

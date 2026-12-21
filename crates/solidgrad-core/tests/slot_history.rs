@@ -342,3 +342,65 @@ fn wider_station_motion_needs_history_and_matching_connectivity() {
         );
     }
 }
+
+#[test]
+fn clipped_lines_keep_source_coordinates_and_missing_walls_have_provenance() {
+    for split in [false, true] {
+        let p = Arc::new(Program::from_spec(spec(split)).unwrap());
+        let turn = 15_f64.to_radians();
+        let theta = |k: f64| vec![1., 6., 15., 10. - k * turn.sin() - 3. * turn.cos()];
+        let mut discarded = None;
+        for (k, lines) in [(-1.25, 2), (0.5, 1)] {
+            let t = theta(k);
+            let build = p.build_with_history(&t).unwrap();
+            let record = build.slot(4).unwrap();
+            assert_eq!(
+                record.discarded_walls().len(),
+                lines - 1 + usize::from(split)
+            );
+            if let Some(old) = discarded {
+                assert!(build.input(4, old).is_err());
+            }
+            for &face in record.discarded_walls() {
+                assert_eq!(face.space(), Space::Tool);
+                assert!(!record.faces().iter().any(|f| f.source == face));
+                let src = build.input(4, face).unwrap();
+                assert_eq!(src.base, 0);
+                discarded = Some(face);
+            }
+            let mut clipped = 0;
+            for trim in record.trims() {
+                let key = trim.face.source;
+                if key.space() != Space::Tool {
+                    continue;
+                }
+                let operand = build.input(4, key).unwrap().operand;
+                let tool = build.solids()[operand].as_brep().unwrap();
+                let face = &tool.topology.faces[key.key()];
+                if face.sketch_arc_steps.is_some() || trim.interval == [1., 0.] {
+                    continue;
+                }
+                // The bottom line runs from -3 to 3, the top in reverse.
+                let bottom = face.surface_index == 0;
+                let v = if bottom { -1. } else { 1. };
+                let u = (10. - t[3] + v * turn.sin()) / turn.cos();
+                let expected = if bottom {
+                    [(u + 3.) / 6., 0.]
+                } else {
+                    [1., (3. - u) / 6.]
+                };
+                for (a, b) in trim.interval.into_iter().zip(expected) {
+                    assert!((a - b).abs() < 1e-12);
+                }
+                clipped += 1;
+            }
+            assert_eq!(clipped, lines);
+        }
+        let h = Capture::new(p, theta(0.5), 48, 2, None).unwrap();
+        for k in [1.25, -1.25] {
+            assert!(h.evaluate_frozen_at(&theta(k)).is_err());
+            assert!(h.evaluate_frozen_normals_at(&theta(k)).is_err());
+        }
+        h.evaluate_frozen_at(&theta(0.5)).unwrap();
+    }
+}

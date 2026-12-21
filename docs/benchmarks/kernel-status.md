@@ -34,8 +34,10 @@ At [384 nearby offsets](slot-strips.md), 320 now pass the derivative
 checks. At the two smallest negative offsets, 32 fail to build
 and 32 build without certified motion. The [translated closure check](slot-closure.md)
 now rejects 28 unpaired boundaries. All [438 STEP imports](slot-step.md)
-from 146 retained solids now pass validity and volume. Off-diagonal
-inertia still exceeds the error target for 27 translated programs. See the
+from 146 retained solids now pass validity and volume. [Full precision on open trims](slot-frame.md)
+reduced off-diagonal inertia misses from 27 to 20 programs. A
+tilted cylinder at a large offset still imports as a valid shape
+with negative signed volume. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)
 for the two new synthetic downstream cases.
 

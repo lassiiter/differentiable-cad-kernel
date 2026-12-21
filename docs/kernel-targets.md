@@ -1,4 +1,4 @@
-# Kernel development targets v1.146
+# Kernel development targets v1.147
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -195,6 +195,8 @@ Version 1.145 records the closure guard and targets
 [narrow cylindrical STEP faces](#narrow-cylindrical-step-faces).
 Version 1.146 records the narrow face results and targets
 [translated slot inertia](#translated-slot-inertia).
+Version 1.147 records the partial precision fix and prioritizes
+[tilted cylinder orientation](#tilted-cylinder-orientation).
 
 ## What counts as success
 
@@ -3862,6 +3864,35 @@ including 94 on length-scaled rational arcs. Two failed construction.
    placement, 438 valid imports, native closure guard, short-face
    checks and earlier derivative, replay, A5 and IDR results.
    Do not count a local reconstruction in place of a world export.
+
+The [precision study](benchmarks/slot-frame.md) at `ecd83056`
+recovered seven programs. Keep the other 20 open. Replay all 337
+after each change. After resolving orientation, trace loss in the
+construction and world placement of 66 and 336, including discrepancies
+between their cap models and the reference. Track 330, 334 and 336
+where the two ends disagree. Keep the 48 neighbors, 169 short-face
+probes and 40 tilted cylinders as controls.
+
+##### Tilted cylinder orientation
+
+1. Reproduce [case 26](https://github.com/lassiiter/solidgrad-benchmarks/blob/144b528a0f759bcba9e084c5e09b2115db42bbea/results/architecture/a6-frame-ecd83056/signed-final.jsonl.gz) using
+   [the signed volume driver](https://github.com/lassiiter/solidgrad-benchmarks/blob/144b528a0f759bcba9e084c5e09b2115db42bbea/results/architecture/a6-frame-ecd83056/signed.py). Translate a radius
+   3 mm, height 8 mm cylinder by (10⁸, −2 × 10⁸, 3 × 10⁸) mm,
+   then rotate 73° around x. Reverse those transforms after import.
+   OCCT accepts one solid yet reports approximately −226.195 mm³.
+2. Compare the native cap and wall senses, edge directions, periodic
+   trim and STEP shell with imported face orientations and signed
+   volume before and after each inverse transform. Check seam and
+   ordinary curve paths separately. Identify the first incorrect
+   sign before changing precision or parameterization. Preserve
+   physical placement. Absolute volume cannot detect this failure.
+3. Require positive volume within 10⁻⁶ relative to 72π mm³ and
+   center within 10⁻⁵ mm of (0, 0, 4) after undoing the pose, one
+   valid solid and matching direct and captured exports. Replay
+   all 40 cases including the two 31° guards. Probe neighboring
+   angles and offsets, opposite signs and both transform orders.
+   Record all failures. Keep the translated slot, short-face, A5,
+   derivative, wider replay and IDR checks.
 
 ##### Signed mesh volume
 

@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.146 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.147 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
@@ -18,13 +18,13 @@ Check the [current IDR checkpoint](https://github.com/lassiiter/inverse-differen
 at each milestone. Prioritize reproducible correctness and delivery
 failures alongside the general roadmap.
 
-The [IDR milestone review](https://github.com/lassiiter/inverse-differentiable-renderer/blob/31e391f440f2a1d48f625739ea4e0b952455d0ab/docs/architecture/idr-continuation.md#l5-and-solidgrad-handoff)
-at `31e391f4` reports no pending kernel defect. [Downstream replay](https://github.com/lassiiter/inverse-differentiable-renderer/blob/31e391f440f2a1d48f625739ea4e0b952455d0ab/docs/results/kernel-82c7a58.md)
-confirmed both v1 programs on SolidGrad `82c7a587`. Keep existing
-episodes on `890a8d55`, which lacks `check_mesh_motion`. Both
-builds passed 54 U2 tests. IDR owns the L5 world placement, clearance,
-simulation and live photo checks. Later kernel builds have local
-compatibility results only.
+The [IDR milestone review](https://github.com/lassiiter/inverse-differentiable-renderer/blob/56976469442de5ca3735fce5722b04010fa8e591/docs/architecture/idr-continuation.md#l5-and-solidgrad-handoff)
+at `56976469` reports no pending kernel defect. [Downstream replay](https://github.com/lassiiter/inverse-differentiable-renderer/blob/56976469442de5ca3735fce5722b04010fa8e591/docs/results/l5-delivery.md)
+confirmed both v1 programs on SolidGrad `592d0be6` and `82c7a587`,
+including placement, contacts and settling. Existing U2 episodes
+remain on `890a8d55`, which lacks `check_mesh_motion`. IDR owns
+the live image fitting and independent evaluation. Later kernel
+builds have local compatibility results only.
 
 | Case, v1 | Height probes, mm | Kernel result |
 | --- | --- | --- |
@@ -33,10 +33,10 @@ compatibility results only.
 
 Use the [build and replay commands](../../validation/idr/README.md)
 and run `python -I validation/idr/compatibility.py`. The Linux
-wheel at `51f1d244` had SHA-256
-`e7ca27e7c3913c7c535a1dedfbd8ceef1b977cb85816751c90a7dfb42e6206de`.
+wheel at `ecd83056` had SHA-256
+`954a06c8f69f5359ee3ee3e231704dbd10d5850575c3ea996ae6001fc5340431`.
 The installed wheel and editable extension gave identical
-[measurements](https://github.com/lassiiter/solidgrad-benchmarks/blob/20d47dd4d94ff47a4bed0e2bdbef8c432966ae32/results/architecture/a6-step-51f1d244/idr.json). Both recovered a scalar height
+[measurements](https://github.com/lassiiter/solidgrad-benchmarks/blob/144b528a0f759bcba9e084c5e09b2115db42bbea/results/architecture/a6-frame-ecd83056/idr.json). Both recovered a scalar height
 from known span at a 20% low start. Mesh volume rates agreed with
 fresh ±0.01 mm rebuilds within 2.4 × 10⁻¹² of section area.
 Continuous rates matched analytic area. Normal rates were zero,
@@ -86,7 +86,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. [28 unpaired translated cuts](../benchmarks/slot-closure.md) now refuse. [438 STEP imports](../benchmarks/slot-step.md) now pass. Next, isolate translated inertia errors. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. [28 unpaired translated cuts](../benchmarks/slot-closure.md) now refuse. [438 STEP imports](../benchmarks/slot-step.md) now pass. [Translated inertia](../benchmarks/slot-frame.md) improved from 27 to 20 misses. Next, resolve the negative volume of a tilted cylinder. Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -589,21 +589,27 @@ closed solids, 292 paired meshes and 191 explicit failures.
 **A6 narrow cylindrical STEP faces.** At `51f1d244` the
 [length-scaled extrusion](../benchmarks/slot-step.md) preserves
 all 337 native records. Of 169 focused cases 167 built, all within
-the area and edge budgets. Two failed at construction. The
-[release and wheel](https://github.com/lassiiter/solidgrad-benchmarks/blob/20d47dd4d94ff47a4bed0e2bdbef8c432966ae32/results/architecture/a6-step-51f1d244/manifest.json) loaded extension
-`539311d5fb0bc9ee9fd5eb46807b343f9000e891bab4a85bfefabaf1768490a3`.
-Rust passed 1,300 with five ignored and five isolated trace checks.
-Python passed 1,245 with 18 optional skips. OCCT passed 30 revolved,
-42 rates and seven STEP checks. Earlier strip and replay rows,
-both IDR v1 cases and A5 and replay budgets passed. Set
-`RAYON_NUM_THREADS=1` for the heap and timing harnesses.
+the area and edge budgets. Two failed at construction.
 
-**Next action for A6.** Reproduce [translated slot inertia](../kernel-targets.md#translated-slot-inertia)
-for programs 66 and 336. All 27 property misses have their largest error
-in xz. Check the extruded section independently before changing
-the writer. Rebuilding locally brought 26 within tolerance.
-The remaining case, program 46, failed construction at the origin.
-Preserve the world placement in the actual export.
+**A6 translated inertia.** At `ecd83056`, [open cylinder trims](../benchmarks/slot-frame.md)
+preserve all coordinates of 8,404 vertices. All 438 imports
+remain valid. Seven of 27 property misses recovered. The other
+20 remain open. The [wheel and editable builds](https://github.com/lassiiter/solidgrad-benchmarks/blob/144b528a0f759bcba9e084c5e09b2115db42bbea/results/architecture/a6-frame-ecd83056/manifest.json)
+loaded extension
+`1c8dc58a75ba211e4e19040640e76183e3819841e3dcdf030f817b738de0ccf0`.
+Rust passed 1,301 with five ignored and five separate trace tests.
+Python passed 1,248 with 18 optional skips. OCCT passed 30 revolved,
+42 rates and seven STEP checks. Both IDR cases, 96 confirmation
+cases and A5 and replay budgets passed. Set `RAYON_NUM_THREADS=1`
+for heap and timing runs.
+
+**Next action for A6.** Reproduce [tilted cylinder orientation](../kernel-targets.md#tilted-cylinder-orientation)
+on case 26. The valid solid has negative volume after undoing its
+73° pose. The broad precision trial also inverted two 31° controls.
+Compare native, serialized and imported orientation before changing
+the periodic writer. Then resume [translated slot inertia](../kernel-targets.md#translated-slot-inertia)
+on 66 and 336. Track disagreement between the two caps on 330,
+334 and 336 separately from the failed local rebuild of 46.
 
 ## Feature backlog
 

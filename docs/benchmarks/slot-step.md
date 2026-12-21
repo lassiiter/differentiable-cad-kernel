@@ -68,6 +68,9 @@ These are development checks with CadQuery 2.8 and OCCT 7.9.3.1.
 
 ## Remaining inertia errors
 
+The [follow-up study](slot-frame.md) recovered seven of the
+27 cases below and kept all 438 imports valid.
+
 The same [27 programs](https://github.com/lassiiter/solidgrad-benchmarks/blob/20d47dd4d94ff47a4bed0e2bdbef8c432966ae32/results/architecture/a6-step-51f1d244/analysis.jsonl.gz) exceed 10⁻⁸
 scaled error in at least one of ten mass properties on all three
 routes. The largest discrepancy in each program is the centroidal

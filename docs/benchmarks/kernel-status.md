@@ -49,8 +49,9 @@ recovered eight of 50 cuts that built only locally. There are now
 154 builds and 462 valid STEP imports. The eight additions miss the
 inertia target. The [split arc correction](slot-meridian.md)
 reduced angular velocity failures from 108 to zero in 240 captures.
-Weighted inertia reverse still refuses 60 translated stock cases
-and four returned gradients disagree with the Jacobian. [Tilted cylinders](cylinder-orientation.md)
+[Weighted inertia](slot-stock.md) now returns gradients for all
+164 eligible placements, including 60 translated stock cases. Four
+signed loads disagree with the Jacobian and 14 with quadrature. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

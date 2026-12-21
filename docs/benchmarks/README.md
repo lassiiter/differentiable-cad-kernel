@@ -25,6 +25,7 @@
 - [A6 translated slot closure](slot-closure.md)
 - [A6 signed volume and distant slot construction](slot-volume.md)
 - [A6 rotation of distant split arcs](slot-meridian.md)
+- [A6 weighted inertia for translated stock](slot-stock.md)
 - [A6 short transverse arcs and translated plane origins](slot-short-arcs.md)
 - [A6 STEP trim closure on adjacent faces](slot-trim-closure.md)
 - [A6 opposite cap frames and signed face contributions](slot-cap-frames.md)

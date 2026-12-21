@@ -103,5 +103,5 @@ Each measurement alternated the two builds and retained 11 trials
 per build after four warmups.
 
 The [192 weighted inertia cases](https://github.com/lassiiter/solidgrad-benchmarks/blob/68666d6205af4fbdd117c623937a8c6782a407f6/results/architecture/a6-volume-fa2556c5/reverse.jsonl.gz)
-are unchanged. Sixty refuse a translated stock operand. That graph
-is the [next target](../kernel-targets.md#weighted-inertia-for-translated-stock).
+are unchanged. Sixty refused a translated stock operand at this revision.
+The [subsequent graph change](slot-stock.md) supports all 60.

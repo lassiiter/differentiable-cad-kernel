@@ -1,4 +1,4 @@
-# Kernel development targets v1.155
+# Kernel development targets v1.156
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -216,6 +216,9 @@ before extending the inertia graph to translated stock.
 
 Version 1.155 verifies the split arc rotation fix and targets
 [weighted inertia for translated stock](#weighted-inertia-for-translated-stock).
+
+Version 1.156 records translated stock coverage and follows the open
+[inertia gradients after distant placement](#inertia-gradients-after-distant-placement).
 
 ## What counts as success
 
@@ -4134,6 +4137,38 @@ degree. Finite differences remain noisy at large offsets.
    inertia misses, 57 direct world misses and five tilted cylinder
    discrepancies independently. A successful reverse call alone
    does not verify a physical property.
+
+[Stock result](benchmarks/slot-stock.md) at `64872309`. All 60 newly
+supported cases met the signed transpose target. The 104 previous
+calls kept identical results. The accuracy target remains open on
+four completed cuts translated by 10⁸ radii.
+
+##### Inertia gradients after distant placement
+
+1. Start with the [measured rates](https://github.com/lassiiter/solidgrad-benchmarks/blob/b09d3673ed4c32526f170b8117ff8e2a786058a0/results/architecture/a6-stock-64872309/study.jsonl.gz) for 71
+   versus 65. Repeat 87, 103 and 119. At radius 0.001 mm, compare
+   the local cut, the cut with translated operands and the cut
+   followed by a 100,000 mm shift. The four signed discrepancies
+   occur in the angle column. Resolve the individual contributions
+   of straight and circular supports to rotation. Compare the
+   forward plane velocity at the final rail to the torque computed
+   from the authored endpoints and retained trim interval.
+2. Compare evaluating centroidal properties before final translation
+   with transposing the measured wall motion in the placed frame.
+   Keep values, Jacobians and pullbacks consistent across retained
+   and value-only captures. Preserve physical units, signed tensor
+   conventions, actual history, closure checks and the rule against
+   using columns or probes in reverse. Exercise nonzero final Euler
+   rotations, axes, signed offsets and nearby cuts.
+3. Require signed and six-component transpose error below 10⁻⁸ in
+   all 164 eligible cases. Check the 14 signed and 18 component
+   reverse misses and 20 Jacobian misses against independent
+   quadrature separately. Keep the 10⁻⁸ physical target. Report fresh
+   edit failures, layout changes and world rounding. Preserve all
+   [192 outcomes](https://github.com/lassiiter/solidgrad-benchmarks/blob/b09d3673ed4c32526f170b8117ff8e2a786058a0/results/architecture/a6-stock-64872309/reverse.jsonl.gz), 24 randomized stock
+   cases, negative controls, 240 mesh gradients, 337 builds and
+   refusals, 462 STEP imports, neighbors, A5, replay, costs and IDR.
+   Keep the earlier construction, inertia and cylinder misses open.
 
 ##### Tilted cylinder orientation
 

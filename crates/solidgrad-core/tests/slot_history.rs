@@ -1,0 +1,165 @@
+//! Check both sides of each recorded link, including rigid placements
+//! before the cut, split circular supports and repeated builds.
+use solidgrad::solidgrad_booleans::history::{HistoryError, Space};
+use solidgrad_core::{Capture, Expr, NodeOp, Program, ProgramSpec, SegmentSpec};
+use std::collections::HashSet;
+use std::sync::Arc;
+
+fn spec(split: bool) -> ProgramSpec {
+    let mut s: ProgramSpec =
+        serde_json::from_str(include_str!("fixtures/slot_inertia.json")).unwrap();
+    if split {
+        let NodeOp::Extrude { profile, .. } = &mut s.nodes[0] else {
+            unreachable!()
+        };
+        for i in [3, 1] {
+            let SegmentSpec::Arc {
+                start,
+                end,
+                center,
+                ccw,
+            } = profile.segments.remove(i)
+            else {
+                unreachable!()
+            };
+            let a = Box::new(center[0].clone());
+            let b = Box::new(Expr::param(0));
+            let x = if i == 1 {
+                Expr::Add { a, b }
+            } else {
+                Expr::Sub { a, b }
+            };
+            let mid = [x, Expr::constant(0.)];
+            profile.segments.insert(
+                i,
+                SegmentSpec::Arc {
+                    start: mid.clone(),
+                    end,
+                    center: center.clone(),
+                    ccw,
+                },
+            );
+            profile.segments.insert(
+                i,
+                SegmentSpec::Arc {
+                    start,
+                    end: mid,
+                    center,
+                    ccw,
+                },
+            );
+        }
+    }
+    s
+}
+
+#[test]
+fn placed_slot_keys_survive_assembly_but_never_cross_builds() {
+    for split in [false, true] {
+        let mut s = spec(split);
+        s.nodes.pop();
+        for target in [3, 2] {
+            s.nodes.push(NodeOp::RotateAxis {
+                target,
+                axis: [1., 0., 0.].map(Expr::constant),
+                origin: [0., 0., 0.].map(Expr::constant),
+                angle_deg: Expr::constant(17.),
+            });
+        }
+        s.nodes.push(NodeOp::Difference { a: 4, b: 5 });
+        s.output = 6;
+        let p = Program::from_spec(s).unwrap();
+        let mut old = None;
+        for theta in [[1., 6., 0., 0.], [1.3, 5.7, 25., 0.32], [1., 6., 0., 0.]] {
+            let build = p.build_with_history(&theta).unwrap();
+            let slot = build.slot(6).unwrap();
+            assert!(matches!(build.cut(6), Err(HistoryError::UnsupportedCut)));
+            let out = &build.solids()[6].as_brep().unwrap().topology;
+            let mut owners = HashSet::new();
+            let mut outputs = HashSet::new();
+            for f in slot.faces() {
+                assert!(owners.insert(f.source));
+                assert!(outputs.insert(f.output.key()));
+                assert_eq!(slot.origin(f.output), Some(f.source));
+                assert_eq!(slot.origin(f.source), None);
+                assert_eq!(
+                    build.input(6, f.output),
+                    Err(HistoryError::IncompleteLineage)
+                );
+                let from = build.input(6, f.source).unwrap();
+                let tool = f.source.space() == Space::Tool;
+                assert_eq!(
+                    (from.operand, from.base),
+                    if tool { (5, 0) } else { (4, 3) }
+                );
+                let src =
+                    &build.solids()[from.base].as_brep().unwrap().topology.faces[f.source.key()];
+                let dst = &out.faces[f.output.key()];
+                assert_eq!(src.orientation != dst.orientation, tool);
+                assert_eq!(src.sketch_arc_steps, dst.sketch_arc_steps);
+                assert_eq!(
+                    dst.inner_loops.len(),
+                    usize::from(slot.caps().contains(&f.output))
+                );
+            }
+            assert_eq!(outputs.len(), out.faces.len());
+            assert_eq!(owners.len(), if split { 12 } else { 10 });
+            for cap in slot.caps() {
+                assert_eq!(slot.origin(cap).unwrap().space(), Space::Stock);
+            }
+            if let Some((source, output)) = old {
+                assert_eq!(build.input(6, source), Err(HistoryError::IncompleteLineage));
+                assert_eq!(slot.origin(output), None);
+            }
+            old = Some((slot.faces()[0].source, slot.faces()[0].output));
+        }
+    }
+}
+
+#[test]
+fn shared_stock_and_tool_parameter_agrees_with_fresh_captures() {
+    let mut s = spec(true);
+    let NodeOp::Cube { sx, .. } = &mut s.nodes[3] else {
+        unreachable!()
+    };
+    *sx = Expr::Add {
+        a: Box::new(Expr::constant(19.)),
+        b: Box::new(Expr::param(0)),
+    };
+    let p = Arc::new(Program::from_spec(s).unwrap());
+    let capture = |r, grad| {
+        Capture::new_with_options(p.clone(), vec![r, 6., 17., 0.2], 48, 2, None, grad).unwrap()
+    };
+    let grad = capture(1., true);
+    let value = capture(1., false);
+    assert_eq!(grad.positions(), value.positions());
+    assert_eq!(grad.triangles(), value.triangles());
+    assert_eq!(
+        grad.plate_inertia().unwrap(),
+        value.plate_inertia().unwrap()
+    );
+    assert!(value.plate_inertia_jacobian().is_err());
+    let h = 1e-4;
+    let lo = capture(1. - h, false).plate_inertia().unwrap();
+    let hi = capture(1. + h, false).plate_inertia().unwrap();
+    for (j, d) in grad.plate_inertia_jacobian().unwrap()[0].iter().enumerate() {
+        let fd = (hi[j] - lo[j]) / (2. * h);
+        assert!((fd - d).abs() < 1e-6 * d.abs().max(1.), "{j}: {fd} vs {d}");
+    }
+}
+
+#[test]
+fn disjoint_and_near_tangent_do_not_inherit_a_successful_record() {
+    let p = Program::from_spec(spec(false)).unwrap();
+    assert!(p
+        .build_with_history(&[1., 6., 0., 0.])
+        .unwrap()
+        .slot(4)
+        .is_ok());
+    let disjoint = p.build_with_history(&[1., 6., 0., 20.]).unwrap();
+    assert!(matches!(
+        disjoint.slot(4),
+        Err(HistoryError::UnsupportedCut)
+    ));
+    assert!(p.build_with_history(&[1., 6., 0., 6. - 1e-9]).is_err());
+}

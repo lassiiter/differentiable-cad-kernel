@@ -4,9 +4,9 @@
 
 use super::parameters::axial;
 use super::{HistoryError, StationKind};
+use crate::program::history::RecordedBuild;
 use crate::program::linear::Linearization;
 use crate::{CoreError, Expr, NodeOp, Program};
-use solidgrad::Solid;
 use std::collections::BTreeSet;
 
 pub(crate) struct BoreRestriction {
@@ -31,7 +31,7 @@ impl Program {
     // Only track a cylindrical tool's own axial rotations. A placement
     // after the difference moves both witnesses together. Follow the
     // stock through later differences and rigid placements.
-    fn spinning_tools(&self) -> Vec<(usize, Vec<&Expr>)> {
+    pub(in crate::program) fn spinning_tools(&self) -> Vec<(usize, Vec<&Expr>)> {
         let mut tools = Vec::new();
         let mut stock = self.spec().output;
         let nodes = &self.spec().nodes;
@@ -71,16 +71,15 @@ impl Program {
         }
     }
 
-    pub(crate) fn build_for_capture(
-        &self,
-        theta: &[f64],
+    pub(in crate::program) fn bore_restrictions(
+        build: &RecordedBuild<'_>,
+        tools: Vec<(usize, Vec<&Expr>)>,
         retained: bool,
-    ) -> Result<(Vec<Solid>, Vec<BoreRestriction>), CoreError> {
-        let tools = self.spinning_tools();
+    ) -> Vec<BoreRestriction> {
         if tools.is_empty() {
-            return Ok((self.build_all_solids(theta)?, Vec::new()));
+            return Vec::new();
         }
-        let build = self.build_with_history(theta)?;
+        let theta = &build.theta;
         let mut restrictions = Vec::new();
         let mut map = Linearization::shared(theta.len());
         for (cut, angles) in tools {
@@ -117,6 +116,6 @@ impl Program {
                 });
             }
         }
-        Ok((build.into_solids(), restrictions))
+        restrictions
     }
 }

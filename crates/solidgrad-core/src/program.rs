@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use serde::{Deserialize, Serialize};
+use solidgrad::solidgrad_booleans::history::HistoryError;
 use solidgrad::{BooleanOp, FaceRef, Solid};
 use solidgrad_fillet::{
     fillet_plane_chain_edges, is_plane_plane_chain_set, resolve_edge_query, BlendKey, BlendSection,
@@ -1304,8 +1305,11 @@ impl Program {
                 NodeOp::Difference { a, b } => {
                     let op = BooleanOp::Difference;
                     if let Some(records) = records.as_deref_mut() {
-                        let value = solids[*a].try_difference_recorded_exact(&solids[*b], |history| {
+                        let value = solids[*a].try_difference_with_slot(&solids[*b], |history, slot| {
                             records.cuts.insert(i, history);
+                            if !matches!(slot, Err(HistoryError::UnsupportedCut)) {
+                                records.slots.insert(i, slot);
+                            }
                         });
                         check_boolean(i, op, value)?
                     } else {

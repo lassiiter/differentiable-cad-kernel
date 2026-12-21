@@ -34,6 +34,7 @@ use std::sync::OnceLock;
 use rayon::prelude::*;
 use tang::Dual;
 use solidgrad::Solid;
+use solidgrad::solidgrad_booleans::history::SlotHistory;
 use solidgrad_diff::{
     prepare_synthesis, synthesize_from_builds, ParamSeeding, PreparedSynthesis, SurfaceSeed,
 };
@@ -761,7 +762,7 @@ pub fn synthesize_all_analytical(
     base_solids: &[Solid],
     probe_h: f64,
 ) -> Result<(Vec<(usize, ParamSeeding)>, SeedingStats), CoreError> {
-    synthesize_with_probe_policy(program, theta, base_solids, Some(probe_h))
+    synthesize_with_probe_policy(program, theta, base_solids, Some(probe_h), None)
 }
 
 /// Continuous observations can require an analytic rate. In that mode
@@ -771,6 +772,7 @@ pub(crate) fn synthesize_with_probe_policy(
     theta: &[f64],
     base_solids: &[Solid],
     probe_h: Option<f64>,
+    slot: Option<(usize, &SlotHistory)>,
 ) -> Result<(Vec<(usize, ParamSeeding)>, SeedingStats), CoreError> {
     let n_nodes = program.spec().nodes.len();
     let prepared_cache: Vec<OnceLock<Result<PreparedSynthesis, CoreError>>> =
@@ -781,7 +783,7 @@ pub(crate) fn synthesize_with_probe_policy(
         .into_par_iter()
         .map(|k| {
             let (seeding, stats) =
-                synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, probe_h)?;
+                synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, probe_h, slot)?;
             Ok(((k, seeding), stats))
         })
         .collect::<Result<Vec<_>, CoreError>>()?;
@@ -809,7 +811,7 @@ pub fn synthesize_single_analytical(
     let n_nodes = program.spec().nodes.len();
     let prepared_cache: Vec<OnceLock<Result<PreparedSynthesis, CoreError>>> =
         (0..n_nodes).map(|_| OnceLock::new()).collect();
-    synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, Some(probe_h))
+    synthesize_param_analytical(program, theta, base_solids, &prepared_cache, k, Some(probe_h), None)
 }
 
 /// Run an isolated local-node `±h` probe ONLY on node `node_idx`'s ancestor subgraph.
@@ -872,6 +874,7 @@ fn synthesize_param_analytical(
     prepared_cache: &[OnceLock<Result<PreparedSynthesis, CoreError>>],
     k: usize,
     probe_h: Option<f64>,
+    slot: Option<(usize, &SlotHistory)>,
 ) -> Result<(ParamSeeding, SeedingStats), CoreError> {
     let out_idx = program.spec().output;
     let mut stats = SeedingStats::default();
@@ -1536,6 +1539,13 @@ fn synthesize_param_analytical(
                 };
                 let a_derivs = node_derivs[*a].as_deref();
                 let b_derivs = node_derivs[*b].as_deref();
+                if let Some((_, history)) = slot.filter(|(cut, _)| *cut == i) {
+                    node_derivs[i] = Some(plate::trimmed::transfer(
+                        history, brep, (a_brep, a_derivs), (b_brep, b_derivs),
+                    )?);
+                    stats.boolean_provenance_steps += 1;
+                    continue;
+                }
                 if matches!(node, NodeOp::Difference { .. }) {
                     if let Some(motion) = roof::derivatives(
                         a_brep, b_brep, brep, a_derivs, b_derivs, k,

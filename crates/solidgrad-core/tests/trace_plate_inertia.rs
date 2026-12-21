@@ -31,9 +31,8 @@ fn continuous_inertia_rejects_unsupported_motion_before_probing() {
         );
         assert_eq!(w.moment_columns, 4);
         assert!(w.seed_nodes > 0);
-        if output == 2 {
-            assert_eq!(w.surface_comparisons, 0);
-        }
+        assert_eq!(w.surface_comparisons, 0);
+        assert_eq!(w.slot_transfers, if output == 4 { 4 * 10 } else { 0 });
     }
 
     spec.output = 0;

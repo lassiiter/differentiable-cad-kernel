@@ -6,6 +6,7 @@
 pub(super) mod inertia;
 use super::{BRepSolid, CylinderSurface, Plane, SurfDeriv, Vec3, D};
 use crate::{NodeOp, Program, SegmentSpec};
+use solidgrad::solidgrad_booleans::history::{SlotHistory, Space};
 use solidgrad::Solid;
 use solidgrad_math::Point3;
 use solidgrad_topo::Orientation;
@@ -20,24 +21,71 @@ pub(crate) enum Trim {
     Prism,
 }
 
+/// Each frame was checked once on this immutable capture. Reversing
+/// a trimmed face leaves the support velocity unchanged.
+pub(in crate::seed) fn transfer(
+    history: &SlotHistory,
+    output: &BRepSolid,
+    stock: (&BRepSolid, Option<&[SurfDeriv]>),
+    tool: (&BRepSolid, Option<&[SurfDeriv]>),
+) -> Result<Vec<SurfDeriv>, crate::CoreError> {
+    let mut out = vec![SurfDeriv::default(); output.geometry.surfaces.len()];
+    for face in history.faces() {
+        let (parent, derivatives) = match face.source.space() {
+            Space::Stock => stock,
+            Space::Tool => tool,
+            _ => return Err(crate::CoreError::Diff("invalid slot source".into())),
+        };
+        let src = parent.topology.faces[face.source.key()].surface_index;
+        let dst = output.topology.faces[face.output.key()].surface_index;
+        let mut d = derivatives.map_or_else(SurfDeriv::default, |ds| ds[src].clone());
+        let surface = output.geometry.surfaces[dst].as_any();
+        if let Some(c) = surface.downcast_ref::<CylinderSurface>() {
+            d.tool_spin = d.omega.dot(*c.axis.as_ref());
+        }
+        out[dst] = d;
+    }
+    #[cfg(feature = "architecture-trace")]
+    crate::trace::SLOT_TRANSFERS.fetch_add(history.faces().len(), std::sync::atomic::Ordering::Relaxed);
+    Ok(out)
+}
+
+fn base(nodes: &[NodeOp], mut i: usize) -> usize {
+    loop {
+        match nodes[i] {
+            NodeOp::Translate { target, .. }
+            | NodeOp::Rotate { target, .. }
+            | NodeOp::RotateAxis { target, .. } => i = target,
+            _ => return i,
+        }
+    }
+}
+
+fn lines(segments: &[SegmentSpec]) -> usize {
+    segments.iter().filter(|s| matches!(s, SegmentSpec::Line { .. })).count()
+}
+
+/// Request ownership for a possible enclosed slot. The builder and
+/// section checks still decide whether the actual cut is admissible.
+pub(crate) fn slot_candidate(program: &Program) -> Option<usize> {
+    let nodes = &program.spec().nodes;
+    let cut = base(nodes, program.spec().output);
+    let NodeOp::Difference { a, b } = nodes[cut] else {
+        return None;
+    };
+    let NodeOp::Extrude { profile, holes, .. } = &nodes[base(nodes, b)] else {
+        return None;
+    };
+    let n = lines(&profile.segments);
+    (matches!(nodes[base(nodes, a)], NodeOp::Cube { .. })
+        && holes.is_empty() && n >= 2 && n < profile.segments.len()).then_some(cut)
+}
+
 /// Recognize an intact extrusion or a through operation. Check the uncut operands
 /// while available, also for inference captures which drop those solids.
 pub(crate) fn classify(program: &Program, solids: &[Solid], result: &BRepSolid) -> Option<Trim> {
     let spec = program.spec();
-    let source = |mut i: usize| loop {
-        match &spec.nodes[i] {
-            NodeOp::Translate { target, .. }
-            | NodeOp::Rotate { target, .. }
-            | NodeOp::RotateAxis { target, .. } => i = *target,
-            node => break node,
-        }
-    };
-    let lines = |segments: &[SegmentSpec]| {
-        segments
-            .iter()
-            .filter(|s| matches!(s, SegmentSpec::Line { .. }))
-            .count()
-    };
+    let source = |i| &spec.nodes[base(&spec.nodes, i)];
     let (a, b, trim) = match *source(spec.output) {
         NodeOp::Extrude {
             ref profile,

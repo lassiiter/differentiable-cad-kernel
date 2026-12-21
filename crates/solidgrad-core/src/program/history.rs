@@ -1,9 +1,10 @@
 //! Operation history for a single, immutable program evaluation.
 //! Only a direct DAG edge binds a local input arena to an earlier output.
 
-use super::{NodeOp, Program, Solid};
+use super::{rim_motion::BoreRestriction, NodeOp, Program, Solid};
+use crate::CoreError;
 use solidgrad::solidgrad_booleans::history::{
-    HistoryError, Rim, Space, Station, ThroughCutHistory,
+    HistoryError, Rim, SlotHistory, SlotRecord, Space, Station, ThroughCutHistory,
 };
 use solidgrad_brep::FaceRef;
 use solidgrad_fillet::history as fillet;
@@ -11,8 +12,54 @@ use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub(super) struct Records {
+    pub slots: BTreeMap<usize, SlotRecord>,
     pub cuts: BTreeMap<usize, Result<ThroughCutHistory, HistoryError>>,
     pub fillets: BTreeMap<usize, fillet::Record>,
+}
+
+pub(crate) struct CaptureBuild {
+    pub solids: Vec<Solid>,
+    pub bore_restrictions: Vec<BoreRestriction>,
+    pub slot: Option<(usize, SlotRecord)>,
+}
+
+impl Program {
+    pub(crate) fn build_for_capture(
+        &self,
+        theta: &[f64],
+        retained: bool,
+    ) -> Result<CaptureBuild, CoreError> {
+        let tools = self.spinning_tools();
+        let slot = if retained {
+            crate::seed::plate::trimmed::slot_candidate(self)
+        } else {
+            None
+        };
+        if tools.is_empty() && slot.is_none() {
+            return Ok(CaptureBuild {
+                solids: self.build_all_solids(theta)?,
+                bore_restrictions: Vec::new(),
+                slot: None,
+            });
+        }
+        let mut build = self.build_with_history(theta)?;
+        let restrictions = Self::bore_restrictions(&build, tools, retained);
+        let slot = slot.map(|i| {
+            (
+                i,
+                build
+                    .records
+                    .slots
+                    .remove(&i)
+                    .unwrap_or(Err(HistoryError::UnsupportedCut)),
+            )
+        });
+        Ok(CaptureBuild {
+            solids: build.into_solids(),
+            bore_restrictions: restrictions,
+            slot,
+        })
+    }
 }
 
 /// Solids and records are inseparable for lookup. A new evaluation never
@@ -69,6 +116,16 @@ impl RecordedBuild<'_> {
             .map_err(|e| *e)
     }
 
+    /// Through slot assembled from the original tangent profile's generators.
+    pub fn slot(&self, node: usize) -> Result<&SlotHistory, HistoryError> {
+        self.records
+            .slots
+            .get(&node)
+            .ok_or(HistoryError::UnsupportedCut)?
+            .as_ref()
+            .map_err(|e| *e)
+    }
+
     /// Local witnesses for an all-edge box fillet. Its input arena is
     /// exactly the solid at the fillet node's target in this evaluation.
     pub fn box_fillet(
@@ -87,8 +144,16 @@ impl RecordedBuild<'_> {
     /// membership before interpreting any local key in the operand's arena.
     pub fn input(&self, node: usize, source: FaceRef<Space>) -> Result<Input, HistoryError> {
         use HistoryError::*;
-        let history = self.cut(node)?;
-        if !history.fragments().iter().any(|f| f.source == source) {
+        let slot = self.slot(node).ok();
+        let present = match slot {
+            Some(h) => h.faces().iter().any(|f| f.source == source),
+            None => self
+                .cut(node)?
+                .fragments()
+                .iter()
+                .any(|f| f.source == source),
+        };
+        if !present {
             return Err(IncompleteLineage);
         }
         let NodeOp::Difference { a, b } = self.program.spec.nodes[node] else {
@@ -107,6 +172,8 @@ impl RecordedBuild<'_> {
             }
             match self.program.spec.nodes[base] {
                 NodeOp::Translate { target, .. } | NodeOp::Rotate { target, .. } => base = target,
+                NodeOp::RotateAxis { target, .. } if slot.is_some() => base = target,
+                NodeOp::Extrude { .. } if slot.is_some() => break None,
                 NodeOp::Cube { .. } | NodeOp::Cylinder { .. } => break None,
                 NodeOp::Difference { .. } => {
                     let parent = self.cut(base)?;

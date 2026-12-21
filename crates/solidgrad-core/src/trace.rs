@@ -7,6 +7,7 @@ pub(crate) static FULL_BUILDS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static BUILT_NODES: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static SEED_NODES: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static FILLET_WALL_TESTS: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static SLOT_TRANSFERS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static SURFACE_COMPARISONS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static LOCAL_PROBES: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static OUTPUT_PROBES: AtomicUsize = AtomicUsize::new(0);
@@ -35,6 +36,8 @@ pub struct Work {
     pub built_nodes: usize,
     pub seed_nodes: usize,
     pub surface_comparisons: usize,
+    #[serde(skip_serializing_if = "zero")]
+    pub slot_transfers: usize,
     #[serde(skip_serializing_if = "zero")]
     pub fillet_wall_tests: usize,
     pub local_probes: usize,
@@ -65,6 +68,7 @@ pub fn take() -> Work {
         built_nodes: read(&BUILT_NODES),
         seed_nodes: read(&SEED_NODES),
         surface_comparisons: read(&SURFACE_COMPARISONS),
+        slot_transfers: read(&SLOT_TRANSFERS),
         fillet_wall_tests: read(&FILLET_WALL_TESTS),
         local_probes: read(&LOCAL_PROBES),
         output_probes: read(&OUTPUT_PROBES),

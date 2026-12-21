@@ -52,7 +52,7 @@ pub use sweep_rotate::{DEFAULT_COVER_MM, DEFAULT_SAG_MM, MAX_SWEEP_SAMPLES};
 pub mod provenance;
 pub use provenance::{DegradeEvent, LossKind, SolidFidelity};
 
-use solidgrad_booleans::history::{difference_exact, HistoryError, ThroughCutHistory};
+use solidgrad_booleans::history::{difference_with_slot, HistoryError, SlotRecord, ThroughCutHistory};
 use solidgrad_booleans::{boolean_op_reported, boolean_op_reported_exact, BooleanResult};
 pub use solidgrad_booleans::{BooleanError, BooleanOp, BooleanReport, DegradeReason, Fidelity};
 use solidgrad_fillet::history as fillet_history;
@@ -678,13 +678,25 @@ impl Solid {
         other: &Solid,
         record: impl FnOnce(Result<ThroughCutHistory, HistoryError>),
     ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
-        let mut history = Err(HistoryError::UnsupportedCut);
+        self.try_difference_with_slot(other, |bore, _| record(bore))
+    }
+
+    /// Preserve enclosed slot ownership alongside the cylindrical bore record.
+    /// A representation failure or unsupported construction cannot supply either.
+    pub fn try_difference_with_slot(
+        &self,
+        other: &Solid,
+        record: impl FnOnce(Result<ThroughCutHistory, HistoryError>, SlotRecord),
+    ) -> Result<(Solid, Option<DegradeEvent>), BooleanError> {
+        let mut bore = Err(HistoryError::UnsupportedCut);
+        let mut slot = Err(HistoryError::UnsupportedCut);
         let value = self.try_boolean_reported_impl(other, BooleanOp::Difference, |a, b, _, n| {
-            let cut = difference_exact(a, b, n)?;
-            history = cut.history;
+            let (cut, opening) = difference_with_slot(a, b, n)?;
+            bore = cut.history;
+            slot = opening;
             Ok((cut.result, cut.report))
         })?;
-        record(history);
+        record(bore, slot);
         Ok(value)
     }
 

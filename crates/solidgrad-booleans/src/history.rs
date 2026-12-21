@@ -3,6 +3,9 @@
 //! as persistent selections or as proof that a derivative exists.
 
 mod rim;
+mod slot;
+pub(crate) use slot::SlotDraft;
+pub use slot::{SlotFace, SlotHistory, SlotRecord};
 mod wall;
 pub use rim::{Rim, Station, StationKind};
 use wall::WallCopies;
@@ -83,7 +86,7 @@ impl ThroughCutHistory {
 /// Why a computed difference has no usable through-cut record.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HistoryError {
-    /// No verified independent cylindrical through-cut on this construction path.
+    /// This construction path does not provide the requested cut history.
     UnsupportedCut,
     /// A degraded, missed or open result cannot certify ancestry.
     InvalidResult,
@@ -111,7 +114,18 @@ pub fn difference_exact(
     tool: &BRepSolid,
     segments: u32,
 ) -> Result<RecordedDifference, BooleanError> {
+    difference_with_slot(stock, tool, segments).map(|(cut, _)| cut)
+}
+
+/// Record either construction family in a single evaluation. A slot does
+/// not supply the two circular rims required by the original bore API.
+pub fn difference_with_slot(
+    stock: &BRepSolid,
+    tool: &BRepSolid,
+    segments: u32,
+) -> Result<(RecordedDifference, SlotRecord), BooleanError> {
     let mut draft = Draft {
+        slot: None,
         stock: Parts::new(&stock.topology),
         tool: Parts::new(&tool.topology),
     };
@@ -126,15 +140,16 @@ pub fn difference_exact(
         Some(&mut draft),
     )?;
     let BooleanResult::BRep(output) = &result;
+    let slot = match draft.slot.take() {
+        Some(record) => record.finish(stock, tool, output, &report),
+        None => Err(HistoryError::UnsupportedCut),
+    };
     let history = draft.finish(stock, tool, output, &report);
-    Ok(RecordedDifference {
-        result,
-        report,
-        history,
-    })
+    Ok((RecordedDifference { result, report, history }, slot))
 }
 
 pub(crate) struct Draft {
+    pub(crate) slot: Option<SlotDraft>,
     pub(crate) stock: Parts,
     pub(crate) tool: Parts,
 }

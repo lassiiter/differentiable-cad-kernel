@@ -16,6 +16,7 @@ pub(super) fn enclosed(
     tool: &BRepSolid,
     first: &CylinderSurface,
     faces: &[usize],
+    history: Option<&mut crate::history::Draft>,
 ) -> Option<Result<BRepSolid, SsiError>> {
     let t = &tool.topology;
     // Require at least two straight walls besides the two end caps.
@@ -65,7 +66,8 @@ pub(super) fn enclosed(
     ];
     let mut geometry = GeometryStore::new();
     geometry.surfaces = stock.geometry.surfaces.clone();
-    let inner = profile(&section, tool, &mut geometry)?;
+    let mut walls = Vec::new();
+    let inner = profile(&section, tool, &mut geometry, history.is_some().then_some(&mut walls))?;
     // Paired contours do not weld across the gap. Keep the same
     // tangency exclusion as a single circular segment, padded for
     // subtraction and projection in world coordinates.
@@ -84,15 +86,25 @@ pub(super) fn enclosed(
             b: SurfaceKind::Cylinder,
         }));
     }
-    section
-        .assemble(
-            stock.geometry.surfaces.len(),
-            geometry,
-            [side(-z)?, side(z)?],
-            perimeter,
-            inner.rails,
-        )
-        .map(Ok)
+    let caps = [side(-z)?, side(z)?];
+    let solid = section.assemble(
+        stock.geometry.surfaces.len(),
+        geometry,
+        caps,
+        perimeter,
+        inner.rails,
+    )?;
+    if let Some(record) = history {
+        // Commit only once the entire contour has been paired. A failed
+        // candidate can still be followed by a different construction.
+        record.slot = Some(crate::history::SlotDraft {
+            walls,
+            caps,
+            lower: z * low[2],
+            lift: z * (high[2] - low[2]),
+        });
+    }
+    Some(Ok(solid))
 }
 
 struct Profile {
@@ -100,7 +112,12 @@ struct Profile {
     gap: f64,
 }
 
-fn profile(section: &Section, tool: &BRepSolid, geometry: &mut GeometryStore) -> Option<Profile> {
+fn profile(
+    section: &Section,
+    tool: &BRepSolid,
+    geometry: &mut GeometryStore,
+    mut walls: Option<&mut Vec<(solidgrad_topo::FaceId, usize)>>,
+) -> Option<Profile> {
     let t = &tool.topology;
     if t.shells.len() != 1 || t.solids.len() != 1 || !crate::validate::paired_boundary(tool) {
         return None;
@@ -140,7 +157,7 @@ fn profile(section: &Section, tool: &BRepSolid, geometry: &mut GeometryStore) ->
     let mut caps = [None; 2];
     let mut runs = HashMap::new();
     let mut start = None;
-    for f in t.faces.values() {
+    for (key, f) in &t.faces {
         if f.orientation != Orientation::Forward || !f.inner_loops.is_empty() {
             return None;
         }
@@ -173,7 +190,7 @@ fn profile(section: &Section, tool: &BRepSolid, geometry: &mut GeometryStore) ->
             return None;
         }
         start.get_or_insert(ring[0]);
-        if runs.insert(ring[0], (f.surface_index, n, ring)).is_some() {
+        if runs.insert(ring[0], (key, f.surface_index, n, ring)).is_some() {
             return None;
         }
     }
@@ -197,7 +214,7 @@ fn profile(section: &Section, tool: &BRepSolid, geometry: &mut GeometryStore) ->
     let mut hole = Vec::new();
     let mut stations = 0;
     loop {
-        let (i, n, ring) = runs.remove(&v)?;
+        let (key, i, n, ring) = runs.remove(&v)?;
         let point = |j: usize| t.vertices[ring[j]].point;
         for j in 0..=n {
             if height(point(j)).abs() > EPS
@@ -246,7 +263,11 @@ fn profile(section: &Section, tool: &BRepSolid, geometry: &mut GeometryStore) ->
         for j in (1..=n).rev() {
             rail.push(point(j) + z * section.low[2]);
         }
-        hole.push((geometry.add_surface(surface.clone()), rail));
+        let dst = geometry.add_surface(surface.clone());
+        if let Some(map) = &mut walls {
+            map.push((key, dst));
+        }
+        hole.push((dst, rail));
         stations += n;
         v = ring[n];
         if v == start {

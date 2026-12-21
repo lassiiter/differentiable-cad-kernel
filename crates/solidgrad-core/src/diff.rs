@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
+use solidgrad::solidgrad_booleans::history::SlotRecord;
 use solidgrad::Solid;
 use solidgrad_diff::{
     evaluate_corner_normals, evaluate_corner_normals_at, evaluate_with_normals_pullback,
@@ -79,6 +80,7 @@ pub struct Capture {
     /// (`None` for no-grad inference captures, saving RAM).
     base_solids: Option<Vec<Solid>>,
     bore_restrictions: Vec<crate::program::rim_motion::BoreRestriction>,
+    slot: Option<(usize, SlotRecord)>,
     trimmed_plate: Option<crate::seed::plate::trimmed::Trim>,
     canonical: BRepSolid,
     plan: FrozenPlan,
@@ -123,7 +125,8 @@ impl Capture {
         retain_for_grad: bool,
     ) -> Result<Self, CoreError> {
         let t0 = Instant::now();
-        let (base_solids, bore_restrictions) = program.build_for_capture(&theta, retain_for_grad)?;
+        let build = program.build_for_capture(&theta, retain_for_grad)?;
+        let base_solids = build.solids;
         let out_solid = &base_solids[program.spec().output];
         if let Some(why) = out_solid.why_not_brep() {
             return Err(CoreError::DegradedToMesh(why));
@@ -181,7 +184,8 @@ impl Capture {
         let trimmed_plate = crate::seed::plate::trimmed::classify(&program, &base_solids, &canonical);
         Ok(Self {
             trimmed_plate,
-            bore_restrictions,
+            bore_restrictions: build.bore_restrictions,
+            slot: build.slot,
             program,
             theta,
             tessellation_segments: (tess.circle_segments, tess.height_segments),
@@ -651,8 +655,15 @@ impl Capture {
         })?;
         let trim = self.inertia_section()?;
         crate::seed::plate::inertia(&self.canonical, None, trim)?;
+        let slot = match &self.slot {
+            Some((node, Ok(h))) => Some((*node, h)),
+            Some((node, Err(reason))) => return Err(CoreError::Diff(format!(
+                "slot history unavailable at difference {node}: {reason:?}"
+            ))),
+            None => None,
+        };
         let (seeds, _) = crate::seed::synthesize_with_probe_policy(
-            &self.program, &self.theta, solids, None,
+            &self.program, &self.theta, solids, None, slot,
         )?;
         let mut rows = vec![[0.; 6]; self.theta.len()];
         for (k, seed) in seeds {

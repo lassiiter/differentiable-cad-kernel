@@ -519,7 +519,7 @@ fn boolean_op_reported_untimed(
     segments: u32,
     ssi_mode: SsiMode,
     blind: Option<BlindSampling>,
-    history: Option<&mut crate::history::Draft>,
+    mut history: Option<&mut crate::history::Draft>,
 ) -> Result<(BooleanResult, BooleanReport), BooleanError> {
     // Analytic surfaces of both operands, kept so the mesh fallback's
     // result can be re-projected onto them (defect D: BSP splitting and
@@ -552,7 +552,7 @@ fn boolean_op_reported_untimed(
 
     if let Some(s) = crate::prism::transverse_cut(solid_a, solid_b, op)
         .map(Ok)
-        .or_else(|| crate::arc_opening::apply(solid_a, solid_b, op, segments))
+        .or_else(|| crate::arc_opening::apply(solid_a, solid_b, op, segments, history.as_deref_mut()))
         .transpose()?
         .or_else(|| crate::torus_clip::apply(solid_a, solid_b, op))
         .or_else(|| crate::roof::through_cut(solid_a, solid_b, op))

@@ -236,6 +236,7 @@ pub(super) fn apply(
     tool: &BRepSolid,
     op: BooleanOp,
     segments: u32,
+    history: Option<&mut crate::history::Draft>,
 ) -> Option<Result<BRepSolid, crate::ssi::SsiError>> {
     let (stock, tool) = match op {
         BooleanOp::Difference => (stock, tool),
@@ -269,7 +270,7 @@ pub(super) fn apply(
         .map(|f| f.surface_index)
         .collect();
     if op == BooleanOp::Difference {
-        if let Some(result) = tangent::enclosed(stock, tool, c, &faces) {
+        if let Some(result) = tangent::enclosed(stock, tool, c, &faces, history) {
             return Some(result);
         }
     }

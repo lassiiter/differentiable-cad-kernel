@@ -845,3 +845,46 @@ fn tilted_slot_keeps_shared_rim_stations_after_translation() {
         }
     }
 }
+
+#[test]
+fn distant_sketch_rims_follow_the_full_tool_spin() {
+    let (sin, cos) = 17_f64.to_radians().sin_cos();
+    for target in [2, 4] {
+        let mut s = spec(false);
+        s.nodes.push(NodeOp::Rotate {
+            target,
+            x_deg: Expr::constant(17.),
+            y_deg: Expr::constant(0.),
+            z_deg: Expr::constant(0.),
+        });
+        s.nodes.push(NodeOp::Translate {
+            target: 5,
+            x: Expr::constant(50e6),
+            y: Expr::constant(-80e6),
+            z: Expr::constant(-30e6),
+        });
+        s.output = 6;
+        let program = Arc::new(Program::from_spec(s).unwrap());
+        for n in [48, 128] {
+            let h = Capture::new(program.clone(), vec![1., 6., 29., 0.7], n, 2, None).unwrap();
+            let velocity = h.forward_velocities(2, 1e-6).unwrap();
+            // The angle rotates the tool around its center before tilting.
+            // Every point on the internal opening stays inside radius 4.
+            for (&[x, y, z], v) in h.positions().iter().zip(velocity) {
+                let dx = x - 50e6 - 10.7;
+                let dy = (y + 80e6) * cos + (z + 30e6) * sin - 7.5;
+                let expected = if dx.hypot(dy) < 5. {
+                    [-dy, cos * dx, sin * dx].map(f64::to_radians)
+                } else {
+                    [0.; 3]
+                };
+                for (actual, wanted) in v.into_iter().zip(expected) {
+                    assert!(
+                        (actual - wanted).abs() < 1e-6,
+                        "{target}, {n}: {v:?} vs {expected:?}"
+                    );
+                }
+            }
+        }
+    }
+}

@@ -1283,6 +1283,35 @@ impl FrozenPlan {
     }
 }
 
+// An intact extrusion has n consecutive edges on each of two distinct
+// caps, separated by one generator on either side. Recover this order
+// from the twins even when a distant tilt rounds the generator direction.
+fn sketch_rail_start(brep: &BRepSolid, wall: FaceId, n: usize) -> Option<usize> {
+    let t = &brep.topology;
+    let surface = |id: FaceId| brep.geometry.surfaces[t.faces[id].surface_index].as_ref();
+    let frame = face_frame(surface(wall));
+    let caps = t.loop_half_edges(t.faces[wall].outer_loop)
+        .map(|he| {
+            let twin = &t.half_edges[t.half_edges[he].twin?];
+            let peer = t.loops[twin.loop_id?].face?;
+            Some(frame.rim_axis(&face_frame(surface(peer))).map(|_| peer))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let start = caps.iter().position(Option::is_none)?;
+    let at = |i: usize| caps[(start + i) % caps.len()];
+    let (a, b) = (at(1)?, at(n + 2)?);
+    (a != b && at(n + 1).is_none()
+        && (1..=n).all(|i| at(i) == Some(a) && at(i + n + 1) == Some(b)))
+        .then_some(start)
+}
+
+// A location reconstructed from already rounded world endpoints may
+// differ by several ulps. Only use this check after establishing identity
+// independently. Never use it to search for, weld or reuse a mesh node.
+fn station_roundoff(delta: f64, p: Point3, spacing: f64) -> bool {
+    delta <= 4.0 * f64::EPSILON * p.coords_norm() && 4.0 * delta < spacing
+}
+
 // Sketch builders sample between two trim endpoints at uniform angles.
 // These topology vertices can slide on the cylinder as the sweep changes.
 // Capture only intact, explicitly marked rails. No such assumption is valid
@@ -1317,10 +1346,11 @@ fn sketch_rims(
             continue;
         };
         let axis = *c.axis.as_ref();
-        let Some(start) = (0..ring.len()).find(|&i| {
+        let ordered = sketch_rail_start(brep, id, n);
+        let Some(start) = ordered.or_else(|| (0..ring.len()).find(|&i| {
             let d = positions[ring[(i + 1) % ring.len()]] - positions[ring[i]];
             d.cross(axis).norm() < 1e-9 && d.norm() > 1e-9
-        }) else {
+        })) else {
             continue;
         };
         ring.rotate_left((start + 1) % (2 * (n + 1)));
@@ -1348,7 +1378,11 @@ fn sketch_rims(
                     helical: false,
                     sweep_sign: direction.signum() as i8,
                 };
-                if (s.point(c, [a, b]) - positions[s.node]).norm() < 1e-8 {
+                let p = positions[s.node];
+                let gap = (s.point(c, [a, b]) - p).norm();
+                if gap < 1e-8 || (ordered.is_some() && station_roundoff(
+                    gap, p, (p - positions[rail[i - 1]]).norm().min((p - positions[rail[i + 1]]).norm()),
+                )) {
                     stations.push(s);
                 }
             }
@@ -1369,6 +1403,7 @@ fn capture_rim_samples(
     params: &TessellationParams,
     nodes: &[NodeRecipe],
     positions: &[Point3],
+    sketch_points: &HashMap<usize, Point3>,
 ) -> Vec<RimSample> {
     let mut endpoints = HashMap::new();
     let mut boundaries = HashMap::new();
@@ -1410,7 +1445,9 @@ fn capture_rim_samples(
         }
         let mut grid = PointGrid::new(TOL);
         for &i in &indices {
-            grid.insert(positions[i]);
+            // Search the original wall samples. Independent projections
+            // through the plane and cylinder need not round identically.
+            grid.insert(sketch_points.get(&i).copied().unwrap_or(positions[i]));
         }
         let mut found = HashMap::new();
         let face = &topo.faces[wall];
@@ -1471,9 +1508,10 @@ fn capture_rim_samples(
                         },
                         fraction,
                     };
-                    if (s.point(cylinder, [positions[a], positions[b]]) - positions[node]).norm()
-                        < TOL
-                    {
+                    let gap = (s.point(cylinder, [positions[a], positions[b]]) - positions[node]).norm();
+                    if gap < TOL || (sketch_points.get(&node) == Some(p) && station_roundoff(
+                        gap, *p, (positions[b] - positions[a]).norm() / (points.len() + 1) as f64,
+                    )) {
                         found
                             .entry(node)
                             .and_modify(|v| *v = None)
@@ -2885,6 +2923,7 @@ fn capture_plan_inner(
     // the two carriers. Keep its half-edge and ordinal until the twin is
     // visited. Only exact, unambiguous samples of this face can claim it.
     let mut pending_rim = HashMap::new();
+    let mut sketch_points = HashMap::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
         let surface = brep.geometry.surfaces[face.surface_index].as_ref();
@@ -3247,6 +3286,11 @@ fn capture_plan_inner(
             if let (None, Some((key, _))) = (twin, station) {
                 pending_rim.insert(key, idx);
             }
+            if face.sketch_arc_steps.is_some() && !precise.is_empty()
+                && matches!(recipe, NodeRecipe::SurfaceUv { .. })
+            {
+                sketch_points.insert(idx as usize, p);
+            }
             *mapped = idx;
         }
 
@@ -3451,7 +3495,7 @@ fn capture_plan_inner(
             reason: "circular openings require distinct paired rim stations",
         });
     }
-    rim_samples.extend(capture_rim_samples(brep, &ci, params, &nodes, &base_positions));
+    rim_samples.extend(capture_rim_samples(brep, &ci, params, &nodes, &base_positions, &sketch_points));
     if let Some(edges) = junctions {
         register_cap_neighbors(&nodes, &edges, &mut vertex_pairs);
     }

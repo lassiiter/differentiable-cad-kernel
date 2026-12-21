@@ -2881,6 +2881,10 @@ fn capture_plan_inner(
     let mut cone_rays = Vec::new();
     let mut fans = Vec::new();
     let mut wall_fans = Vec::new();
+    // A shared rim station can project to different world-space floats on
+    // the two carriers. Keep its half-edge and ordinal until the twin is
+    // visited. Only exact, unambiguous samples of this face can claim it.
+    let mut pending_rim = HashMap::new();
     for (fi, &face_id) in ci.faces.iter().enumerate() {
         let face = &topo.faces[face_id];
         let surface = brep.geometry.surfaces[face.surface_index].as_ref();
@@ -2939,9 +2943,24 @@ fn capture_plan_inner(
 
         // Topology vertices bounding this face, with canonical indices.
         let mut loop_verts: Vec<(u32, Point3)> = Vec::new();
+        let mut stations = HashMap::new();
+        let point_key = |p: Point3| [p.x.to_bits(), p.y.to_bits(), p.z.to_bits()];
         let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
         for loop_id in loops {
             for he in topo.loop_half_edges(loop_id) {
+                if topo.split_arc_opening && !precise.is_empty() {
+                    if let Some(twin) = topo.half_edges[he].twin {
+                        let samples = crate::edge_samples::edge_interior_samples(
+                            topo, &brep.geometry, he, params,
+                        );
+                        for (i, &p) in samples.iter().enumerate() {
+                            let opposite = (twin, samples.len() - 1 - i);
+                            stations.entry(point_key(p))
+                                .and_modify(|entry| *entry = None)
+                                .or_insert(Some(((he, i), opposite)));
+                        }
+                    }
+                }
                 let vid = topo.half_edges[he].origin;
                 if rim_seams.contains(&vid) {
                     continue;
@@ -3077,8 +3096,18 @@ fn capture_plan_inner(
                 }
             };
 
-            let candidate = find_near(&dedup, &base_positions, &position).filter(|&i| {
-                !exact_grid || (base_positions[i as usize] - position).norm_squared() < vertex_tol * vertex_tol
+            // Match before the independent inverse-UV round trips. Keep
+            // the ordinary spatial test for every unproven correspondence.
+            let station = if !stations.is_empty() && matches!(recipe, NodeRecipe::SurfaceUv { .. }) {
+                stations.remove(&point_key(p)).flatten()
+            } else {
+                None
+            };
+            let twin = station.and_then(|(_, opposite)| pending_rim.remove(&opposite));
+            let candidate = twin.or_else(|| {
+                find_near(&dedup, &base_positions, &position).filter(|&i| {
+                    !exact_grid || (base_positions[i as usize] - position).norm_squared() < vertex_tol * vertex_tol
+                })
             });
             let idx = match candidate {
                 Some(existing) => {
@@ -3215,6 +3244,9 @@ fn capture_plan_inner(
                     new_idx
                 }
             };
+            if let (None, Some((key, _))) = (twin, station) {
+                pending_rim.insert(key, idx);
+            }
             *mapped = idx;
         }
 

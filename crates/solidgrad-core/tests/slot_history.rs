@@ -798,3 +798,50 @@ fn centroidal_inertia_ignores_only_the_final_translations() {
     );
     assert!(value.plate_inertia_pullback(w).is_err());
 }
+
+#[test]
+fn tilted_slot_keeps_shared_rim_stations_after_translation() {
+    let mut s = spec(false);
+    s.nodes.push(NodeOp::Rotate {
+        target: 4,
+        x_deg: Expr::constant(17.),
+        y_deg: Expr::constant(0.),
+        z_deg: Expr::constant(0.),
+    });
+    s.output = 5;
+    let theta = vec![1., 6., 29., 0.7];
+    let local = Arc::new(Program::from_spec(s.clone()).unwrap());
+    for [x, y, z] in [[70e6, 0., 0.], [50e6, -80e6, -30e6]] {
+        let mut shifted = s.clone();
+        shifted.nodes.push(NodeOp::Translate {
+            target: 5,
+            x: Expr::constant(x),
+            y: Expr::constant(y),
+            z: Expr::constant(z),
+        });
+        shifted.output = 6;
+        let placed = Arc::new(Program::from_spec(shifted).unwrap());
+        for n in [48, 128] {
+            let capture = |p| Capture::new(p, theta.clone(), n, 2, None).unwrap();
+            let a = capture(local.clone());
+            let b = capture(placed.clone());
+            let mut edges = HashSet::new();
+            for &[u, v, w] in b.triangles() {
+                for (i, j) in [(u, v), (v, w), (w, u)] {
+                    assert!(i != j && edges.insert((i, j)));
+                }
+            }
+            let open = edges
+                .iter()
+                .filter(|&&(i, j)| !edges.contains(&(j, i)))
+                .count();
+            assert_eq!(open, 0, "segments={n}, x={x}");
+            assert_eq!(b.positions().len() + b.triangles().len(), edges.len() / 2);
+            assert_eq!(a.plate_inertia().unwrap(), b.plate_inertia().unwrap());
+            assert_eq!(
+                a.plate_inertia_jacobian().unwrap(),
+                b.plate_inertia_jacobian().unwrap()
+            );
+        }
+    }
+}

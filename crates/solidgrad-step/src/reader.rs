@@ -237,7 +237,9 @@ impl StepImportReport {
 /// Result of a STEP read: the solids plus a report of any degradations.
 #[derive(Debug)]
 pub struct ReadResult {
-    /// The imported B-rep solids.
+    /// Part definitions in local coordinates. Apply each placement in
+    /// `occurrences` for world geometry, or use [`Self::into_flat`] to
+    /// check that the definitions can be used without any transform.
     pub solids: Vec<BRepSolid>,
     /// Per-solid import report (skipped faces, approximation notes).
     pub report: StepImportReport,
@@ -253,6 +255,24 @@ pub struct ReadResult {
     /// product structure can't be read; then each solid sits once at its
     /// own coordinates.
     pub occurrences: Vec<crate::SolidOccurrence>,
+}
+
+impl ReadResult {
+    /// Extract definitions and diagnostics only when no nonidentity pose
+    /// would be lost. This does not expand repeated, coincident instances.
+    pub fn into_flat(self) -> Result<(Vec<BRepSolid>, StepImportReport), StepError> {
+        if let Some(occ) = self
+            .occurrences
+            .iter()
+            .find(|o| o.transform != crate::assembly::IDENTITY)
+        {
+            return Err(StepError::UnsupportedEntity(format!(
+                "flat STEP import would discard placement of solid #{}. Use solidgrad_step::read_step_with_report or read_step_from_buffer_with_report and apply ReadResult.occurrences",
+                occ.solid_id
+            )));
+        }
+        Ok((self.solids, self.report))
+    }
 }
 
 /// Give every half-edge of a loop-to-be to that loop alone. STEP files
@@ -290,11 +310,14 @@ fn claim_loop_half_edges(topo: &mut Topology, hes: &mut [HalfEdgeId]) -> usize {
 ///
 /// # Returns
 ///
-/// A vector of B-rep solids found in the file. Faces with unsupported
+/// Returns an error for placed parts. Use the report API and apply
+/// [`ReadResult::occurrences`] for those files. Faces with unsupported
 /// surface types are silently omitted — use [`read_step_with_report`] to
 /// find out about them.
 pub fn read_step(path: impl AsRef<Path>) -> Result<Vec<BRepSolid>, StepError> {
-    read_step_with_report(path).map(|r| r.solids)
+    read_step_with_report(path)?
+        .into_flat()
+        .map(|(solids, _)| solids)
 }
 
 /// Read STEP file from a path, reporting skipped faces and other
@@ -312,11 +335,14 @@ pub fn read_step_with_report(path: impl AsRef<Path>) -> Result<ReadResult, StepE
 ///
 /// # Returns
 ///
-/// A vector of B-rep solids found in the file. Faces with unsupported
+/// Returns an error for placed parts. Use the report API and apply
+/// [`ReadResult::occurrences`] for those files. Faces with unsupported
 /// surface types are silently omitted — use
 /// [`read_step_from_buffer_with_report`] to find out about them.
 pub fn read_step_from_buffer(data: &[u8]) -> Result<Vec<BRepSolid>, StepError> {
-    read_step_from_buffer_with_report(data).map(|r| r.solids)
+    read_step_from_buffer_with_report(data)?
+        .into_flat()
+        .map(|(solids, _)| solids)
 }
 
 /// Read STEP file from a byte buffer, reporting skipped faces and other
@@ -724,7 +750,11 @@ impl<'a> StepReader<'a> {
         }
 
         let styled = crate::style::styled_colors(self.file);
-        let occurrences = crate::assembly::solid_occurrences(self.file).unwrap_or_default();
+        let occurrences = match crate::assembly::solid_occurrences(self.file) {
+            Ok(occurrences) => occurrences,
+            Err(StepError::NoSolids) => Vec::new(),
+            Err(err) => return Err(err),
+        };
         let mut colors = Vec::with_capacity(solids.len());
         let mut names = Vec::with_capacity(solids.len());
         for r in &report.solids {

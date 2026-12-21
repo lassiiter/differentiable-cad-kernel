@@ -161,7 +161,7 @@ pub struct SolidOccurrence {
     pub instance_name: String,
 }
 
-const IDENTITY: [[f64; 4]; 4] = [
+pub(crate) const IDENTITY: [[f64; 4]; 4] = [
     [1.0, 0.0, 0.0, 0.0],
     [0.0, 1.0, 0.0, 0.0],
     [0.0, 0.0, 1.0, 0.0],
@@ -187,6 +187,69 @@ fn placement_matrix(p: &StepPlacement) -> [[f64; 4]; 4] {
         [x[2], y[2], z[2], o[2]],
         [0.0, 0.0, 0.0, 1.0],
     ]
+}
+
+fn basis(frame: &crate::entities::AxisPlacement) -> Option<[solidgrad_math::Vec3; 3]> {
+    let z = *frame.z_axis().as_ref();
+    let y = z.cross(*frame.x_axis().as_ref());
+    let length = y.norm();
+    if !length.is_finite() || length < 1e-12 {
+        return None;
+    }
+    let y = y.normalize();
+    Some([y.cross(z), y, z])
+}
+
+/// OCCT uses a nonidentity axis alongside standalone B-rep items as
+/// their placement. Only interpret direct product representations here.
+/// Assembly frame items instead belong to their relationship transforms.
+fn standalone_placement(
+    file: &StepFile,
+    reps: &[u64],
+    bodies: &HashMap<u64, Vec<u64>>,
+    scale: f64,
+) -> Result<StepPlacement, StepError> {
+    let mut placement = None;
+    for &id in reps {
+        let Some(rep) = file.get(id) else { continue };
+        if rep.type_name != "ADVANCED_BREP_SHAPE_REPRESENTATION" || !bodies.contains_key(&id) {
+            continue;
+        }
+        let items = rep.entity_ref_list(1)?;
+        for item in items {
+            if file.get(item).map(|e| e.type_name.as_str()) != Some("AXIS2_PLACEMENT_3D") {
+                continue;
+            }
+            let frame = parse_any_axis_placement(file, item)?;
+            let [x, _, z] = basis(&frame).ok_or_else(|| {
+                StepError::InvalidGeometry(format!("degenerate STEP placement #{item}"))
+            })?;
+            let pose = StepPlacement {
+                origin: [
+                    frame.location.x * scale,
+                    frame.location.y * scale,
+                    frame.location.z * scale,
+                ],
+                x_axis: [x.x, x.y, x.z],
+                z_axis: [z.x, z.y, z.z],
+            };
+            if !pose.origin.iter().all(|v| v.is_finite()) {
+                return Err(StepError::InvalidGeometry(format!(
+                    "nonfinite STEP placement #{item}"
+                )));
+            }
+            if placement_matrix(&pose) == IDENTITY {
+                continue;
+            }
+            if placement.is_some() || reps.len() != 1 {
+                return Err(StepError::UnsupportedEntity(format!(
+                    "ambiguous standalone STEP placement in representation #{id}"
+                )));
+            }
+            placement = Some(pose);
+        }
+    }
+    Ok(placement.unwrap_or_default())
 }
 
 /// The two representation frames of one transformed relationship.
@@ -217,15 +280,6 @@ impl PlacementLink {
         // OCCT expresses the destination in the source frame. Project the
         // reference direction into the plane normal to Z before using the
         // transpose as the inverse of the source rotation.
-        let basis = |frame: &crate::entities::AxisPlacement| {
-            let z = *frame.z_axis().as_ref();
-            let y = z.cross(*frame.x_axis().as_ref());
-            if y.norm() < 1e-12 {
-                return None;
-            }
-            let y = y.normalize();
-            Some([y.cross(z), y, z])
-        };
         let axes = basis(&src)?;
         let [x, _, z] = basis(&dst)?;
         Some(StepPlacement {
@@ -734,13 +788,20 @@ impl<'a> AssemblyReader<'a> {
 
         // If no NAUOs found (flat file or pure-geometry STEP), create root instances
         if instances.is_empty() {
-            for (i, part) in parts.iter().enumerate() {
+            let mut roots = vec![StepPlacement::default(); parts.len()];
+            for (pd, reps) in &pd_to_shape_reps {
+                if let Some(&idx) = pd_to_part_idx.get(pd) {
+                    roots[idx] =
+                        standalone_placement(self.file, reps, &shape_rep_to_solids, scale)?;
+                }
+            }
+            for (i, (part, transform)) in parts.iter().zip(roots).enumerate() {
                 instances.push(StepInstance {
                     id: format!("inst_{i}"),
                     name: part.name.clone(),
                     part_id: part.id.clone(),
                     parent_id: None,
-                    transform: StepPlacement::default(),
+                    transform,
                 });
             }
         }
@@ -929,6 +990,77 @@ DATA;
 ENDSEC;
 END-ISO-10303-21;
 "#;
+
+    fn standalone(items: &str) -> String {
+        ASSEMBLY_STEP
+            .split("/* ---- RRWT")
+            .next()
+            .unwrap()
+            .replace("(#280), #290", &format!("({items}), #290"))
+            .replace(
+                "#293 = ADVANCED_BREP_SHAPE_REPRESENTATION('', (), #290);",
+                "",
+            )
+            .replace("#294 = SHAPE_DEFINITION_REPRESENTATION(#40, #293);", "")
+            + "ENDSEC;\nEND-ISO-10303-21;\n"
+    }
+
+    #[test]
+    fn standalone_axis_places_local_solid_once_in_mm() {
+        let step = standalone("#280, #303")
+            .replace(
+                "#302 = DIRECTION('', (1.0, 0.0, 0.0));",
+                "#302 = DIRECTION('', (0., 1., 1.));",
+            )
+            .replace(
+                "ENDSEC;\nEND-ISO",
+                "#501 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.) );\nENDSEC;\nEND-ISO",
+            );
+        let read = crate::read_step_from_buffer_with_report(step.as_bytes()).unwrap();
+        assert_eq!(read.occurrences.len(), 1);
+        let occ = &read.occurrences[0];
+        assert_eq!(occ.solid_id, read.report.solids[0].solid_id);
+        assert_eq!(
+            occ.transform,
+            [
+                [0., -1., 0., 20000.],
+                [1., 0., 0., 0.],
+                [0., 0., 1., 0.],
+                [0., 0., 0., 1.],
+            ]
+        );
+        let vertices = &read.solids[0].topology.vertices;
+        assert!(vertices.values().any(|v| v.point.x == 0.));
+        assert!(vertices.values().any(|v| v.point.x == 10000.));
+        let asm = read_step_assembly_from_buffer(step.as_bytes()).unwrap();
+        assert_eq!(placement_matrix(&asm.instances[0].transform), occ.transform);
+    }
+
+    #[test]
+    fn flat_import_refuses_to_discard_root_or_assembly_pose() {
+        for step in [standalone("#303, #280"), ASSEMBLY_STEP.to_owned()] {
+            let err = crate::read_step_from_buffer(step.as_bytes()).unwrap_err();
+            assert!(err.to_string().contains("ReadResult.occurrences"), "{err}");
+        }
+        let step = standalone("#307, #280");
+        assert_eq!(
+            crate::read_step_from_buffer(step.as_bytes()).unwrap().len(),
+            1
+        );
+    }
+
+    #[test]
+    fn invalid_or_competing_standalone_frames_do_not_fall_back_to_identity() {
+        let invalid = standalone("#303, #280").replace("#300, #301, #302", "#300, #301, #301");
+        let conflict = standalone("#303, #280, #307").replace(
+            "#304 = CARTESIAN_POINT('', (0.0,",
+            "#304 = CARTESIAN_POINT('', (-10.0,",
+        );
+        for step in [invalid, conflict] {
+            assert!(crate::read_step_from_buffer_with_report(step.as_bytes()).is_err());
+            assert!(read_step_assembly_from_buffer(step.as_bytes()).is_err());
+        }
+    }
 
     #[test]
     fn test_read_assembly_basic() {

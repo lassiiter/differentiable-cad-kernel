@@ -2621,6 +2621,8 @@ impl Solid {
     ///
     /// A `Solid` containing the imported B-rep geometry.
     ///
+    /// Placed parts require the `solidgrad_step` report API and its occurrence transforms.
+    ///
     /// # Errors
     ///
     /// Returns a `StepError` if the file cannot be read, parsed, or contains no solids.
@@ -2645,6 +2647,8 @@ impl Solid {
     ///
     /// A vector of `Solid`s, one for each solid found in the file.
     ///
+    /// Placed parts require the `solidgrad_step` report API and its occurrence transforms.
+    ///
     /// # Errors
     ///
     /// Returns a `StepError` if the file cannot be read, parsed, or contains no solids.
@@ -2655,15 +2659,16 @@ impl Solid {
     /// Import all solids from a STEP file, together with an import report
     /// describing any skipped faces or approximations.
     ///
+    /// Placed parts require the `solidgrad_step` report API and its occurrence transforms.
+    ///
     /// # Errors
     ///
     /// Returns a `StepError` if the file cannot be read, parsed, or contains no solids.
     pub fn from_step_all_with_report(
         path: impl AsRef<Path>,
     ) -> Result<(Vec<Self>, solidgrad_step::StepImportReport), StepError> {
-        let result = solidgrad_step::read_step_with_report(path)?;
-        let solids = result
-            .solids
+        let (solids, report) = solidgrad_step::read_step_with_report(path)?.into_flat()?;
+        let solids = solids
             .into_iter()
             .map(|brep| Self {
                 names: None,
@@ -2672,7 +2677,7 @@ impl Solid {
                 segments: 32,
             })
             .collect();
-        Ok((solids, result.report))
+        Ok((solids, report))
     }
 
     /// Import the first solid from a STEP buffer.
@@ -2684,6 +2689,8 @@ impl Solid {
     /// # Returns
     ///
     /// A `Solid` containing the imported B-rep geometry.
+    ///
+    /// Placed parts require the `solidgrad_step` report API and its occurrence transforms.
     pub fn from_step_buffer(data: &[u8]) -> Result<Self, StepError> {
         let solids = solidgrad_step::read_step_from_buffer(data)?;
         let brep = solids.into_iter().next().ok_or(StepError::NoSolids)?;
@@ -2705,6 +2712,8 @@ impl Solid {
     ///
     /// A vector of `Solid` objects, one for each body in the STEP file.
     ///
+    /// Placed parts require the `solidgrad_step` report API and its occurrence transforms.
+    ///
     /// # Errors
     ///
     /// Returns a `StepError` if the buffer cannot be parsed.
@@ -2715,15 +2724,17 @@ impl Solid {
     /// Import all solids from a STEP buffer, together with an import report
     /// describing any skipped faces or approximations.
     ///
+    /// Placed parts require the `solidgrad_step` report API and its occurrence transforms.
+    ///
     /// # Errors
     ///
     /// Returns a `StepError` if the buffer cannot be parsed.
     pub fn from_step_buffer_all_with_report(
         data: &[u8],
     ) -> Result<(Vec<Self>, solidgrad_step::StepImportReport), StepError> {
-        let result = solidgrad_step::read_step_from_buffer_with_report(data)?;
-        let solids = result
-            .solids
+        let (solids, report) =
+            solidgrad_step::read_step_from_buffer_with_report(data)?.into_flat()?;
+        let solids = solids
             .into_iter()
             .map(|brep| Self {
                 names: None,
@@ -2732,7 +2743,7 @@ impl Solid {
                 segments: 32,
             })
             .collect();
-        Ok((solids, result.report))
+        Ok((solids, report))
     }
 
     /// Export this solid to a STEP file.
@@ -4207,6 +4218,23 @@ mod tests {
     fn test_shell_empty() {
         let empty = Solid::empty();
         assert_eq!(empty.shell(1.0).unwrap_err(), BlendError::EmptySolid);
+    }
+
+    #[test]
+    fn step_convenience_imports_never_drop_known_placements() {
+        let cube = Solid::cube(1.0, 2.0, 3.0);
+        let text = String::from_utf8(cube.to_step_buffer().unwrap()).unwrap();
+        let text = text.replace("ENDSEC;\nEND-ISO", "#9000 = CARTESIAN_POINT('',(100000.,0.,0.));\n#9001 = AXIS2_PLACEMENT_3D('',#9000,$,$);\nENDSEC;\nEND-ISO");
+        let text = text.replace(
+            "ADVANCED_BREP_SHAPE_REPRESENTATION('',(",
+            "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#9001,",
+        );
+        let data = text.as_bytes();
+        let read = solidgrad_step::read_step_from_buffer_with_report(data).unwrap();
+        assert_eq!(read.occurrences[0].transform[0][3], 100000.);
+        assert!(Solid::from_step_buffer(data).is_err());
+        assert!(Solid::from_step_buffer_all(data).is_err());
+        assert!(Solid::from_step_buffer_all_with_report(data).is_err());
     }
 
     #[test]

@@ -84,7 +84,19 @@ fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<Var>> {
         knots[0][0].1 = start.map_or(1, |x| (DEGREE + 1 - x.1).min(DEGREE));
     }
     loop {
-        let grid = Grid::between([DEGREE; 2], [&knots[0], &knots[1]], old.closed);
+        let mut grid = Grid::between([DEGREE; 2], [&knots[0], &knots[1]], old.closed);
+        // The old margin is part of this surface. A polynomial means nothing far
+        // outside the strip that it was fitted in, so add only a little.
+        let strip = |k: usize| {
+            let (n, all) = (knots[k].len(), &knots[k]);
+            let ends = (all[1].0 - all[0].0).min(all[n - 1].0 - all[n - 2].0);
+            0.1 * ends / (all[n - 1].0 - all[0].0)
+        };
+        grid.margin = if old.closed {
+            strip(1)
+        } else {
+            strip(0).min(strip(1))
+        };
         let samples: Vec<Vec<V3<Var>>> = grid
             .nodes(1)
             .iter()
@@ -137,6 +149,9 @@ fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<Var>> {
         knots = next;
     }
 }
+
+/// The new surface for an old one, beside some faces and near a point.
+type Follow<'a> = &'a dyn Fn(usize, &[usize], P) -> Result<usize>;
 
 impl Solid {
     /// The solid with its faces moved outwards by the distances `by`, one for
@@ -260,7 +275,7 @@ impl Solid {
         faces: [usize; 2],
         moves: &[usize],
         tol: f64,
-        follow: &dyn Fn(usize, &[usize], P) -> Result<usize>,
+        follow: Follow,
     ) -> Result<Edge> {
         let middle = self.sample(e, 0.5 * (e.range.0 + e.range.1))?;
         let gone = || Error::Touching {

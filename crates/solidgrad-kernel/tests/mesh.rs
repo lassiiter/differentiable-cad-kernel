@@ -40,12 +40,32 @@ const PARTS: &[(&str, &[f64])] = &[
     ("cut_spring", &[1.0, 6.0, 9.0]),
     ("drilled_oval_bar", &[5.0, 1.5, 2.0]),
     ("leaning_slot", &[4.0, 0.5]),
+    ("rounded_brick", &[30.0, 2.0]),
+    ("bevelled_brick", &[30.0, 2.0]),
+    ("rounded_wedge", &[20.0, 5.0, 1.0]),
+    ("mitred_brick", &[30.0, 2.0]),
+    ("drilled_rounded_brick", &[30.0, 4.0, 1.5]),
+    ("rounded_slanted_rim", &[30.0, 4.0, 1.0]),
+    ("rounded_tee", &[8.0, 1.0]),
+    ("rounded_wavy_rim", &[12.0, 3.0, 4.0, 1.0]),
+    ("open_box", &[30.0, 1.5]),
+    ("rounded_tray", &[30.0, 4.0, 1.0]),
 ];
 
 /// `PARTS`, or those with `ONLY` in their name.
 fn parts() -> impl Iterator<Item = &'static (&'static str, &'static [f64])> {
     let only = std::env::var("ONLY").unwrap_or_default();
     PARTS.iter().filter(move |p| p.0.contains(&only))
+}
+
+/// Runs a check on all parts at once.
+fn each(check: impl Fn(&str, &[f64]) + Sync) {
+    std::thread::scope(|scope| {
+        for (name, values) in parts() {
+            let check = &check;
+            scope.spawn(move || check(name, values));
+        }
+    });
 }
 
 fn volume(m: &Mesh) -> f64 {
@@ -92,7 +112,7 @@ fn check_shape(name: &str, m: &Mesh) {
 
 #[test]
 fn meshes_are_closed_and_converge() {
-    for (name, values) in parts() {
+    each(|name, values| {
         let solid = build(name, &Var::parameters(values)).unwrap();
         let exact = solid.measure().unwrap().volume.value;
         // The mean distance of triangle middles from the surface.
@@ -122,23 +142,23 @@ fn meshes_are_closed_and_converge() {
         };
         let (a, b) = (off(48), off(96));
         assert!(b < 0.4 * a + 1e-12, "{name}: {a} then {b}");
-    }
+    });
 }
 
 #[test]
 fn rates_match_building_again() {
-    for (name, values) in parts() {
+    each(|name, values| {
         let shape = |k: usize, by: f64| {
             let mut v = values.to_vec();
             v[k] += by;
             build(name, &Var::parameters(&v)).unwrap()
         };
         let mesh = shape(0, 0.0).mesh(24).unwrap();
-        for k in 0..values.len() {
+        for (k, value) in values.iter().enumerate() {
             if mesh.rates.undefined.contains(&k) {
                 continue;
             }
-            let h = 2e-4 * values[k];
+            let h = 2e-4 * value;
             let m = [-2.0, -1.0, 1.0, 2.0].map(|j| {
                 let made = shape(k, j * h).mesh_like(&mesh);
                 made.unwrap_or_else(|e| panic!("{name}: parameter {k}: {e}"))
@@ -184,5 +204,5 @@ fn rates_match_building_again() {
                 "{name}: {there} {back}"
             );
         }
-    }
+    });
 }

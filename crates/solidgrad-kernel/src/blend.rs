@@ -9,7 +9,7 @@
 use crate::curve::{meet, settle, Curve, Sample};
 use crate::error::{Error, Result};
 use crate::intersect::intersect_where;
-use crate::measure::gauss;
+use crate::measure::{gauss, slopes};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::sketch::direction;
@@ -255,6 +255,53 @@ impl Path {
     }
 }
 
+/// How far the length up to a point of a path grows with each parameter.
+struct Sliding {
+    /// Whether points keep their share of a closed path.
+    closed: bool,
+    marks: Vec<f64>,
+    /// Growth of the length up to each mark.
+    gained: Vec<Vec<f64>>,
+    /// Growth per length at Gauss points between the marks.
+    density: Vec<Vec<Vec<f64>>>,
+}
+
+impl Sliding {
+    /// The rates along the path of the point at a length `s`.
+    fn at(&self, s: f64) -> Vec<f64> {
+        let (whole, last) = (*self.marks.last().unwrap(), self.density.len());
+        let laps = (s / whole).floor().clamp(-1.0, 1.0);
+        // The end of an open path is not the start of another lap.
+        let laps = if s == whole { 0.0 } else { laps };
+        let rest = s - laps * whole;
+        let i = self.marks.partition_point(|m| *m <= rest).clamp(1, last) - 1;
+        let half = 0.5 * (self.marks[i + 1] - self.marks[i]);
+        let part = 0.5 * (rest - self.marks[i]);
+        let rule = gauss(8);
+        let mut out = self.gained[i].clone();
+        let all = &self.gained[last];
+        for (sum, a) in out.iter_mut().zip(all) {
+            *sum += laps * a;
+        }
+        for (x, w) in &rule {
+            // The density between its Gauss points, by the polynomial there.
+            let x = part * (1.0 + x) / half - 1.0;
+            for (j, g) in self.density[i].iter().enumerate() {
+                let others = rule.iter().enumerate().filter(|(k, _)| *k != j);
+                let share: f64 = others.map(|(_, y)| (x - y.0) / (rule[j].0 - y.0)).product();
+                for (sum, g) in out.iter_mut().zip(g) {
+                    *sum += part * w * share * g;
+                }
+            }
+        }
+        let even = if self.closed { s / whole } else { 0.0 };
+        out.iter().zip(all).map(|(g, a)| even * a - g).collect()
+    }
+}
+
+/// A blend, and surfaces across it at both of its sides.
+type Fitted = (Surface<Var>, [Surface<Var>; 2]);
+
 /// The blend across an edge at one place.
 struct Section {
     /// Where the blend leaves each face.
@@ -387,20 +434,101 @@ impl<'a> Rail<'a> {
 
     fn section(&self, s: f64) -> Result<Section> {
         let x = self.path.at(s)?;
-        let solid = self.solid;
-        // The middle moves square to the path.
+        self.section_at(&x, &self.sideways(&x)?)
+    }
+
+    /// The section whose plane keeps going through a point that moves, and the
+    /// direction of the path there.
+    fn section_through(&self, s: f64, by: &V3<Var>) -> Result<(Section, V3<Var>)> {
+        let x = self.path.at(s)?;
+        let still = self.sideways(&x)?;
+        let gone = sub(&x.p, &plain(by));
+        // How far the point leaves the plane, when the section slides or not.
+        let look = |slide: &[f64]| -> Result<(Section, V3<Var>, Vec<f64>)> {
+            let rates: Vec<P> = still
+                .iter()
+                .zip(slide)
+                .map(|(r, w)| along(r, *w, &x.tangent))
+                .collect();
+            let section = self.section_at(&x, &rates)?;
+            let way = direction(&cross(&section.out[0], &section.out[1]))?;
+            let z = plain(&way);
+            let off = (0..self.count).map(|k| {
+                let turned: P = std::array::from_fn(|i| rate(&way[i], k));
+                let moved: P = std::array::from_fn(|i| rate(&by[i], k));
+                dot(&turned, &gone) + dot(&z, &sub(&rates[k], &moved))
+            });
+            let off = off.collect();
+            Ok((section, way, off))
+        };
+        let (a, b) = (
+            look(&vec![0.0; self.count])?.2,
+            look(&vec![1.0; self.count])?.2,
+        );
+        let slide: Vec<f64> = a.iter().zip(&b).map(|(a, b)| a / (a - b)).collect();
+        let (section, way, _) = look(&slide)?;
+        Ok((section, way))
+    }
+
+    /// Rates of a point of the path that moves square to it.
+    fn sideways(&self, x: &Sample) -> Result<Vec<P>> {
         let feet = self
             .walls
-            .map(|k| solid.normal_rate_in(k, &x.p, self.count));
+            .map(|k| self.solid.normal_rate_in(k, &x.p, self.count));
         let shift = self.offsets();
-        let rates = (0..self.count)
+        (0..self.count)
             .map(|k| {
                 let rhs = [0, 1].map(|i| feet[i].1[k] + rate(&shift[i], k));
                 solve3(&[feet[0].0, feet[1].0, x.tangent], [rhs[0], rhs[1], 0.0])
                     .ok_or(Error::Tangent { at: x.p })
             })
-            .collect::<Result<Vec<_>>>()?;
-        let middle = with_rates(&x.p, &rates);
+            .collect()
+    }
+
+    /// How points at fixed shares of the path's length move along it, relative
+    /// to the first one. An open path also stretches evenly, which is left out.
+    fn sliding(&self) -> Result<Sliding> {
+        let rule = gauss(8);
+        let slope = slopes(&rule);
+        let mut out = Sliding {
+            closed: self.path.curve.closed && self.closed,
+            marks: self.path.marks.clone(),
+            gained: vec![vec![0.0; self.count]],
+            density: vec![],
+        };
+        for w in self.path.marks.windows(2) {
+            let half = 0.5 * (w[1] - w[0]);
+            let at = rule
+                .iter()
+                .map(|(x, _)| self.path.at(w[0] + half * (1.0 + x)))
+                .collect::<Result<Vec<_>>>()?;
+            let mut sum = out.gained.last().unwrap().clone();
+            let mut density = Vec::new();
+            for (i, x) in at.iter().enumerate() {
+                let mut bend = [0.0; 3];
+                for (d, y) in slope[i].iter().zip(&at) {
+                    // Relative to this tangent, so that a line has none.
+                    bend = along(&bend, d / half, &sub(&y.tangent, &x.tangent));
+                }
+                let growth: Vec<f64> = if norm(&bend) * self.path.length() > 1e-12 {
+                    let rates = self.sideways(x)?;
+                    rates.iter().map(|r| -dot(&bend, r)).collect()
+                } else {
+                    vec![0.0; self.count]
+                };
+                for (sum, g) in sum.iter_mut().zip(&growth) {
+                    *sum += half * rule[i].1 * g;
+                }
+                density.push(growth);
+            }
+            out.gained.push(sum);
+            out.density.push(density);
+        }
+        Ok(out)
+    }
+
+    fn section_at(&self, x: &Sample, rates: &[P]) -> Result<Section> {
+        let middle = with_rates(&x.p, rates);
         let out = [self.out(0, &middle), self.out(1, &middle)];
         let (ends, centre) = match self.shape {
             Shape::Round(r) | Shape::Between(r, _) => {
@@ -831,7 +959,7 @@ impl Rail<'_> {
     }
 
     /// Surfaces for a blend between walls turned around one axis.
-    fn turned(&self, x: &Section) -> Result<Option<(Surface<Var>, [Surface<Var>; 2])>> {
+    fn turned(&self, x: &Section) -> Result<Option<Fitted>> {
         let Some([origin, side, z]) = self.axis().filter(|_| self.plain()) else {
             return Ok(None);
         };
@@ -884,7 +1012,7 @@ impl Rail<'_> {
         Ok(Some((blend, fences)))
     }
 
-    fn freeform(&self, lo: f64, hi: f64, size: f64) -> Result<(Surface<Var>, [Surface<Var>; 2])> {
+    fn freeform(&self, lo: f64, hi: f64, size: f64) -> Result<Fitted> {
         // Go on a little past the ends, where the path allows it.
         let (from, to) = if self.closed {
             (0.0, self.path.length())
@@ -922,12 +1050,23 @@ impl Rail<'_> {
             }
             knots.push((b, repeats));
         }
+        // Points of the surface keep their share of its length, so that their
+        // rates are those of the surface that is made for other parameters.
+        let sliding = self.sliding()?;
+        let slid = |s: f64| -> Result<Section> {
+            let x = self.path.at(s)?;
+            let mut rates = self.sideways(&x)?;
+            for (r, by) in rates.iter_mut().zip(sliding.at(s)) {
+                *r = along(r, by, &x.tangent);
+            }
+            self.section_at(&x, &rates)
+        };
         loop {
             let grid = Grid::along(DEGREE, &knots, self.closed, [rise, tall]);
             let sections = grid
                 .nodes(0)
                 .iter()
-                .map(|u| self.section(at(*u)))
+                .map(|u| slid(at(*u)))
                 .collect::<Result<Vec<_>>>()?;
             let samples: Vec<Vec<V3<Var>>> = grid
                 .nodes(1)
@@ -1194,8 +1333,8 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
         let mut span = r.core;
         if !r.closed {
             let all = [0, 1].map(|end| [0, 1].map(|side| lengths[&(i, side, end)]));
-            for side in 0..2 {
-                if all[1][side] - all[0][side] < 1e-7 * r.path.length() {
+            for (side, (a, b)) in all[0].iter().zip(all[1]).enumerate() {
+                if b - a < 1e-7 * r.path.length() {
                     let at = r.contact(side, r.core.0)?;
                     return refuse("the blends at both ends of an edge run into each other", at);
                 }
@@ -1272,8 +1411,6 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                 .iter()
                 .find(|c| tip(&c.came, true).is_some() && tip(&c.goes, false).is_some());
             let t = tip(&c.unwrap().came, true).unwrap();
-            let x = rails[t.0].section(lengths[&t])?;
-            let z = direction(&cross(&x.out[0], &x.out[1]))?;
             // It moves with the corner on the edge that both blends stop at.
             let stop = around.iter().find_map(|c| {
                 let sides = (tip(&c.came, true), tip(&c.goes, false));
@@ -1285,6 +1422,7 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
             let stop = &out.vertices[stop.unwrap()];
             let on = [0, 1, 2].map(|k| (stop.on[k], Var::from(0.0)));
             let origin = out.common_var(on, &stop.p, rails[0].count)?;
+            let (_, z) = rails[t.0].section_through(lengths[&t], &origin)?;
             let id = put(&mut out, format!("join{v}"), plane(origin, z)?);
             cross_plane.insert(v, id);
         }
@@ -1493,8 +1631,8 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                         let centre = solid.common_var(on, &near, rails[0].count)?;
                         // A frame that turns with the solid.
                         let (i, end) = here[0];
-                        let way = rails[i].section(lengths[&(i, 0, end)])?;
-                        let z = direction(&cross(&way.out[0], &way.out[1]))?;
+                        let at = lengths[&(i, 0, end)];
+                        let (way, z) = rails[i].section_through(at, &centre)?;
                         let x = way.out[0].clone();
                         framed(Kind::Sphere, centre, x, z, r.clone())
                     }
@@ -1529,8 +1667,8 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                     let vertices = between(k);
                     let cap = match round {
                         Some(_) => {
-                            let way = rails[i].section(lengths[&(i, 0, end)])?;
-                            let z = direction(&cross(&way.out[0], &way.out[1]))?;
+                            let at = lengths[&(i, 0, end)];
+                            let (_, z) = rails[i].section_through(at, &middle)?;
                             let on = [
                                 blend,
                                 put(&mut out, format!("turn{v}-{k}"), plane(middle.clone(), z)?),

@@ -51,8 +51,8 @@ Each step finishes before the next begins, apart from fixes to wrong answers.
 | 2. Coincident and tangent faces | Flush, shared and touching faces | Done. L-bracket, boss on plate and equal tee pass, and a rate that does not exist is reported as undefined |
 | 3. Freeform trial | Time-boxed: closest points and intersection for B-spline surfaces | Done. A freeform block with a side hole and with a boss match references, and so do 400 random variants |
 | 4. Meshing and Python | Mesh, names and gradients through the existing API | Done. The IDR programs pass on the new core without edits, with `SOLIDGRAD_CORE=new` |
-| 5. Construction | Sketch, extrude, revolve, sweep, loft, full freeform coverage | All carry derivatives with no rule per operation |
-| 6. Fillets, shells, offsets | Blends as surfaces with their own equations | Curved-edge fillets match references |
+| 5. Construction | Sketch, extrude, revolve, sweep, loft, full freeform coverage | Done. All carry derivatives with no rule per operation, and 33 further parts and their random variants match references |
+| 6. Fillets, shells, offsets | Blends as surfaces with their own equations | Done. Curved-edge fillets match an independent integral to 1e-11, and no blend or shell in the gate is wrong |
 | 7. Retire the old core | Move remaining callers | Special-case fields deleted |
 
 Step 2 comes first because flush faces occur in most real parts. Step 3 is the

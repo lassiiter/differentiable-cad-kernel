@@ -520,8 +520,8 @@ impl Surface<f64> {
         for (k, row) in rows.iter_mut().enumerate() {
             let t = node(k);
             let mut choose = 1.0;
-            for i in 0..=N {
-                row[i] = choose * t.powi(i as i32) * (1.0 - t).powi((N - i) as i32);
+            for (i, x) in row[..=N].iter_mut().enumerate() {
+                *x = choose * t.powi(i as i32) * (1.0 - t).powi((N - i) as i32);
                 choose *= (N - i) as f64 / (i + 1) as f64;
             }
             row[N + 1 + k] = 1.0;

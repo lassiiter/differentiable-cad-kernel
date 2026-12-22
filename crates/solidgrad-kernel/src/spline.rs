@@ -29,6 +29,8 @@ pub struct Grid {
     /// Whether the surface returns to its start after a full turn of `u`. The
     /// first poles of each row are then repeated at its end.
     pub closed: bool,
+    /// How far the surface goes on past its open ends, as a share of its length.
+    pub margin: f64,
 }
 
 /// Basis functions that are not zero at a parameter, with two derivatives.
@@ -51,6 +53,7 @@ impl Grid {
             degree,
             knots,
             closed: false,
+            margin: MARGIN,
         }
     }
 
@@ -65,6 +68,7 @@ impl Grid {
             degree: [degree; 2],
             knots,
             closed: false,
+            margin: MARGIN,
         }
     }
 
@@ -100,6 +104,7 @@ impl Grid {
             degree,
             knots: [full(0), full(1)],
             closed,
+            margin: MARGIN,
         }
     }
 
@@ -173,6 +178,7 @@ impl Grid {
             degree: [degree, 1],
             knots: [around.collect(), vec![0.0, 0.0, 1.0, 1.0]],
             closed: true,
+            margin: MARGIN,
         };
         let angles: Vec<f64> = (0..count + degree).map(|i| grid.greville(0, i)).collect();
         let start = grid.basis(0, 0.0);
@@ -215,7 +221,7 @@ impl Grid {
         let pad = if k == 0 && self.closed {
             0.0
         } else {
-            MARGIN * (b - a)
+            self.margin * (b - a)
         };
         (a - pad, b + pad)
     }

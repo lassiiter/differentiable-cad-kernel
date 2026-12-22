@@ -56,6 +56,21 @@ pub(crate) fn gauss(n: usize) -> Vec<(f64, f64)> {
         .collect()
 }
 
+/// Weights that turn values at Gauss points into the derivative at each.
+pub(crate) fn slopes(rule: &[(f64, f64)]) -> Vec<Vec<f64>> {
+    let x: Vec<f64> = rule.iter().map(|r| r.0).collect();
+    let n = x.len();
+    let bary = |i: usize| -> f64 { (0..n).filter(|&k| k != i).map(|k| x[i] - x[k]).product() };
+    let mut out = vec![vec![0.0; n]; n];
+    for i in 0..n {
+        for j in (0..n).filter(|&j| j != i) {
+            out[i][j] = bary(i) / bary(j) / (x[i] - x[j]);
+            out[i][i] -= out[i][j];
+        }
+    }
+    out
+}
+
 /// A sum that keeps the rounding error of each addition.
 #[derive(Clone, Copy, Default)]
 struct Total {

@@ -36,6 +36,13 @@ CASES = {
                     .circular_pattern(5)),
     "row of holes": ([2., 9.], lambda m, r, s: m.cube(50., 20., 6.) - m.cylinder(r, 20.).translate(8., 10., -5.)
                      .linear_pattern((1., 0., 0.), 4, s)),
+    "rounded box": ([30., 3.], lambda m, w, r: m.cube(w, 20., 12.).fillet(r)),
+    "bevelled boss": ([6., 1.], lambda m, r, c: (m.cube(40., 30., 5.) | m.cylinder(r, 12.).translate(20., 15., 0.))
+                      .chamfer_edges(c, near=(20. + 6., 15., 12.))),
+    "rounded slanted rim": ([4., 1.], lambda m, r, c: (m.cube(40., 30., 8.) - m.cylinder(r, 40.).translate(0., 0., -20.)
+                            .rotate(0., 20., 0.).translate(20., 15., 4.)).fillet_edges(c, near=(21.4, 19., 8.))),
+    "rounded tray": ([4., 1.5], lambda m, r, t: m.cube(40., 30., 10.).fillet_edges(r, direction=(0., 0., 1.))
+                     .shell_open(t, [{"point": (20., 15., 10.)}])),
 }
 
 

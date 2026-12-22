@@ -1,8 +1,8 @@
 # New geometry core
 
-Status: on `claude/new-core`, in `crates/solidgrad-kernel`. Clean crossings, flush
-faces, touching faces, a first freeform surface, sketches, extrusions and meshes
-work, and Python programs can run on it. It has no dependency on the current
+Status: on `claude/new-core`, in `crates/solidgrad-kernel`. Booleans, sketches,
+extrusions, revolves, lofts, sweeps, uneven scaling, fillets, chamfers, shells and
+meshes work, and Python programs can run on it. It has no dependency on the current
 B-rep, Boolean or gradient crates. The current core stays the default.
 
 ## Success criteria, set before implementation
@@ -113,6 +113,38 @@ reported as undefined. It is never reported wrongly as defined.
 **Tolerance.** Points within 1e-9 of the model size coincide, and points further
 apart than 1e-7 do not. Anything between is refused.
 
+## Fillets and chamfers
+
+A fillet is the surface that a rolling ball leaves behind.
+
+1. The ball's centre runs where the two walls, each moved by the radius, meet. That
+   is an ordinary intersection of two surfaces, so the walls may be of any kind. A
+   chamfer uses the edge itself.
+2. At each point of that path the ball touches each wall at one point. These points
+   and their rates follow from the implicit rule used for edges.
+3. If the walls are straight or turn about one axis, the blend is an exact cylinder,
+   plane, torus or cone. Otherwise a spline is fitted to the arcs until it is within
+   1e-11 of the part's size, and its control points carry the rates.
+4. A blend meets a wall smoothly, so the two do not define their common edge. A
+   surface that stands across the contact line defines it with the wall.
+5. Three round blends at a corner end on a ball, and three chamfers on a flat facet.
+   Two blends meet along their own intersection, and a blend that ends at a face is
+   cut by it. Edges that continue smoothly are taken together.
+
+There is one procedure for all walls. No code depends on which operation made them.
+
+## Offsets and shells
+
+An offset moves every face along its normal and keeps the topology. Freeform faces
+are fitted again. An offset that would remove an edge is refused. A shell subtracts
+the inward offset, which reaches out through the open faces.
+
+## Construction
+
+Extrusions, revolves, lofts, pipes, helices and uneven scaling only place surfaces and
+name the edges between them. Their dimensions carry derivatives, so none of them has
+a gradient rule.
+
 ## Mesh
 
 - Edge points sit at equal fractions of an edge's length. Points inside a face are
@@ -136,13 +168,48 @@ parameter. The bridge is `crates/solidgrad-core/src/next.rs`.
 
 - Results that are not solid, such as two parts joined only at a point or along a
   line. They are refused, and there is no plan to support them.
-- Freeform surfaces beyond single B-spline patches: weights, closed or pinched
-  patches, neighbouring patches that join smoothly, and two features that share
-  one freeform face.
-- Fillets, chamfers, shells, revolves, lofts, sweeps, uneven scaling, and arcs
-  extruded at a slant.
+- Freeform surfaces with weights or pinched sides, and two features that share one
+  freeform face. Curved loft sections.
+- Uneven scaling of balls, rings and cones with a tip.
+- Blends where more than three edges meet, blends of different sizes that share a
+  corner, a radius as large as the wall it rolls on, and an offset that removes edges.
+- Opening a shell at a face that is rounded off already, and shells of parts whose
+  corners are all chamfered.
+- At corners that are not square, three chamfers end on a flat facet. Open CASCADE
+  fits a curved patch there, so those parts are checked by rebuilds only.
 - Warnings before a topology change. The trace already measures how close two
   surfaces are to tangency, which is one of the needed signals.
+
+## Results: construction, fillets and shells
+
+`validation/occt/gate.py` now has 151 parts. `alone` means that Open CASCADE could not
+build the part, or uses another rule for its corners, and the core's own rebuilds
+confirm the gradient. `close` means that Open CASCADE's fitted fillet differs by up to
+1e-5 where the core agrees with its own rebuilds.
+
+| Parts | Correct | Close | Alone | Refused | Wrong |
+| --- | --- | --- | --- | --- | --- |
+| Evaluation, 26 | 26 | 0 | 0 | 0 | 0 |
+| Held-out, 14 | 14 | 0 | 0 | 0 | 0 |
+| Freeform, 8, and extra, 6 | 14 | 0 | 0 | 0 | 0 |
+| Turned, 11, lofts, 9, helices, 6, and stretched, 7 | 33 | 0 | 0 | 0 | 0 |
+| Fillets, 23 | 18 | 4 | 1 | 0 | 0 |
+| Chamfers, 23 | 15 | 1 | 6 | 1 | 0 |
+| Shells, 18 | 17 | 0 | 1 | 0 | 0 |
+
+- **Who is right about curved fillets.** `validation/occt/rolling_ball.py` integrates two
+  of them without either kernel. For the rim of a slanted hole and for 50 sizes of a
+  cross-drilled shaft it agrees with the core to 1e-11. Open CASCADE is off by 5e-6 on
+  the first and by 1e-4 on the second.
+- **Random variants.** SWEEP
+- **Faults found on the way.** Tests of vertex and mesh rates found two wrong rates at
+  rounded corners that no volume or area showed: a cross-section that did not follow
+  its corner, and points that slid along a fitted fillet. A tray took minutes because an
+  offset surface was extended too far. All have permanent tests.
+- **Close passes.** A hole 1e-5 from a rounded corner is now resolved and meshed. Before,
+  it was refused.
+- **Cost.** Exact blends take 2 to 100 ms, fitted ones 0.2 to 0.7 s per edge, and a split
+  shaft with all edges rounded 2 s.
 
 ## Results: mesh and Python
 
@@ -290,5 +357,6 @@ cargo test --release -p solidgrad-kernel
 cargo build --release -p solidgrad-kernel --example calc
 python validation/occt/gate.py target/review/gate
 python validation/occt/gate.py target/review/gate --sweep 50 9000
+python validation/occt/rolling_ball.py
 SOLIDGRAD_CORE=new python -I validation/idr/compatibility.py
 ```

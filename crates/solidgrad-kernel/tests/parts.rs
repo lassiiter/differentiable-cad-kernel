@@ -129,7 +129,7 @@ fn matches_slope(got: f64, fd: f64, value: f64, h: f64, what: &str) {
 /// differences of fresh rebuilds.
 #[test]
 fn gradients_match_rebuilds() {
-    let cases: [(&str, &[f64]); 13] = [
+    let cases: [(&str, &[f64]); 20] = [
         ("slanted_hole", &[40.0, 30.0, 8.0, 3.0, 25.0, 20.0, 15.0]),
         ("tee", &[8.0, 40.0, 5.0, 25.0, 20.0, 0.0]),
         ("tee", &[8.0, 60.0, 5.0, 35.0, 25.0, 45.0]),
@@ -143,6 +143,13 @@ fn gradients_match_rebuilds() {
         ("two_spheres", &[10.0, 8.0, 9.0]),
         ("tilted_boxes", &[8.0, 30.0]),
         ("two_crossing_holes", &[3.5, 20.0]),
+        ("drilled_rounded_brick", &[30.0, 4.0, 1.5]),
+        ("rounded_wedge", &[20.0, 5.0, 1.0]),
+        ("mitred_brick", &[30.0, 2.0]),
+        ("rounded_slanted_rim", &[30.0, 4.0, 1.0]),
+        ("rounded_tee", &[8.0, 1.0]),
+        ("rounded_wavy_rim", &[12.0, 3.0, 4.0, 1.0]),
+        ("rounded_tray", &[30.0, 4.0, 1.0]),
     ];
     std::thread::scope(|scope| {
         for (name, values) in cases {
@@ -817,5 +824,48 @@ fn placements_keep_parts_whole() {
             let sum = cut.measure().unwrap().volume.value + common.measure().unwrap().volume.value;
             close(sum, m.volume.value, 1e-12, "cut and common");
         }
+    }
+}
+
+#[test]
+fn finished_boxes_match_their_closed_forms() {
+    let (w, d, h) = (30.0, 20.0, 12.0);
+    let check = |name: &str, r: f64, volume: f64, rate: f64, area: f64| {
+        let m = measured(name, &[w, r]).unwrap().1;
+        close(m.volume.value, volume, 1e-13, name);
+        close(m.volume.gradient[1].unwrap(), rate, 1e-12, name);
+        close(m.area.value, area, 1e-13, name);
+    };
+    for r in [0.01, 1.0, 5.9] {
+        // A smaller box, and everything within r of it.
+        let [a, b, c] = [w, d, h].map(|x| x - 2.0 * r);
+        let (sides, edges) = (2.0 * (a * b + b * c + c * a), a + b + c);
+        let volume = a * b * c + sides * r + PI * r * r * edges + 4.0 / 3.0 * PI * r.powi(3);
+        // What is missing is four edges each way and eight corners.
+        let rate = -(4.0 - PI) * (2.0 * r * (w + d + h) - 18.0 * r * r) - (24.0 - 4.0 * PI) * r * r;
+        let area = sides + 2.0 * PI * r * edges + 4.0 * PI * r * r;
+        check("rounded_brick", r, volume, rate, area);
+    }
+    let wall = 1.5;
+    let inner = |t: f64| (w - 2.0 * t) * (d - 2.0 * t) * (h - t);
+    let rate = 2.0 * (d - 2.0 * wall) * (h - wall)
+        + 2.0 * (w - 2.0 * wall) * (h - wall)
+        + (w - 2.0 * wall) * (d - 2.0 * wall);
+    let sides = 2.0 * (w * d + d * h + h * w) + 2.0 * (w + d - 4.0 * wall) * (h - wall);
+    check("open_box", wall, w * d * h - inner(wall), rate, sides);
+}
+
+#[test]
+fn blends_that_do_not_fit_are_refused() {
+    let brick = |r: f64| measured("rounded_brick", &[30.0, r]).map(|_| ());
+    brick(5.99).unwrap();
+    for r in [6.0, 6.01, 40.0, 0.0, -1.0, f64::NAN] {
+        assert!(brick(r).is_err(), "radius {r}");
+    }
+    let tray = |t: f64| measured("rounded_tray", &[30.0, 4.0, t]).map(|_| ());
+    tray(1.0).unwrap();
+    // The hollow would lose its rounded edges, or nothing would be left.
+    for t in [1.6, 4.0, 11.0, 0.0] {
+        assert!(tray(t).is_err(), "wall {t}");
     }
 }

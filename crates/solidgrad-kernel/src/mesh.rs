@@ -8,10 +8,10 @@
 
 use crate::chart::{lay_out, Chart, Rim};
 use crate::error::{Error, Result};
-use crate::measure::gauss;
+use crate::measure::{gauss, slopes};
 use crate::patch::{way, Corner, Loop, Patch, Way};
 use crate::scalar::Var;
-use crate::solid::{Edge, Face, Solid};
+use crate::solid::{Edge, Face, Solid, SurfaceRecord};
 use crate::surface::{Kind, Surface};
 use crate::tape::{Tape, Terms, Terms3};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
@@ -136,6 +136,8 @@ struct Builder<'a> {
     finer: &'a [usize],
     /// The layout to follow, or else one is chosen.
     like: Option<&'a Layout>,
+    /// For each surface.
+    rulers: Vec<[Ruler; 2]>,
     counts: Vec<usize>,
     pieces: Vec<Piece>,
     positions: Vec<P>,
@@ -161,32 +163,69 @@ fn axis(k: usize) -> P {
     std::array::from_fn(|m| (m == k) as u8 as f64)
 }
 
-/// Coordinates counted in smooth pieces of a freeform surface. A mesh edge
-/// should not pass over a whole piece.
-fn cells(s: &Surface, q: [f64; 2]) -> [f64; 2] {
-    [0, 1].map(|k| {
-        let b = s.breaks(k);
+/// Counts the smooth pieces of a freeform surface along `u` or `v`. A mesh edge
+/// should not pass over a whole piece, where it could miss a wave. A piece that
+/// turns less than the mesh allows counts for that share only.
+struct Ruler {
+    marks: Vec<(f64, f64)>,
+    /// Whether the end is the start of another lap.
+    closed: bool,
+}
+
+impl Ruler {
+    fn new(s: &Surface, k: usize, step: f64) -> Self {
+        let (along, across) = (s.breaks(k), s.breaks(1 - k));
+        let normal = |t: f64, other: f64| {
+            let q = if k == 0 { [t, other] } else { [other, t] };
+            let (su, sv) = s.tangents(q[0], q[1]);
+            unit(&cross(&su, &sv))
+        };
+        let mut count = 0.0;
+        let mut marks: Vec<_> = along.first().map(|t| (*t, 0.0)).into_iter().collect();
+        for w in along.windows(2) {
+            let mut most: f64 = 0.0;
+            for x in across.windows(2) {
+                for share in [0.0, 0.5, 1.0] {
+                    let other = x[0] + share * (x[1] - x[0]);
+                    let [a, m, b] = [w[0], 0.5 * (w[0] + w[1]), w[1]].map(|t| normal(t, other));
+                    most = most.max(angle(&a, &m) + angle(&m, &b));
+                }
+            }
+            count += (most / step).min(1.0);
+            marks.push((w[1], count));
+        }
+        Ruler {
+            marks,
+            closed: k == 0 && s.period().is_some(),
+        }
+    }
+
+    fn at(&self, t: f64) -> f64 {
+        let b = &self.marks;
         if b.is_empty() {
             return 0.0;
         }
-        let i = b.partition_point(|x| *x <= q[k]).clamp(1, b.len() - 1);
-        i as f64 + (q[k] - b[i - 1]) / (b[i] - b[i - 1])
-    })
-}
+        let (first, last) = (b[0], b[b.len() - 1]);
+        let turn = last.0 - first.0;
+        let laps = if self.closed {
+            ((t - first.0) / turn).floor()
+        } else {
+            0.0
+        };
+        let t = t - laps * turn;
+        let i = b.partition_point(|x| x.0 <= t).clamp(1, b.len() - 1);
+        let (lo, hi) = (b[i - 1], b[i]);
+        laps * last.1 + lo.1 + (t - lo.0) / (hi.0 - lo.0) * (hi.1 - lo.1)
+    }
 
-/// Weights that turn values at Gauss points into the derivative at each.
-fn slopes(rule: &[(f64, f64)]) -> Vec<Vec<f64>> {
-    let x: Vec<f64> = rule.iter().map(|r| r.0).collect();
-    let n = x.len();
-    let bary = |i: usize| -> f64 { (0..n).filter(|&k| k != i).map(|k| x[i] - x[k]).product() };
-    let mut out = vec![vec![0.0; n]; n];
-    for i in 0..n {
-        for j in (0..n).filter(|&j| j != i) {
-            out[i][j] = bary(i) / bary(j) / (x[i] - x[j]);
-            out[i][i] -= out[i][j];
+    /// The count between two near places, the short way around.
+    fn gap(&self, a: f64, b: f64) -> f64 {
+        let gap = (self.at(a) - self.at(b)).abs();
+        match self.marks.last() {
+            Some((_, all)) if self.closed => gap.min(all - gap).max(0.0),
+            _ => gap,
         }
     }
-    out
 }
 
 impl Solid {
@@ -253,9 +292,12 @@ impl Solid {
         }
         let vertices = live.len();
         live.resize(vertices + 3 * self.vertices.len(), true);
+        let step = TAU / segments as f64;
+        let ruler = |s: &SurfaceRecord| [0, 1].map(|k| Ruler::new(&s.shape, k, step));
         let mut b = Builder {
             solid: self,
-            step: TAU / segments as f64,
+            step,
+            rulers: self.surfaces.iter().map(ruler).collect(),
             finer,
             like,
             counts: vec![],
@@ -529,9 +571,10 @@ impl Builder<'_> {
         let look = |t: f64| -> Result<([P; 3], [[f64; 2]; 2], P)> {
             let x = solid.sample(&e, t)?;
             let [a, b] = faces.map(|s| s.project(&x.p));
-            let cells = [0, 1].map(|i| cells(faces[i], [[a.u, a.v], [b.u, b.v]][i]));
-            Ok(([x.tangent, a.normal, b.normal], cells, x.p))
+            let places = [[a.u, a.v], [b.u, b.v]];
+            Ok(([x.tangent, a.normal, b.normal], places, x.p))
         };
+        let rulers = e.between.map(|s| &self.rulers[s]);
         let mut lengths = Vec::new();
         let (mut total, mut fastest): (f64, f64) = (0.0, 0.0);
         let mut last = look(ts[0])?;
@@ -542,12 +585,13 @@ impl Builder<'_> {
                 let mut turn = (0..3)
                     .map(|i| angle(&last.0[i], &next.0[i]))
                     .fold(0.0, f64::max);
-                for (a, b) in last.1.iter().flatten().zip(next.1.iter().flatten()) {
-                    turn = turn.max(self.step * (a - b).abs());
+                for (i, k) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+                    let gap = rulers[i][k].gap(last.1[i][k], next.1[i][k]);
+                    turn = turn.max(self.step * gap);
                 }
                 total += turn;
                 let gone = dist(&last.2, &next.2);
-                if gone > 0.0 && turn > 1e-12 {
+                if gone > 1e3 * short && turn > 1e-9 {
                     fastest = fastest.max(turn / gone);
                 }
                 last = next;
@@ -788,7 +832,8 @@ impl Builder<'_> {
             None => {
                 let step = self.step / self.finest(f) as f64;
                 let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, tip, step)?;
-                let (middles, tris) = self.divide(&s, &uv, &chart, walks)?;
+                let (middles, tris) =
+                    self.divide(&s, &self.rulers[f.surface], &uv, &chart, walks)?;
                 (chart, middles, tris)
             }
         };
@@ -893,6 +938,7 @@ impl Builder<'_> {
     fn divide(
         &self,
         s: &Surface,
+        rulers: &[Ruler; 2],
         uv: &[[f64; 2]],
         chart: &Chart,
         walks: Vec<Loop>,
@@ -920,7 +966,7 @@ impl Builder<'_> {
         let middles = if s.kind == Kind::Plane {
             vec![]
         } else {
-            self.refine(s, chart, &mut patch, uv.to_vec())?
+            self.refine(s, rulers, chart, &mut patch, uv.to_vec())?
         };
         let tris = patch.tris.iter().map(|t| t.map(|c| c.node)).collect();
         Ok((middles, tris))
@@ -948,6 +994,7 @@ impl Builder<'_> {
     fn refine(
         &self,
         s: &Surface,
+        rulers: &[Ruler; 2],
         chart: &Chart,
         patch: &mut Patch,
         mut uv: Vec<[f64; 2]>,
@@ -962,7 +1009,7 @@ impl Builder<'_> {
                     unit(&cross(&su, &sv))
                 });
                 let turn = angle(&a3, &m3) + angle(&m3, &b3);
-                let [a, b] = [a, b].map(|q| cells(s, q));
+                let [a, b] = [a, b].map(|q| [0, 1].map(|k| rulers[k].at(q[k])));
                 let wide = (a[0] - b[0]).abs().max((a[1] - b[1]).abs());
                 return (turn / self.step).max(wide);
             }

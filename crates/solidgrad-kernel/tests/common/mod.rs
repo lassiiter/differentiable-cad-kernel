@@ -375,6 +375,89 @@ fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
                 &degrees(&c(360.0)),
             )
         }
+        _ => finished(name, p),
+    }
+}
+
+/// Parts with rounded or bevelled edges, and hollow ones.
+fn finished(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
+    let c = |v: f64| Var::from(v);
+    let all = |s: Solid, shape: Shape| s.blended("finish", &s.sharp_edges()?, &shape);
+    let one = |s: Solid, at: [f64; 3], shape: Shape| {
+        let edge = s.edge_near(&at)?;
+        s.blended("finish", &[edge], &shape)
+    };
+    let brick = || block("brick", [p(0), c(20.0), c(12.0)]);
+    let drilled = |r: Var, tilt: f64| {
+        let drill = shifted(cylinder("drill", r, c(40.0))?, fixed([0.0, 0.0, -20.0]));
+        let drill = drill.moved(Y, degrees(&c(tilt)), fixed([12.0, 9.0, 6.0]));
+        boolean(&brick()?, &drill, Op::Difference)
+    };
+    match name {
+        // width, radius
+        "rounded_brick" => all(brick()?, Shape::Round(p(1))),
+        // width, lean, radius
+        "rounded_wedge" => {
+            let corners = [[c(0.0), c(0.0)], [p(0), c(0.0)], [p(1), c(15.0)]];
+            let wedge = extrude(
+                "wedge",
+                &Frame::ground(),
+                &[polygon(&corners)],
+                &fixed([0.0, 0.0, 8.0]),
+            )?;
+            all(wedge, Shape::Round(p(2)))
+        }
+        // width, radius
+        "mitred_brick" => {
+            let s = brick()?;
+            let edges = [[9.0, 0.0, 12.0], [0.0, 9.0, 12.0]].map(|at| s.edge_near(&at));
+            let [a, b] = edges;
+            s.blended("finish", &[a?, b?], &Shape::Round(p(1)))
+        }
+        // width, setback
+        "bevelled_brick" => all(brick()?, Shape::Flat(p(1))),
+        // width, hole radius, radius
+        "drilled_rounded_brick" => all(drilled(p(1), 0.0)?, Shape::Round(p(2))),
+        // width, hole radius, radius
+        "rounded_slanted_rim" => one(
+            drilled(p(1), 20.0)?,
+            [14.0, 9.0 + p(1).v, 12.0],
+            Shape::Round(p(2)),
+        ),
+        // main radius, radius
+        "rounded_tee" => {
+            let branch = across(
+                cylinder("branch", c(5.0), c(20.0))?,
+                fixed([0.0, 0.0, 20.0]),
+            );
+            let tee = boolean(&cylinder("main", p(0), c(40.0))?, &branch, Op::Union)?;
+            one(tee, [p(0).v, 0.0, 25.0], Shape::Round(p(1)))
+        }
+        // wave, thickness, hole radius, radius
+        "rounded_wavy_rim" => {
+            let base = build("wavy_block_with_hole", &[p(0), p(1), p(2)])?;
+            let sharp = base.sharp_edges()?;
+            let ring = sharp.into_iter().find(|&e| base.edges[e].ends.is_none());
+            base.blended("finish", &[ring.unwrap()], &Shape::Round(p(3)))
+        }
+        // width, wall
+        "open_box" => {
+            let s = brick()?;
+            let top = s.face_near(&[5.0, 5.0, 12.0], None)?;
+            s.shelled("hollow", &p(1), &[top])
+        }
+        // width, radius, wall
+        "rounded_tray" => {
+            let s = brick()?;
+            let mut s = s.blended(
+                "sides",
+                &s.edges_along(&[0.0, 0.0, 1.0], 0.1)?,
+                &Shape::Round(p(1)),
+            )?;
+            s = one(s, [9.0, 0.0, 0.0], Shape::Round(p(1) * c(0.4)))?;
+            let top = s.face_near(&[9.0, 9.0, 12.0], None)?;
+            s.shelled("hollow", &p(2), &[top])
+        }
         _ => Err(Error::InvalidInput("unknown part")),
     }
 }

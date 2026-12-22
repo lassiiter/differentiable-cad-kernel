@@ -442,8 +442,20 @@ fn operate(
             kernel::revolve(&name("revolve"), &frame, &rings[0], &origin, &axis, &angle)
                 .map_err(fail)
         }
-        NodeOp::Loft { .. } => missing("loft"),
-        NodeOp::SweepHelix { .. } => missing("a helical sweep"),
+        NodeOp::Loft { profiles, closed } => {
+            let sections: Vec<_> = profiles
+                .iter()
+                .map(|p| {
+                    let (frame, mut rings) = at.profile(p, &[])?;
+                    Ok((frame, rings.swap_remove(0)))
+                })
+                .collect::<Result<_, CoreError>>()?;
+            kernel::loft(&name("loft"), &sections, *closed).map_err(fail)
+        }
+        NodeOp::SweepHelix { profile_radius, helix_radius, height, turns, .. } => {
+            let [r, big, h, n] = at.all([profile_radius, helix_radius, height, turns])?;
+            kernel::helix(&name("helix"), r, big, h, n).map_err(fail)
+        }
         NodeOp::Fillet { .. } | NodeOp::EdgeBlend { .. } => missing("edge blends"),
         NodeOp::Chamfer { .. } => missing("chamfers"),
         NodeOp::Shell { .. } | NodeOp::ShellOpen { .. } => missing("shells"),
@@ -627,6 +639,8 @@ impl Capture {
                 Kind::Cone => c.cone += 1,
                 Kind::Sphere => c.sphere += 1,
                 Kind::Torus => c.torus += 1,
+                // Written to STEP as a spline surface.
+                Kind::Helix => c.bspline += 1,
                 Kind::Spline => c.bspline += 1,
             }
         }

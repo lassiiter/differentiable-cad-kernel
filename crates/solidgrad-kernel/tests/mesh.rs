@@ -34,6 +34,10 @@ const PARTS: &[(&str, &[f64])] = &[
     ("funnel", &[10.0, 25.0]),
     ("turned_pulley", &[20.0, 5.0, 90.0]),
     ("blended_boss", &[20.0, 8.0, 3.0]),
+    ("tapered_loft", &[10.0, 6.0, 2.0]),
+    ("twisted_loft", &[10.0, 7.0, 20.0]),
+    ("spring", &[1.0, 6.0, 10.0, 2.3]),
+    ("cut_spring", &[1.0, 6.0, 9.0]),
 ];
 
 /// `PARTS`, or those with `ONLY` in their name.

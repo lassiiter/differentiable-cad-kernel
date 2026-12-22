@@ -869,7 +869,12 @@ impl Builder<'_> {
             size[1] *= 0.25;
         }
         let flat = |q: &[f64; 2]| chart.flat([q[0] * size[0], q[1] * size[1]]);
-        let period = s.period().map_or(0.0, |p| p * size[chart.axis]);
+        let period = if chart.axis == 1 {
+            Some(TAU)
+        } else {
+            s.period()
+        };
+        let period = period.map_or(0.0, |p| p * size[chart.axis]);
         let mut patch = Patch::fill(uv.iter().map(flat).collect(), period, walks)?;
         let middles = if s.kind == Kind::Plane {
             vec![]
@@ -920,8 +925,10 @@ impl Builder<'_> {
                 let wide = (a[0] - b[0]).abs().max((a[1] - b[1]).abs());
                 return (turn / self.step).max(wide);
             }
-            if s.kind == Kind::Torus {
-                return (a[0] - b[0]).abs().max((a[1] - b[1]).abs()) / self.step;
+            if s.is_tube() {
+                // A helix turns less per radian the steeper it climbs.
+                let bend = s.a / s.a.hypot(s.c);
+                return (bend * (a[0] - b[0]).abs()).max((a[1] - b[1]).abs()) / self.step;
             }
             (a[0] - b[0]).abs() * if s.kind == Kind::Cone { s.b.cos() } else { 1.0 } / self.step
         };

@@ -23,17 +23,21 @@ import sys
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_Transform
+from OCP.BRepBuilderAPI import (BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon,
+                                BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform)
 from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_ThruSections
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
+from OCP.BRepLib import BRepLib
 from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
                              BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism,
                              BRepPrimAPI_MakeRevol, BRepPrimAPI_MakeSphere,
                              BRepPrimAPI_MakeTorus)
-from OCP.Geom import Geom_BSplineSurface
+from OCP.Geom import Geom_BSplineSurface, Geom_CylindricalSurface
+from OCP.Geom2d import Geom2d_Line
 from OCP.GeomAbs import GeomAbs_Torus
-from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
 from OCP.STEPControl import STEPControl_Reader
@@ -201,6 +205,56 @@ def slanted(r, tilt, x, y, z):
     return cyl(r, 60).at(0, 0, -30).turn("y", tilt).at(x, y, z)
 
 
+
+def loft(sections):
+    """Ruled walls between polygons at given heights: `[(corners, z), ...]`."""
+    n, m = len(sections[0][0]), len(sections)
+
+    def make(*v):
+        walls = BRepOffsetAPI_ThruSections(True, True)
+        walls.CheckCompatibility(False)
+        for k in range(m):
+            row, wire = v[k * (2 * n + 1):(k + 1) * (2 * n + 1)], BRepBuilderAPI_MakePolygon()
+            for x, y in zip(row[0:-1:2], row[1:-1:2]):
+                wire.Add(gp_Pnt(x, y, row[-1]))
+            wire.Close()
+            walls.AddWire(wire.Wire())
+        walls.Build()
+        return walls.Shape()
+    return primitive("loft", make)(*(c for points, z in sections for c in (*(c for p in points for c in p), z)), n, m)
+
+
+def make_helix(tube, radius, height, turns):
+    """A disc swept along a helix, square to it."""
+    angle = 2 * math.pi * turns
+    span = Geom2d_Line(gp_Pnt2d(0, 0), gp_Dir2d(angle, height))
+    side = Geom_CylindricalSurface(gp_Ax3(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1), gp_Dir(1, 0, 0)), radius)
+    path = BRepBuilderAPI_MakeEdge(span, side, 0, math.hypot(angle, height)).Edge()
+    BRepLib.BuildCurves3d_s(path)
+    ahead = gp_Dir(0, radius * angle, height)
+    disc = BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(gp_Pnt(radius, 0, 0), ahead), tube)).Edge()
+    sweep = BRepOffsetAPI_MakePipeShell(BRepBuilderAPI_MakeWire(path).Wire())
+    sweep.SetMode(gp_Dir(0, 0, 1))
+    sweep.SetTolerance(1e-7, 1e-7, 1e-7)
+    sweep.Add(BRepBuilderAPI_MakeWire(disc).Wire())
+    sweep.Build()
+    sweep.MakeSolid()
+    return sweep.Shape()
+
+
+helix = primitive("helix", make_helix)
+
+
+def square(a, degrees=0., x=0., y=0.):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [(x + a * (i * c - j * s), y + a * (i * s + j * c)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def ell(a, t, degrees=0.):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [(x * c - y * s, x * s + y * c) for x, y in ((0, 0), (a, 0), (a, t), (t, t), (t, a), (0, a))]
+
+
 # The 26 parts of the original kernel evaluation. `None` marks parts that need
 # an operation the core does not have yet.
 EVALUATION = {
@@ -230,7 +284,7 @@ EVALUATION = {
     "gusseted L-bracket": ([5], lambda t: bracket(5) | polygon([(5, 5), (25, 5), (5, 25)], t).turn("x", 90).at(0, 12, 0)),
     "freeform block, side hole": ([12, 3, 4], lambda h, a, r: terrain(40, 30, h, a) - cyl(r, 50).turn("x", 90).at(20, 40, 6)),
     "freeform block and boss": ([12, 3, 4], lambda h, a, r: terrain(40, 30, h, a) | cyl(r, 20).at(20, 14, 5)),
-    "tapered loft, hole": None,
+    "tapered loft, hole": ([2], lambda r: loft([(square(10), 0), (square(6), 20)]) - cyl(r, 40).at(1, 1, -10)),
 }
 # Fourteen parts chosen before flush faces were implemented.
 HELD_OUT = {
@@ -287,6 +341,27 @@ TURNED = {
     "turned cup": ([20, 3, 25], lambda r, t, h: turned([(0, 0), (r, 0), (r + 5, h), (r + 5 - t, h), (r - t, t), (0, t)], 360)),
     "turned pulley, 90 degrees": ([20, 5, 90], lambda r, w, a: turned([(4, 0), (r, 0), (r - 5, w), (r, 2 * w), (4, 2 * w)], a)),
     "turned ring, 250 degrees": ([20, 6, 250], lambda r, w, a: turned([(r - w, 0), (r, 2), (r, w), (r - w, w)], a)),
+}
+HELICES = {
+    "spring": ([1, 6, 20, 4], helix),
+    "spring, left-handed": ([1, 6, 20], lambda r, a, h: helix(r, a, h, -2.3)),
+    "ground spring": ([1, 6, 15], lambda r, a, h: helix(r, a, h, 3.2) & box(20, 20, h - 2).at(-10, -10, 1)),
+    "spring in a block": ([1, 6, 4], lambda r, a, x: box(x, 20, 20).at(4.6, -10, 0) - helix(r, a, 18, 3).at(0, 0, 1)),
+    "handle on a plate": ([1, 5], lambda r, a: box(14, 6, 2).at(-7, -3, -2) | (helix(r, a, 0, .5).turn("x", 90))),
+    "coil through a bar": ([1, 6, 1.5], lambda r, a, q: cyl(q, 24).at(6, 0, -2) | helix(r, a, 20, 2)),
+}
+LOFTS = {
+    "twisted loft": ([10, 7, 20], lambda a, b, h: loft([(square(a), 0), (square(b, 30), h)])),
+    "twisted loft, cross hole": ([10, 7, 2], lambda a, b, r: loft([(square(a), 0), (square(b, 30), 20)]) - bar(r, 40).at(-20, 1, 9)),
+    "loft, three sections": ([10, 6, 9], lambda a, b, c: loft([(square(a), 0), (square(b), 15), (square(c, 0, 2, 1), 25)])),
+    "loft, straight then tapered": ([10, 6, 2], lambda a, b, r: loft([(square(a), 0), (square(a), 10), (square(b, 20), 25)])
+                                    - cyl(r, 40).at(1, 2, -5)),
+    "twisted L-section": ([20, 5, 30], lambda a, t, h: loft([(ell(a, t), 0), (ell(a, t, 25), h)])),
+    "loft on a plate": ([10, 6, 5], lambda a, b, t: box(40, 30, t) | loft([(square(a, 0, 20, 15), t), (square(b, 40, 20, 15), 20)])),
+    "leaning loft and ball": ([8, 5, 6], lambda a, b, r: loft([(square(a), 0), (square(b, 0, 6, 2), 25)]) | ball(r).at(5, 3, 22)),
+    "wedge between edges": ([10, 4], lambda a, b: loft([([(-a, -b), (a, -b), (a, b), (-a, b)], 0), ([(-b, -a), (b, -a), (b, a), (-b, a)], 20)])),
+    "two lofts crossing": ([8, 5], lambda a, b: loft([(square(a), 0), (square(b, 25), 25)])
+                           - loft([(square(3), -14), (square(4, 15), 14)]).turn("y", 90).at(0, 1, 12)),
 }
 
 
@@ -481,7 +556,8 @@ def variant(job):
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA, "turned": TURNED}
+    groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA, "turned": TURNED,
+              "lofts": LOFTS, "helices": HELICES}
     if "--only" in sys.argv:
         word = sys.argv[sys.argv.index("--only") + 1]
         groups = {g: {k: p for k, p in ps.items() if word in k} for g, ps in groups.items()}

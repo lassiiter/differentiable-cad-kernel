@@ -182,7 +182,7 @@ impl Solid {
                     }
                 }
             }
-            if s.closes_twice() {
+            if s.is_tube() {
                 // The whole tube, wherever the face passes over its start.
                 let outline = self.outline_of(f)?;
                 for (a, b) in outline.base_ranges(f.base) {

@@ -6,8 +6,8 @@ use crate::vec3::{add, along, cross, dot, norm, scale, sub, Bounds, P, V3};
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::Arc;
 
-/// Numbers that define a surface with a frame: the frame and two dimensions.
-const FRAME: usize = 14;
+/// Numbers that define a surface with a frame: the frame and three dimensions.
+const FRAME: usize = 15;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -21,6 +21,9 @@ pub enum Kind {
     /// A tube of radius `b` around a circle of radius `a`. `u` goes around the
     /// axis, and `v` around the tube from its outermost point.
     Torus,
+    /// A tube of radius `b` around a helix of radius `a` that climbs `c` per
+    /// radian of `u`. `v` goes around the tube from its outermost point.
+    Helix,
     /// Shaped by its net of poles. The frame is not used.
     Spline,
 }
@@ -44,11 +47,25 @@ pub struct Surface<T = f64> {
     pub z: V3<T>,
     pub a: T,
     pub b: T,
-    /// Where `v` starts on a torus, which closes in both directions.
+    /// Climb per radian of a helix.
+    pub c: T,
+    /// The stretch of the helix that is used.
+    pub span: Option<Span>,
+    /// Where `v` starts on a tube, which closes in that direction too.
     pub cut: f64,
     /// The `u` on that line of the point that says whether a face covers it.
     pub home: f64,
     pub net: Option<Net<T>>,
+}
+
+/// A stretch of a helix, somewhat longer than the part that carries a face.
+/// The tube is closed by half a ball at each end.
+#[derive(Clone, Copy, Debug)]
+pub struct Span {
+    pub lo: f64,
+    pub hi: f64,
+    /// Points closer to the helix than this have one nearest point on it.
+    pub reach: f64,
 }
 
 /// The closest point of a surface.
@@ -109,35 +126,8 @@ impl<T: Real> Placement<T> {
 }
 
 impl<T: Real> Surface<T> {
-    /// The defining map of every surface with a frame. Values and all
-    /// derivatives come from this function.
     fn map(&self, u: T, v: T) -> V3<T> {
-        let (i, j, k) = match self.kind {
-            Kind::Plane => (u, v, T::cst(0.0)),
-            Kind::Cylinder => {
-                let (s, c) = u.sin_cos();
-                (c * self.a.clone(), s * self.a.clone(), v)
-            }
-            Kind::Cone => {
-                let (s, c) = u.sin_cos();
-                let (sb, cb) = self.b.clone().sin_cos();
-                let r = self.a.clone() + v.clone() * sb;
-                (c * r.clone(), s * r, v * cb)
-            }
-            Kind::Sphere => {
-                let (s, c) = u.sin_cos();
-                let (sv, cv) = v.sin_cos();
-                let r = cv * self.a.clone();
-                (c * r.clone(), s * r, sv * self.a.clone())
-            }
-            Kind::Torus => {
-                let (s, c) = u.sin_cos();
-                let (sv, cv) = v.sin_cos();
-                let r = self.a.clone() + cv * self.b.clone();
-                (c * r.clone(), s * r, sv * self.b.clone())
-            }
-            Kind::Spline => unreachable!("a freeform surface is evaluated from its net"),
-        };
+        let [i, j, k] = shape(self.kind, [&self.a, &self.b, &self.c], u, v);
         let plane = add(&scale(&self.x, &i), &scale(&self.y, &j));
         add(&self.origin, &add(&plane, &scale(&self.z, &k)))
     }
@@ -153,6 +143,8 @@ impl<T: Real> Surface<T> {
             z: zero(),
             a: T::cst(0.0),
             b: T::cst(0.0),
+            c: T::cst(0.0),
+            span: None,
             cut: 0.0,
             home: 0.0,
             net: Some(Net {
@@ -191,8 +183,15 @@ impl<T: Real> Surface<T> {
             y: if m.mirror { y.map(|v| -v) } else { y },
             z: m.turned(&self.z),
             a: self.a.clone() * m.scale.clone(),
+            // A mirror image winds the other way, so `u` runs backwards.
+            c: self.c.clone() * m.scale.clone() * T::cst(if m.mirror { -1.0 } else { 1.0 }),
+            span: self.span.map(|s| Span {
+                lo: if m.mirror { -s.hi } else { s.lo },
+                hi: if m.mirror { -s.lo } else { s.hi },
+                reach: s.reach * m.scale.val(),
+            }),
             b: match self.kind {
-                Kind::Torus => self.b.clone() * m.scale.clone(),
+                Kind::Torus | Kind::Helix => self.b.clone() * m.scale.clone(),
                 _ => self.b.clone(),
             },
             ..self.clone()
@@ -204,6 +203,7 @@ impl<T: Real> Surface<T> {
         std::array::from_fn(|i| match i {
             12 => self.a.clone(),
             13 => self.b.clone(),
+            14 => self.c.clone(),
             _ => frame[i / 3][i % 3].clone(),
         })
     }
@@ -218,6 +218,8 @@ impl<T: Real> Surface<T> {
             z: v(3),
             a: p[12].clone(),
             b: p[13].clone(),
+            c: p[14].clone(),
+            span: None,
             cut: 0.0,
             home: 0.0,
             net: None,
@@ -257,8 +259,54 @@ impl<T: Real> Surface<T> {
         Surface {
             cut: self.cut,
             home: self.home,
+            span: self.span,
             ..Surface::from_frame(self.kind, self.frame().map(|p| p.val()))
         }
+    }
+}
+
+/// The defining map of every surface with a frame, in that frame. Values and
+/// all derivatives come from this function.
+fn shape<T: Real>(kind: Kind, [a, b, climb]: [&T; 3], u: T, v: T) -> V3<T> {
+    match kind {
+        Kind::Plane => [u, v, T::cst(0.0)],
+        Kind::Cylinder => {
+            let (s, c) = u.sin_cos();
+            [c * a.clone(), s * a.clone(), v]
+        }
+        Kind::Cone => {
+            let (s, c) = u.sin_cos();
+            let (sb, cb) = b.clone().sin_cos();
+            let r = a.clone() + v.clone() * sb;
+            [c * r.clone(), s * r, v * cb]
+        }
+        Kind::Sphere => {
+            let (s, c) = u.sin_cos();
+            let (sv, cv) = v.sin_cos();
+            let r = cv * a.clone();
+            [c * r.clone(), s * r, sv * a.clone()]
+        }
+        Kind::Torus => {
+            let (s, c) = u.sin_cos();
+            let (sv, cv) = v.sin_cos();
+            let r = a.clone() + cv * b.clone();
+            [c * r.clone(), s * r, sv * b.clone()]
+        }
+        Kind::Helix => {
+            let (s, c) = u.clone().sin_cos();
+            let (sv, cv) = v.sin_cos();
+            let r = a.clone() + cv * b.clone();
+            let long = (a.clone() * a.clone() + climb.clone() * climb.clone()).sqrt();
+            // Across the tube, square to the helix and to its radius.
+            let side = sv * b.clone() / long;
+            let back = side.clone() * climb.clone();
+            [
+                c.clone() * r.clone() + s.clone() * back.clone(),
+                s * r - c * back,
+                u * climb.clone() + side * a.clone(),
+            ]
+        }
+        Kind::Spline => unreachable!("a freeform surface is evaluated from its net"),
     }
 }
 
@@ -345,6 +393,22 @@ impl Surface<f64> {
                 let v = self.cut + (sv.atan2(cv) - self.cut).rem_euclid(TAU);
                 (j.atan2(i), v, d - self.b, [c * cv, s * cv, sv])
             }
+            Kind::Helix => {
+                let u = self.along_helix(i, j, k);
+                let (s, c) = u.sin_cos();
+                let off = [i - self.a * c, j - self.a * s, k - self.c * u];
+                let d = norm(&off);
+                let long = self.a.hypot(self.c);
+                let out = off[0] * c + off[1] * s;
+                let side = (off[2] * self.a - (off[1] * c - off[0] * s) * self.c) / long;
+                let v = self.cut + (side.atan2(out) - self.cut).rem_euclid(TAU);
+                let n = if d > 0.0 {
+                    off.map(|x| x / d)
+                } else {
+                    [c, s, 0.0]
+                };
+                (u, v, d - self.b, n)
+            }
             Kind::Spline => unreachable!("handled above"),
         };
         let normal =
@@ -355,6 +419,156 @@ impl Surface<f64> {
             distance,
             normal,
         }
+    }
+
+    /// Whether the point nearest to `q` lies far out in the margin by which a
+    /// freeform surface or a helix continues past its edges.
+    pub fn runs_out(&self, q: &P) -> bool {
+        if let Some(span) = self.span {
+            let u = self.project(q).u;
+            return u <= span.lo || u >= span.hi;
+        }
+        self.freeform().is_some_and(|(n, tree)| {
+            let f = tree.foot(q);
+            [f.u, f.v].iter().enumerate().any(|(k, &t)| {
+                let (lo, hi) = n.grid.reach(k);
+                (t - lo).min(hi - t) < 0.04 * (hi - lo)
+            })
+        })
+    }
+
+    /// A freeform surface that follows a helical tube to about ten digits, for
+    /// systems without such tubes.
+    pub fn fitted(&self) -> Option<Net> {
+        const N: usize = 7;
+        let span = self.span?;
+        let pieces = |lo: f64, hi: f64| -> Vec<f64> {
+            let n = ((hi - lo) / 0.78).ceil();
+            (0..=n as usize)
+                .map(|k| lo + (hi - lo) * k as f64 / n)
+                .collect()
+        };
+        let us = pieces(span.lo, span.hi);
+        let vs = pieces(self.cut, self.cut + TAU);
+        // Interpolate at points that lie closer together near the ends.
+        let node = |k: usize| 0.5 - 0.5 * (std::f64::consts::PI * k as f64 / N as f64).cos();
+        let mut rows = [[0.0; 2 * N + 2]; N + 1];
+        for (k, row) in rows.iter_mut().enumerate() {
+            let t = node(k);
+            let mut choose = 1.0;
+            for i in 0..=N {
+                row[i] = choose * t.powi(i as i32) * (1.0 - t).powi((N - i) as i32);
+                choose *= (N - i) as f64 / (i + 1) as f64;
+            }
+            row[N + 1 + k] = 1.0;
+        }
+        for i in 0..=N {
+            let best = (i..=N).max_by(|&a, &b| rows[a][i].abs().total_cmp(&rows[b][i].abs()))?;
+            rows.swap(i, best);
+            let lead = rows[i][i];
+            rows[i].iter_mut().for_each(|x| *x /= lead);
+            let pivot = rows[i];
+            for (_, row) in rows.iter_mut().enumerate().filter(|(k, _)| *k != i) {
+                let share = row[i];
+                row.iter_mut()
+                    .zip(&pivot)
+                    .for_each(|(x, p)| *x -= share * p);
+            }
+        }
+        let weights = |i: usize| -> Vec<f64> { rows[i][N + 1..].to_vec() };
+        let count = [us.len(), vs.len()].map(|n| (n - 1) * N + 1);
+        let mut poles = vec![[0.0; 3]; count[0] * count[1]];
+        for (j, v) in vs.windows(2).enumerate() {
+            for (i, u) in us.windows(2).enumerate() {
+                let at = |a: usize, b: usize| {
+                    let along = |w: &[f64], k: usize| w[0] + (w[1] - w[0]) * node(k);
+                    self.point(along(u, a), along(v, b))
+                };
+                let seen: Vec<Vec<P>> = (0..=N)
+                    .map(|b| (0..=N).map(|a| at(a, b)).collect())
+                    .collect();
+                for b in 0..=N {
+                    for a in 0..=N {
+                        let (wa, wb) = (weights(a), weights(b));
+                        let mut pole = [0.0; 3];
+                        for (row, y) in seen.iter().zip(&wb) {
+                            for (p, x) in row.iter().zip(&wa) {
+                                pole = crate::vec3::along(&pole, x * y, p);
+                            }
+                        }
+                        poles[(j * N + b) * count[0] + i * N + a] = pole;
+                    }
+                }
+            }
+        }
+        // The tube closes exactly.
+        let last = (count[1] - 1) * count[0];
+        poles.copy_within(0..count[0], last);
+        Some(Net {
+            grid: Arc::new(Grid::pieces(N, [&us, &vs])),
+            poles,
+            tree: None,
+        })
+    }
+
+    /// The `u` of the point of the helix nearest to a point in its frame.
+    fn along_helix(&self, i: f64, j: f64, k: f64) -> f64 {
+        let (lo, hi) = self.u_ends();
+        let pull = i.hypot(j) * self.a;
+        let square = self.c * self.c;
+        // Turns further along are never closer than the one at this height.
+        let level = if square > 0.0 { k / self.c } else { lo };
+        let lo = (level - 0.5 * TAU).clamp(lo, (hi - TAU).max(lo));
+        let hi = hi.min(lo + TAU);
+        let angle = j.atan2(i);
+        let angle = angle + TAU * ((lo - angle) / TAU).ceil();
+        let climb = |u: f64| self.c * (self.c * u - k);
+        let gap = |u: f64| -2.0 * pull * (u - angle).cos() + (self.c * u - k).powi(2);
+        let slope = |u: f64| pull * (u - angle).sin() + climb(u);
+        // The gap has one minimum on each stretch where it is convex.
+        let half = if square >= pull {
+            TAU
+        } else {
+            (-square / pull).acos()
+        };
+        let mut best = (f64::INFINITY, lo);
+        for middle in [angle - TAU, angle, angle + TAU] {
+            let (mut a, mut b) = ((middle - half).max(lo), (middle + half).min(hi));
+            if a > b {
+                continue;
+            }
+            let u = if slope(a) >= 0.0 {
+                a
+            } else if slope(b) <= 0.0 {
+                b
+            } else {
+                let mut u = middle.clamp(a, b);
+                for _ in 0..80 {
+                    let f = slope(u);
+                    if f > 0.0 {
+                        b = u;
+                    } else {
+                        a = u;
+                    }
+                    let step = f / (pull * (u - angle).cos() + square);
+                    let next = u - step;
+                    let last = u;
+                    u = if next > a && next < b {
+                        next
+                    } else {
+                        0.5 * (a + b)
+                    };
+                    if (u - last).abs() < 1e-15 * (1.0 + u.abs()) {
+                        break;
+                    }
+                }
+                u
+            };
+            if gap(u) < best.0 {
+                best = (gap(u), u);
+            }
+        }
+        best.1
     }
 
     /// Largest change of the projected normal within distance `r` of `q`.
@@ -374,28 +588,46 @@ impl Surface<f64> {
                 let d = (rho - self.a).hypot(dot(&w, &self.z));
                 (turn(r, rho) + turn(r, d)).min(2.0)
             }
+            Kind::Helix => {
+                let d = self.project(q).distance + self.b;
+                if d + r >= self.span.map_or(f64::INFINITY, |s| s.reach) {
+                    return 2.0;
+                }
+                let bend = self.a / (self.a * self.a + self.c * self.c);
+                (turn(r, d) + bend * r / (1.0 - bend * (d + r))).min(2.0)
+            }
             Kind::Spline => unreachable!("handled above"),
         }
     }
 
     /// Period of `u`, when the surface closes on itself.
     pub fn period(&self) -> Option<f64> {
-        (!matches!(self.kind, Kind::Plane | Kind::Spline)).then_some(TAU)
+        (!matches!(self.kind, Kind::Plane | Kind::Helix | Kind::Spline)).then_some(TAU)
     }
 
     /// Where integration in `v` starts, and the far end if `v` is bounded.
     pub fn v_range(&self) -> (f64, Option<f64>) {
         match self.kind {
             Kind::Sphere => (-FRAC_PI_2, Some(FRAC_PI_2)),
-            Kind::Torus => (self.cut, Some(self.cut + TAU)),
+            Kind::Torus | Kind::Helix => (self.cut, Some(self.cut + TAU)),
             Kind::Spline => (self.breaks(1)[0], None),
             _ => (0.0, None),
         }
     }
 
-    /// Whether `v` also returns to its start, as on a torus.
-    pub fn closes_twice(&self) -> bool {
-        self.kind == Kind::Torus
+    /// Whether `v` returns to its start.
+    pub fn is_tube(&self) -> bool {
+        matches!(self.kind, Kind::Torus | Kind::Helix)
+    }
+
+    /// `u` brought into one turn, if `u` repeats.
+    pub fn u_turn(&self, u: f64) -> f64 {
+        self.period().map_or(u, |p| u.rem_euclid(p))
+    }
+
+    /// The `u` over which to look for faces of a tube.
+    pub fn u_ends(&self) -> (f64, f64) {
+        self.span.map_or((0.0, TAU), |s| (s.lo, s.hi))
     }
 
     /// The `v` of the tip, if the surface runs to a point and ends there.
@@ -407,7 +639,7 @@ impl Surface<f64> {
     /// Whether `v` starts at a point or line that a face can contain.
     pub fn has_base(&self) -> bool {
         match self.kind {
-            Kind::Sphere | Kind::Torus => true,
+            Kind::Sphere | Kind::Torus | Kind::Helix => true,
             Kind::Cone => self.b > 0.0,
             _ => false,
         }
@@ -432,7 +664,7 @@ impl Surface<f64> {
     pub fn v_order(&self) -> usize {
         match self.kind {
             Kind::Sphere => 24,
-            Kind::Torus => 40,
+            Kind::Torus | Kind::Helix => 24,
             Kind::Spline => 10,
             _ => 4,
         }
@@ -441,20 +673,20 @@ impl Surface<f64> {
     /// Distance over which `(u, v)` stays well behaved near `q`. It shrinks to
     /// zero where the coordinates have a pole.
     pub fn chart_scale(&self, q: &P) -> f64 {
-        if self.period().is_none() {
+        if matches!(self.kind, Kind::Plane | Kind::Spline) {
             return f64::INFINITY;
         }
         let w = sub(q, &self.origin);
         let rho = dot(&w, &self.x).hypot(dot(&w, &self.y));
         match self.kind {
-            Kind::Torus => rho.min(self.b),
+            Kind::Torus | Kind::Helix => rho.min(self.b),
             _ => rho,
         }
     }
 
     /// `u_delta` for `v`, which only a tube repeats.
     pub fn v_delta(&self, a: f64, b: f64) -> f64 {
-        if self.closes_twice() {
+        if self.is_tube() {
             (a - b) - TAU * ((a - b) / TAU).round()
         } else {
             a - b
@@ -473,9 +705,18 @@ impl Surface<f64> {
         if let Some((_, tree)) = self.freeform() {
             return tree.tangents(u, v);
         }
-        let lift = Surface::from_frame(self.kind, self.frame().map(Jet::<f64, 2>::cst));
-        let p = lift.map(Jet::variable(u, 0), Jet::variable(v, 1));
-        let col = |k: usize| std::array::from_fn(|i| p[i].d[k]);
+        let [a, b, c] = [self.a, self.b, self.c].map(Jet::<f64, 2>::cst);
+        let p = shape(
+            self.kind,
+            [&a, &b, &c],
+            Jet::variable(u, 0),
+            Jet::variable(v, 1),
+        );
+        let col = |k: usize| -> P {
+            std::array::from_fn(|m| {
+                self.x[m] * p[0].d[k] + self.y[m] * p[1].d[k] + self.z[m] * p[2].d[k]
+            })
+        };
         (col(0), col(1))
     }
 
@@ -504,29 +745,47 @@ impl Surface<f64> {
             }
             return out;
         }
-        type Inner = Jet<f64, FRAME>;
-        let mut i = 0;
-        let params = self.frame().map(|p| {
-            i += 1;
-            Jet::<Inner, 2>::from_inner(Inner::variable(p, i - 1))
-        });
-        let p = Surface::from_frame(self.kind, params).map(
+        type Inner = Jet<f64, 3>;
+        let size = [(self.a, 0), (self.b, 1), (self.c, 2)];
+        let [a, b, c] = size.map(|(x, k)| Jet::<Inner, 2>::from_inner(Inner::variable(x, k)));
+        let p = shape(
+            self.kind,
+            [&a, &b, &c],
             Jet::variable(Inner::cst(u), 0),
             Jet::variable(Inner::cst(v), 1),
         );
-        let slopes = |f: &dyn Fn(usize) -> f64| -> P { std::array::from_fn(f) };
+        let turned = |f: &dyn Fn(usize) -> f64| -> P {
+            let (i, j, k) = (f(0), f(1), f(2));
+            std::array::from_fn(|m| self.x[m] * i + self.y[m] * j + self.z[m] * k)
+        };
+        let axis = |k: usize, w: f64| std::array::from_fn(|m| if m == k { w } else { 0.0 });
+        let mut rates = Vec::with_capacity(FRAME);
+        for k in 0..FRAME {
+            // The position is linear in the origin and in each axis.
+            let [p, su, sv] = match k {
+                0..=2 => [axis(k, 1.0), [0.0; 3], [0.0; 3]],
+                3..=11 => {
+                    let p = &p[k / 3 - 1];
+                    [p.v.v, p.d[0].v, p.d[1].v].map(|w| axis(k % 3, w))
+                }
+                _ => [
+                    turned(&|i| p[i].v.d[k - 12]),
+                    turned(&|i| p[i].d[0].d[k - 12]),
+                    turned(&|i| p[i].d[1].d[k - 12]),
+                ],
+            };
+            rates.push(Rate {
+                param: k,
+                p,
+                su,
+                sv,
+            });
+        }
         Motion {
-            p: slopes(&|i| p[i].v.v),
-            su: slopes(&|i| p[i].d[0].v),
-            sv: slopes(&|i| p[i].d[1].v),
-            rates: (0..FRAME)
-                .map(|k| Rate {
-                    param: k,
-                    p: slopes(&|i| p[i].v.d[k]),
-                    su: slopes(&|i| p[i].d[0].d[k]),
-                    sv: slopes(&|i| p[i].d[1].d[k]),
-                })
-                .collect(),
+            p: add(&self.origin, &turned(&|i| p[i].v.v)),
+            su: turned(&|i| p[i].d[0].v),
+            sv: turned(&|i| p[i].d[1].v),
+            rates,
         }
     }
 }
@@ -576,7 +835,23 @@ impl Surface<f64> {
         let (su, cu) = u.sin_cos();
         // Components along x, y and z, then their rates in u, v and b.
         let zero3 = [0.0; 3];
+        let mut bends = vec![];
         let [c, du, dv, db] = match self.kind {
+            Kind::Helix => {
+                type J = Jet<f64, 4>;
+                let at = [u, v, self.a, self.c];
+                let mut i = 0;
+                let [u, v, a, c] = at.map(|x| {
+                    i += 1;
+                    J::variable(x, i - 1)
+                });
+                let ((su, cu), (sv, cv)) = (u.sin_cos(), v.sin_cos());
+                let side = sv / (a * a + c * c).sqrt();
+                let n = [cu * cv + su * side * c, su * cv - cu * side * c, side * a];
+                let rate = |k: usize| -> P { n.map(|x| x.d[k]) };
+                bends = vec![(12, rate(2)), (14, rate(3))];
+                [n.map(|x| x.v), rate(0), rate(1), zero3]
+            }
             Kind::Plane => [[0.0, 0.0, 1.0], zero3, zero3, zero3],
             Kind::Cylinder => [[cu, su, 0.0], [-su, cu, 0.0], zero3, zero3],
             Kind::Cone => {
@@ -607,7 +882,8 @@ impl Surface<f64> {
         for (i, w) in c.iter().enumerate() {
             rates.extend((0..3).map(|k| (3 * (i + 1) + k, axis(k, *w))));
         }
-        rates.push((FRAME - 1, mix(&db)));
+        rates.push((13, mix(&db)));
+        rates.extend(bends.iter().map(|(k, d)| (*k, mix(d))));
         NormalMotion {
             n: mix(&c),
             nu: mix(&du),

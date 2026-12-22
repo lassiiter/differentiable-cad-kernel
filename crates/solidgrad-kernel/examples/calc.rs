@@ -9,6 +9,9 @@
 //! `rounded` extrudes a rectangle with round corners: width, depth, radius, height.
 //! `polygon` takes the x and y of each corner, the number of corners and a height.
 //! `turned` takes corners as `polygon` does, as radius and height, and an angle in degrees.
+//! `loft` takes sections, each as x and y of every corner and then z, followed by the
+//! number of corners and the number of sections.
+//! `helix` takes the radii of the bar and of the helix, its height and its turns.
 //! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
 //! and `common` combine two solids.
 
@@ -132,6 +135,25 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                 };
                 let angle = angle * Var::from(std::f64::consts::PI / 180.0);
                 revolve(&name, &frame, &polygon(&points), &axis(3), &axis(2), &angle)?
+            }
+            "loft" => {
+                let [n, m] = st.numbers();
+                let mut sections: Vec<(Frame, Vec<Side>)> = (0..m.v as usize)
+                    .map(|_| {
+                        let mut frame = Frame::ground();
+                        frame.origin[2] = st.number();
+                        let mut points: Vec<Point2> =
+                            (0..n.v as usize).map(|_| st.numbers()).collect();
+                        points.reverse();
+                        (frame, polygon(&points))
+                    })
+                    .collect();
+                sections.reverse();
+                loft(&name, &sections, false)?
+            }
+            "helix" => {
+                let [tube, radius, height, turns] = st.numbers();
+                helix(&name, tube, radius, height, turns)?
             }
             "sphere" => sphere(&name, st.number())?,
             "shift" => {

@@ -252,7 +252,9 @@ impl Curve {
         let size = bounds.diagonal();
         let pinned = self.pinned[0];
         let mut h = 0.25 * size;
-        while bounds.contains(&self.nodes.last().unwrap().p) {
+        // Past the margin of a freeform surface there is nothing to follow.
+        let on = |p: &P| bounds.contains(p) && !a.runs_out(p) && !b.runs_out(p);
+        while on(&self.nodes.last().unwrap().p) {
             if self.nodes.len() > 100_000 {
                 return Err(Error::Inconsistent("curve did not end"));
             }

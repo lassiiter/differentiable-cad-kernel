@@ -90,13 +90,33 @@ pub(crate) struct Outline {
     wraps: Vec<(f64, f64)>,
     /// Where such positions are measured from.
     home: f64,
+    /// The length of `u` that the surface has, and whether it then repeats.
+    around: (f64, bool),
 }
 
 impl Outline {
+    fn past_home(&self, u: f64) -> f64 {
+        let (length, repeats) = self.around;
+        if repeats {
+            (u - self.home).rem_euclid(length)
+        } else {
+            u - self.home
+        }
+    }
+
+    fn turned(&self, u: f64) -> f64 {
+        let (length, repeats) = self.around;
+        if repeats {
+            u.rem_euclid(length)
+        } else {
+            u
+        }
+    }
+
     /// Whether the start of `v` at this `u` is in the face, given whether it
     /// is at the surface's home.
     pub fn base_at(&self, base: bool, u: f64) -> f64 {
-        let u = (u - self.home).rem_euclid(TAU);
+        let u = self.past_home(u);
         let passed = self.wraps.iter().filter(|w| w.0 <= u);
         base as u8 as f64 + passed.map(|w| w.1).sum::<f64>()
     }
@@ -104,7 +124,7 @@ impl Outline {
     /// The stretches of `u` over which the start of `v` is in the face.
     pub fn base_ranges(&self, base: bool) -> Vec<(f64, f64)> {
         let mut at: Vec<f64> = self.wraps.iter().map(|w| w.0).collect();
-        at.extend([0.0, TAU]);
+        at.extend([0.0, self.around.0]);
         at.sort_by(f64::total_cmp);
         let pairs = at.windows(2);
         let pairs = pairs.map(|w| (w[0] + self.home, w[1] + self.home));
@@ -120,7 +140,7 @@ impl Outline {
         for (i, side) in self.sides.iter().enumerate() {
             for w in side.marks.windows(2) {
                 let rise = (w[1].v - w[0].v + 0.5 * TAU).rem_euclid(TAU) - 0.5 * TAU;
-                out.push((i, w[0].u.rem_euclid(TAU), w[0].v, -side.way * rise));
+                out.push((i, self.turned(w[0].u), w[0].v, -side.way * rise));
             }
         }
         out
@@ -129,7 +149,7 @@ impl Outline {
     /// Places in `u` where the outline has marks, in order.
     pub fn stops(&self) -> Vec<f64> {
         let marks = self.sides.iter().flat_map(|s| &s.marks);
-        let mut out: Vec<f64> = marks.map(|m| m.u.rem_euclid(TAU)).collect();
+        let mut out: Vec<f64> = marks.map(|m| self.turned(m.u)).collect();
         out.sort_by(f64::total_cmp);
         out
     }
@@ -300,7 +320,7 @@ impl Solid {
         for s in [a, b, s] {
             spans = self.split_at_breaks(e, s, spans)?;
         }
-        if s.closes_twice() {
+        if s.is_tube() {
             spans = self.split_at_cut(e, s, spans)?;
         }
         let mut out = vec![spans[0]];
@@ -438,10 +458,16 @@ impl Solid {
             let room = |q: &(f64, f64, f64)| far(q.1, v) + 1.0 - q.2;
             seen.iter().map(room).fold(f64::INFINITY, f64::min)
         });
-        let home = best(&|u| {
-            let room = |q: &(f64, f64, f64)| far(q.0, u).hypot(far(q.1, cut));
-            seen.iter().map(room).fold(f64::INFINITY, f64::min)
-        });
+        // No face reaches the ends of a helix.
+        let home = s.span.map_or_else(
+            || {
+                best(&|u| {
+                    let room = |q: &(f64, f64, f64)| far(q.0, u).hypot(far(q.1, cut));
+                    seen.iter().map(room).fold(f64::INFINITY, f64::min)
+                })
+            },
+            |span| span.lo,
+        );
         let record = &mut self.surfaces[i];
         (record.shape.cut, record.source.cut) = (cut, cut);
         (record.shape.home, record.source.home) = (home, home);
@@ -453,7 +479,7 @@ impl Solid {
     pub(crate) fn clear_poles(&mut self) -> Result<()> {
         for i in 0..self.surfaces.len() {
             let s = &self.surfaces[i].shape;
-            if s.closes_twice() {
+            if s.is_tube() {
                 self.clear_cut(i)?;
                 continue;
             }
@@ -546,7 +572,7 @@ impl Solid {
             out.push(side);
         }
         let mut wraps = Vec::new();
-        if s.closes_twice() {
+        if s.is_tube() {
             for (side, w) in out
                 .iter()
                 .flat_map(|s| s.marks.windows(2).map(move |w| (s, w)))
@@ -559,7 +585,7 @@ impl Solid {
                     }
                     let grows = (mid < m.v) == first;
                     let change = if grows { -side.way } else { side.way };
-                    wraps.push(((m.u - s.home).rem_euclid(TAU), change));
+                    wraps.push((s.u_turn(m.u - s.home), change));
                 }
             }
         }
@@ -567,6 +593,7 @@ impl Solid {
             sides: out,
             wraps,
             home: s.home,
+            around: (s.u_ends().1 - s.u_ends().0, s.period().is_some()),
         })
     }
 
@@ -628,7 +655,10 @@ impl Solid {
                 }
                 if (f >= 0.0) != (g >= 0.0) {
                     push(last, next)?;
-                } else if last.rate * next.rate < 0.0 && last.rate * f < 0.0 {
+                } else if last.rate * next.rate < 0.0
+                    && last.rate * f < 0.0
+                    && f.abs().min(g.abs()) < (last.rate - next.rate).abs() * (next.t - last.t)
+                {
                     // The span turns back towards the line. Find how close it
                     // comes, and count both crossings if it goes past.
                     let (mut a, mut b) = (last.t, next.t);

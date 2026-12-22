@@ -178,7 +178,9 @@ pub fn intersect_where(
                 continue;
             };
             if bounds.contains(&q) {
-                seeds.push(q);
+                if !a.runs_out(&q) && !b.runs_out(&q) {
+                    seeds.push(q);
+                }
                 continue;
             }
             if r < FLOOR * size {

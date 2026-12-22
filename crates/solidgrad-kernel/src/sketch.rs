@@ -448,6 +448,8 @@ pub fn extrude(
         b: zero(),
         cut: 0.0,
         home: 0.0,
+        c: 0.0.into(),
+        span: None,
         net: None,
     };
     let down = up.clone().map(|v| -v);
@@ -500,6 +502,8 @@ pub fn extrude(
                         b: zero(),
                         cut: 0.0,
                         home: 0.0,
+                        c: 0.0.into(),
+                        span: None,
                         net: None,
                     }
                 }

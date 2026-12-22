@@ -433,8 +433,12 @@ fn section(
                         return Ok(false);
                     }
                 }
-                // Checking the faces costs more than splitting a large box.
-                Ok(r > 0.002 * size || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?)
+                // Checking the faces costs more than splitting a box, so check
+                // now and then only.
+                let level = (0.002 * size / r).log2();
+                Ok(level < 0.0
+                    || level.rem_euclid(3.0) >= 1.0
+                    || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?)
             };
             let (curves, met) = intersect_where(sa, sb, &room, size, CURVE_TOL * size, matters)?;
             for touch in met.iter().filter(|m| m.arms.is_empty()) {
@@ -1220,7 +1224,7 @@ fn split_face(out: &mut Solid, whole: Face) -> Result<()> {
         return Ok(());
     }
     let s = out.surfaces[whole.surface].shape.clone();
-    if s.closes_twice() {
+    if s.is_tube() {
         return split_tube(out, &s, whole);
     }
     let coedges: Vec<Coedge> = whole.loops.iter().flatten().copied().collect();
@@ -1304,10 +1308,11 @@ fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
         .collect();
     let outline = out.outline(s, whole.sense, &coedges)?;
     let mut stops = outline.stops();
-    stops.extend([0.0, TAU]);
+    let (first, last) = s.u_ends();
+    stops.extend([first, last]);
     stops.sort_by(f64::total_cmp);
     stops.dedup_by(|b, a| *b - *a < 1e-9);
-    let mut lines = vec![s.home.rem_euclid(TAU)];
+    let mut lines = vec![s.u_turn(s.home)];
     for w in stops.windows(2) {
         let steps = ((w[1] - w[0]) / 0.2).ceil();
         let at = |k: usize| w[0] + (k as f64 + 0.483) / steps * (w[1] - w[0]);
@@ -1353,7 +1358,7 @@ fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
                 join(&mut group, a.2, b.2);
             }
         }
-        if u == s.home.rem_euclid(TAU) {
+        if u == s.u_turn(s.home) {
             home = Some(row.first().filter(|r| r.0 == start).map(|r| r.2));
         }
         rows.push(row);
@@ -1381,7 +1386,11 @@ fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
         let Some(f) = mine.max_by(|a, b| a.3.abs().total_cmp(&b.3.abs())) else {
             continue;
         };
-        let ahead = |k: &usize| ((lines[*k] - f.1) * f.3.signum() - 1e-9).rem_euclid(TAU);
+        let ahead = |k: &usize| {
+            let gap = (lines[*k] - f.1) * f.3.signum() - 1e-9;
+            let past = if gap < 0.0 { f64::INFINITY } else { gap };
+            s.period().map_or(past, |p| gap.rem_euclid(p))
+        };
         let next = (0..lines.len())
             .min_by(|a, b| ahead(a).total_cmp(&ahead(b)))
             .unwrap();

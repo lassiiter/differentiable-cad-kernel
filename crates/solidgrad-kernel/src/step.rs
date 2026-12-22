@@ -64,6 +64,9 @@ impl Writer {
         if let Some(n) = &s.net {
             return self.spline(n);
         }
+        if let Some(net) = s.fitted() {
+            return self.spline(&net);
+        }
         // STEP cones need a positive half-angle.
         let flip = s.kind == Kind::Cone && s.b < 0.0;
         let z = scale(&s.z, &if flip { -1.0 } else { 1.0 });
@@ -81,7 +84,7 @@ impl Writer {
             Kind::Cone => format!("CONICAL_SURFACE('',#{at},{a},{})", real(s.b.abs())),
             Kind::Sphere => format!("SPHERICAL_SURFACE('',#{at},{a})"),
             Kind::Torus => format!("TOROIDAL_SURFACE('',#{at},{a},{})", real(s.b)),
-            Kind::Spline => unreachable!("handled above"),
+            Kind::Helix | Kind::Spline => unreachable!("handled above"),
         })
     }
 }

@@ -21,6 +21,18 @@ fn across(s: Solid, by: [Var; 3]) -> Solid {
     s.moved(Y, FRAC_PI_2.into(), by)
 }
 
+/// A square turned by `angle`, as a loft section at height `z`.
+fn square(half: &Var, angle: f64, z: Var) -> (Frame, Vec<Side>) {
+    let (s, c) = angle.sin_cos();
+    let corner = |i: f64, j: f64| -> Point2 {
+        [i * c - j * s, i * s + j * c].map(|k| half.clone() * Var::from(k))
+    };
+    let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+    let mut frame = Frame::ground();
+    frame.origin[2] = z;
+    (frame, polygon(&corners.map(|(i, j)| corner(i, j))))
+}
+
 /// Parameters are listed next to each part in `validation/occt/gate.py`.
 pub fn build(name: &str, p: &[Var]) -> Result<Solid> {
     let p = |i: usize| p[i].clone();
@@ -281,6 +293,30 @@ fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
                 [c(4.0), p(1) + p(1)],
             ];
             turned("pulley", &ring, p(2))
+        }
+        // half-width below, half-width above, hole radius
+        "tapered_loft" => {
+            let top = square(&p(1), 0.0, c(20.0));
+            let body = loft("loft", &[square(&p(0), 0.0, c(0.0)), top], false)?;
+            let hole = shifted(cylinder("hole", p(2), c(40.0))?, fixed([1.0, 1.0, -10.0]));
+            boolean(&body, &hole, Op::Difference)
+        }
+        // half-width below, half-width above, height
+        "twisted_loft" => {
+            let top = square(&p(1), 0.5, p(2));
+            loft("loft", &[square(&p(0), 0.0, c(0.0)), top], false)
+        }
+        // bar radius, helix radius, height, turns
+        "spring" => helix("spring", p(0), p(1), p(2), p(3)),
+        // bar radius, helix radius, height
+        "cut_spring" => {
+            let spring = helix("spring", p(0), p(1), p(2), c(1.7))?;
+            let room = block("room", [c(20.0), c(20.0), p(2) - c(2.0)])?;
+            boolean(
+                &spring,
+                &shifted(room, fixed([-10.0, -10.0, 1.0])),
+                Op::Intersection,
+            )
         }
         // plate radius, boss radius, blend radius
         "blended_boss" => {

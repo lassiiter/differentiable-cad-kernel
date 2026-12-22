@@ -104,7 +104,7 @@ pub(crate) fn lay_out(
         uv.extend(chart.extra.iter().map(|e| e.at));
         walks.push(Loop { nodes, turns });
     }
-    if !s.closes_twice() {
+    if !s.is_tube() {
         return Ok((chart, walks));
     }
     let area = |chart: &Chart, uv: &[[f64; 2]], w: &Loop| -> f64 {
@@ -119,6 +119,9 @@ pub(crate) fn lay_out(
         }
     };
     if walks.iter().any(|w| w.turns != 0) {
+        if s.period().is_none() {
+            return Ok((chart, walks));
+        }
         // A band. Everything else lies less than a turn above its lower rim.
         let low = walks.iter().position(|w| w.turns > 0).ok_or(FAILED)?;
         let low_at = |uv: &[[f64; 2]], x: f64| {
@@ -164,7 +167,8 @@ pub(crate) fn lay_out(
         for w in walks.iter().enumerate().filter(|w| w.0 != outer) {
             let p = uv[w.1.nodes[0]];
             let laps = [0.0, TAU, -TAU];
-            let all = laps.iter().flat_map(|x| laps.map(|y| [*x, y]));
+            let along: &[f64] = if s.period().is_some() { &laps } else { &[0.0] };
+            let all = along.iter().flat_map(|x| laps.map(|y| [*x, y]));
             let by = { all }.find(|by| inside([p[0] + by[0], p[1] + by[1]]));
             shift(&chart, uv, w.1, by.ok_or(FAILED)?);
         }

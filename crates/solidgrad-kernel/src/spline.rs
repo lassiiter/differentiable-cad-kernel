@@ -12,6 +12,8 @@ use std::sync::Mutex;
 const MARGIN: f64 = 0.1;
 /// Pieces are divided until their normals fit in a cone this narrow (radians).
 const CONE: f64 = 0.15;
+/// Pieces are also divided until their tangents turn less than this in all.
+const FAN: f64 = 0.15;
 
 /// Degrees and knots of a surface. Poles are stored apart, row by row in `v`.
 #[derive(Clone, Debug, PartialEq)]
@@ -38,6 +40,19 @@ impl Grid {
                 .collect()
         });
         Grid { degree, knots }
+    }
+
+    /// Bézier pieces between these knots, joined at their ends.
+    pub fn pieces(degree: usize, breaks: [&[f64]; 2]) -> Self {
+        let knots = breaks.map(|b| {
+            let last = b.len() - 1;
+            let repeat = |(i, t): (usize, &f64)| vec![*t; degree + (i == 0 || i == last) as usize];
+            b.iter().enumerate().flat_map(repeat).collect()
+        });
+        Grid {
+            degree: [degree; 2],
+            knots,
+        }
     }
 
     /// The same grid walked backwards in `u`.
@@ -284,17 +299,22 @@ impl Tree {
             (axis, least, if least > 0.0 { widest } else { 1.0 })
         };
         let ((tu, a, wu), (tv, b, wv)) = (fan(&du), fan(&dv));
-        let n = cross(&tu, &tv);
-        let spread = (wu + wv + wu * wv) / norm(&n);
-        let axis = unit(&n);
+        // The normal is a mean of the products of the control tangents. Those
+        // of a flat piece agree, however much its tangents fan out.
+        let normals: Vec<P> = du
+            .iter()
+            .flat_map(|x| dv.iter().map(move |y| cross(x, y)))
+            .collect();
+        let (axis, least, widest) = fan(&normals);
+        let spread = if least > 0.0 { widest } else { 1.0 };
+        let turn = wu.asin() + wv.asin();
         let (mut cone, mut curvature) = (2.0, f64::INFINITY);
-        if spread < 1.0 {
+        if spread < 1.0 && a > 0.0 && b > 0.0 {
             cone = spread.asin();
             let most = |d: &[P]| {
                 let along_normal = |x: &P| dot(x, &axis).abs() + spread * norm(x);
                 d.iter().map(along_normal).fold(0.0, f64::max)
             };
-            let turn = wu.asin() + wv.asin();
             let lean = (dot(&tu, &tv).abs().acos() - turn).max(0.0).cos();
             let (l, m, n) = (
                 most(&duu) / (a * a),
@@ -312,10 +332,12 @@ impl Tree {
             curvature,
             parts: None,
         });
-        if cone > CONE && depth < 24 {
+        if (cone > CONE || turn > FAN) && depth < 24 {
             // Split across the direction in which the tangents change most.
-            let bend = |d: &[P]| d.iter().map(norm).fold(0.0, f64::max);
-            let k = (bend(&dvv) > bend(&duu)) as usize;
+            let most = |d: &[P]| d.iter().map(norm).fold(0.0, f64::max);
+            let (x, y, twist) = (most(&du), most(&dv), most(&duv));
+            let bend = [most(&duu) / x + twist / y, most(&dvv) / y + twist / x];
+            let k = (bend[1] > bend[0]) as usize;
             let mid = 0.5 * (rect[k].0 + rect[k].1);
             let (mut low, mut high) = (rect, rect);
             low[k].1 = mid;
@@ -401,9 +423,10 @@ impl Tree {
         None
     }
 
-    /// Closest distance to the outer rim along the sides of a piece on it.
-    fn rim(&self, q: &P, piece: &Piece) -> f64 {
-        let mut best = f64::INFINITY;
+    /// Closest distance to the outer rim along the sides of a piece on it, and
+    /// where on the rim that is.
+    fn rim(&self, q: &P, piece: &Piece) -> (f64, [f64; 2]) {
+        let mut best = (f64::INFINITY, [0.5; 2]);
         for k in 0..2 {
             let ends = self.grid.reach(k);
             for (side, end) in [(piece.rect[k].0, ends.0), (piece.rect[k].1, ends.1)] {
@@ -424,7 +447,10 @@ impl Tree {
                     let d = if k == 0 { s.sv } else { s.su };
                     t = (t + dot(&sub(q, &s.p), &d) / dot(&d, &d)).clamp(lo, hi);
                 }
-                best = best.min(dist(&at(t).p, q));
+                let d = dist(&at(t).p, q);
+                if d < best.0 {
+                    best = (d, if k == 0 { [end, t] } else { [t, end] });
+                }
             }
         }
         best
@@ -495,7 +521,11 @@ impl Tree {
             if far {
                 open = open.min(gap);
             } else if !found.as_ref().is_some_and(inside) {
-                open = open.min(self.rim(q, piece));
+                let (d, at) = self.rim(q, piece);
+                if d < open {
+                    open = d;
+                    closest = (0.0, at[0], at[1]);
+                }
             }
         }
         match best {
@@ -508,8 +538,8 @@ impl Tree {
             },
             _ => {
                 let (u, v, normal) = match best {
-                    Some((u, v, _, n)) => (u, v, n),
-                    None => {
+                    Some((u, v, d, n)) if d.abs() < open => (u, v, n),
+                    _ => {
                         let s = self.local(closest.1, closest.2);
                         (closest.1, closest.2, unit(&cross(&s.su, &s.sv)))
                     }
@@ -554,7 +584,7 @@ impl Tree {
             if steep(p) {
                 return UNKNOWN;
             }
-            if self.rim(q, p) <= range {
+            if self.rim(q, p).0 <= range {
                 return UNKNOWN;
             }
             curvature = curvature.max(p.curvature);

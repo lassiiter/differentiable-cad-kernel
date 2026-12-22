@@ -26,7 +26,21 @@ const PARTS: &[(&str, &[f64])] = &[
     ("slotted_bar", &[12.0, 6.0, 9.0, 3.0, 15.0]),
     ("wavy_block_with_hole", &[12.0, 3.0, 4.0]),
     ("wavy_block_with_side_hole", &[12.0, 3.0, 2.0]),
+    ("torus", &[15.0, 5.0]),
+    ("half_torus", &[15.0, 5.0, 20.0]),
+    ("sliced_torus", &[15.0, 5.0, 2.0]),
+    ("drilled_torus", &[15.0, 5.0, 2.0]),
+    ("drilled_sharp_cone", &[10.0, 25.0, 2.0]),
+    ("funnel", &[10.0, 25.0]),
+    ("turned_pulley", &[20.0, 5.0, 90.0]),
+    ("blended_boss", &[20.0, 8.0, 3.0]),
 ];
+
+/// `PARTS`, or those with `ONLY` in their name.
+fn parts() -> impl Iterator<Item = &'static (&'static str, &'static [f64])> {
+    let only = std::env::var("ONLY").unwrap_or_default();
+    PARTS.iter().filter(move |p| p.0.contains(&only))
+}
 
 fn volume(m: &Mesh) -> f64 {
     let six = |t: &[u32; 3]| {
@@ -72,7 +86,7 @@ fn check_shape(name: &str, m: &Mesh) {
 
 #[test]
 fn meshes_are_closed_and_converge() {
-    for (name, values) in PARTS {
+    for (name, values) in parts() {
         let solid = build(name, &Var::parameters(values)).unwrap();
         let exact = solid.measure().unwrap().volume.value;
         // The mean distance of triangle middles from the surface.
@@ -107,7 +121,7 @@ fn meshes_are_closed_and_converge() {
 
 #[test]
 fn rates_match_building_again() {
-    for (name, values) in PARTS {
+    for (name, values) in parts() {
         let shape = |k: usize, by: f64| {
             let mut v = values.to_vec();
             v[k] += by;

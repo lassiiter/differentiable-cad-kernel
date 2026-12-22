@@ -27,6 +27,7 @@ fn around(kind: Kind, z: Var, up: f64, a: Var, b: Var) -> Surface<Var> {
         a,
         b,
         cut: 0.0,
+        home: 0.0,
         net: None,
     }
 }

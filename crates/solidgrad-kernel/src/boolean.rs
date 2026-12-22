@@ -1307,12 +1307,13 @@ fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
     stops.extend([0.0, TAU]);
     stops.sort_by(f64::total_cmp);
     stops.dedup_by(|b, a| *b - *a < 1e-9);
-    let mut lines: Vec<f64> = vec![0.0];
+    let mut lines = vec![s.home.rem_euclid(TAU)];
     for w in stops.windows(2) {
         let steps = ((w[1] - w[0]) / 0.2).ceil();
         let at = |k: usize| w[0] + (k as f64 + 0.483) / steps * (w[1] - w[0]);
         lines.extend((0..steps as usize).map(at));
     }
+    lines.sort_by(f64::total_cmp);
     // Groups join loops with stretches of the lines that lie in the face.
     let n = whole.loops.len();
     let mut group: Vec<usize> = (0..n).collect();
@@ -1352,7 +1353,7 @@ fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
                 join(&mut group, a.2, b.2);
             }
         }
-        if home.is_none() {
+        if u == s.home.rem_euclid(TAU) {
             home = Some(row.first().filter(|r| r.0 == start).map(|r| r.2));
         }
         rows.push(row);

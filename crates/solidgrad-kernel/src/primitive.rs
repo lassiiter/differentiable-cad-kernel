@@ -23,6 +23,7 @@ fn frame(kind: Kind, origin: V3<Var>, x: P, z: P, a: Var, b: Var) -> Surface<Var
         a,
         b,
         cut: 0.0,
+        home: 0.0,
         net: None,
     }
 }

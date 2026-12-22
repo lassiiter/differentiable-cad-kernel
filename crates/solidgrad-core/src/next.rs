@@ -168,6 +168,27 @@ fn shift(by: Vec3) -> Placement {
     Placement::rotation(&[0.0, 0.0, 1.0].map(Var::from), &0.0.into(), by)
 }
 
+/// Turn the z axis to a unit normal, then shift.
+fn facing(z: Vec3, by: Vec3) -> Placement {
+    // The helper axis is fixed, so the frame changes smoothly with `z`.
+    let k = (0..3).min_by(|&a, &b| z[a].v.abs().total_cmp(&z[b].v.abs())).unwrap();
+    let cross = |a: &Vec3, b: &Vec3| -> Vec3 {
+        std::array::from_fn(|i| {
+            let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+            a[j].clone() * b[k].clone() - a[k].clone() * b[j].clone()
+        })
+    };
+    let side: Vec3 = std::array::from_fn(|i| Var::from((i == k) as u8 as f64));
+    let x = cross(&side, &z);
+    let len = x.iter().fold(Var::from(0.0), |s, a| s + a.clone() * a.clone()).sqrt();
+    let x = x.map(|a| a / len.clone());
+    let y = cross(&z, &x);
+    Placement {
+        turn: std::array::from_fn(|i| [x[i].clone(), y[i].clone(), z[i].clone()]),
+        ..shift(by)
+    }
+}
+
 /// Rotate about an axis through a point.
 fn swing(origin: &Vec3, axis: &Vec3, angle: &Var) -> Placement {
     shift(origin.clone().map(|v| -v))
@@ -404,8 +425,23 @@ fn operate(
                 swing(&origin, &axis, &(step.clone() * Var::from(c)))
             })
         }
-        NodeOp::Torus { .. } | NodeOp::SweepCircle { .. } => missing("a torus"),
-        NodeOp::Revolve { .. } => missing("revolve"),
+        NodeOp::Torus { major_radius, minor_radius, .. } => {
+            let [a, b] = at.all([major_radius, minor_radius])?;
+            kernel::torus(&name("torus"), a, b).map_err(fail)
+        }
+        NodeOp::SweepCircle { profile_radius, path_center, path_radius, path_normal, .. } => {
+            let [r, big] = at.all([profile_radius, path_radius])?;
+            let normal = unit(&at.vec3(path_normal)?, "a path normal")?;
+            let ring = kernel::torus(&name("sweep"), big, r).map_err(fail)?;
+            Ok(ring.placed(&facing(normal, at.vec3(path_center)?)))
+        }
+        NodeOp::Revolve { profile, axis_origin, axis_dir, angle_deg } => {
+            let (frame, rings) = at.profile(profile, &[])?;
+            let (origin, axis) = (at.vec3(axis_origin)?, at.vec3(axis_dir)?);
+            let angle = radians(at.get(angle_deg)?);
+            kernel::revolve(&name("revolve"), &frame, &rings[0], &origin, &axis, &angle)
+                .map_err(fail)
+        }
         NodeOp::Loft { .. } => missing("loft"),
         NodeOp::SweepHelix { .. } => missing("a helical sweep"),
         NodeOp::Fillet { .. } | NodeOp::EdgeBlend { .. } => missing("edge blends"),
@@ -590,6 +626,7 @@ impl Capture {
                 Kind::Cylinder => c.cylinder += 1,
                 Kind::Cone => c.cone += 1,
                 Kind::Sphere => c.sphere += 1,
+                Kind::Torus => c.torus += 1,
                 Kind::Spline => c.bspline += 1,
             }
         }

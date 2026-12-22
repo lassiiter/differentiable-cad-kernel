@@ -220,6 +220,97 @@ fn shaped(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
             let drill = across(cylinder("drill", p(2), c(50.0))?, fixed([-5.0, 15.0, 8.0]));
             boolean(&wavy(&p(0), &p(1)), &drill, Op::Difference)
         }
+        _ => round(name, p),
+    }
+}
+
+/// Turn corners, given by radius and height, around the z axis.
+pub fn turned(name: &str, points: &[Point2], degree: Var) -> Result<Solid> {
+    let axis = |k: usize| fixed(std::array::from_fn(|i| (i == k) as u8 as f64));
+    let frame = Frame {
+        origin: axis(3),
+        x: axis(0),
+        y: axis(2),
+    };
+    let ring = polygon(points);
+    revolve(name, &frame, &ring, &axis(3), &axis(2), &degrees(&degree))
+}
+
+/// Tori, sharp cones and turned parts.
+fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
+    let c = |v: f64| Var::from(v);
+    match name {
+        // ring and tube radius
+        "torus" => torus("ring", p(0), p(1)),
+        // ring and tube radius, turn of the cut
+        "half_torus" => {
+            let half = shifted(
+                block("half", fixed([60.0, 30.0, 20.0]))?,
+                fixed([-30.0, 0.0, -10.0]),
+            );
+            let half = half.moved([0.0, 0.0, 1.0], degrees(&p(2)), fixed([0.0; 3]));
+            boolean(&torus("ring", p(0), p(1))?, &half, Op::Intersection)
+        }
+        // ring and tube radius, height of the slice
+        "sliced_torus" => {
+            let slab = shifted(
+                block("slab", fixed([60.0, 60.0, 20.0]))?,
+                [c(-30.0), c(-30.0), p(2)],
+            );
+            boolean(&torus("ring", p(0), p(1))?, &slab, Op::Difference)
+        }
+        // ring, tube and hole radius
+        "drilled_torus" => {
+            let drill = across(cylinder("drill", p(2), c(60.0))?, fixed([-30.0, 1.0, 1.0]));
+            boolean(&torus("ring", p(0), p(1))?, &drill, Op::Difference)
+        }
+        // radius, height, hole radius
+        "drilled_sharp_cone" => {
+            let drill = across(cylinder("drill", p(2), c(40.0))?, fixed([-20.0, 0.0, 8.0]));
+            boolean(&cone("cone", p(0), c(0.0), p(1))?, &drill, Op::Difference)
+        }
+        // radius, height
+        "funnel" => cone("cone", c(0.0), p(0), p(1)),
+        // radius, wall, angle
+        "turned_pulley" => {
+            let ring = [
+                [c(4.0), c(0.0)],
+                [p(0), c(0.0)],
+                [p(0) - c(5.0), p(1)],
+                [p(0), p(1) + p(1)],
+                [c(4.0), p(1) + p(1)],
+            ];
+            turned("pulley", &ring, p(2))
+        }
+        // plate radius, boss radius, blend radius
+        "blended_boss" => {
+            let [big, small, r] = [p(0), p(1), p(2)];
+            let arc = Some((small.clone() + r.clone(), c(6.0) + r.clone()));
+            let mut ring = vec![
+                side(c(0.0), c(0.0), None),
+                side(big.clone(), c(0.0), None),
+                side(big, c(6.0), None),
+                side(small.clone() + r.clone(), c(6.0), arc),
+                side(small.clone(), c(6.0) + r, None),
+                side(small, c(20.0), None),
+                side(c(0.0), c(20.0), None),
+            ];
+            ring[3].arc.as_mut().unwrap().1 = false;
+            let axis = |k: usize| fixed(std::array::from_fn(|i| (i == k) as u8 as f64));
+            let frame = Frame {
+                origin: axis(3),
+                x: axis(0),
+                y: axis(2),
+            };
+            revolve(
+                "boss",
+                &frame,
+                &ring,
+                &axis(3),
+                &axis(2),
+                &degrees(&c(360.0)),
+            )
+        }
         _ => Err(Error::InvalidInput("unknown part")),
     }
 }

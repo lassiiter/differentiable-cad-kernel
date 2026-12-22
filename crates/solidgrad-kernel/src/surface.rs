@@ -46,6 +46,8 @@ pub struct Surface<T = f64> {
     pub b: T,
     /// Where `v` starts on a torus, which closes in both directions.
     pub cut: f64,
+    /// The `u` on that line of the point that says whether a face covers it.
+    pub home: f64,
     pub net: Option<Net<T>>,
 }
 
@@ -152,6 +154,7 @@ impl<T: Real> Surface<T> {
             a: T::cst(0.0),
             b: T::cst(0.0),
             cut: 0.0,
+            home: 0.0,
             net: Some(Net {
                 grid,
                 poles,
@@ -216,13 +219,13 @@ impl<T: Real> Surface<T> {
             a: p[12].clone(),
             b: p[13].clone(),
             cut: 0.0,
+            home: 0.0,
             net: None,
         }
     }
 
     /// The same shape with its coordinates turned by a constant rotation. Rows
-    /// of `r` are the new axes in the old frame. A sphere allows any, and other
-    /// round surfaces a turn about their axis.
+    /// of `r` are the new axes in the old frame. Only a sphere allows this.
     pub fn turned(&self, r: &[P; 3]) -> Self {
         let axis = |w: &P| {
             let part = |a: &V3<T>, k: f64| scale(a, &T::cst(k));
@@ -253,6 +256,7 @@ impl<T: Real> Surface<T> {
         }
         Surface {
             cut: self.cut,
+            home: self.home,
             ..Surface::from_frame(self.kind, self.frame().map(|p| p.val()))
         }
     }
@@ -411,7 +415,7 @@ impl Surface<f64> {
 
     /// A point where `v` starts, for a surface with a base.
     pub fn base_point(&self) -> P {
-        self.point(0.0, self.tip().unwrap_or(self.v_range().0))
+        self.point(self.home, self.tip().unwrap_or(self.v_range().0))
     }
 
     /// Parameters where the surface is not smooth to all orders.
@@ -445,6 +449,15 @@ impl Surface<f64> {
         match self.kind {
             Kind::Torus => rho.min(self.b),
             _ => rho,
+        }
+    }
+
+    /// `u_delta` for `v`, which only a tube repeats.
+    pub fn v_delta(&self, a: f64, b: f64) -> f64 {
+        if self.closes_twice() {
+            (a - b) - TAU * ((a - b) / TAU).round()
+        } else {
+            a - b
         }
     }
 

@@ -23,6 +23,10 @@ CASES = {
     "wedge": ([10., 7.], lambda m, x, z: m.wedge(x, 12., z).mirror((-2., 0., 0.), (1., 0., 0.))),
     "prism": ([8., 5.], lambda m, r, h: m.prism(6, r, h).scale(1.5, 1.5, 1.5)),
     "rounded extrusion": ([4., 10.], slotted),
+    "drilled ring": ([15., 5., 2.], lambda m, a, b, r: m.torus(a, b) - m.cylinder(r, 40.).translate(15., 1., -20.)),
+    "bent bar": ([15., 5., 70.], lambda m, a, b, q: m.revolve([(a - b, 0.), (a + b, 0.), (a, 6.)], angle_deg=q)),
+    "tilted loop": ([12., 2., .3], lambda m, a, b, x: m.sweep_circle(b, a, path_normal=(x, .2, 1.), path_center=(x, 3., 1.))),
+    "sharp cone": ([9., 20.], lambda m, r, h: m.cone(r, 0., h)),
     "bolt circle": ([2., 14.], lambda m, r, x: m.cylinder(20., 6.) - m.cylinder(r, 20.).translate(x, 0., -5.)
                     .circular_pattern(5)),
     "row of holes": ([2., 9.], lambda m, r, s: m.cube(50., 20., 6.) - m.cylinder(r, 20.).translate(8., 10., -5.)

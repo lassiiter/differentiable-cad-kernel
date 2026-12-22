@@ -6,6 +6,7 @@
 
 mod ball;
 mod boolean;
+mod chart;
 mod curve;
 mod error;
 mod intersect;

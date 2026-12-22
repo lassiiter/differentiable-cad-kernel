@@ -88,13 +88,15 @@ pub(crate) struct Outline {
     /// Where a boundary crosses the line on which `v` starts again, by `u`.
     /// The face is entered there with `1`, as `u` grows, and left with `-1`.
     wraps: Vec<(f64, f64)>,
+    /// Where such positions are measured from.
+    home: f64,
 }
 
 impl Outline {
     /// Whether the start of `v` at this `u` is in the face, given whether it
-    /// is at `u = 0`.
+    /// is at the surface's home.
     pub fn base_at(&self, base: bool, u: f64) -> f64 {
-        let u = u.rem_euclid(TAU);
+        let u = (u - self.home).rem_euclid(TAU);
         let passed = self.wraps.iter().filter(|w| w.0 <= u);
         base as u8 as f64 + passed.map(|w| w.1).sum::<f64>()
     }
@@ -104,7 +106,8 @@ impl Outline {
         let mut at: Vec<f64> = self.wraps.iter().map(|w| w.0).collect();
         at.extend([0.0, TAU]);
         at.sort_by(f64::total_cmp);
-        let pairs = at.windows(2).map(|w| (w[0], w[1]));
+        let pairs = at.windows(2);
+        let pairs = pairs.map(|w| (w[0] + self.home, w[1] + self.home));
         pairs
             .filter(|(a, b)| b > a && self.base_at(base, 0.5 * (a + b)) > 0.5)
             .collect()
@@ -404,8 +407,8 @@ impl Solid {
         Ok(out)
     }
 
-    /// Turn a tube so that no edge meets its base point, and start `v` where
-    /// no edge runs along that line.
+    /// Start `v` of a tube where no edge runs along that line, and choose a
+    /// point there that no edge meets.
     fn clear_cut(&mut self, i: usize) -> Result<()> {
         let s = &self.surfaces[i].shape;
         let mut seen = Vec::new();
@@ -435,16 +438,13 @@ impl Solid {
             let room = |q: &(f64, f64, f64)| far(q.1, v) + 1.0 - q.2;
             seen.iter().map(room).fold(f64::INFINITY, f64::min)
         });
-        let turn = best(&|u| {
+        let home = best(&|u| {
             let room = |q: &(f64, f64, f64)| far(q.0, u).hypot(far(q.1, cut));
             seen.iter().map(room).fold(f64::INFINITY, f64::min)
         });
-        let (sin, cos) = turn.sin_cos();
-        let rows = [[cos, sin, 0.0], [-sin, cos, 0.0], [0.0, 0.0, 1.0]];
-        let mut turned = self.surfaces[i].source.turned(&rows);
-        turned.cut = cut;
-        self.surfaces[i].shape = turned.value();
-        self.surfaces[i].source = turned;
+        let record = &mut self.surfaces[i];
+        (record.shape.cut, record.source.cut) = (cut, cut);
+        (record.shape.home, record.source.home) = (home, home);
         Ok(())
     }
 
@@ -559,11 +559,15 @@ impl Solid {
                     }
                     let grows = (mid < m.v) == first;
                     let change = if grows { -side.way } else { side.way };
-                    wraps.push((m.u.rem_euclid(TAU), change));
+                    wraps.push(((m.u - s.home).rem_euclid(TAU), change));
                 }
             }
         }
-        Ok(Outline { sides: out, wraps })
+        Ok(Outline {
+            sides: out,
+            wraps,
+            home: s.home,
+        })
     }
 
     fn mark(&self, s: &Surface, side: &Side, t: f64) -> Result<Mark> {

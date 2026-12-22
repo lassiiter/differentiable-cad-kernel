@@ -6,6 +6,7 @@
 //! with slightly different parameters gives points by the same rules, so the
 //! rates are those of the mesh and not of an approximation to it.
 
+use crate::chart::{lay_out, Chart, Rim};
 use crate::error::{Error, Result};
 use crate::measure::gauss;
 use crate::patch::{way, Corner, Loop, Patch, Way};
@@ -53,7 +54,8 @@ enum Piece {
     /// Inner points are midpoints of two earlier nodes, some laps away.
     Sheet {
         /// Where the first node of each loop is, to within half a lap.
-        begins: Vec<f64>,
+        begins: Vec<[f64; 2]>,
+        chart: Chart,
         middles: Vec<[Corner; 2]>,
         tris: Vec<[usize; 3]>,
     },
@@ -320,7 +322,9 @@ impl Solid {
         };
         for (f, name) in self.faces.iter().zip(self.face_names()) {
             feed(name.as_bytes());
-            feed(&[(f.sense > 0.0) as u8, f.base as u8]);
+            // Where edges surround a face, `base` depends on how the surface's
+            // coordinates happen to be turned.
+            feed(&[(f.sense > 0.0) as u8, (f.base && f.loops.is_empty()) as u8]);
             for l in &f.loops {
                 for c in l {
                     feed(&(c.edge as u64).to_le_bytes());
@@ -385,7 +389,7 @@ impl Builder<'_> {
             };
         for s in e.between.into_iter().chain(e.on) {
             let shape = self.shape(s);
-            if !matches!(shape.kind, Kind::Cylinder | Kind::Cone) {
+            if !matches!(shape.kind, Kind::Cylinder | Kind::Cone | Kind::Torus) {
                 continue;
             }
             let ts = solid.spans_on(e, shape)?;
@@ -442,7 +446,9 @@ impl Builder<'_> {
                     }
                     let t = find(&off, w[0], w[1], up[1])?;
                     let x = solid.sample(e, t)?;
-                    let ahead = dot(&sub(&x.p, &center), &side) > 0.0;
+                    // Clearly on one side, or rounding would choose.
+                    let away = sub(&x.p, &center);
+                    let ahead = dot(&away, &side) > 0.1 * norm(&away);
                     if ahead && dot(&x.tangent, &n).abs() > steep {
                         return Ok((t, Anchor::Middle(n)));
                     }
@@ -695,60 +701,90 @@ impl Builder<'_> {
     fn sheet(&mut self, index: usize, f: &Face, loops: Vec<Vec<usize>>) -> Result<()> {
         let s = self.shape(f.surface).clone();
         let known = match self.like.map(|l| &l.faces[index]) {
-            Some(Piece::Sheet { begins, .. }) => Some(begins),
+            Some(Piece::Sheet { begins, chart, .. }) => Some((begins, chart)),
             _ => None,
         };
         // Points in surface coordinates, followed around each loop.
         let mut points: Vec<usize> = Vec::new();
         let mut uv: Vec<[f64; 2]> = Vec::new();
-        let mut walks = Vec::new();
-        let mut begins = Vec::new();
+        let mut rims = Vec::new();
         for (k, l) in loops.iter().enumerate() {
-            let mut last = known.map(|b| b[k]);
+            let mut last = known.map(|b| b.0[k]);
             let mut nodes = Vec::new();
+            let near = |q: [f64; 2], p: [f64; 2]| {
+                [p[0] + s.u_delta(q[0], p[0]), p[1] + s.v_delta(q[1], p[1])]
+            };
             for &i in l {
                 let q = s.project(&self.positions[i]);
-                let u = last.map_or(q.u, |u| u + s.u_delta(q.u, u));
-                last = Some(u);
+                let q = last.map_or([q.u, q.v], |p| near([q.u, q.v], p));
+                last = Some(q);
                 nodes.push(points.len());
                 points.push(i);
-                uv.push([u, q.v]);
+                uv.push(q);
             }
-            let (first, last) = (uv[nodes[0]][0], uv[uv.len() - 1][0]);
-            let gone = last + s.u_delta(first, last) - first;
-            let turns = s.period().map_or(0, |p| (gone / p).round() as i32);
-            begins.push(first);
-            walks.push(Loop { nodes, turns });
+            let first = uv[nodes[0]];
+            let back = near(first, uv[uv.len() - 1]);
+            let turns = [0, 1].map(|k| ((back[k] - first[k]) / TAU).round() as i32);
+            rims.push(Rim { nodes, turns });
         }
         let edge_nodes = uv.len();
-        let (middles, tris) = match self.like.map(|l| &l.faces[index]) {
-            Some(Piece::Sheet { middles, tris, .. }) => (middles.clone(), tris.clone()),
+        let firsts: Vec<usize> = rims.iter().map(|r| r.nodes[0]).collect();
+        let tip = self.solid.tip_of(f)?;
+        let (chart, middles, tris) = match self.like.map(|l| &l.faces[index]) {
+            Some(Piece::Sheet {
+                chart,
+                middles,
+                tris,
+                ..
+            }) => {
+                uv.extend(chart.extra.iter().map(|e| match tip {
+                    Some(v) if e.tip => [e.at[0], v],
+                    _ => e.at,
+                }));
+                (chart.clone(), middles.clone(), tris.clone())
+            }
             Some(_) => return Err(Error::Inconsistent("a face changed its kind")),
-            None => self.divide(&s, f.sense, &uv, walks)?,
+            None => {
+                let step = self.step / self.finer as f64;
+                let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, tip, step)?;
+                let (middles, tris) = self.divide(&s, &uv, &chart, walks)?;
+                (chart, middles, tris)
+            }
         };
-        let period = s.period().unwrap_or(0.0);
-        for m in &middles {
-            let [a, b] = m.map(|c| [uv[c.node][0] + c.lap as f64 * period, uv[c.node][1]]);
-            uv.push([0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])]);
-        }
+        let begins = firsts.iter().map(|&i| uv[i]).collect();
         let mut places: Vec<[u32; 2]> = Vec::new();
         if s.kind != Kind::Plane {
             for i in 0..edge_nodes {
                 places.push(self.unmap(f.surface, points[i], uv[i]));
             }
         }
-        for (m, q) in middles.iter().zip(&uv[edge_nodes..]) {
+        for (i, e) in chart.extra.iter().enumerate() {
+            let q = uv[edge_nodes + i];
+            let mut slide = Vec::new();
+            if e.tip {
+                let (sin, cos) = s.b.sin_cos();
+                self.param(&mut slide, f.surface, 12, -1.0 / sin);
+                self.param(&mut slide, f.surface, 13, s.a * cos / (sin * sin));
+            }
+            let here = [&vec![], &slide].map(|t| self.tape.push(t));
+            places.push(here);
+            if e.twin == i {
+                let rate = self.carried(f.surface, q, here);
+                points.push(self.point(s.point(q[0], q[1]), &rate));
+            } else {
+                points.push(points[edge_nodes + e.twin]);
+            }
+        }
+        for m in &middles {
+            let [a, b] = m.map(|c| chart.lapped(uv[c.node], c.lap));
+            uv.push([0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])]);
+        }
+        let inner = edge_nodes + chart.extra.len();
+        for (m, q) in middles.iter().zip(&uv[inner..]) {
             let [a, b] = m.map(|c| places[c.node]);
             let here = [0, 1].map(|k| self.tape.push(&[(a[k], 0.5), (b[k], 0.5)]));
             places.push(here);
-            let m = s.motion(q[0], q[1]);
-            let rate = [0, 1, 2].map(|k| {
-                let mut out = vec![(here[0], m.su[k]), (here[1], m.sv[k])];
-                for r in &m.rates {
-                    self.param(&mut out, f.surface, r.param, r.p[k]);
-                }
-                out
-            });
+            let rate = self.carried(f.surface, *q, here);
             points.push(self.point(s.point(q[0], q[1]), &rate));
         }
         let first = self.normals.len();
@@ -770,6 +806,11 @@ impl Builder<'_> {
             self.normal_rates.push(at);
         }
         for t in &tris {
+            let [a, b, c] = t.map(|i| points[i]);
+            if a == b || b == c || c == a {
+                // All nodes on the line of a tip are one point.
+                continue;
+            }
             if self.like.is_some() {
                 self.check_turn(t.map(|i| points[i]), t.map(|i| first + i), f.sense)?;
             }
@@ -777,10 +818,23 @@ impl Builder<'_> {
         }
         self.pieces.push(Piece::Sheet {
             begins,
+            chart,
             middles,
             tris,
         });
         Ok(())
+    }
+
+    /// Rates of a point that is known by its surface coordinates.
+    fn carried(&self, surface: usize, q: [f64; 2], places: [u32; 2]) -> Terms3 {
+        let m = self.shape(surface).motion(q[0], q[1]);
+        [0, 1, 2].map(|k| {
+            let mut out = vec![(places[0], m.su[k]), (places[1], m.sv[k])];
+            for r in &m.rates {
+                self.param(&mut out, surface, r.param, r.p[k]);
+            }
+            out
+        })
     }
 
     /// Refuse a triangle that faces against its normals.
@@ -798,12 +852,11 @@ impl Builder<'_> {
     fn divide(
         &self,
         s: &Surface,
-        sense: f64,
         uv: &[[f64; 2]],
-        mut walks: Vec<Loop>,
+        chart: &Chart,
+        walks: Vec<Loop>,
     ) -> Result<Division> {
-        // Scale the coordinates to distances on the surface. The region must
-        // lie to the left, which it does as seen from outside.
+        // Scale the coordinates to distances on the surface.
         let n = uv.len() as f64;
         let mut size = [0.0; 2];
         for q in uv {
@@ -815,22 +868,13 @@ impl Builder<'_> {
             // These are straight along `v`, so triangles may be long that way.
             size[1] *= 0.25;
         }
-        if sense < 0.0 {
-            for w in &mut walks {
-                w.nodes.reverse();
-                w.turns = -w.turns;
-            }
-        }
-        let flat = uv
-            .iter()
-            .map(|q| [q[0] * size[0], q[1] * size[1]])
-            .collect();
-        let period = s.period().unwrap_or(0.0);
-        let mut patch = Patch::fill(flat, period * size[0], walks)?;
+        let flat = |q: &[f64; 2]| chart.flat([q[0] * size[0], q[1] * size[1]]);
+        let period = s.period().map_or(0.0, |p| p * size[chart.axis]);
+        let mut patch = Patch::fill(uv.iter().map(flat).collect(), period, walks)?;
         let middles = if s.kind == Kind::Plane {
             vec![]
         } else {
-            self.refine(s, &mut patch, uv.to_vec())?
+            self.refine(s, chart, &mut patch, uv.to_vec())?
         };
         let tris = patch.tris.iter().map(|t| t.map(|c| c.node)).collect();
         Ok((middles, tris))
@@ -858,14 +902,11 @@ impl Builder<'_> {
     fn refine(
         &self,
         s: &Surface,
+        chart: &Chart,
         patch: &mut Patch,
         mut uv: Vec<[f64; 2]>,
     ) -> Result<Vec<[Corner; 2]>> {
-        let period = s.period().unwrap_or(0.0);
-        let place = |uv: &[[f64; 2]], c: Corner| {
-            let q = uv[c.node];
-            [q[0] + c.lap as f64 * period, q[1]]
-        };
+        let place = |uv: &[[f64; 2]], c: Corner| chart.lapped(uv[c.node], c.lap);
         // How many times too long an edge is.
         let excess = |a: [f64; 2], b: [f64; 2]| -> f64 {
             if s.kind == Kind::Spline {
@@ -878,6 +919,9 @@ impl Builder<'_> {
                 let [a, b] = [a, b].map(|q| cells(s, q));
                 let wide = (a[0] - b[0]).abs().max((a[1] - b[1]).abs());
                 return (turn / self.step).max(wide);
+            }
+            if s.kind == Kind::Torus {
+                return (a[0] - b[0]).abs().max((a[1] - b[1]).abs()) / self.step;
             }
             (a[0] - b[0]).abs() * if s.kind == Kind::Cone { s.b.cos() } else { 1.0 } / self.step
         };

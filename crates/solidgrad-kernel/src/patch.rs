@@ -188,18 +188,32 @@ impl Patch {
                 &rest,
             )?;
             let (_, h, i) = pick;
-            let (_, r, lap) = best[h][i];
+            let (_, best_corner, lap) = best[h][i];
+            let r = best_corner;
             let mut hole = rest.remove(h).0;
             best.remove(h);
             hole.rotate_left(i);
             hole.push(hole[0]);
-            hole.iter_mut().for_each(|c| c.lap += lap);
-            let to = self.at(hole[0]);
+            // A corner on the cut of a band is in the ring once on each side.
             let n = ring.len();
             let place = (0..n)
-                .filter(|&k| ring[k] == r)
-                .find(|&k| self.opens(ring[(k + n - 1) % n], r, ring[(k + 1) % n], to))
+                .filter(|&k| ring[k].node == r.node)
+                .find(|&k| {
+                    let to = Corner {
+                        lap: hole[0].lap + lap + ring[k].lap - r.lap,
+                        ..hole[0]
+                    };
+                    self.opens(
+                        ring[(k + n - 1) % n],
+                        ring[k],
+                        ring[(k + 1) % n],
+                        self.at(to),
+                    )
+                })
                 .ok_or(FAILED)?;
+            let r = ring[place];
+            let lap = lap + r.lap - best_corner.lap;
+            hole.iter_mut().for_each(|c| c.lap += lap);
             fresh = hole.clone();
             hole.push(r);
             ring.splice(place + 1..place + 1, hole);

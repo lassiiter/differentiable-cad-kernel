@@ -18,6 +18,9 @@ pub enum Kind {
     Cone,
     /// Radius `a`.
     Sphere,
+    /// A tube of radius `b` around a circle of radius `a`. `u` goes around the
+    /// axis, and `v` around the tube from its outermost point.
+    Torus,
     /// Shaped by its net of poles. The frame is not used.
     Spline,
 }
@@ -41,6 +44,8 @@ pub struct Surface<T = f64> {
     pub z: V3<T>,
     pub a: T,
     pub b: T,
+    /// Where `v` starts on a torus, which closes in both directions.
+    pub cut: f64,
     pub net: Option<Net<T>>,
 }
 
@@ -123,6 +128,12 @@ impl<T: Real> Surface<T> {
                 let r = cv * self.a.clone();
                 (c * r.clone(), s * r, sv * self.a.clone())
             }
+            Kind::Torus => {
+                let (s, c) = u.sin_cos();
+                let (sv, cv) = v.sin_cos();
+                let r = self.a.clone() + cv * self.b.clone();
+                (c * r.clone(), s * r, sv * self.b.clone())
+            }
             Kind::Spline => unreachable!("a freeform surface is evaluated from its net"),
         };
         let plane = add(&scale(&self.x, &i), &scale(&self.y, &j));
@@ -140,6 +151,7 @@ impl<T: Real> Surface<T> {
             z: zero(),
             a: T::cst(0.0),
             b: T::cst(0.0),
+            cut: 0.0,
             net: Some(Net {
                 grid,
                 poles,
@@ -176,6 +188,10 @@ impl<T: Real> Surface<T> {
             y: if m.mirror { y.map(|v| -v) } else { y },
             z: m.turned(&self.z),
             a: self.a.clone() * m.scale.clone(),
+            b: match self.kind {
+                Kind::Torus => self.b.clone() * m.scale.clone(),
+                _ => self.b.clone(),
+            },
             ..self.clone()
         }
     }
@@ -199,12 +215,14 @@ impl<T: Real> Surface<T> {
             z: v(3),
             a: p[12].clone(),
             b: p[13].clone(),
+            cut: 0.0,
             net: None,
         }
     }
 
     /// The same shape with its coordinates turned by a constant rotation. Rows
-    /// of `r` are the new axes in the old frame. Only a sphere allows this.
+    /// of `r` are the new axes in the old frame. A sphere allows any, and other
+    /// round surfaces a turn about their axis.
     pub fn turned(&self, r: &[P; 3]) -> Self {
         let axis = |w: &P| {
             let part = |a: &V3<T>, k: f64| scale(a, &T::cst(k));
@@ -233,7 +251,10 @@ impl<T: Real> Surface<T> {
             out.net.as_mut().unwrap().tree = Some(Arc::new(tree));
             return out;
         }
-        Surface::from_frame(self.kind, self.frame().map(|p| p.val()))
+        Surface {
+            cut: self.cut,
+            ..Surface::from_frame(self.kind, self.frame().map(|p| p.val()))
+        }
     }
 }
 
@@ -309,6 +330,17 @@ impl Surface<f64> {
                 };
                 (j.atan2(i), k.atan2(rho), d - self.a, n)
             }
+            Kind::Torus => {
+                let out = rho - self.a;
+                let d = out.hypot(k);
+                let (cv, sv) = if d > 0.0 {
+                    (out / d, k / d)
+                } else {
+                    (1.0, 0.0)
+                };
+                let v = self.cut + (sv.atan2(cv) - self.cut).rem_euclid(TAU);
+                (j.atan2(i), v, d - self.b, [c * cv, s * cv, sv])
+            }
             Kind::Spline => unreachable!("handled above"),
         };
         let normal =
@@ -333,6 +365,11 @@ impl Surface<f64> {
             Kind::Cylinder => turn(r, rho),
             Kind::Cone => self.b.cos() * turn(r, rho),
             Kind::Sphere => turn(r, norm(&w)),
+            // Around the axis, then around the tube.
+            Kind::Torus => {
+                let d = (rho - self.a).hypot(dot(&w, &self.z));
+                (turn(r, rho) + turn(r, d)).min(2.0)
+            }
             Kind::Spline => unreachable!("handled above"),
         }
     }
@@ -346,9 +383,35 @@ impl Surface<f64> {
     pub fn v_range(&self) -> (f64, Option<f64>) {
         match self.kind {
             Kind::Sphere => (-FRAC_PI_2, Some(FRAC_PI_2)),
+            Kind::Torus => (self.cut, Some(self.cut + TAU)),
             Kind::Spline => (self.breaks(1)[0], None),
             _ => (0.0, None),
         }
+    }
+
+    /// Whether `v` also returns to its start, as on a torus.
+    pub fn closes_twice(&self) -> bool {
+        self.kind == Kind::Torus
+    }
+
+    /// The `v` of the tip, if the surface runs to a point and ends there.
+    pub fn tip(&self) -> Option<f64> {
+        let cone = self.kind == Kind::Cone && self.b != 0.0;
+        cone.then(|| -self.a / self.b.sin())
+    }
+
+    /// Whether `v` starts at a point or line that a face can contain.
+    pub fn has_base(&self) -> bool {
+        match self.kind {
+            Kind::Sphere | Kind::Torus => true,
+            Kind::Cone => self.b > 0.0,
+            _ => false,
+        }
+    }
+
+    /// A point where `v` starts, for a surface with a base.
+    pub fn base_point(&self) -> P {
+        self.point(0.0, self.tip().unwrap_or(self.v_range().0))
     }
 
     /// Parameters where the surface is not smooth to all orders.
@@ -365,6 +428,7 @@ impl Surface<f64> {
     pub fn v_order(&self) -> usize {
         match self.kind {
             Kind::Sphere => 24,
+            Kind::Torus => 40,
             Kind::Spline => 10,
             _ => 4,
         }
@@ -377,7 +441,11 @@ impl Surface<f64> {
             return f64::INFINITY;
         }
         let w = sub(q, &self.origin);
-        dot(&w, &self.x).hypot(dot(&w, &self.y))
+        let rho = dot(&w, &self.x).hypot(dot(&w, &self.y));
+        match self.kind {
+            Kind::Torus => rho.min(self.b),
+            _ => rho,
+        }
     }
 
     /// Difference of two `u` values, taken the short way round.
@@ -507,7 +575,8 @@ impl Surface<f64> {
                     [-cu * sb, -su * sb, -cb],
                 ]
             }
-            Kind::Sphere => {
+            // A tube has the normal of a ball at the same angles.
+            Kind::Sphere | Kind::Torus => {
                 let (sv, cv) = v.sin_cos();
                 [
                     [cu * cv, su * cv, sv],

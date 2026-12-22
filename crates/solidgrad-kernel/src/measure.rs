@@ -8,6 +8,7 @@ use crate::error::Result;
 use crate::solid::Solid;
 use crate::surface::{u_rate, Motion, Surface};
 use crate::vec3::{add, cross, dot, norm, scale, sub, P};
+use std::f64::consts::TAU;
 
 /// Volume, area, the first moments, then the second moments by `PAIRS`.
 const OUTPUTS: usize = 11;
@@ -181,8 +182,30 @@ impl Solid {
                     }
                 }
             }
-            if let (Some(top), Some(period)) = (top, s.period()) {
-                let laps = (f.base as u8 as f64 + turns / period).round();
+            if s.closes_twice() {
+                // The whole tube, wherever the face passes over its start.
+                let outline = self.outline_of(f)?;
+                for (a, b) in outline.base_ranges(f.base) {
+                    let count = ((b - a) / 0.5).ceil();
+                    let half = 0.5 * (b - a) / count;
+                    for i in 0..count as usize {
+                        for &(x, wx) in &gauss(12) {
+                            let u = a + half * (2.0 * i as f64 + 1.0 + x);
+                            for &(y, wy) in &rule {
+                                let reach = 0.5 * (top.unwrap() - base);
+                                let v = base + reach * (1.0 + y);
+                                sums.add_point(f.surface, s, f.sense, u, v, wx * half * wy * reach);
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+            // A cone that runs to its tip is closed by a point, not an edge.
+            let tip = s.tip().filter(|_| (turns / TAU).round() != 0.0);
+            let closed = f.base && top.is_some();
+            if let (Some(top), Some(period)) = (top.or(tip), s.period()) {
+                let laps = (closed as u8 as f64 + turns / period).round();
                 let count = 32;
                 for i in 0..count {
                     let u = period * i as f64 / count as f64;

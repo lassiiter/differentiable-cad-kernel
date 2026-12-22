@@ -22,6 +22,7 @@ fn frame(kind: Kind, origin: V3<Var>, x: P, z: P, a: Var, b: Var) -> Surface<Var
         z: z.map(Var::cst),
         a,
         b,
+        cut: 0.0,
         net: None,
     }
 }
@@ -298,8 +299,28 @@ pub fn cylinder(feature: &str, radius: Var, height: Var) -> Result<Solid> {
     capped(feature, side, [r, r], height)
 }
 
-/// A truncated cone standing on the origin along z.
+/// A cone standing on the origin along z. One of its radii can be zero.
 pub fn cone(feature: &str, bottom: Var, top: Var, height: Var) -> Result<Solid> {
+    if (bottom.v == 0.0) != (top.v == 0.0) {
+        positive(&[&(bottom.clone() + top.clone()), &height])?;
+        let zero = || Var::cst(0.0);
+        let ring = crate::sketch::polygon(&[
+            [zero(), zero()],
+            [bottom, zero()],
+            [top, height.clone()],
+            [zero(), height],
+        ]);
+        let mut out = crate::revolve::full_turn(feature, &ring)?;
+        for s in &mut out.surfaces {
+            let role = match s.shape.kind {
+                Kind::Plane if s.shape.origin[2] > 0.0 => "end",
+                Kind::Plane => "start",
+                _ => "side",
+            };
+            s.name = format!("{feature}/{role}");
+        }
+        return Ok(out);
+    }
     positive(&[&bottom, &top, &height])?;
     let radii = [bottom.v, top.v];
     let angle = (top - bottom.clone()).atan2(height.clone());

@@ -6,8 +6,8 @@ use crate::intersect::{crossings, Line};
 use crate::scalar::{Real, Var};
 use crate::surface::{u_rate, Placement, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
-use std::sync::Arc;
-use std::sync::OnceLock;
+use std::f64::consts::TAU;
+use std::sync::{Arc, OnceLock};
 
 #[derive(Clone, Debug)]
 pub struct SurfaceRecord {
@@ -83,7 +83,54 @@ impl Clone for Kept {
 
 /// Coedges followed across a surface.
 #[derive(Debug)]
-pub(crate) struct Outline(Vec<Side>);
+pub(crate) struct Outline {
+    sides: Vec<Side>,
+    /// Where a boundary crosses the line on which `v` starts again, by `u`.
+    /// The face is entered there with `1`, as `u` grows, and left with `-1`.
+    wraps: Vec<(f64, f64)>,
+}
+
+impl Outline {
+    /// Whether the start of `v` at this `u` is in the face, given whether it
+    /// is at `u = 0`.
+    pub fn base_at(&self, base: bool, u: f64) -> f64 {
+        let u = u.rem_euclid(TAU);
+        let passed = self.wraps.iter().filter(|w| w.0 <= u);
+        base as u8 as f64 + passed.map(|w| w.1).sum::<f64>()
+    }
+
+    /// The stretches of `u` over which the start of `v` is in the face.
+    pub fn base_ranges(&self, base: bool) -> Vec<(f64, f64)> {
+        let mut at: Vec<f64> = self.wraps.iter().map(|w| w.0).collect();
+        at.extend([0.0, TAU]);
+        at.sort_by(f64::total_cmp);
+        let pairs = at.windows(2).map(|w| (w[0], w[1]));
+        pairs
+            .filter(|(a, b)| b > a && self.base_at(base, 0.5 * (a + b)) > 0.5)
+            .collect()
+    }
+
+    /// A mark of each side, and the direction in `u` from there into the face,
+    /// as far as the side runs along `v`.
+    pub fn flanks(&self) -> Vec<(usize, f64, f64, f64)> {
+        let mut out = Vec::new();
+        for (i, side) in self.sides.iter().enumerate() {
+            for w in side.marks.windows(2) {
+                let rise = (w[1].v - w[0].v + 0.5 * TAU).rem_euclid(TAU) - 0.5 * TAU;
+                out.push((i, w[0].u.rem_euclid(TAU), w[0].v, -side.way * rise));
+            }
+        }
+        out
+    }
+
+    /// Places in `u` where the outline has marks, in order.
+    pub fn stops(&self) -> Vec<f64> {
+        let marks = self.sides.iter().flat_map(|s| &s.marks);
+        let mut out: Vec<f64> = marks.map(|m| m.u.rem_euclid(TAU)).collect();
+        out.sort_by(f64::total_cmp);
+        out
+    }
+}
 
 #[derive(Debug)]
 struct Side {
@@ -250,6 +297,9 @@ impl Solid {
         for s in [a, b, s] {
             spans = self.split_at_breaks(e, s, spans)?;
         }
+        if s.closes_twice() {
+            spans = self.split_at_cut(e, s, spans)?;
+        }
         let mut out = vec![spans[0]];
         for w in spans.windows(2) {
             let mut todo = vec![(w[0], w[1], 0)];
@@ -322,11 +372,91 @@ impl Solid {
         Ok(out)
     }
 
+    /// Divide spans where the edge crosses the line on which `v` starts again.
+    fn split_at_cut(&self, e: &Edge, s: &Surface, spans: Vec<f64>) -> Result<Vec<f64>> {
+        let v = |t: f64| -> Result<f64> { Ok(s.project(&self.sample(e, t)?.p).v) };
+        let mut out = vec![spans[0]];
+        for w in spans.windows(2) {
+            // Short enough that `v` changes by less than half a turn in each.
+            let steps = ((w[1] - w[0]) / s.b).ceil().max(4.0);
+            let at = |k: f64| w[0] + k / steps * (w[1] - w[0]);
+            for k in 0..steps as usize {
+                let (mut a, mut b) = (at(k as f64), at(k as f64 + 1.0));
+                let (va, vb) = (v(a)?, v(b)?);
+                if (va - vb).abs() < 0.5 * TAU {
+                    continue;
+                }
+                for _ in 0..60 {
+                    let m = 0.5 * (a + b);
+                    if (v(m)? - va).abs() < 0.5 * TAU {
+                        a = m;
+                    } else {
+                        b = m;
+                    }
+                }
+                let ends = 1e-12 * (w[1] - w[0]);
+                if b - w[0] > ends && w[1] - b > ends {
+                    out.push(b);
+                }
+            }
+            out.push(w[1]);
+        }
+        Ok(out)
+    }
+
+    /// Turn a tube so that no edge meets its base point, and start `v` where
+    /// no edge runs along that line.
+    fn clear_cut(&mut self, i: usize) -> Result<()> {
+        let s = &self.surfaces[i].shape;
+        let mut seen = Vec::new();
+        for e in self.edges.iter().filter(|e| e.between.contains(&i)) {
+            for w in Self::spans(e).windows(2) {
+                for k in 0..8 {
+                    let x = self.sample(e, w[0] + k as f64 / 8.0 * (w[1] - w[0]))?;
+                    let q = s.project(&x.p);
+                    let along = dot(&unit(&s.tangents(q.u, q.v).0), &x.tangent).abs();
+                    seen.push((q.u, q.v, along));
+                }
+            }
+        }
+        if seen.is_empty() {
+            return Ok(());
+        }
+        let far = |a: f64, b: f64| {
+            let d = (a - b).rem_euclid(TAU);
+            d.min(TAU - d)
+        };
+        let best = |score: &dyn Fn(f64) -> f64| {
+            let at = |k: usize| TAU * (k as f64 + 0.37) / 90.0;
+            let pick = |a: &f64, b: &f64| score(*a).total_cmp(&score(*b));
+            (0..90).map(at).max_by(pick).unwrap()
+        };
+        let cut = best(&|v| {
+            let room = |q: &(f64, f64, f64)| far(q.1, v) + 1.0 - q.2;
+            seen.iter().map(room).fold(f64::INFINITY, f64::min)
+        });
+        let turn = best(&|u| {
+            let room = |q: &(f64, f64, f64)| far(q.0, u).hypot(far(q.1, cut));
+            seen.iter().map(room).fold(f64::INFINITY, f64::min)
+        });
+        let (sin, cos) = turn.sin_cos();
+        let rows = [[cos, sin, 0.0], [-sin, cos, 0.0], [0.0, 0.0, 1.0]];
+        let mut turned = self.surfaces[i].source.turned(&rows);
+        turned.cut = cut;
+        self.surfaces[i].shape = turned.value();
+        self.surfaces[i].source = turned;
+        Ok(())
+    }
+
     /// Turn the coordinates of closed-up surfaces so that no edge runs near a
     /// pole. The shape and its derivatives do not change.
     pub(crate) fn clear_poles(&mut self) -> Result<()> {
         for i in 0..self.surfaces.len() {
             let s = &self.surfaces[i].shape;
+            if s.closes_twice() {
+                self.clear_cut(i)?;
+                continue;
+            }
             if s.v_range().1.is_none() {
                 continue;
             }
@@ -415,7 +545,25 @@ impl Solid {
             }
             out.push(side);
         }
-        Ok(Outline(out))
+        let mut wraps = Vec::new();
+        if s.closes_twice() {
+            for (side, w) in out
+                .iter()
+                .flat_map(|s| s.marks.windows(2).map(move |w| (s, w)))
+            {
+                // Spans end where they cross, so the crossing is at one end.
+                let mid = self.mark(s, side, 0.5 * (w[0].t + w[1].t))?.v;
+                for (m, first) in [(&w[0], true), (&w[1], false)] {
+                    if (m.v - mid).abs() < 0.5 * TAU {
+                        continue;
+                    }
+                    let grows = (mid < m.v) == first;
+                    let change = if grows { -side.way } else { side.way };
+                    wraps.push((m.u.rem_euclid(TAU), change));
+                }
+            }
+        }
+        Ok(Outline { sides: out, wraps })
     }
 
     fn mark(&self, s: &Surface, side: &Side, t: f64) -> Result<Mark> {
@@ -441,7 +589,7 @@ impl Solid {
     /// Boundary points of an outline on the line `u = u0`.
     pub(crate) fn rungs(&self, s: &Surface, outline: &Outline, u0: f64) -> Result<Vec<Rung>> {
         let mut out = Vec::new();
-        for (i, side) in outline.0.iter().enumerate() {
+        for (i, side) in outline.sides.iter().enumerate() {
             let look = |t: f64| self.mark(s, side, t);
             let off = |m: &Mark| s.u_delta(m.u, u0);
             let mut push = |a: Mark, b: Mark| -> Result<()> {
@@ -500,6 +648,103 @@ impl Solid {
         Ok(out)
     }
 
+    /// The outline of a face, worked out once.
+    pub(crate) fn outline_of(&self, f: &Face) -> Result<Arc<Outline>> {
+        if let Some(o) = f.outline.0.get() {
+            return Ok(o.clone());
+        }
+        let coedges: Vec<Coedge> = f.loops.iter().flatten().copied().collect();
+        let s = &self.surfaces[f.surface].shape;
+        let made = Arc::new(self.outline(s, f.sense, &coedges)?);
+        Ok(f.outline.0.get_or_init(|| made).clone())
+    }
+
+    /// The `v` of a cone's tip, if the face runs to it.
+    pub(crate) fn tip_of(&self, f: &Face) -> Result<Option<f64>> {
+        let s = &self.surfaces[f.surface].shape;
+        let Some(tip) = s.tip() else {
+            return Ok(None);
+        };
+        let mut turns = 0.0;
+        for side in &self.outline_of(f)?.sides {
+            for w in side.marks.windows(2) {
+                turns += side.way * s.u_delta(w[1].u, w[0].u);
+            }
+        }
+        Ok((turns.abs() > 0.5 * TAU).then_some(tip))
+    }
+
+    /// The faces of each separate body: its outer shell, then its cavities.
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn shells(&self) -> Result<Vec<(Vec<usize>, Vec<Vec<usize>>)>> {
+        let mut group: Vec<usize> = (0..self.faces.len()).collect();
+        let mut seen: Vec<Option<usize>> = vec![None; self.edges.len()];
+        for (i, f) in self.faces.iter().enumerate() {
+            for c in f.loops.iter().flatten() {
+                let Some(j) = seen[c.edge].replace(i) else {
+                    continue;
+                };
+                let (from, to) = (group[j], group[i]);
+                let same = group.iter_mut().filter(|g| **g == from);
+                same.for_each(|g| *g = to);
+            }
+        }
+        let mut ids = group.clone();
+        ids.sort();
+        ids.dedup();
+        let members = |id: usize| (0..group.len()).filter(|&i| group[i] == id).collect();
+        let shells: Vec<Vec<usize>> = ids.into_iter().map(members).collect();
+        if let [_] = shells[..] {
+            return Ok(vec![(shells.into_iter().next().unwrap(), vec![])]);
+        }
+        // A cavity encloses its space the wrong way round.
+        let part = |of: &Vec<usize>, flip: f64| Solid {
+            faces: of
+                .iter()
+                .map(|&i| {
+                    let mut f = self.faces[i].clone();
+                    f.sense *= flip;
+                    f
+                })
+                .collect(),
+            ..self.clone()
+        };
+        let mut outer = Vec::new();
+        let mut inner = Vec::new();
+        for shell in shells {
+            let volume = part(&shell, 1.0).measure()?.volume.value;
+            if volume > 0.0 {
+                outer.push((volume, shell));
+            } else {
+                inner.push(shell);
+            }
+        }
+        // A cavity belongs to the smallest shell around it.
+        outer.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let bodies: Vec<Solid> = outer.iter().map(|o| part(&o.1, 1.0)).collect();
+        let mut out: Vec<_> = outer.into_iter().map(|o| (o.1, vec![])).collect();
+        let tol = Tolerance::for_size(self.bounds.diagonal());
+        for shell in inner {
+            let f = &self.faces[shell[0]];
+            let p = match f.loops.iter().flatten().next() {
+                Some(c) => {
+                    self.sample(&self.edges[c.edge], self.edges[c.edge].range.0)?
+                        .p
+                }
+                None => self.surfaces[f.surface].shape.base_point(),
+            };
+            let mut home = None;
+            for (i, b) in bodies.iter().enumerate() {
+                if home.is_none() && b.locate(&p, tol)? == Place::Inside {
+                    home = Some(i);
+                }
+            }
+            let home = home.ok_or(Error::Inconsistent("a cavity is outside the solid"))?;
+            out[home].1.push(shell);
+        }
+        Ok(out)
+    }
+
     /// Where a point of the surface of face `i` lies relative to that face.
     pub(crate) fn place_on_face(&self, i: usize, p: &P, tol: Tolerance) -> Result<Place> {
         let f = &self.faces[i];
@@ -518,16 +763,10 @@ impl Solid {
         }
         let s = &self.surfaces[f.surface].shape;
         let q = s.project(p);
-        let outline = match f.outline.0.get() {
-            Some(o) => o.clone(),
-            None => {
-                let made = Arc::new(self.outline(s, f.sense, &coedges)?);
-                f.outline.0.get_or_init(|| made).clone()
-            }
-        };
+        let outline = self.outline_of(f)?;
         let below = self.rungs(s, &outline, q.u)?;
         let sum: f64 = below.iter().filter(|r| r.v < q.v).map(|r| r.up).sum();
-        match sum + f.base as u8 as f64 {
+        match sum + outline.base_at(f.base, q.u) {
             0.0 => Ok(Place::Outside),
             1.0 => Ok(Place::Face(i)),
             _ => Err(Error::Inconsistent("face boundary does not nest")),

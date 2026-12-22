@@ -69,11 +69,18 @@ impl Writer {
         let z = scale(&s.z, &if flip { -1.0 } else { 1.0 });
         let at = self.placement(&s.origin, &z, &s.x);
         let a = real(s.a);
-        self.put(match s.kind {
+        // A cone can be about to open from a cylinder or from a flat disc.
+        let kind = match s.kind {
+            Kind::Cone if s.b.abs() < 1e-12 => Kind::Cylinder,
+            Kind::Cone if s.b.cos() < 1e-12 => Kind::Plane,
+            kind => kind,
+        };
+        self.put(match kind {
             Kind::Plane => format!("PLANE('',#{at})"),
             Kind::Cylinder => format!("CYLINDRICAL_SURFACE('',#{at},{a})"),
             Kind::Cone => format!("CONICAL_SURFACE('',#{at},{a},{})", real(s.b.abs())),
             Kind::Sphere => format!("SPHERICAL_SURFACE('',#{at},{a})"),
+            Kind::Torus => format!("TOROIDAL_SURFACE('',#{at},{a},{})", real(s.b)),
             Kind::Spline => unreachable!("handled above"),
         })
     }
@@ -165,7 +172,7 @@ impl Solid {
             out.push(exact(&dense, tol));
         }
         for (k, s) in shapes.iter_mut().enumerate() {
-            if s.kind != Kind::Sphere {
+            if !matches!(s.kind, Kind::Sphere | Kind::Torus) {
                 continue;
             }
             let on = |i: &usize| self.edges[*i].between.contains(&k);
@@ -175,7 +182,10 @@ impl Solid {
                 _ => None,
             };
             let along = |z: &P, a: &P| norm(&cross(z, a)) < 1e-9;
-            let first = mine.first().and_then(axis);
+            let first = mine
+                .first()
+                .and_then(axis)
+                .filter(|_| s.kind == Kind::Sphere);
             if let Some(z) = first.filter(|z| {
                 let same = |i: &usize| axis(i).is_some_and(|a| along(z, &a));
                 mine.iter().all(same)
@@ -183,14 +193,23 @@ impl Solid {
                 let away = [0, 1, 2].map(|k| (z[k].abs() < 0.6) as u8 as f64);
                 (s.z, s.x) = (z, unit(&cross(&z, &away)));
             }
-            let askew = |i: &usize| axis(i).is_some_and(|a| !along(&s.z, &a));
+            // A tube has its own axis, and circles across it are exact too.
+            let across = |i: &usize| match &out[*i] {
+                Some(Exact::Circle { axis, radius, .. }) => {
+                    s.kind == Kind::Torus
+                        && dot(&s.z, axis).abs() < 1e-9
+                        && (radius - s.b).abs() < tol
+                }
+                _ => false,
+            };
+            let askew = |i: &usize| !across(i) && axis(i).is_some_and(|a| !along(&s.z, &a));
             let askew: Vec<usize> = mine.into_iter().filter(askew).collect();
             askew.into_iter().for_each(|i| out[i] = None);
         }
         Ok(out)
     }
 
-    /// This solid as an AP214 file in millimetres. Expects one outer shell.
+    /// This solid as an AP214 file in millimetres.
     pub fn to_step(&self) -> Result<String> {
         let mut w = Writer {
             text: String::new(),
@@ -274,9 +293,12 @@ impl Solid {
                 let ring = w.put(format!("EDGE_LOOP('',({}))", refs(&walk)));
                 bounds.push(w.put(format!("FACE_BOUND('',#{ring},.T.)")));
             }
-            if bounds.is_empty() {
-                let s = &shapes[f.surface];
-                let p = w.point(&s.point(0.0, s.v_range().0));
+            // A face without edges, or one that runs to a tip, needs a point.
+            let shape = &shapes[f.surface];
+            let tip = self.tip_of(f)?.map(|v| shape.point(0.0, v));
+            if bounds.is_empty() || tip.is_some() {
+                let at = tip.unwrap_or_else(|| shape.base_point());
+                let p = w.point(&at);
                 let v = w.put(format!("VERTEX_POINT('',#{p})"));
                 let ring = w.put(format!("VERTEX_LOOP('',#{v})"));
                 bounds.push(w.put(format!("FACE_BOUND('',#{ring},.T.)")));
@@ -289,8 +311,22 @@ impl Solid {
                 refs(&bounds)
             )));
         }
-        let shell = w.put(format!("CLOSED_SHELL('',({}))", refs(&faces)));
-        let solid = w.put(format!("MANIFOLD_SOLID_BREP('',#{shell})"));
+        let mut solids = Vec::new();
+        for (outer, voids) in self.shells()? {
+            let mut shell = |of: &[usize]| {
+                let ids: Vec<usize> = of.iter().map(|&i| faces[i]).collect();
+                w.put(format!("CLOSED_SHELL('',({}))", refs(&ids)))
+            };
+            let outer = shell(&outer);
+            let voids: Vec<usize> = voids.iter().map(|v| shell(v)).collect();
+            let turned = |v: usize| format!("ORIENTED_CLOSED_SHELL('',*,#{v},.T.)");
+            let voids: Vec<usize> = voids.into_iter().map(|v| w.put(turned(v))).collect();
+            solids.push(w.put(if voids.is_empty() {
+                format!("MANIFOLD_SOLID_BREP('',#{outer})")
+            } else {
+                format!("BREP_WITH_VOIDS('',#{outer},({}))", refs(&voids))
+            }));
+        }
         let frame = w.placement(&[0.0; 3], &[0.0, 0.0, 1.0], &[1.0, 0.0, 0.0]);
         let mm = w.put("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
         let rad = w.put("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
@@ -303,7 +339,8 @@ impl Solid {
              GLOBAL_UNIT_ASSIGNED_CONTEXT((#{mm},#{rad},#{sr}))REPRESENTATION_CONTEXT('',''))"
         ));
         let shape = w.put(format!(
-            "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{frame},#{solid}),#{context})"
+            "ADVANCED_BREP_SHAPE_REPRESENTATION('',(#{frame},{}),#{context})",
+            refs(&solids)
         ));
         let app = w.put("APPLICATION_CONTEXT('automotive design')".into());
         w.put(format!(

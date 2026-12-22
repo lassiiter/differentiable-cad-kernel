@@ -8,6 +8,7 @@
 //! `block`, `cylinder`, `cone`, `sphere` and `terrain` make solids from their dimensions.
 //! `rounded` extrudes a rectangle with round corners: width, depth, radius, height.
 //! `polygon` takes the x and y of each corner, the number of corners and a height.
+//! `turned` takes corners as `polygon` does, as radius and height, and an angle in degrees.
 //! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
 //! and `common` combine two solids.
 
@@ -114,6 +115,23 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                 points.reverse();
                 let along = [0.0.into(), 0.0.into(), h];
                 extrude(&name, &Frame::ground(), &[polygon(&points)], &along)?
+            }
+            "torus" => {
+                let [a, b] = st.numbers();
+                torus(&name, a, b)?
+            }
+            "turned" => {
+                let [n, angle] = st.numbers();
+                let mut points: Vec<Point2> = (0..n.v as usize).map(|_| st.numbers()).collect();
+                points.reverse();
+                let axis = |k: usize| std::array::from_fn(|i| Var::from((i == k) as u8 as f64));
+                let frame = Frame {
+                    origin: axis(3),
+                    x: axis(0),
+                    y: axis(2),
+                };
+                let angle = angle * Var::from(std::f64::consts::PI / 180.0);
+                revolve(&name, &frame, &polygon(&points), &axis(3), &axis(2), &angle)?
             }
             "sphere" => sphere(&name, st.number())?,
             "shift" => {

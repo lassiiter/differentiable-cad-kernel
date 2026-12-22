@@ -115,7 +115,7 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
             add_point(&mut points, v.p, tol)?;
         }
     }
-    let (mut carriers, junctions) = section(&input, size, tol)?;
+    let (mut carriers, junctions) = section(&input, op, size, tol)?;
     for p in junctions {
         add_point(&mut points, p, tol)?;
     }
@@ -409,7 +409,12 @@ fn clear_start(path: &Bound, e: &Edge, s: &Surface, tol: Tolerance) -> Result<(f
 
 /// Trace the curves where faces of the two solids cross, and find the points
 /// where such curves cross each other.
-fn section(input: &[Solid; 2], size: f64, tol: Tolerance) -> Result<(Vec<Carrier>, Vec<P>)> {
+fn section(
+    input: &[Solid; 2],
+    op: Op,
+    size: f64,
+    tol: Tolerance,
+) -> Result<(Vec<Carrier>, Vec<P>)> {
     let mut out = Vec::new();
     let mut junctions = Vec::new();
     for (i, fa) in input[0].faces.iter().enumerate() {
@@ -432,7 +437,11 @@ fn section(input: &[Solid; 2], size: f64, tol: Tolerance) -> Result<(Vec<Carrier
                 Ok(r > 0.002 * size || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?)
             };
             let (curves, met) = intersect_where(sa, sb, &room, size, CURVE_TOL * size, matters)?;
-            junctions.extend(met.into_iter().map(|j| j.p));
+            for touch in met.iter().filter(|m| m.arms.is_empty()) {
+                check_touch(input, [i, j], op, &touch.p, tol)?;
+            }
+            let crossed = met.into_iter().filter(|m| !m.arms.is_empty());
+            junctions.extend(crossed.map(|j| j.p));
             for curve in curves {
                 out.push(Carrier {
                     on,
@@ -445,6 +454,28 @@ fn section(input: &[Solid; 2], size: f64, tol: Tolerance) -> Result<(Vec<Carrier
         }
     }
     Ok((out, junctions))
+}
+
+/// Refuse two faces that touch at one point if the result would be pinched
+/// there. It is not if one solid lies within the other there and they are
+/// joined, or if they lie side by side and are not.
+fn check_touch(input: &[Solid; 2], faces: [usize; 2], op: Op, p: &P, tol: Tolerance) -> Result<()> {
+    let mut out = [[0.0; 3]; 2];
+    let mut inner = true;
+    for k in 0..2 {
+        match input[k].place_on_face(faces[k], p, tol)? {
+            Place::Outside => return Ok(()),
+            Place::Face(_) => {}
+            _ => inner = false,
+        }
+        out[k] = input[k].outward(&input[k].faces[faces[k]], p);
+    }
+    let nested = dot(&out[0], &out[1]) > 0.0;
+    if inner && op == Op::Intersection || inner && nested == (op == Op::Union) {
+        return Ok(());
+    }
+    let what = "two faces touch at a single point";
+    Err(Error::Touching { what, at: *p })
 }
 
 /// Existing edges along which two surfaces are tangent, with the distance
@@ -1010,10 +1041,10 @@ fn assemble(
     for ((surface, outward), coedges) in sides {
         let s = &out.surfaces[surface].shape;
         let sense = if outward { 1.0 } else { -1.0 };
-        let mut base = false;
-        if s.v_range().1.is_some() {
-            base = holds(input, op, surface, sense, &s.point(0.0, s.v_range().0), tol)?;
-        }
+        // A cone's tip can only be kept from a face that has it.
+        let faces = || input.iter().flat_map(|s| &s.faces);
+        let had = s.tip().is_none() || faces().any(|f| f.surface == surface && f.base);
+        let base = s.has_base() && had && holds(input, op, surface, sense, &s.base_point(), tol)?;
         let mut bounds = Bounds::empty();
         for f in input
             .iter()
@@ -1189,6 +1220,9 @@ fn split_face(out: &mut Solid, whole: Face) -> Result<()> {
         return Ok(());
     }
     let s = out.surfaces[whole.surface].shape.clone();
+    if s.closes_twice() {
+        return split_tube(out, &s, whole);
+    }
     let coedges: Vec<Coedge> = whole.loops.iter().flatten().copied().collect();
     let owner: Vec<usize> = whole
         .loops
@@ -1255,6 +1289,121 @@ fn split_face(out: &mut Solid, whole: Face) -> Result<()> {
             bounds,
             outline: Default::default(),
             ..whole
+        });
+    }
+    Ok(())
+}
+
+/// `split_face` for a surface that closes both ways, where no direction leads
+/// to an outer boundary. Follow the parts that are inside from line to line.
+fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
+    let coedges: Vec<Coedge> = whole.loops.iter().flatten().copied().collect();
+    let loop_of = whole.loops.iter().enumerate();
+    let owner: Vec<usize> = loop_of
+        .flat_map(|(i, l)| l.iter().map(move |_| i))
+        .collect();
+    let outline = out.outline(s, whole.sense, &coedges)?;
+    let mut stops = outline.stops();
+    stops.extend([0.0, TAU]);
+    stops.sort_by(f64::total_cmp);
+    stops.dedup_by(|b, a| *b - *a < 1e-9);
+    let mut lines: Vec<f64> = vec![0.0];
+    for w in stops.windows(2) {
+        let steps = ((w[1] - w[0]) / 0.2).ceil();
+        let at = |k: usize| w[0] + (k as f64 + 0.483) / steps * (w[1] - w[0]);
+        lines.extend((0..steps as usize).map(at));
+    }
+    // Groups join loops with stretches of the lines that lie in the face.
+    let n = whole.loops.len();
+    let mut group: Vec<usize> = (0..n).collect();
+    let join = |group: &mut Vec<usize>, a: usize, b: usize| {
+        let (from, to) = (group[a], group[b]);
+        let same = group.iter_mut().filter(|g| **g == from);
+        same.for_each(|g| *g = to);
+    };
+    let (start, end) = (s.cut, s.cut + TAU);
+    let mut rows: Vec<Vec<(f64, f64, usize)>> = Vec::new();
+    let mut home = None;
+    for &u in &lines {
+        let rungs = out.rungs(s, &outline, u)?;
+        let mut row = Vec::new();
+        let mut inside = outline.base_at(whole.base, u) > 0.5;
+        let (mut from, mut last) = (start, None);
+        let edge = |out: f64, k: Option<usize>| (out, k);
+        for (v, k) in (rungs.iter().map(|r| edge(r.v, Some(owner[r.coedge])))).chain([(end, None)])
+        {
+            if inside {
+                let id = group.len();
+                group.push(id);
+                for k in [last, k].into_iter().flatten() {
+                    join(&mut group, k, id);
+                }
+                row.push((from, v, id));
+            }
+            inside = !inside;
+            (from, last) = (v, k);
+        }
+        // An odd number of steps would leave the line on the other side.
+        if inside == (outline.base_at(whole.base, u) > 0.5) {
+            return Err(Error::Inconsistent("face boundary does not nest"));
+        }
+        if let (Some(a), Some(b)) = (row.first(), row.last()) {
+            if a.0 == start && b.1 == end {
+                join(&mut group, a.2, b.2);
+            }
+        }
+        if home.is_none() {
+            home = Some(row.first().filter(|r| r.0 == start).map(|r| r.2));
+        }
+        rows.push(row);
+    }
+    for i in 0..rows.len() {
+        for a in &rows[i] {
+            for b in &rows[(i + 1) % rows.len()] {
+                if a.0.max(b.0) + 1e-6 < a.1.min(b.1) {
+                    join(&mut group, a.2, b.2);
+                }
+            }
+        }
+    }
+    // A loop that stays at one `u` crosses no line. Look at the line beside it.
+    let flanks = outline.flanks();
+    for i in 0..n {
+        if group
+            .iter()
+            .enumerate()
+            .any(|(k, g)| k != i && *g == group[i])
+        {
+            continue;
+        }
+        let mine = flanks.iter().filter(|f| owner[f.0] == i);
+        let Some(f) = mine.max_by(|a, b| a.3.abs().total_cmp(&b.3.abs())) else {
+            continue;
+        };
+        let ahead = |k: &usize| ((lines[*k] - f.1) * f.3.signum() - 1e-9).rem_euclid(TAU);
+        let next = (0..lines.len())
+            .min_by(|a, b| ahead(a).total_cmp(&ahead(b)))
+            .unwrap();
+        let beside = rows[next].iter().find(|r| r.0 <= f.2 && f.2 <= r.1);
+        let id = beside
+            .ok_or(Error::Inconsistent("loop faces the wrong way"))?
+            .2;
+        join(&mut group, i, id);
+    }
+    let home = home.flatten().map(|id| group[id]);
+    let mut ids = group.clone();
+    ids.sort();
+    ids.dedup();
+    for id in ids {
+        let members = (0..n).filter(|&i| group[i] == id);
+        let loops: Vec<_> = members.map(|i| whole.loops[i].clone()).collect();
+        if loops.is_empty() {
+            return Err(Error::Inconsistent("face has no boundary"));
+        }
+        out.faces.push(Face {
+            loops,
+            base: home == Some(id),
+            ..whole.clone()
         });
     }
     Ok(())

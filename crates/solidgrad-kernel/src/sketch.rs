@@ -87,16 +87,16 @@ fn same(a: &Point2, b: &Point2, tol: f64) -> bool {
 
 /// A side with plain numbers, for checks.
 #[derive(Clone, Copy)]
-struct Shape {
-    a: [f64; 2],
-    b: [f64; 2],
+pub(crate) struct Shape {
+    pub a: [f64; 2],
+    pub b: [f64; 2],
     /// Centre, radius, start angle and signed sweep.
-    arc: Option<([f64; 2], f64, f64, f64)>,
+    pub arc: Option<([f64; 2], f64, f64, f64)>,
 }
 
 impl Shape {
     /// Direction of travel at the start or end.
-    fn heading(&self, end: bool) -> [f64; 2] {
+    pub fn heading(&self, end: bool) -> [f64; 2] {
         match self.arc {
             None => {
                 let d = [self.b[0] - self.a[0], self.b[1] - self.a[1]];
@@ -120,7 +120,7 @@ impl Shape {
     }
 
     /// Whether a point of this side's line or circle belongs to the side.
-    fn holds(&self, p: [f64; 2], slack: f64) -> bool {
+    pub fn holds(&self, p: [f64; 2], slack: f64) -> bool {
         match self.arc {
             None => {
                 let d = self.heading(false);
@@ -200,13 +200,13 @@ impl Shape {
 }
 
 /// A closed profile, cleaned: sides that continue each other are one side.
-struct Ring {
-    sides: Vec<Side>,
-    shapes: Vec<Shape>,
+pub(crate) struct Ring {
+    pub sides: Vec<Side>,
+    pub shapes: Vec<Shape>,
 }
 
 impl Ring {
-    fn new(mut sides: Vec<Side>, size: f64) -> Result<Self> {
+    pub fn new(mut sides: Vec<Side>, size: f64) -> Result<Self> {
         let tol = 1e-9 * size;
         for side in &sides {
             let values = side.start.iter().chain(side.arc.iter().flat_map(|a| &a.0));
@@ -287,12 +287,12 @@ impl Ring {
         Ok(Ring { sides, shapes })
     }
 
-    fn area(&self) -> f64 {
+    pub fn area(&self) -> f64 {
         0.5 * self.shapes.iter().map(Shape::area).sum::<f64>()
     }
 
     /// The same ring walked the other way.
-    fn reversed(self, size: f64) -> Result<Self> {
+    pub fn reversed(self, size: f64) -> Result<Self> {
         let n = self.sides.len();
         let sides = (0..n)
             .rev()
@@ -328,7 +328,7 @@ impl Ring {
 }
 
 /// Refuse sides that cross or touch away from the corner they share.
-fn check_rings(rings: &[Ring], size: f64) -> Result<()> {
+pub(crate) fn check_rings(rings: &[Ring], size: f64) -> Result<()> {
     let clear = 1e-7 * size;
     let all: Vec<(usize, usize, &Shape)> = rings
         .iter()
@@ -446,6 +446,7 @@ pub fn extrude(
         z,
         a: zero(),
         b: zero(),
+        cut: 0.0,
         net: None,
     };
     let down = up.clone().map(|v| -v);
@@ -496,6 +497,7 @@ pub fn extrude(
                         z: up.clone(),
                         a: len2(&sub2(&side.start, c)),
                         b: zero(),
+                        cut: 0.0,
                         net: None,
                     }
                 }

@@ -149,7 +149,7 @@ fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junc
 }
 
 /// `intersect`, but tangency is ignored inside balls that do not `matter`. Also
-/// returns the junctions of the curves.
+/// returns the junctions of the curves, and points where the surfaces only touch.
 pub fn intersect_where(
     a: &Surface,
     b: &Surface,
@@ -189,10 +189,6 @@ pub fn intersect_where(
                 if let Some(j) = junction(a, b, c, size)? {
                     let known = junctions.iter().any(|k| dist(&k.p, &j.p) < 1e-7 * size);
                     if !known && bounds.contains(&j.p) {
-                        if j.arms.is_empty() && matters(&j.p, 1e-7 * size)? {
-                            let what = "two faces touch at a single point";
-                            return Err(Error::Touching { what, at: j.p });
-                        }
                         junctions.push(j);
                         // Look at this cell again with the junction known.
                         stack.push(cell);
@@ -230,7 +226,6 @@ pub fn intersect_where(
         }
         found.push(Curve::trace(a, b, q, bounds, tol)?);
     }
-    junctions.retain(|j| !j.arms.is_empty());
     Ok((found, junctions))
 }
 

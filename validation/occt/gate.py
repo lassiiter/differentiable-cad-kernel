@@ -21,6 +21,7 @@ import subprocess
 import sys
 
 from OCP.BRep import BRep_Tool
+from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_Transform
 from OCP.BRepCheck import BRepCheck_Analyzer
@@ -28,8 +29,10 @@ from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
                              BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism,
-                             BRepPrimAPI_MakeSphere)
+                             BRepPrimAPI_MakeRevol, BRepPrimAPI_MakeSphere,
+                             BRepPrimAPI_MakeTorus)
 from OCP.Geom import Geom_BSplineSurface
+from OCP.GeomAbs import GeomAbs_Torus
 from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
@@ -107,6 +110,7 @@ def primitive(word, make):
 box = primitive("block", lambda x, y, z: BRepPrimAPI_MakeBox(x, y, z).Shape())
 cyl = primitive("cylinder", lambda r, h: BRepPrimAPI_MakeCylinder(r, h).Shape())
 cone = primitive("cone", lambda a, b, h: BRepPrimAPI_MakeCone(a, b, h).Shape())
+torus = primitive("torus", lambda a, b: BRepPrimAPI_MakeTorus(a, b).Shape())
 ball = primitive("sphere", lambda r: BRepPrimAPI_MakeSphere(r).Shape())
 
 
@@ -166,6 +170,18 @@ def polygon(points, h):
     return primitive("polygon", make)(*(c for p in points for c in p), len(points), h)
 
 
+def turned(points, degrees):
+    """A polygon of radii and heights, turned around the z axis."""
+    def make(*v):
+        wire = BRepBuilderAPI_MakePolygon()
+        for x, z in zip(v[0:-2:2], v[1:-2:2]):
+            wire.Add(gp_Pnt(x, 0, z))
+        wire.Close()
+        axis = gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1))
+        return BRepPrimAPI_MakeRevol(BRepBuilderAPI_MakeFace(wire.Wire()).Face(), axis, math.radians(v[-1])).Shape()
+    return primitive("turned", make)(*(c for p in points for c in p), len(points), degrees)
+
+
 def bar(r, h):
     """A cylinder along x."""
     return cyl(r, h).turn("y", 90)
@@ -203,8 +219,8 @@ EVALUATION = {
     "sphere, off-centre hole": ([12, 3], lambda R, r: ball(R) - cyl(r, 40).at(4, 0, -20)),
     "cylinder, off-axis ball end": ([5, 6], lambda r, b: cyl(r, 20) | ball(b).at(2, 0, 20)),
     "cone, cross hole": ([12, 2], lambda a, r: cone(a, 6, 30) - bar(r, 40).at(-20, 0, 12)),
-    "torus minus cylinder": None,
-    "torus and box": None,
+    "torus minus cylinder": ([2], lambda r: torus(15, 5) - cyl(r, 30).at(15, 0, -15)),
+    "torus and box": ([8], lambda a: torus(15, 4) | box(a, 10, 10).at(11, -5, -5)),
     "two spheres": ([10, 8], lambda a, b: ball(a) | ball(b).at(9, 0, 0)),
     "slanted hole": ([3, 25], lambda r, a: box(40, 30, 8) - slanted(r, a, 20, 15, 4)),
     "hole breaking the side": ([5, 38], lambda r, x: box(40, 30, 8) - cyl(r, 20).at(x, 15, -5)),
@@ -258,6 +274,21 @@ EXTRA = {
     "equal tee": ([8], lambda r: cyl(r, 40) | bar(r, 25).at(0, 0, 20)),
 }
 
+# Round parts for the construction step, chosen before they were first run.
+TURNED = {
+    "torus": ([15, 5], torus),
+    "half torus": ([15, 5], lambda a, b: torus(a, b) & box(60, 30, 20).at(-30, 0, -10)),
+    "torus, slice off the top": ([15, 5, 2], lambda a, b, h: torus(a, b) - box(60, 60, 20).at(-30, -30, h)),
+    "torus, hole through both sides": ([15, 5, 2], lambda a, b, r: torus(a, b) - bar(r, 60).at(-30, 1, 1)),
+    "two crossing tori": ([15, 4], lambda a, b: torus(a, b) | torus(a, 3).turn("x", 90).at(0, 0, 1)),
+    "sharp cone": ([10, 20], lambda r, h: cone(r, 0, h)),
+    "sharp cone, cross hole": ([10, 2], lambda r, q: cone(r, 0, 25) - bar(q, 40).at(-20, 0, 8)),
+    "pencil": ([5, 8], lambda r, h: cyl(r, 40) | cone(r, 0, h).at(0, 0, 40)),
+    "turned cup": ([20, 3, 25], lambda r, t, h: turned([(0, 0), (r, 0), (r + 5, h), (r + 5 - t, h), (r - t, t), (0, t)], 360)),
+    "turned pulley, 90 degrees": ([20, 5, 90], lambda r, w, a: turned([(4, 0), (r, 0), (r - 5, w), (r, 2 * w), (4, 2 * w)], a)),
+    "turned ring, 250 degrees": ([20, 6, 250], lambda r, w, a: turned([(r - w, 0), (r, 2), (r, w), (r - w, w)], a)),
+}
+
 
 def build(make, values):
     return make(*(Value(f"p{i}", v) for i, v in enumerate(values)))
@@ -277,21 +308,33 @@ def measure(shape, precision=1e-11):
     return [volume.Mass(), area.Mass(), c.X(), c.Y(), c.Z()]
 
 
+def same_tube(a, b):
+    """Whether two faces lie on one torus."""
+    a, b = BRepAdaptor_Surface(a), BRepAdaptor_Surface(b)
+    if not a.GetType() == b.GetType() == GeomAbs_Torus:
+        return False
+    a, b = a.Torus(), b.Torus()
+    return (a.Location().Distance(b.Location()) < 1e-7 and abs(a.MajorRadius() - b.MajorRadius()) < 1e-7
+            and abs(a.MinorRadius() - b.MinorRadius()) < 1e-7 and a.Axis().Direction().IsParallel(b.Axis().Direction(), 1e-7))
+
+
 def describe(shape):
     """Counts after merging same-surface faces, leaving out seams and poles."""
     merge = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
     merge.Build()
     merged = merge.Shape()
-    extra, edges = 0, count(merged, TopAbs_EDGE)
+    extra, edges, halves = 0, count(merged, TopAbs_EDGE), 0
+    found = count(merged, TopAbs_FACE)
+    every = [TopoDS.Face_s(found.FindKey(i)) for i in range(1, found.Extent() + 1)]
     for i in range(1, edges.Extent() + 1):
         edge = TopoDS.Edge_s(edges.FindKey(i))
-        walk = TopExp_Explorer(merged, TopAbs_FACE)
-        closed = BRep_Tool.Degenerated_s(edge)
-        while walk.More() and not closed:
-            closed = BRep_Tool.IsClosed_s(edge, TopoDS.Face_s(walk.Current()))
-            walk.Next()
-        extra += closed
-    return {"faces": count(merged, TopAbs_FACE).Extent(), "edges": edges.Extent() - extra,
+        users = [f for f in every if count(f, TopAbs_EDGE).Contains(edge)]
+        # Merging leaves the halves of a tube apart where its coordinates start.
+        split = len(users) == 2 and same_tube(*users)
+        seam = len(users) == 1 and BRep_Tool.IsClosed_s(edge, users[0])
+        extra += BRep_Tool.Degenerated_s(edge) or seam or split
+        halves += split
+    return {"faces": len(every) - halves, "edges": edges.Extent() - extra,
             "valid": BRepCheck_Analyzer(shape).IsValid(), "measure": measure(shape)}
 
 
@@ -438,7 +481,7 @@ def variant(job):
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA}
+    groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA, "turned": TURNED}
     if "--only" in sys.argv:
         word = sys.argv[sys.argv.index("--only") + 1]
         groups = {g: {k: p for k, p in ps.items() if word in k} for g, ps in groups.items()}

@@ -7,7 +7,7 @@ use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::sketch::{check_rings, direction, extrude, polygon, Frame, Point2, Ring, Side};
 use crate::solid::{Coedge, Edge, Kink, Solid};
-use crate::surface::{Kind, Placement, Surface};
+use crate::surface::{Kind, Placement, Surface, IDENTITY};
 use crate::vec3::{cross, dot, sub, Bounds, V3};
 use std::f64::consts::{PI, TAU};
 use std::sync::Arc;
@@ -28,6 +28,7 @@ fn around(kind: Kind, z: Var, up: f64, a: Var, b: Var) -> Surface<Var> {
         b,
         cut: 0.0,
         home: 0.0,
+        tilt: IDENTITY,
         c: 0.0.into(),
         span: None,
         net: None,

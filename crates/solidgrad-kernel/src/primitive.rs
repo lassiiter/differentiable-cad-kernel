@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::scalar::{Real, Var};
 use crate::solid::{Coedge, Edge, Face, Solid, SurfaceRecord, Vertex};
 use crate::spline::Grid;
-use crate::surface::{Kind, Surface};
+use crate::surface::{Kind, Surface, IDENTITY};
 use crate::vec3::{along, dot, sub, Bounds, P, V3};
 use std::sync::Arc;
 
@@ -24,6 +24,7 @@ fn frame(kind: Kind, origin: V3<Var>, x: P, z: P, a: Var, b: Var) -> Surface<Var
         b,
         cut: 0.0,
         home: 0.0,
+        tilt: IDENTITY,
         c: 0.0.into(),
         span: None,
         net: None,

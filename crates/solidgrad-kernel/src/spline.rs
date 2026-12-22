@@ -18,7 +18,7 @@ const FAN: f64 = 0.15;
 const LONG: f64 = 0.5;
 /// Points are too far for a sure answer beyond this share of the radius of
 /// curvature, past which the closest point could change.
-const FAR: f64 = 0.8;
+const FAR: f64 = 0.5;
 
 /// Degrees and knots of a surface. Poles are stored apart, row by row in `v`.
 #[derive(Clone, Debug, PartialEq)]

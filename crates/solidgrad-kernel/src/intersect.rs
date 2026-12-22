@@ -303,7 +303,12 @@ pub fn crossings(
             continue;
         }
         let slope = dot(&at.tangent, &foot.normal).abs();
-        if slope <= path.turn(&at.p, r) + s.normal_change(&at.p, r) {
+        let bend = path.turn(&at.p, r) + s.normal_change(&at.p, r);
+        if foot.distance.abs() > r * (slope + bend) + near {
+            // The path stays on one side, however close it passes.
+            continue;
+        }
+        if slope <= bend {
             if hi - lo < FLOOR * size {
                 hits.push(Hit {
                     t: mid,

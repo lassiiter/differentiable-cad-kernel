@@ -15,19 +15,45 @@ use crate::scalar::{Real, Var};
 use crate::sketch::direction;
 use crate::solid::{Coedge, Edge, Face, Solid, SurfaceRecord, Vertex};
 use crate::spline::Grid;
-use crate::surface::{Kind, Surface};
+use crate::surface::{Kind, Surface, IDENTITY};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P, V3};
 use std::collections::HashMap;
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
 /// The cross-section of a blend.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Shape {
     /// A fillet of this radius.
     Round(Var),
     /// A chamfer that starts at this distance from the edge on both faces.
     Flat(Var),
+    /// Between the flat strip from one contact of a fillet of this radius to
+    /// the other, at `0`, and that fillet, at `1`.
+    Between(Var, Var),
+}
+
+impl Shape {
+    fn size(&self) -> &Var {
+        let (Shape::Round(r) | Shape::Flat(r) | Shape::Between(r, _)) = self;
+        r
+    }
+    /// Radius of the ball that touches both faces where the blend starts.
+    fn ball(&self) -> Option<&Var> {
+        match self {
+            Shape::Round(r) | Shape::Between(r, _) => Some(r),
+            Shape::Flat(_) => None,
+        }
+    }
+    /// How far the section bulges towards the ball. `None` for straight.
+    fn bulge(&self) -> Option<Var> {
+        match self {
+            Shape::Round(_) => Some(1.0.into()),
+            Shape::Between(_, x) if x.v == 0.0 && x.d.iter().all(|d| *d == 0.0) => None,
+            Shape::Between(_, x) => Some(x.clone()),
+            Shape::Flat(_) => None,
+        }
+    }
 }
 
 /// Edges whose faces meet at a smaller sine than this are smooth.
@@ -82,6 +108,7 @@ fn framed(kind: Kind, origin: V3<Var>, x: V3<Var>, z: V3<Var>, a: Var) -> Surfac
         span: None,
         cut: 0.0,
         home: 0.0,
+        tilt: IDENTITY,
         net: None,
     }
 }
@@ -277,8 +304,8 @@ impl<'a> Rail<'a> {
             return Err(Error::Touching { what, at: mid.p });
         }
         let convex = -dot(&cross(&n[0], &mid.tangent), &n[1]).signum();
-        let (on, guess) = match shape {
-            Shape::Round(r) => {
+        let (on, guess) = match shape.ball() {
+            Some(r) => {
                 let off = |i: usize| {
                     let s = &solid.surfaces[walls[i]].shape;
                     s.offset(&(-sense[i] * convex * r.v))
@@ -287,10 +314,11 @@ impl<'a> Rail<'a> {
                 let guess = along(&mid.p, reach, &add(&n[0], &n[1]));
                 ([off(0)?, off(1)?], guess)
             }
-            Shape::Flat(_) => (walls.map(|s| solid.surfaces[s].shape.clone()), mid.p),
+            None => (walls.map(|s| solid.surfaces[s].shape.clone()), mid.p),
         };
-        let (Shape::Round(r) | Shape::Flat(r)) = shape;
-        let (size, count) = (r.v, solid.parameters().max(r.d.len()));
+        let bulge = shape.bulge().map_or(0, |x| x.d.len());
+        let r = shape.size();
+        let (size, count) = (r.v, solid.parameters().max(r.d.len()).max(bulge));
         let closed = e.ends.is_none();
         let what = "the blend is too large for its edge";
         let lost = || Error::Touching { what, at: mid.p };
@@ -351,7 +379,7 @@ impl<'a> Rail<'a> {
 
     /// Signed distance of a rolling ball's centre from each wall's surface.
     fn offsets(&self) -> [Var; 2] {
-        let Shape::Round(r) = self.shape else {
+        let Some(r) = self.shape.ball() else {
             return [0.0.into(), 0.0.into()];
         };
         self.sense.map(|s| r.clone() * Var::from(-s * self.convex))
@@ -375,7 +403,7 @@ impl<'a> Rail<'a> {
         let middle = with_rates(&x.p, &rates);
         let out = [self.out(0, &middle), self.out(1, &middle)];
         let (ends, centre) = match self.shape {
-            Shape::Round(r) => {
+            Shape::Round(r) | Shape::Between(r, _) => {
                 let r = r.clone() * Var::from(self.convex);
                 let ends = [0, 1].map(|i| add(&middle, &scale(&out[i], &r)));
                 (ends, Some(middle))
@@ -390,7 +418,7 @@ impl<'a> Rail<'a> {
             }
         };
         let out = match self.shape {
-            Shape::Round(_) => out,
+            Shape::Round(_) | Shape::Between(..) => out,
             Shape::Flat(_) => [0, 1].map(|i| self.out(i, &ends[i])),
         };
         Ok(Section { ends, out, centre })
@@ -444,24 +472,22 @@ impl<'a> Rail<'a> {
 
     /// A point across the blend, from `0` on the first face to `1`.
     fn across(&self, x: &Section, v: f64) -> V3<Var> {
-        match &x.centre {
-            Some(c) => {
-                let [a, b] = &x.out;
-                let cos = dot(a, b);
-                let part = sub(b, &scale(a, &cos));
-                let sin = dot(&part, &part).sqrt();
-                let side = scale(&part, &(Var::from(1.0) / sin.clone()));
-                let (s, k) = (sin.atan2(cos) * Var::from(v)).sin_cos();
-                let Shape::Round(r) = self.shape else {
-                    unreachable!("only a fillet has a centre")
-                };
-                let r = r.clone() * Var::from(self.convex);
-                add(c, &scale(&add(&scale(a, &k), &scale(&side, &s)), &r))
-            }
-            None => {
-                let [a, b] = &x.ends;
-                add(a, &scale(&sub(b, a), &v.into()))
-            }
+        let [a, b] = &x.ends;
+        let chord = add(a, &scale(&sub(b, a), &v.into()));
+        let (Some(c), Some(bulge)) = (&x.centre, self.shape.bulge()) else {
+            return chord;
+        };
+        let [a, b] = &x.out;
+        let cos = dot(a, b);
+        let part = sub(b, &scale(a, &cos));
+        let sin = dot(&part, &part).sqrt();
+        let side = scale(&part, &(Var::from(1.0) / sin.clone()));
+        let (s, k) = (sin.atan2(cos) * Var::from(v)).sin_cos();
+        let r = self.shape.size().clone() * Var::from(self.convex);
+        let arc = add(c, &scale(&add(&scale(a, &k), &scale(&side, &s)), &r));
+        match self.shape {
+            Shape::Between(..) => add(&chord, &scale(&sub(&arc, &chord), &bulge)),
+            _ => arc,
         }
     }
 
@@ -473,16 +499,21 @@ impl<'a> Rail<'a> {
             scale(&q.normal, &self.sense[side])
         };
         match self.shape {
-            Shape::Round(r) => Ok(along(&x.p, self.convex * r.v, &out(&x.p))),
+            Shape::Round(r) | Shape::Between(r, _) => {
+                Ok(along(&x.p, self.convex * r.v, &out(&x.p)))
+            }
             Shape::Flat(d) => self.set_back(side, &x.p, &x.tangent, d.v),
         }
     }
 
     /// The point across the blend at a length, without its derivatives.
     fn spot(&self, s: f64, v: f64) -> Result<P> {
-        let Shape::Round(r) = self.shape else {
+        let chord = || -> Result<P> {
             let (a, b) = (self.contact(0, s)?, self.contact(1, s)?);
-            return Ok(along(&scale(&a, &(1.0 - v)), v, &b));
+            Ok(along(&scale(&a, &(1.0 - v)), v, &b))
+        };
+        let (Some(r), Some(bulge)) = (self.shape.ball(), self.shape.bulge()) else {
+            return chord();
         };
         let c = self.path.at(s)?.p;
         let [a, b] = [0, 1].map(|i| {
@@ -493,7 +524,11 @@ impl<'a> Rail<'a> {
         let side = along(&b, -cos, &a);
         let turn = v * norm(&side).atan2(cos);
         let n = along(&scale(&a, &turn.cos()), turn.sin(), &unit(&side));
-        Ok(along(&c, self.convex * r.v, &n))
+        let arc = along(&c, self.convex * r.v, &n);
+        match self.shape {
+            Shape::Between(..) => Ok(along(&scale(&arc, &bulge.v), 1.0 - bulge.v, &chord()?)),
+            _ => Ok(arc),
+        }
     }
 
     /// Where the blend meets another surface, by the place across the blend.
@@ -554,7 +589,7 @@ impl<'a> Rail<'a> {
         };
         let target = &solid.surfaces[target].shape;
         let gap = |s: f64| -> Result<f64> { Ok(target.project(&self.contact(side, s)?).distance) };
-        let (Shape::Round(r) | Shape::Flat(r)) = self.shape;
+        let r = self.shape.size();
         let size = solid.bounds.diagonal();
         let limit = |s: f64| match self.path.curve.closed {
             true => s,
@@ -700,9 +735,7 @@ struct Made {
 impl Rail<'_> {
     /// Surfaces for the stretch from `lo` to `hi`.
     fn surfaces(&self, lo: f64, hi: f64) -> Result<Made> {
-        let size = match self.shape {
-            Shape::Round(r) | Shape::Flat(r) => r.v,
-        };
+        let size = self.shape.size().v;
         let middle = self.section(0.5 * (lo + hi))?;
         let mut bounds = Bounds::empty();
         let steps = 24;
@@ -717,7 +750,7 @@ impl Rail<'_> {
         let way = direction(&cross(a, b))?;
         let (blend, fences) = if let Some(made) = self.turned(&middle)? {
             made
-        } else if self.straight(&way) {
+        } else if self.straight(&way) && self.plain() {
             let fences = [0, 1].map(|i| {
                 let z = cross(&middle.out[i], &way);
                 framed(
@@ -757,6 +790,11 @@ impl Rail<'_> {
         })
     }
 
+    /// Whether the section is an arc or a line, rather than something between.
+    fn plain(&self) -> bool {
+        !matches!(self.shape, Shape::Between(..)) || self.shape.bulge().is_none()
+    }
+
     /// Whether both walls run straight along a direction, whatever the design
     /// parameters.
     fn straight(&self, way: &V3<Var>) -> bool {
@@ -771,8 +809,8 @@ impl Rail<'_> {
     }
 
     /// The line around which both walls are turned, whatever the design
-    /// parameters.
-    fn axis(&self) -> Option<(V3<Var>, V3<Var>)> {
+    /// parameters: a point, a direction square to it, and its own.
+    fn axis(&self) -> Option<[V3<Var>; 3]> {
         let walls = self.walls.map(|w| &self.solid.surfaces[w].source);
         let main = walls
             .iter()
@@ -789,12 +827,12 @@ impl Rail<'_> {
                 Kind::Helix | Kind::Spline => false,
             }
         });
-        fits.then(|| (main.origin.clone(), main.z.clone()))
+        fits.then(|| [&main.origin, &main.x, &main.z].map(Clone::clone))
     }
 
     /// Surfaces for a blend between walls turned around one axis.
     fn turned(&self, x: &Section) -> Result<Option<(Surface<Var>, [Surface<Var>; 2])>> {
-        let Some((origin, z)) = self.axis() else {
+        let Some([origin, side, z]) = self.axis().filter(|_| self.plain()) else {
             return Ok(None);
         };
         // Distance from the axis, and height along it.
@@ -803,10 +841,6 @@ impl Rail<'_> {
             let h = dot(&w, &z);
             let across = sub(&w, &scale(&z, &h));
             (dot(&across, &across).sqrt(), h)
-        };
-        let side = {
-            let w = sub(&x.ends[0], &origin);
-            direction(&sub(&w, &scale(&z, &dot(&w, &z))))?
         };
         let around = |kind, height: Var, a: Var, b: Var| Surface {
             b,
@@ -871,9 +905,9 @@ impl Rail<'_> {
             }
             angle
         };
-        let (rise, tall) = match self.shape {
-            Shape::Round(_) => (DEGREE, DEGREE + (widest / 0.35).ceil() as usize),
-            Shape::Flat(_) => (1, 2),
+        let (rise, tall) = match self.shape.bulge() {
+            Some(_) => (DEGREE, DEGREE + (widest / 0.35).ceil() as usize),
+            None => (1, 2),
         };
         let turn = if self.closed { TAU } else { 1.0 };
         let at = |u: f64| from + (to - from) * u / turn;
@@ -1240,7 +1274,17 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
             let t = tip(&c.unwrap().came, true).unwrap();
             let x = rails[t.0].section(lengths[&t])?;
             let z = direction(&cross(&x.out[0], &x.out[1]))?;
-            let origin = x.centre.unwrap_or(x.ends[0].clone());
+            // It moves with the corner on the edge that both blends stop at.
+            let stop = around.iter().find_map(|c| {
+                let sides = (tip(&c.came, true), tip(&c.goes, false));
+                match sides {
+                    (Some(t), None) | (None, Some(t)) => Some(tips[&t]),
+                    _ => None,
+                }
+            });
+            let stop = &out.vertices[stop.unwrap()];
+            let on = [0, 1, 2].map(|k| (stop.on[k], Var::from(0.0)));
+            let origin = out.common_var(on, &stop.p, rails[0].count)?;
             let id = put(&mut out, format!("join{v}"), plane(origin, z)?);
             cross_plane.insert(v, id);
         }
@@ -1425,8 +1469,16 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                 caps.insert((j, b), cap);
             }
             _ => {
-                let patch = match shape {
-                    Shape::Round(r) => {
+                let round = match shape {
+                    Shape::Round(r) => Some(r),
+                    _ if shape.bulge().is_none() => None,
+                    _ => {
+                        let what = "a corner between three blends must be flat or round";
+                        return refuse(what, at);
+                    }
+                };
+                let patch = match round {
+                    Some(r) => {
                         let on: Vec<(usize, Var)> = around
                             .iter()
                             .map(|c| {
@@ -1439,12 +1491,14 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                         let near = plain(&near.centre.unwrap());
                         let on: [(usize, Var); 3] = on.try_into().unwrap();
                         let centre = solid.common_var(on, &near, rails[0].count)?;
-                        let axis = |k: usize| -> V3<Var> {
-                            std::array::from_fn(|i| ((i == k) as u8 as f64).into())
-                        };
-                        framed(Kind::Sphere, centre, axis(0), axis(2), r.clone())
+                        // A frame that turns with the solid.
+                        let (i, end) = here[0];
+                        let way = rails[i].section(lengths[&(i, 0, end)])?;
+                        let z = direction(&cross(&way.out[0], &way.out[1]))?;
+                        let x = way.out[0].clone();
+                        framed(Kind::Sphere, centre, x, z, r.clone())
                     }
-                    Shape::Flat(_) => {
+                    None => {
                         let p: Vec<V3<Var>> = around
                             .iter()
                             .map(|c| {
@@ -1463,32 +1517,28 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                         plane(p[0].clone(), scale(&z, &flip.into()))?
                     }
                 };
-                let sense = match shape {
-                    Shape::Round(_) => rails[here[0].0].convex,
-                    Shape::Flat(_) => 1.0,
+                let sense = match round {
+                    Some(_) => rails[here[0].0].convex,
+                    None => 1.0,
                 };
-                let centre = plain(&patch.origin);
+                let (middle, centre) = (patch.origin.clone(), plain(&patch.origin));
                 let patch = put(&mut out, format!("corner{v}"), patch);
                 let mut ring = Vec::new();
                 for (k, &(i, end)) in here.iter().enumerate() {
                     let blend = made[i].0[0];
                     let vertices = between(k);
-                    let cap = match shape {
-                        Shape::Round(_) => {
+                    let cap = match round {
+                        Some(_) => {
                             let way = rails[i].section(lengths[&(i, 0, end)])?;
                             let z = direction(&cross(&way.out[0], &way.out[1]))?;
                             let on = [
                                 blend,
-                                put(
-                                    &mut out,
-                                    format!("turn{v}-{k}"),
-                                    plane(way.centre.unwrap(), z)?,
-                                ),
+                                put(&mut out, format!("turn{v}-{k}"), plane(middle.clone(), z)?),
                             ];
                             let c = arc(&out, k, on)?;
                             push(&mut out, on, [blend, patch], c, vertices)
                         }
-                        Shape::Flat(_) => {
+                        None => {
                             let [a, b] = [blend, patch].map(|s| &out.surfaces[s].shape);
                             let c = if a.kind == Kind::Plane {
                                 let [p, q] = vertices.map(|v| out.vertices[v].p);
@@ -1514,13 +1564,13 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                     ring.swap(1, 2);
                 }
                 let loops = vec![ring];
-                let bounds = match shape {
-                    Shape::Round(r) => {
+                let bounds = match round {
+                    Some(r) => {
                         let mut b = Bounds::empty();
                         b.include(&centre, r.v);
                         b
                     }
-                    Shape::Flat(_) => out.edge_bounds(&loops),
+                    None => out.edge_bounds(&loops),
                 };
                 extra_faces.push(Face {
                     sense,
@@ -1675,9 +1725,7 @@ impl Solid {
     /// Blend these edges, given by index. Edges that continue them smoothly are
     /// blended too.
     pub fn blended(&self, feature: &str, edges: &[usize], shape: &Shape) -> Result<Solid> {
-        let size = match shape {
-            Shape::Round(r) | Shape::Flat(r) => r.v,
-        };
+        let size = shape.size().v;
         if !(size.is_finite() && size > 0.0) {
             return Err(Error::InvalidInput("a blend needs a positive size"));
         }
@@ -1813,19 +1861,45 @@ impl Solid {
         Ok(out)
     }
 
-    /// The edge that passes nearest to a point.
+    /// The sharp edge that passes nearest to a point.
     pub fn edge_near(&self, p: &P) -> Result<usize> {
-        let mut best = (f64::INFINITY, 0);
-        for i in 0..self.edges.len() {
-            let d = self.distance_to_edge(i, p)?;
-            if d < best.0 - 1e-9 * self.bounds.diagonal() {
-                best = (d, i);
+        let near = self
+            .sharp_edges()?
+            .into_iter()
+            .map(|i| Ok((self.distance_to_edge(i, p)?, i)))
+            .collect::<Result<Vec<_>>>()?;
+        self.nearest(near, "two edges are equally near to the point")
+    }
+
+    /// The least entry, which must be the only one.
+    pub(crate) fn nearest(&self, mut near: Vec<(f64, usize)>, tie: &'static str) -> Result<usize> {
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        match near[..] {
+            [] => Err(Error::InvalidInput("the solid has nothing to choose from")),
+            [a, b, ..] if b.0 - a.0 < 1e-9 * self.bounds.diagonal() => {
+                Err(Error::InvalidInput(tie))
+            }
+            [a, ..] => Ok(a.1),
+        }
+    }
+
+    /// The straight sharp edges within an angle of a direction, either way.
+    pub fn edges_along(&self, way: &P, angle: f64) -> Result<Vec<usize>> {
+        let way = unit(way);
+        let mut out = Vec::new();
+        for i in self.sharp_edges()? {
+            let e = &self.edges[i];
+            let at = |k: f64| {
+                let t = e.range.0 + k * (e.range.1 - e.range.0);
+                Ok(self.sample(e, t)?.tangent)
+            };
+            let (a, b, c) = (at(0.0)?, at(0.5)?, at(1.0)?);
+            let straight = dist(&a, &b).max(dist(&b, &c)) < 1e-9;
+            if straight && norm(&cross(&b, &way)).atan2(dot(&b, &way).abs()) <= angle {
+                out.push(i);
             }
         }
-        if best.0.is_infinite() {
-            return Err(Error::InvalidInput("the solid has no edges"));
-        }
-        Ok(best.1)
+        Ok(out)
     }
 
     pub(crate) fn distance_to_edge(&self, i: usize, p: &P) -> Result<f64> {

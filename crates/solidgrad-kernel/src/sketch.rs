@@ -6,7 +6,7 @@ use crate::error::{Error, Result};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::solid::{Coedge, Edge, Solid, Vertex};
-use crate::surface::{Kind, Surface};
+use crate::surface::{Kind, Surface, IDENTITY};
 use crate::vec3::{add, cross, dist, dot, norm, scale, Bounds, P, V3};
 use std::f64::consts::TAU;
 use std::sync::Arc;
@@ -454,6 +454,7 @@ pub fn extrude(
         b: zero(),
         cut: 0.0,
         home: 0.0,
+        tilt: IDENTITY,
         c: 0.0.into(),
         span: None,
         net: None,
@@ -508,6 +509,7 @@ pub fn extrude(
                         b: zero(),
                         cut: 0.0,
                         home: 0.0,
+                        tilt: IDENTITY,
                         c: 0.0.into(),
                         span: None,
                         net: None,

@@ -8,7 +8,7 @@ use crate::scalar::Var;
 use crate::sketch::{check_rings, direction, Frame, Ring, Side};
 use crate::solid::{Coedge, Edge, Place, Solid, Tolerance, Vertex};
 use crate::spline::Grid;
-use crate::surface::{Kind, Surface};
+use crate::surface::{Kind, Surface, IDENTITY};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
 use std::sync::Arc;
 
@@ -30,6 +30,7 @@ fn plane(origin: V3<Var>, x: V3<Var>, z: V3<Var>) -> Surface<Var> {
         b: 0.0.into(),
         cut: 0.0,
         home: 0.0,
+        tilt: IDENTITY,
         c: 0.0.into(),
         span: None,
         net: None,

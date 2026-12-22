@@ -353,16 +353,16 @@ impl Solid {
         boolean(self, &hollow, Op::Difference)
     }
 
-    /// The face nearest to a point.
-    pub fn face_near(&self, p: &P) -> Result<usize> {
-        let mut best = (f64::INFINITY, 0);
-        for i in 0..self.faces.len() {
-            let d = self.distance_to_face(i, p)?;
-            if d < best.0 - 1e-9 * self.bounds.diagonal() {
-                best = (d, i);
+    /// The face nearest to a point, among those whose outward normal there
+    /// leans less than about 45 degrees from `facing`.
+    pub fn face_near(&self, p: &P, facing: Option<&P>) -> Result<usize> {
+        let mut near = Vec::new();
+        for (i, f) in self.faces.iter().enumerate() {
+            if facing.is_none_or(|n| dot(&self.outward(f, p), n) >= 0.7) {
+                near.push((self.distance_to_face(i, p)?, i));
             }
         }
-        Ok(best.1)
+        self.nearest(near, "two faces are equally near to the point")
     }
 
     fn distance_to_face(&self, i: usize, p: &P) -> Result<f64> {

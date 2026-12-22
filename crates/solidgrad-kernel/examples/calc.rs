@@ -15,6 +15,7 @@
 //! `stretch` takes a factor for each axis, and `shear` the new direction of the z axis.
 //! `round` and `bevel` blend every sharp edge by a size; `roundat` and `bevelat` only the
 //! edge nearest to a point, given before the size.
+//! `between` and `betweenat` take a radius and a share between `0`, flat, and `1`, round.
 //! `shell` takes a point on each face to open, their number and the thickness.
 //! `offset` moves every face outwards by a distance.
 //! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
@@ -160,9 +161,11 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                 let [tube, radius, height, turns] = st.numbers();
                 helix(&name, tube, radius, height, turns)?
             }
-            "round" | "bevel" | "roundat" | "bevelat" => {
+            "round" | "bevel" | "between" | "roundat" | "bevelat" | "betweenat" => {
                 let size = st.number();
-                let shape = if word.starts_with("round") {
+                let shape = if word.starts_with("between") {
+                    Shape::Between(st.number(), size)
+                } else if word.starts_with("round") {
                     Shape::Round(size)
                 } else {
                     Shape::Flat(size)
@@ -181,7 +184,7 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                 let solid = st.solid();
                 let open = open
                     .iter()
-                    .map(|p| solid.face_near(&p.clone().map(|v| v.v)))
+                    .map(|p| solid.face_near(&p.clone().map(|v| v.v), None))
                     .collect::<Result<Vec<_>>>()?;
                 solid.shelled(&name, &t, &open)?
             }

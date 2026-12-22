@@ -4,20 +4,23 @@
 //! rule per operation here and no probing. Operations that the new core does
 //! not have yet are refused by name.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::PI;
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
 use solidgrad_kernel::{
-    self as kernel, Frame, Kind, Measure, Mesh, Op, Placement, Point2, Quantity, Real, Side, Var,
+    self as kernel, Frame, Kind, Measure, Mesh, Op, Placement, Point2, Quantity, Real, Shape, Side,
+    Var,
 };
 use solidgrad_math::Point3;
 
 use crate::diff::{BackwardTiming, SurfaceCensus};
 use crate::error::{CoreError, TopoSig};
 use crate::expr::Expr;
-use crate::program::{HoleLoopSpec, NodeOp, ProfileSpec, Program, SegmentSpec};
+use crate::program::{
+    EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, ProfileSpec, Program, SegmentSpec,
+};
 use crate::seed::SeedingStats;
 
 type Vec3 = [Var; 3];
@@ -55,6 +58,34 @@ impl Values<'_> {
             *o = self.get(e)?;
         }
         Ok(out)
+    }
+
+    /// A point or direction that only selects something.
+    fn plain(&self, e: &[Expr; 3]) -> Result<[f64; 3], CoreError> {
+        Ok([
+            e[0].eval(self.theta)?,
+            e[1].eval(self.theta)?,
+            e[2].eval(self.theta)?,
+        ])
+    }
+
+    /// The cross-section of an edge blend.
+    fn section(&mut self, node: &NodeOp) -> Result<Shape, CoreError> {
+        let NodeOp::EdgeBlend { size, shape, .. } = node else {
+            unreachable!("only edge blends have a section")
+        };
+        let (size, mut share) = (self.get(size)?, self.get(shape)?);
+        let moving = share.d.iter().enumerate().filter(|(_, d)| **d != 0.0);
+        if share.v <= 0.0 || share.v >= 1.0 {
+            // Beyond either end the shape stays as it is.
+            self.kinks.extend(moving.map(|(k, _)| k));
+            share = share.v.clamp(0.0, 1.0).into();
+        }
+        Ok(if share.v == 1.0 {
+            Shape::Round(size)
+        } else {
+            Shape::Between(size, share)
+        })
     }
 
     fn vec3(&mut self, e: &[Expr; 3]) -> Result<Vec3, CoreError> {
@@ -171,7 +202,9 @@ fn shift(by: Vec3) -> Placement {
 /// Turn the z axis to a unit normal, then shift.
 fn facing(z: Vec3, by: Vec3) -> Placement {
     // The helper axis is fixed, so the frame changes smoothly with `z`.
-    let k = (0..3).min_by(|&a, &b| z[a].v.abs().total_cmp(&z[b].v.abs())).unwrap();
+    let k = (0..3)
+        .min_by(|&a, &b| z[a].v.abs().total_cmp(&z[b].v.abs()))
+        .unwrap();
     let cross = |a: &Vec3, b: &Vec3| -> Vec3 {
         std::array::from_fn(|i| {
             let (j, k) = ((i + 1) % 3, (i + 2) % 3);
@@ -180,7 +213,10 @@ fn facing(z: Vec3, by: Vec3) -> Placement {
     };
     let side: Vec3 = std::array::from_fn(|i| Var::from((i == k) as u8 as f64));
     let x = cross(&side, &z);
-    let len = x.iter().fold(Var::from(0.0), |s, a| s + a.clone() * a.clone()).sqrt();
+    let len = x
+        .iter()
+        .fold(Var::from(0.0), |s, a| s + a.clone() * a.clone())
+        .sqrt();
     let x = x.map(|a| a / len.clone());
     let y = cross(&z, &x);
     Placement {
@@ -215,9 +251,12 @@ fn build(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
         kinks: BTreeSet::new(),
     };
     let mut done: Vec<Option<kernel::Solid>> = Vec::new();
-    for (i, node) in spec.nodes.iter().enumerate() {
+    let mut names = BTreeMap::new();
+    for i in 0..spec.nodes.len() {
         let solid = if program.is_reachable(i) {
-            Some(operate(i, node, &mut values, &done)?)
+            let solid = operate(i, &spec.nodes, &mut values, &done, &names)?;
+            name_faces(i, &solid, &mut names);
+            Some(solid)
         } else {
             None
         };
@@ -234,20 +273,16 @@ fn build(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
 
 fn operate(
     i: usize,
-    node: &NodeOp,
+    nodes: &[NodeOp],
     at: &mut Values,
     done: &[Option<kernel::Solid>],
+    names: &BTreeMap<String, String>,
 ) -> Result<kernel::Solid, CoreError> {
     let fail = |e: kernel::Error| CoreError::CadBuild(format!("node {i}: {e}"));
     let get = |k: usize| done[k].as_ref().expect("inputs are built first");
     let name = |op: &str| format!("n{i}.{op}");
     let cut = |a: usize, b: usize, op: Op| kernel::boolean(get(a), get(b), op).map_err(fail);
     let zero = || Var::from(0.0);
-    let missing = |what: &str| {
-        Err(CoreError::CadBuild(format!(
-            "node {i}: the new core does not support {what} yet"
-        )))
-    };
     // Copies of a solid joined to it, each with names of its own.
     let repeat = |target: usize, count: u32, place: &dyn Fn(f64) -> Placement| {
         let base = get(target);
@@ -263,7 +298,7 @@ fn operate(
         }
         Ok(out)
     };
-    match node {
+    match &nodes[i] {
         NodeOp::Cube { sx, sy, sz } => {
             kernel::block(&name("cube"), at.all([sx, sy, sz])?).map_err(fail)
         }
@@ -390,7 +425,10 @@ fn operate(
                     axis
                 });
                 return get(*target)
-                    .mapped(&kernel::Affine { axes, shift: none() })
+                    .mapped(&kernel::Affine {
+                        axes,
+                        shift: none(),
+                    })
                     .map_err(fail);
             }
             Ok(get(*target).placed(&Placement {
@@ -434,17 +472,32 @@ fn operate(
                 swing(&origin, &axis, &(step.clone() * Var::from(c)))
             })
         }
-        NodeOp::Torus { major_radius, minor_radius, .. } => {
+        NodeOp::Torus {
+            major_radius,
+            minor_radius,
+            ..
+        } => {
             let [a, b] = at.all([major_radius, minor_radius])?;
             kernel::torus(&name("torus"), a, b).map_err(fail)
         }
-        NodeOp::SweepCircle { profile_radius, path_center, path_radius, path_normal, .. } => {
+        NodeOp::SweepCircle {
+            profile_radius,
+            path_center,
+            path_radius,
+            path_normal,
+            ..
+        } => {
             let [r, big] = at.all([profile_radius, path_radius])?;
             let normal = unit(&at.vec3(path_normal)?, "a path normal")?;
             let ring = kernel::torus(&name("sweep"), big, r).map_err(fail)?;
             Ok(ring.placed(&facing(normal, at.vec3(path_center)?)))
         }
-        NodeOp::Revolve { profile, axis_origin, axis_dir, angle_deg } => {
+        NodeOp::Revolve {
+            profile,
+            axis_origin,
+            axis_dir,
+            angle_deg,
+        } => {
             let (frame, rings) = at.profile(profile, &[])?;
             let (origin, axis) = (at.vec3(axis_origin)?, at.vec3(axis_dir)?);
             let angle = radians(at.get(angle_deg)?);
@@ -461,13 +514,238 @@ fn operate(
                 .collect::<Result<_, CoreError>>()?;
             kernel::loft(&name("loft"), &sections, *closed).map_err(fail)
         }
-        NodeOp::SweepHelix { profile_radius, helix_radius, height, turns, .. } => {
+        NodeOp::SweepHelix {
+            profile_radius,
+            helix_radius,
+            height,
+            turns,
+            ..
+        } => {
             let [r, big, h, n] = at.all([profile_radius, helix_radius, height, turns])?;
             kernel::helix(&name("helix"), r, big, h, n).map_err(fail)
         }
-        NodeOp::Fillet { .. } | NodeOp::EdgeBlend { .. } => missing("edge blends"),
-        NodeOp::Chamfer { .. } => missing("chamfers"),
-        NodeOp::Shell { .. } | NodeOp::ShellOpen { .. } => missing("shells"),
+        NodeOp::Fillet { target, radius } => {
+            let solid = get(*target);
+            let edges = solid.sharp_edges().map_err(fail)?;
+            let shape = Shape::Round(at.get(radius)?);
+            solid.blended(&name("fillet"), &edges, &shape).map_err(fail)
+        }
+        NodeOp::Chamfer { target, distance } => {
+            let solid = get(*target);
+            let edges = solid.sharp_edges().map_err(fail)?;
+            let shape = Shape::Flat(at.get(distance)?);
+            solid
+                .blended(&name("chamfer"), &edges, &shape)
+                .map_err(fail)
+        }
+        NodeOp::EdgeBlend { target, query, .. } => {
+            let shape = at.section(&nodes[i])?;
+            let edges = pick_edges(i, get(*target), query, at, names)?;
+            let direct = get(*target).blended(&name("blend"), &edges, &shape);
+            let Err(error) = direct else {
+                return direct.map_err(fail);
+            };
+            // Blends of one size that share corners belong together: the ones
+            // made first leave no edge for the next. Make them all at once.
+            let (mut base, mut queries) = (*target, vec![query]);
+            while let NodeOp::EdgeBlend { target, query, .. } = &nodes[base] {
+                if at.section(&nodes[base])? != shape {
+                    break;
+                }
+                queries.push(query);
+                base = *target;
+            }
+            if queries.len() == 1 {
+                return Err(fail(error));
+            }
+            let mut edges = Vec::new();
+            for q in queries {
+                edges.extend(pick_edges(i, get(base), q, at, names)?);
+            }
+            get(base)
+                .blended(&name("blend"), &edges, &shape)
+                .map_err(fail)
+        }
+        NodeOp::Shell { target, thickness } => {
+            let t = at.get(thickness)?;
+            get(*target).shelled(&name("shell"), &t, &[]).map_err(fail)
+        }
+        NodeOp::ShellOpen {
+            target,
+            thickness,
+            open_faces,
+        } => {
+            let t = at.get(thickness)?;
+            let solid = get(*target);
+            let open = open_faces
+                .iter()
+                .map(|f| pick_face(i, solid, f, at, names))
+                .collect::<Result<Vec<_>, _>>()?;
+            solid.shelled(&name("shell"), &t, &open).map_err(fail)
+        }
+    }
+}
+
+/// Give the faces of a new solid the names that programs may refer to them by,
+/// such as `n0:top`, looked up by the core's own name for the surface.
+fn name_faces(i: usize, solid: &kernel::Solid, names: &mut BTreeMap<String, String>) {
+    let mut found: BTreeMap<&str, Vec<([i64; 3], &String)>> = BTreeMap::new();
+    for f in &solid.faces {
+        let surface = &solid.surfaces[f.surface];
+        // Pieces of older solids have their names already.
+        if !surface.name.starts_with(&format!("n{i}.")) || surface.name.contains("/n") {
+            continue;
+        }
+        let (shape, mut tag) = (&surface.shape, "face");
+        match shape.kind {
+            Kind::Plane => {
+                tag = "plane";
+                let sides = [["left", "right"], ["front", "back"], ["bottom", "top"]];
+                for (k, side) in sides.iter().enumerate() {
+                    let up = shape.z[k] * f.sense;
+                    if up.abs() > 1.0 - 1e-9 {
+                        tag = side[(up > 0.0) as usize];
+                    }
+                }
+            }
+            Kind::Cylinder => tag = "side",
+            Kind::Cone => tag = "cone",
+            Kind::Sphere => tag = "sphere",
+            Kind::Torus => tag = "torus",
+            Kind::Helix | Kind::Spline => {}
+        }
+        let corners: Vec<[f64; 3]> = f
+            .loops
+            .iter()
+            .flatten()
+            .map(|c| solid.edges[c.edge].curve.nodes[0].p)
+            .collect();
+        let mean =
+            |k: usize| corners.iter().map(|p| p[k]).sum::<f64>() / corners.len().max(1) as f64;
+        let place = [0, 1, 2].map(|k| (mean(k) * 1e6).round() as i64);
+        found.entry(tag).or_default().push((place, &surface.name));
+    }
+    for (tag, mut group) in found {
+        group.sort();
+        group.dedup_by(|a, b| a.1 == b.1);
+        for (k, (_, own)) in group.iter().enumerate() {
+            let which = if group.len() > 1 {
+                format!(".{k}")
+            } else {
+                String::new()
+            };
+            names.insert(format!("n{i}:{tag}{which}"), own.to_string());
+        }
+    }
+}
+
+/// The one face with a name.
+fn face_named(
+    solid: &kernel::Solid,
+    names: &BTreeMap<String, String>,
+    name: &str,
+) -> Result<usize, String> {
+    let own = names
+        .get(name)
+        .ok_or(format!("there is no face `{name}`"))?;
+    let mut hits =
+        (0..solid.faces.len()).filter(|f| solid.surfaces[solid.faces[*f].surface].name == *own);
+    match (hits.next(), hits.next()) {
+        (Some(f), None) => Ok(f),
+        _ => Err(format!("face `{name}` is lost or ambiguous")),
+    }
+}
+
+fn pick_edges(
+    i: usize,
+    solid: &kernel::Solid,
+    query: &EdgeQuerySpec,
+    at: &Values,
+    names: &BTreeMap<String, String>,
+) -> Result<Vec<usize>, CoreError> {
+    let fail = |e: String| CoreError::CadBuild(format!("node {i} edge_blend: {e}"));
+    let kernel_fail = |e: kernel::Error| fail(e.to_string());
+    let edges = match query {
+        EdgeQuerySpec::All => solid.sharp_edges(),
+        EdgeQuerySpec::Near { point } => solid.edge_near(&at.plain(point)?).map(|e| vec![e]),
+        EdgeQuerySpec::Direction { axis, tol_deg } => {
+            let axis = at.plain(axis)?;
+            if axis.iter().all(|x| x.abs() < 1e-12) {
+                return Err(fail("the direction is zero".into()));
+            }
+            let angle = tol_deg.eval(at.theta)?.clamp(0.0, 90.0).to_radians();
+            solid.edges_along(&axis, angle)
+        }
+        EdgeQuerySpec::Named { face_a, face_b } => {
+            let face = |n: &String| face_named(solid, names, n).map_err(fail);
+            let sides = [face(face_a)?, face(face_b)?].map(|f| solid.faces[f].surface);
+            let between = |e: &usize| {
+                let [a, b] = solid.edges[*e].between;
+                [a, b] == sides || [b, a] == sides
+            };
+            Ok((0..solid.edges.len()).filter(between).collect())
+        }
+    }
+    .map_err(kernel_fail)?;
+    if edges.is_empty() {
+        return Err(fail("no edge matches".into()));
+    }
+    Ok(edges)
+}
+
+fn pick_face(
+    i: usize,
+    solid: &kernel::Solid,
+    face: &FaceRefSpec,
+    at: &Values,
+    names: &BTreeMap<String, String>,
+) -> Result<usize, CoreError> {
+    let fail = |e: String| CoreError::CadBuild(format!("node {i} shell_open: {e}"));
+    let mut lost = None;
+    if let Some(name) = &face.name {
+        match face_named(solid, names, name) {
+            Ok(f) => return Ok(f),
+            Err(e) => lost = Some(e),
+        }
+    }
+    let facing = match &face.normal {
+        None => None,
+        Some(n) => {
+            let n = at.plain(n)?;
+            let most = n.iter().fold(0.0, |a: f64, x| a.max(x.abs()));
+            if !(most > 0.0 && most.is_finite()) {
+                return Err(fail("a face normal must be finite and nonzero".into()));
+            }
+            let n = n.map(|x| x / most);
+            let len = n.iter().map(|x| x * x).sum::<f64>().sqrt();
+            Some(n.map(|x| x / len))
+        }
+    };
+    if let Some(p) = &face.point {
+        let p = at.plain(p)?;
+        return solid
+            .face_near(&p, facing.as_ref())
+            .map_err(|e| fail(e.to_string()));
+    }
+    if let Some(e) = lost {
+        return Err(fail(e));
+    }
+    let facing = facing.ok_or_else(|| fail("a face needs a name, a point or a normal".into()))?;
+    let turned = |f: &usize| {
+        let f = &solid.faces[*f];
+        let s = &solid.surfaces[f.surface].shape;
+        let off = (0..3)
+            .map(|k| (s.z[k] * f.sense - facing[k]).powi(2))
+            .sum::<f64>();
+        s.kind == Kind::Plane && off.sqrt() <= 1e-8
+    };
+    let mut hits = (0..solid.faces.len()).filter(turned);
+    match (hits.next(), hits.next()) {
+        (Some(f), None) => Ok(f),
+        (None, _) => Err(fail("no flat face has that outward normal".into())),
+        _ => Err(fail(
+            "several flat faces have that normal; add a point or a name".into(),
+        )),
     }
 }
 

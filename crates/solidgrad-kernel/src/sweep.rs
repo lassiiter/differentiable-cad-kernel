@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::primitive::{cylinder, face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::solid::{Coedge, Edge, Kink, Solid};
-use crate::surface::{Kind, Span, Surface};
+use crate::surface::{Kind, Span, Surface, IDENTITY};
 use crate::vec3::{along, cross, dot, Bounds, V3};
 use std::f64::consts::TAU;
 use std::sync::Arc;
@@ -101,6 +101,7 @@ pub fn helix(feature: &str, tube: Var, radius: Var, height: Var, turns: Var) -> 
         span: Some(span),
         cut: 0.0,
         home: span.lo,
+        tilt: IDENTITY,
         net: None,
     };
     let cap = |u: Var, way: f64| {
@@ -129,6 +130,7 @@ pub fn helix(feature: &str, tube: Var, radius: Var, height: Var, turns: Var) -> 
             span: None,
             cut: 0.0,
             home: 0.0,
+            tilt: IDENTITY,
             net: None,
         }
     };

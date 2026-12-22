@@ -21,6 +21,9 @@ use std::sync::Arc;
 
 /// Points per stretch of an edge when its motion is integrated.
 const ORDER: usize = 8;
+/// The most times that the points of an edge are multiplied where edges nearly
+/// meet.
+const FINEST: usize = 64;
 
 /// A closed triangle mesh of a solid.
 #[derive(Clone, Debug)]
@@ -61,6 +64,7 @@ enum Piece {
     },
     /// Inner points keep their direction from the centre.
     Ball {
+        /// Directions in the frame the surface was made with.
         inner: Vec<P>,
         tris: Vec<[usize; 3]>,
     },
@@ -128,7 +132,8 @@ struct Builder<'a> {
     solid: &'a Solid,
     /// Largest turn of a direction across a mesh edge.
     step: f64,
-    finer: usize,
+    /// How many times more points each edge gets.
+    finer: &'a [usize],
     /// The layout to follow, or else one is chosen.
     like: Option<&'a Layout>,
     counts: Vec<usize>,
@@ -192,11 +197,26 @@ impl Solid {
             return Err(last);
         }
         // Edges that nearly meet can need finer points than their own shape.
-        for finer in [1, 2, 4, 8] {
-            match self.mesh_at(segments, finer, None) {
+        // Then only the edges around the face that needs it get them.
+        let mut finer = vec![1; self.edges.len()];
+        loop {
+            let mut failed = None;
+            match self.mesh_at(segments, &finer, None, &mut failed) {
                 Err(e @ Error::Inconsistent(_)) => last = e,
                 done => return done,
             }
+            let Some(face) = failed else { break };
+            let around: Vec<usize> = self.faces[face]
+                .loops
+                .iter()
+                .flatten()
+                .map(|c| c.edge)
+                .collect();
+            let most = around.iter().map(|&e| finer[e]).max().unwrap_or(FINEST);
+            if most >= FINEST {
+                break;
+            }
+            around.iter().for_each(|&e| finer[e] = 2 * most);
         }
         Err(last)
     }
@@ -208,10 +228,18 @@ impl Solid {
         if self.signature() != other.layout.signature {
             return Err(Error::InvalidInput("the solids are connected differently"));
         }
-        self.mesh_at(3, 1, Some(&other.layout))
+        let same = vec![1; self.edges.len()];
+        self.mesh_at(3, &same, Some(&other.layout), &mut None)
     }
 
-    fn mesh_at(&self, segments: usize, finer: usize, like: Option<&Layout>) -> Result<Mesh> {
+    /// `failed` becomes the face that could not be meshed.
+    fn mesh_at(
+        &self,
+        segments: usize,
+        finer: &[usize],
+        like: Option<&Layout>,
+        failed: &mut Option<usize>,
+    ) -> Result<Mesh> {
         let mut base = Vec::new();
         let mut live = Vec::new();
         for s in &self.surfaces {
@@ -251,7 +279,7 @@ impl Solid {
             .map(|e| b.edge(e))
             .collect::<Result<_>>()?;
         for (i, f) in self.faces.iter().enumerate() {
-            b.face(i, f, &runs)?;
+            b.face(i, f, &runs).inspect_err(|_| *failed = Some(i))?;
         }
 
         let count = self.parameters();
@@ -532,7 +560,9 @@ impl Builder<'_> {
         // more through rounding.
         let count = match self.like {
             Some(l) => l.counts[self.counts.len()],
-            None => (turn / self.step - 0.1).ceil().max(least) as usize * self.finer,
+            None => {
+                (turn / self.step - 0.1).ceil().max(least) as usize * self.finer[self.counts.len()]
+            }
         };
         self.counts.push(count);
 
@@ -666,6 +696,16 @@ impl Builder<'_> {
         Ok(Run { points })
     }
 
+    /// How many times more points the edges of a face got.
+    fn finest(&self, f: &Face) -> usize {
+        f.loops
+            .iter()
+            .flatten()
+            .map(|c| self.finer[c.edge])
+            .max()
+            .unwrap_or(1)
+    }
+
     fn face(&mut self, index: usize, f: &Face, runs: &[Run]) -> Result<()> {
         let mut loops = Vec::new();
         for l in &f.loops {
@@ -746,7 +786,7 @@ impl Builder<'_> {
             }
             Some(_) => return Err(Error::Inconsistent("a face changed its kind")),
             None => {
-                let step = self.step / self.finer as f64;
+                let step = self.step / self.finest(f) as f64;
                 let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, tip, step)?;
                 let (middles, tris) = self.divide(&s, &uv, &chart, walks)?;
                 (chart, middles, tris)
@@ -989,24 +1029,38 @@ impl Builder<'_> {
         }
         let tris = match self.like.map(|l| &l.faces[index]) {
             Some(Piece::Ball { inner, tris }) => {
-                dirs.extend(inner);
+                dirs.extend(inner.iter().map(|q| {
+                    let [a, b, c] = s.tilt.map(|w| dot(&w, q));
+                    along(&along(&scale(&s.x, &a), b, &s.y), c, &s.z)
+                }));
                 tris.clone()
             }
             Some(_) => return Err(Error::Inconsistent("a face changed its kind")),
-            None => self.scatter(&mut dirs, &sides)?,
+            None => self.scatter(&s, self.step / self.finest(f) as f64, &mut dirs, &sides)?,
         };
         points.resize(dirs.len(), usize::MAX);
         let first = self.normals.len();
+        let axes = [s.x, s.y, s.z];
         for i in 0..dirs.len() {
             let q = dirs[i];
             let mut fixed: [Terms; 3] = Default::default();
             if i >= edge_nodes {
+                // These points turn with the frame of the surface.
+                let part = axes.map(|x| dot(&x, &q));
                 for (k, out) in fixed.iter_mut().enumerate() {
                     self.param(out, f.surface, k, 1.0);
                     self.param(out, f.surface, 12, q[k]);
+                    for (j, w) in part.iter().enumerate() {
+                        self.param(out, f.surface, 3 * (j + 1) + k, s.a * w);
+                    }
                 }
                 points[i] = self.point(along(&s.origin, s.a, &q), &fixed);
                 fixed = Default::default();
+                for (k, out) in fixed.iter_mut().enumerate() {
+                    for (j, w) in part.iter().enumerate() {
+                        self.param(out, f.surface, 3 * (j + 1) + k, f.sense * w);
+                    }
+                }
             } else {
                 let w = f.sense / s.a;
                 for (k, out) in fixed.iter_mut().enumerate() {
@@ -1027,17 +1081,33 @@ impl Builder<'_> {
             self.triangle(index, f.sense, p, n);
         }
         self.pieces.push(Piece::Ball {
-            inner: dirs.split_off(edge_nodes),
+            inner: dirs
+                .split_off(edge_nodes)
+                .iter()
+                .map(|q| {
+                    let [a, b, c] = axes.map(|x| dot(&x, q));
+                    let made = along(&scale(&s.tilt[0], &a), b, &s.tilt[1]);
+                    along(&made, c, &s.tilt[2])
+                })
+                .collect(),
             tris,
         });
         Ok(())
     }
 
     /// Spread points over a part of the unit sphere and connect them.
-    fn scatter(&self, dirs: &mut Vec<P>, sides: &[(usize, usize)]) -> Result<Vec<[usize; 3]>> {
+    fn scatter(
+        &self,
+        s: &Surface,
+        near: f64,
+        dirs: &mut Vec<P>,
+        sides: &[(usize, usize)],
+    ) -> Result<Vec<[usize; 3]>> {
         let edge_nodes = dirs.len();
-        let near = self.step / self.finer as f64;
         for q in crate::ball::spread(self.step) {
+            // Spread in the surface's own frame, so that the mesh turns with it.
+            let [a, b, c] = s.tilt.map(|w| dot(&w, &q));
+            let q = along(&along(&scale(&s.x, &a), b, &s.y), c, &s.z);
             let close = |&(a, b): &(usize, usize)| {
                 let (a, b): (&P, &P) = (&dirs[a], &dirs[b]);
                 let mid = scale(&add(a, b), &0.5);

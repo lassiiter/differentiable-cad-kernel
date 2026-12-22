@@ -10,6 +10,9 @@ use std::sync::Arc;
 /// Numbers that define a surface with a frame: the frame and three dimensions.
 const FRAME: usize = 15;
 
+/// Axes that were not turned.
+pub(crate) const IDENTITY: [P; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Plane,
@@ -56,6 +59,9 @@ pub struct Surface<T = f64> {
     pub cut: f64,
     /// The `u` on that line of the point that says whether a face covers it.
     pub home: f64,
+    /// How the axes were turned to keep the poles away from edges. Rows are
+    /// the present axes in the frame the surface was made with.
+    pub tilt: [P; 3],
     pub net: Option<Net<T>>,
 }
 
@@ -148,6 +154,7 @@ impl<T: Real> Surface<T> {
             span: None,
             cut: 0.0,
             home: 0.0,
+            tilt: IDENTITY,
             net: Some(Net {
                 grid,
                 poles,
@@ -271,6 +278,7 @@ impl<T: Real> Surface<T> {
             span: None,
             cut: 0.0,
             home: 0.0,
+            tilt: IDENTITY,
             net: None,
         }
     }
@@ -289,6 +297,10 @@ impl<T: Real> Surface<T> {
             x: axis(&r[0]),
             y: axis(&r[1]),
             z: axis(&r[2]),
+            tilt: r.map(|w| {
+                let [a, b, c] = [0, 1, 2].map(|k| scale(&self.tilt[k], &w[k]));
+                add(&add(&a, &b), &c)
+            }),
             ..self.clone()
         }
     }

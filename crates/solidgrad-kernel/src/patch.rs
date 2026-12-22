@@ -23,7 +23,7 @@ type P2 = [f64; 2];
 /// How much better a choice must be to replace an earlier one.
 const TIE: f64 = 0.01;
 /// Two ways to divide four corners closer than this are equally good.
-const EVEN: f64 = 1e-6;
+const EVEN: f64 = 2e-3;
 const FAILED: Error = Error::Inconsistent("a face could not be divided into triangles");
 
 pub(crate) struct Patch {

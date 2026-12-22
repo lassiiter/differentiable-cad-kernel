@@ -83,8 +83,27 @@ pub struct MeshRates {
     normals: Vec<[u32; 3]>,
     /// The rate of every tape input in every design parameter.
     inputs: Vec<Vec<f64>>,
+    /// How the whole mesh moves with each parameter, on top of that.
+    drift: Vec<P>,
     /// Parameters that would tear the mesh.
     pub undefined: Vec<usize>,
+}
+
+impl Mesh {
+    /// The same mesh somewhere else.
+    pub fn shifted(mut self, by: &[Var; 3]) -> Mesh {
+        let to = by.each_ref().map(|x| x.v);
+        self.positions.iter_mut().for_each(|p| *p = add(p, &to));
+        let count = by.iter().map(|x| x.d.len()).max().unwrap_or(0);
+        let drift = &mut self.rates.drift;
+        drift.resize(drift.len().max(count), [0.0; 3]);
+        for (k, x) in by.iter().enumerate() {
+            x.d.iter()
+                .zip(drift.iter_mut())
+                .for_each(|(d, w)| w[k] += d);
+        }
+        self
+    }
 }
 
 impl MeshRates {
@@ -94,11 +113,15 @@ impl MeshRates {
             Some(d) => self.tape.forward(d),
             None => vec![0.0; self.tape.len()],
         };
-        let read = |at: &Vec<[u32; 3]>| {
+        let read = |at: &Vec<[u32; 3]>| -> Vec<P> {
             let get = |i: &[u32; 3]| i.map(|i| all[i as usize]);
             at.iter().map(get).collect()
         };
-        (read(&self.positions), read(&self.normals))
+        let mut moves = read(&self.positions);
+        if let Some(d) = self.drift.get(parameter) {
+            moves.iter_mut().for_each(|p| *p = add(p, d));
+        }
+        (moves, read(&self.normals))
     }
 
     /// Gradient in every design parameter from the gradient in the positions
@@ -111,7 +134,13 @@ impl MeshRates {
         }
         let bar = self.tape.backward(bar);
         let sum = |d: &Vec<f64>| d.iter().zip(&bar).map(|(d, b)| d * b).sum();
-        self.inputs.iter().map(sum).collect()
+        let mut out: Vec<f64> = self.inputs.iter().map(sum).collect();
+        out.resize(out.len().max(self.drift.len()), 0.0);
+        let whole = positions.iter().fold([0.0; 3], |a, g| add(&a, g));
+        for (o, d) in out.iter_mut().zip(&self.drift) {
+            *o += dot(d, &whole);
+        }
+        out
     }
 }
 
@@ -364,6 +393,7 @@ impl Solid {
                 positions: b.rates,
                 normals: b.normal_rates,
                 inputs,
+                drift: vec![],
                 undefined: (0..count).filter(|&k| torn[k]).collect(),
             },
         })

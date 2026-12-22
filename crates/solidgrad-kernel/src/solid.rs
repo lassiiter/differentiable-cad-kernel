@@ -792,14 +792,23 @@ impl Solid {
                 return Err(Error::Touching { what, at: *p });
             }
         }
+        Ok(if self.is_within(f, p)? {
+            Place::Face(i)
+        } else {
+            Place::Outside
+        })
+    }
+
+    /// Whether a face covers a point of its surface that is not on its edges.
+    fn is_within(&self, f: &Face, p: &P) -> Result<bool> {
         let s = &self.surfaces[f.surface].shape;
         let q = s.project(p);
         let outline = self.outline_of(f)?;
         let below = self.rungs(s, &outline, q.u)?;
         let sum: f64 = below.iter().filter(|r| r.v < q.v).map(|r| r.up).sum();
         match sum + outline.base_at(f.base, q.u) {
-            0.0 => Ok(Place::Outside),
-            1.0 => Ok(Place::Face(i)),
+            0.0 => Ok(false),
+            1.0 => Ok(true),
             _ => Err(Error::Inconsistent("face boundary does not nest")),
         }
     }
@@ -819,11 +828,7 @@ impl Solid {
         }
         // No edge is close, so the whole neighbourhood is in or out together.
         let foot = along(c, -q.distance, &q.normal);
-        let exact = Tolerance {
-            on: 0.0,
-            clear: 0.0,
-        };
-        Ok(self.place_on_face(i, &foot, exact)? != Place::Outside)
+        Ok(f.bounds.touches_ball(&foot, 0.0) && self.is_within(f, &foot)?)
     }
 
     /// Where a point lies relative to the solid.

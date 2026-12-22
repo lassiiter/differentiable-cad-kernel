@@ -232,9 +232,54 @@ fn swing(origin: &Vec3, axis: &Vec3, angle: &Var) -> Placement {
         .then(&shift(origin.clone()))
 }
 
-/// A solid with the parameters whose rates do not exist.
-struct Built {
+fn sum(a: &Vec3, b: &Vec3, sign: f64) -> Vec3 {
+    std::array::from_fn(|k| a[k].clone() + b[k].clone() * Var::from(sign))
+}
+
+/// A solid kept near the origin, and where that origin is. Numbers far from
+/// zero are coarse, so a part far away would lose precision otherwise.
+#[derive(Clone)]
+struct Part {
     solid: kernel::Solid,
+    at: Vec3,
+}
+
+impl Part {
+    fn placed(&self, m: &Placement) -> Part {
+        let turn = Placement {
+            shift: none(),
+            ..m.clone()
+        };
+        Part {
+            solid: self.solid.placed(&turn),
+            at: m.point(&self.at),
+        }
+    }
+
+    fn shifted(&self, by: &Vec3) -> Part {
+        Part {
+            solid: self.solid.clone(),
+            at: sum(&self.at, by, 1.0),
+        }
+    }
+
+    fn combined(&self, other: &Part, op: Op) -> Result<Part, kernel::Error> {
+        let tool = other.solid.placed(&shift(sum(&other.at, &self.at, -1.0)));
+        Ok(Part {
+            solid: kernel::boolean(&self.solid, &tool, op)?,
+            at: self.at.clone(),
+        })
+    }
+
+    /// A point given in world coordinates.
+    fn local(&self, p: [f64; 3]) -> [f64; 3] {
+        std::array::from_fn(|k| p[k] - self.at[k].v)
+    }
+}
+
+/// A part with the parameters whose rates do not exist.
+struct Built {
+    part: Part,
     kinks: BTreeSet<usize>,
 }
 
@@ -250,23 +295,23 @@ fn build(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
         theta,
         kinks: BTreeSet::new(),
     };
-    let mut done: Vec<Option<kernel::Solid>> = Vec::new();
+    let mut done: Vec<Option<Part>> = Vec::new();
     let mut names = BTreeMap::new();
     for i in 0..spec.nodes.len() {
-        let solid = if program.is_reachable(i) {
-            let solid = operate(i, &spec.nodes, &mut values, &done, &names)?;
-            name_faces(i, &solid, &mut names);
-            Some(solid)
+        let part = if program.is_reachable(i) {
+            let part = operate(i, &spec.nodes, &mut values, &done, &names)?;
+            name_faces(i, &part.solid, &mut names);
+            Some(part)
         } else {
             None
         };
-        done.push(solid);
+        done.push(part);
     }
-    let solid = done
+    let part = done
         .swap_remove(spec.output)
         .expect("the output is reachable");
     Ok(Built {
-        solid,
+        part,
         kinks: values.kinks,
     })
 }
@@ -275,21 +320,30 @@ fn operate(
     i: usize,
     nodes: &[NodeOp],
     at: &mut Values,
-    done: &[Option<kernel::Solid>],
+    done: &[Option<Part>],
     names: &BTreeMap<String, String>,
-) -> Result<kernel::Solid, CoreError> {
+) -> Result<Part, CoreError> {
     let fail = |e: kernel::Error| CoreError::CadBuild(format!("node {i}: {e}"));
     let get = |k: usize| done[k].as_ref().expect("inputs are built first");
     let name = |op: &str| format!("n{i}.{op}");
-    let cut = |a: usize, b: usize, op: Op| kernel::boolean(get(a), get(b), op).map_err(fail);
+    let part = |solid: kernel::Result<kernel::Solid>, at: &Vec3| {
+        let at = at.clone();
+        solid.map(|solid| Part { solid, at }).map_err(fail)
+    };
+    let made = |solid: kernel::Result<kernel::Solid>| part(solid, &none());
+    let cut = |a: usize, b: usize, op: Op| get(a).combined(get(b), op).map_err(fail);
     let zero = || Var::from(0.0);
     // Copies of a solid joined to it, each with names of its own.
     let repeat = |target: usize, count: u32, place: &dyn Fn(f64) -> Placement| {
         let base = get(target);
         let mut out = base.clone();
         for c in 1..count {
-            let copy = base.placed(&place(c as f64)).renamed(&format!("@{i}.{c}"));
-            out = kernel::boolean(&out, &copy, Op::Union).map_err(fail)?;
+            let copy = base.placed(&place(c as f64));
+            let copy = Part {
+                solid: copy.solid.renamed(&format!("@{i}.{c}")),
+                ..copy
+            };
+            out = out.combined(&copy, Op::Union).map_err(fail)?;
         }
         if count == 0 {
             return Err(CoreError::CadBuild(format!(
@@ -299,16 +353,12 @@ fn operate(
         Ok(out)
     };
     match &nodes[i] {
-        NodeOp::Cube { sx, sy, sz } => {
-            kernel::block(&name("cube"), at.all([sx, sy, sz])?).map_err(fail)
-        }
+        NodeOp::Cube { sx, sy, sz } => made(kernel::block(&name("cube"), at.all([sx, sy, sz])?)),
         NodeOp::Cylinder { radius, height, .. } => {
             let [r, h] = at.all([radius, height])?;
-            kernel::cylinder(&name("cylinder"), r, h).map_err(fail)
+            made(kernel::cylinder(&name("cylinder"), r, h))
         }
-        NodeOp::Sphere { radius, .. } => {
-            kernel::sphere(&name("sphere"), at.get(radius)?).map_err(fail)
-        }
+        NodeOp::Sphere { radius, .. } => made(kernel::sphere(&name("sphere"), at.get(radius)?)),
         NodeOp::Cone {
             radius_bottom,
             radius_top,
@@ -316,7 +366,7 @@ fn operate(
             ..
         } => {
             let [a, b, h] = at.all([radius_bottom, radius_top, height])?;
-            kernel::cone(&name("cone"), a, b, h).map_err(fail)
+            made(kernel::cone(&name("cone"), a, b, h))
         }
         NodeOp::BicubicBlock {
             sx,
@@ -329,7 +379,13 @@ fn operate(
             for (k, e) in offsets.iter().enumerate() {
                 heights[[5, 6, 9, 10][k]] = z.clone() + at.get(e)?;
             }
-            kernel::terrain(&name("bicubic"), [x, y], [3, 3], [4, 4], &heights).map_err(fail)
+            made(kernel::terrain(
+                &name("bicubic"),
+                [x, y],
+                [3, 3],
+                [4, 4],
+                &heights,
+            ))
         }
         NodeOp::Wedge { sx, sy, sz } => {
             let [x, y, z] = at.all([sx, sy, sz])?;
@@ -339,7 +395,12 @@ fn operate(
                 y: [0.0, 0.0, 1.0].map(Var::from),
             };
             let ring = kernel::polygon(&[[zero(), zero()], [x, zero()], [zero(), z]]);
-            kernel::extrude(&name("wedge"), &frame, &[ring], &[zero(), y, zero()]).map_err(fail)
+            made(kernel::extrude(
+                &name("wedge"),
+                &frame,
+                &[ring],
+                &[zero(), y, zero()],
+            ))
         }
         NodeOp::Prism {
             sides,
@@ -352,31 +413,33 @@ fn operate(
                 [r.clone() * Var::from(c), r.clone() * Var::from(s)]
             };
             let ring = kernel::polygon(&(0..*sides).map(corner).collect::<Vec<_>>());
-            kernel::extrude(
+            let along = [zero(), zero(), h];
+            made(kernel::extrude(
                 &name("prism"),
                 &Frame::ground(),
                 &[ring],
-                &[zero(), zero(), h],
-            )
-            .map_err(fail)
+                &along,
+            ))
         }
         NodeOp::Extrude {
             profile,
             direction,
             holes,
         } => {
-            let (frame, rings) = at.profile(profile, holes)?;
+            let (mut frame, rings) = at.profile(profile, holes)?;
             let along = at.vec3(direction)?;
-            kernel::extrude(&name("extrude"), &frame, &rings, &along).map_err(fail)
+            let home = std::mem::replace(&mut frame.origin, none());
+            part(
+                kernel::extrude(&name("extrude"), &frame, &rings, &along),
+                &home,
+            )
         }
         NodeOp::Union { a, b } => cut(*a, *b, Op::Union),
         NodeOp::Difference { a, b } | NodeOp::BlindDrill { a, b, .. } => {
             cut(*a, *b, Op::Difference)
         }
         NodeOp::Intersection { a, b } => cut(*a, *b, Op::Intersection),
-        NodeOp::Translate { target, x, y, z } => {
-            Ok(get(*target).placed(&shift(at.all([x, y, z])?)))
-        }
+        NodeOp::Translate { target, x, y, z } => Ok(get(*target).shifted(&at.all([x, y, z])?)),
         NodeOp::Rotate {
             target,
             x_deg,
@@ -424,12 +487,13 @@ fn operate(
                     k += 1;
                     axis
                 });
-                return get(*target)
-                    .mapped(&kernel::Affine {
-                        axes,
-                        shift: none(),
-                    })
-                    .map_err(fail);
+                let base = get(*target);
+                let home = std::array::from_fn(|k| base.at[k].clone() * axes[k][k].clone());
+                let map = kernel::Affine {
+                    axes,
+                    shift: none(),
+                };
+                return part(base.solid.mapped(&map), &home);
             }
             Ok(get(*target).placed(&Placement {
                 scale: x,
@@ -478,7 +542,7 @@ fn operate(
             ..
         } => {
             let [a, b] = at.all([major_radius, minor_radius])?;
-            kernel::torus(&name("torus"), a, b).map_err(fail)
+            made(kernel::torus(&name("torus"), a, b))
         }
         NodeOp::SweepCircle {
             profile_radius,
@@ -489,7 +553,7 @@ fn operate(
         } => {
             let [r, big] = at.all([profile_radius, path_radius])?;
             let normal = unit(&at.vec3(path_normal)?, "a path normal")?;
-            let ring = kernel::torus(&name("sweep"), big, r).map_err(fail)?;
+            let ring = made(kernel::torus(&name("sweep"), big, r))?;
             Ok(ring.placed(&facing(normal, at.vec3(path_center)?)))
         }
         NodeOp::Revolve {
@@ -498,21 +562,29 @@ fn operate(
             axis_dir,
             angle_deg,
         } => {
-            let (frame, rings) = at.profile(profile, &[])?;
+            let (mut frame, rings) = at.profile(profile, &[])?;
             let (origin, axis) = (at.vec3(axis_origin)?, at.vec3(axis_dir)?);
             let angle = radians(at.get(angle_deg)?);
-            kernel::revolve(&name("revolve"), &frame, &rings[0], &origin, &axis, &angle)
-                .map_err(fail)
+            let home = std::mem::replace(&mut frame.origin, none());
+            let origin = sum(&origin, &home, -1.0);
+            part(
+                kernel::revolve(&name("revolve"), &frame, &rings[0], &origin, &axis, &angle),
+                &home,
+            )
         }
         NodeOp::Loft { profiles, closed } => {
-            let sections: Vec<_> = profiles
+            let mut sections: Vec<_> = profiles
                 .iter()
                 .map(|p| {
                     let (frame, mut rings) = at.profile(p, &[])?;
                     Ok((frame, rings.swap_remove(0)))
                 })
                 .collect::<Result<_, CoreError>>()?;
-            kernel::loft(&name("loft"), &sections, *closed).map_err(fail)
+            let home = sections.first().map_or(none(), |(f, _)| f.origin.clone());
+            for (frame, _) in &mut sections {
+                frame.origin = sum(&frame.origin, &home, -1.0);
+            }
+            part(kernel::loft(&name("loft"), &sections, *closed), &home)
         }
         NodeOp::SweepHelix {
             profile_radius,
@@ -522,28 +594,28 @@ fn operate(
             ..
         } => {
             let [r, big, h, n] = at.all([profile_radius, helix_radius, height, turns])?;
-            kernel::helix(&name("helix"), r, big, h, n).map_err(fail)
+            made(kernel::helix(&name("helix"), r, big, h, n))
         }
         NodeOp::Fillet { target, radius } => {
-            let solid = get(*target);
+            let Part { solid, at: home } = get(*target);
             let edges = solid.sharp_edges().map_err(fail)?;
             let shape = Shape::Round(at.get(radius)?);
-            solid.blended(&name("fillet"), &edges, &shape).map_err(fail)
+            part(solid.blended(&name("fillet"), &edges, &shape), home)
         }
         NodeOp::Chamfer { target, distance } => {
-            let solid = get(*target);
+            let Part { solid, at: home } = get(*target);
             let edges = solid.sharp_edges().map_err(fail)?;
             let shape = Shape::Flat(at.get(distance)?);
-            solid
-                .blended(&name("chamfer"), &edges, &shape)
-                .map_err(fail)
+            part(solid.blended(&name("chamfer"), &edges, &shape), home)
         }
         NodeOp::EdgeBlend { target, query, .. } => {
             let shape = at.section(&nodes[i])?;
             let edges = pick_edges(i, get(*target), query, at, names)?;
-            let direct = get(*target).blended(&name("blend"), &edges, &shape);
-            let Err(error) = direct else {
-                return direct.map_err(fail);
+            // Blends do not move the part.
+            let Part { solid, at: home } = get(*target);
+            let error = match solid.blended(&name("blend"), &edges, &shape) {
+                Err(error) => error,
+                done => return part(done, home),
             };
             // Blends of one size that share corners belong together: the ones
             // made first leave no edge for the next. Make them all at once.
@@ -562,13 +634,15 @@ fn operate(
             for q in queries {
                 edges.extend(pick_edges(i, get(base), q, at, names)?);
             }
-            get(base)
-                .blended(&name("blend"), &edges, &shape)
-                .map_err(fail)
+            part(
+                get(base).solid.blended(&name("blend"), &edges, &shape),
+                home,
+            )
         }
         NodeOp::Shell { target, thickness } => {
             let t = at.get(thickness)?;
-            get(*target).shelled(&name("shell"), &t, &[]).map_err(fail)
+            let Part { solid, at: home } = get(*target);
+            part(solid.shelled(&name("shell"), &t, &[]), home)
         }
         NodeOp::ShellOpen {
             target,
@@ -576,12 +650,12 @@ fn operate(
             open_faces,
         } => {
             let t = at.get(thickness)?;
-            let solid = get(*target);
+            let base = get(*target);
             let open = open_faces
                 .iter()
-                .map(|f| pick_face(i, solid, f, at, names))
+                .map(|f| pick_face(i, base, f, at, names))
                 .collect::<Result<Vec<_>, _>>()?;
-            solid.shelled(&name("shell"), &t, &open).map_err(fail)
+            part(base.solid.shelled(&name("shell"), &t, &open), &base.at)
         }
     }
 }
@@ -658,16 +732,20 @@ fn face_named(
 
 fn pick_edges(
     i: usize,
-    solid: &kernel::Solid,
+    part: &Part,
     query: &EdgeQuerySpec,
     at: &Values,
     names: &BTreeMap<String, String>,
 ) -> Result<Vec<usize>, CoreError> {
     let fail = |e: String| CoreError::CadBuild(format!("node {i} edge_blend: {e}"));
     let kernel_fail = |e: kernel::Error| fail(e.to_string());
+    let solid = &part.solid;
     let edges = match query {
         EdgeQuerySpec::All => solid.sharp_edges(),
-        EdgeQuerySpec::Near { point } => solid.edge_near(&at.plain(point)?).map(|e| vec![e]),
+        EdgeQuerySpec::Near { point } => {
+            let point = part.local(at.plain(point)?);
+            solid.edge_near(&point).map(|e| vec![e])
+        }
         EdgeQuerySpec::Direction { axis, tol_deg } => {
             let axis = at.plain(axis)?;
             if axis.iter().all(|x| x.abs() < 1e-12) {
@@ -695,12 +773,13 @@ fn pick_edges(
 
 fn pick_face(
     i: usize,
-    solid: &kernel::Solid,
+    part: &Part,
     face: &FaceRefSpec,
     at: &Values,
     names: &BTreeMap<String, String>,
 ) -> Result<usize, CoreError> {
     let fail = |e: String| CoreError::CadBuild(format!("node {i} shell_open: {e}"));
+    let solid = &part.solid;
     let mut lost = None;
     if let Some(name) = &face.name {
         match face_named(solid, names, name) {
@@ -722,7 +801,7 @@ fn pick_face(
         }
     };
     if let Some(p) = &face.point {
-        let p = at.plain(p)?;
+        let p = part.local(at.plain(p)?);
         return solid
             .face_near(&p, facing.as_ref())
             .map_err(|e| fail(e.to_string()));
@@ -751,11 +830,13 @@ fn pick_face(
 
 /// STEP text of the solid at `theta`, without a mesh.
 pub fn export_step_bytes(program: &Program, theta: &[f64]) -> Result<Vec<u8>, CoreError> {
-    step(&build(program, theta)?.solid)
+    step(&build(program, theta)?.part)
 }
 
-fn step(solid: &kernel::Solid) -> Result<Vec<u8>, CoreError> {
-    let text = solid
+fn step(part: &Part) -> Result<Vec<u8>, CoreError> {
+    let text = part
+        .solid
+        .placed(&shift(part.at.clone()))
         .to_step()
         .map_err(|e| CoreError::StepExport(e.to_string()))?;
     Ok(text.into_bytes())
@@ -771,7 +852,6 @@ pub struct Capture {
     program: Arc<Program>,
     theta: Vec<f64>,
     segments: (u32, u32),
-    retained: bool,
     built: Built,
     mesh: Mesh,
     signature: TopoSig,
@@ -786,12 +866,11 @@ impl Capture {
         theta: Vec<f64>,
         segments: (u32, u32),
         expected: Option<TopoSig>,
-        retained: bool,
     ) -> Result<Self, CoreError> {
         let start = Instant::now();
         let built = build(&program, &theta)?;
         let build_ms = start.elapsed().as_secs_f64() * 1e3;
-        let s = &built.solid;
+        let s = &built.part.solid;
         let signature = TopoSig {
             vertices: s.vertices.len(),
             edges: s.edges.len(),
@@ -807,12 +886,12 @@ impl Capture {
         let start = Instant::now();
         let segments = (segments.0.max(3), segments.1.max(1));
         let mesh = s.mesh(segments.0 as usize).map_err(mesh_error)?;
+        let mesh = mesh.shifted(&built.part.at);
         Ok(Self {
             capture_ms: start.elapsed().as_secs_f64() * 1e3,
             program,
             theta,
             segments,
-            retained,
             built,
             mesh,
             signature,
@@ -827,7 +906,6 @@ impl Capture {
         theta: &[f64],
         segments: (u32, u32),
         expected: Option<TopoSig>,
-        retained: bool,
     ) -> Result<(), CoreError> {
         let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
         let refuse = |why: &str| Err(CoreError::InvalidSpec(why.into()));
@@ -845,9 +923,6 @@ impl Capture {
             self.signature,
             "reused capture against expected signature",
         )?;
-        if retained && !self.retained {
-            return refuse("capture was created without gradient state");
-        }
         Ok(())
     }
 
@@ -880,7 +955,13 @@ impl Capture {
             .get(k)
             .cloned()
             .unwrap_or(k.to_string());
-        let part = self.built.solid.kinks.iter().find(|q| q.parameter == k);
+        let part = self
+            .built
+            .part
+            .solid
+            .kinks
+            .iter()
+            .find(|q| q.parameter == k);
         let why = match part {
             _ if corner => "an expression has a corner here".into(),
             Some(q) => format!("it parts {} and {}", q.between[0], q.between[1]),
@@ -891,20 +972,11 @@ impl Capture {
         )))
     }
 
-    fn check_grad(&self) -> Result<(), CoreError> {
-        if self.retained {
-            return Ok(());
-        }
-        Err(CoreError::InvalidSpec(
-            "capture was created with retain_for_grad=false".into(),
-        ))
-    }
-
     pub fn mesh(&self) -> &Mesh {
         &self.mesh
     }
     pub fn solid(&self) -> &kernel::Solid {
-        &self.built.solid
+        &self.built.part.solid
     }
     pub fn signature(&self) -> TopoSig {
         self.signature
@@ -918,7 +990,7 @@ impl Capture {
 
     pub fn census(&self) -> SurfaceCensus {
         let mut c = SurfaceCensus::default();
-        let s = &self.built.solid;
+        let s = &self.built.part.solid;
         for f in &s.faces {
             match s.surfaces[f.surface].shape.kind {
                 Kind::Plane => c.plane += 1,
@@ -959,9 +1031,9 @@ impl Capture {
     }
 
     fn replay(&self, theta: &[f64]) -> Result<Mesh, CoreError> {
-        let solid = build(&self.program, theta)?.solid;
-        solid
-            .mesh_like(&self.mesh)
+        let Part { solid, at } = build(&self.program, theta)?.part;
+        let mesh = solid.mesh_like(&self.mesh);
+        mesh.map(|m| m.shifted(&at))
             .map_err(|e| CoreError::Diff(format!("replaying a mesh: {e}")))
     }
 
@@ -991,7 +1063,6 @@ impl Capture {
         positions: &[[f64; 3]],
         normals: Option<&[[f64; 3]]>,
     ) -> Result<(Vec<f64>, BackwardTiming), CoreError> {
-        self.check_grad()?;
         let start = Instant::now();
         let sizes = [
             (positions.len(), self.mesh.positions.len()),
@@ -1018,14 +1089,16 @@ impl Capture {
     }
 
     fn measure(&self) -> Result<&Measure, CoreError> {
-        let m = self.measure.get_or_init(|| self.built.solid.measure());
+        let m = self.measure.get_or_init(|| {
+            let part = &self.built.part;
+            Ok(part.solid.measure()?.shifted(&part.at))
+        });
         m.as_ref()
             .map_err(|e| CoreError::CadBuild(format!("measure: {e}")))
     }
 
     /// One row per parameter of the rates of these quantities.
     fn rows<const N: usize>(&self, q: [&Quantity; N]) -> Result<Vec<[f64; N]>, CoreError> {
-        self.check_grad()?;
         let used = self.program.used_params();
         (0..self.theta.len())
             .map(|k| {
@@ -1092,7 +1165,6 @@ impl Capture {
 
     /// Every rate is analytic, so nothing is ever probed.
     pub fn analytical_seeding_stats(&self) -> Result<SeedingStats, CoreError> {
-        self.check_grad()?;
         Ok(SeedingStats {
             analytical_steps: self.program.used_params().len(),
             ..Default::default()
@@ -1100,7 +1172,7 @@ impl Capture {
     }
 
     pub fn export_step_bytes(&self) -> Result<Vec<u8>, CoreError> {
-        step(&self.built.solid)
+        step(&self.built.part)
     }
 }
 

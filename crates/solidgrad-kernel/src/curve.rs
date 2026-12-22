@@ -3,6 +3,7 @@
 use crate::error::{Error, Result};
 use crate::surface::Surface;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
+use std::collections::HashMap;
 
 /// Position, unit tangent and speed along a path.
 #[derive(Clone, Copy, Debug)]
@@ -226,7 +227,11 @@ impl Curve {
             let ahead = std::mem::replace(&mut curve.nodes, vec![first]);
             curve.advance(a, b, -1.0, bounds, tol, &[])?;
             curve.nodes.reverse();
-            curve.nodes.extend_from_slice(&ahead[1..]);
+            // A ring that just leaves the bounds can do so between two nodes
+            // on one way around and close on the other.
+            if !curve.closed {
+                curve.nodes.extend_from_slice(&ahead[1..]);
+            }
             let start = curve.nodes[0].t;
             curve.nodes.iter_mut().for_each(|n| n.t -= start);
         }
@@ -329,13 +334,16 @@ impl Curve {
                 }
             }
             let home = sub(&seed.p, &from.p);
-            // Compare forward distance, or a bent step could pass the seed.
+            // Compare forward distance, or a bent step could pass the seed. Go
+            // home a little early, because a step that ends beside the seed
+            // cannot tell whether it is past it.
+            let reach = 1.3 * h;
             let forward = dot(&home, &dir);
             let closing = !pinned
                 && self.nodes.len() > 3
                 && forward > 0.0
-                && forward <= h
-                && norm(&home) <= 1.2 * h;
+                && forward <= reach
+                && norm(&home) <= 1.2 * reach;
             let step = if closing { norm(&home) } else { h };
             let middle = along(&from.p, 0.5 * step, &dir);
             if !crosses_cleanly(a, b, &middle, 0.75 * step) {
@@ -361,7 +369,10 @@ impl Curve {
             };
             let gap = self.gap(a, b, &p, &q);
             if gap > tol {
-                h = step * (0.9 * (tol / gap).powf(0.2)).clamp(0.2, 0.9);
+                // A failed step home must bring the seed out of reach, or the
+                // same step would be tried again.
+                let most = if closing { 0.7 } else { 0.9 };
+                h = step * (0.9 * (tol / gap).powf(0.2)).clamp(0.2, most);
                 continue;
             }
             self.nodes.push(next);
@@ -475,32 +486,46 @@ impl Curve {
         within: f64,
     ) -> Result<Option<(f64, f64)>> {
         let mut best: Option<(f64, f64)> = None;
-        for w in self.nodes.windows(2) {
-            let chord = sub(&w[1].p, &w[0].p);
-            let len = norm(&chord);
-            let s = (dot(&sub(p, &w[0].p), &chord) / (len * len)).clamp(0.0, 1.0);
-            if dist(p, &along(&w[0].p, s, &chord)) > 0.3 * len + within {
-                continue;
-            }
-            let dir = scale(&chord, &(1.0 / len));
-            let mut s = s;
-            for _ in 0..20 {
-                let (x, dx) = hermite(&w[0], &w[1], s);
-                let step = dot(&sub(p, &x), &dir) / (dot(&dx, &dir) * len);
-                let next = (s + step).clamp(0.0, 1.0);
-                let moved = (next - s).abs();
-                s = next;
-                if moved < 1e-15 {
-                    break;
+        for i in 0..self.nodes.len() - 1 {
+            if let Some(x) = self.nearest_in(i, a, b, p, within)? {
+                if best.is_none_or(|b| x.1 < b.1) {
+                    best = Some(x);
                 }
-            }
-            let t = w[0].t + s * (w[1].t - w[0].t);
-            let d = dist(&self.eval(a, b, t)?.p, p);
-            if d <= within && best.is_none_or(|b| d < b.1) {
-                best = Some((t, d));
             }
         }
         Ok(best)
+    }
+
+    /// `nearest` between two neighbouring nodes.
+    fn nearest_in(
+        &self,
+        i: usize,
+        a: &Surface,
+        b: &Surface,
+        p: &P,
+        within: f64,
+    ) -> Result<Option<(f64, f64)>> {
+        let w = &self.nodes[i..i + 2];
+        let chord = sub(&w[1].p, &w[0].p);
+        let len = norm(&chord);
+        let mut s = (dot(&sub(p, &w[0].p), &chord) / (len * len)).clamp(0.0, 1.0);
+        if dist(p, &along(&w[0].p, s, &chord)) > 0.3 * len + within {
+            return Ok(None);
+        }
+        let dir = scale(&chord, &(1.0 / len));
+        for _ in 0..20 {
+            let (x, dx) = hermite(&w[0], &w[1], s);
+            let step = dot(&sub(p, &x), &dir) / (dot(&dx, &dir) * len);
+            let next = (s + step).clamp(0.0, 1.0);
+            let moved = (next - s).abs();
+            s = next;
+            if moved < 1e-15 {
+                break;
+            }
+        }
+        let t = w[0].t + s * (w[1].t - w[0].t);
+        let d = dist(&self.eval(a, b, t)?.p, p);
+        Ok((d <= within).then_some((t, d)))
     }
 
     /// The same curve walked the other way.
@@ -543,5 +568,53 @@ impl Curve {
             pinned,
             ..*like
         }
+    }
+}
+
+/// Finds quickly whether points lie on a curve of many nodes.
+pub(crate) struct Lookup<'a> {
+    curve: &'a Curve,
+    pitch: f64,
+    /// The spans that pass through each cube of space.
+    cubes: HashMap<[i64; 3], Vec<usize>>,
+}
+
+impl<'a> Lookup<'a> {
+    pub fn new(curve: &'a Curve) -> Self {
+        let pairs = curve.nodes.windows(2);
+        let whole: f64 = pairs.clone().map(|w| dist(&w[0].p, &w[1].p)).sum();
+        let mut out = Lookup {
+            curve,
+            pitch: 2.0 * whole / pairs.len() as f64,
+            cubes: HashMap::new(),
+        };
+        for (i, w) in pairs.enumerate() {
+            let parts = (4.0 * dist(&w[0].p, &w[1].p) / out.pitch).ceil() as usize;
+            for k in 0..=parts {
+                let x = hermite(&w[0], &w[1], k as f64 / parts as f64).0;
+                let spans = out.cubes.entry(out.cube(&x)).or_default();
+                if spans.last() != Some(&i) {
+                    spans.push(i);
+                }
+            }
+        }
+        out
+    }
+
+    fn cube(&self, p: &P) -> [i64; 3] {
+        p.map(|x| (x / self.pitch).floor() as i64)
+    }
+
+    pub fn holds(&self, a: &Surface, b: &Surface, p: &P, within: f64) -> Result<bool> {
+        let [i, j, k] = self.cube(p);
+        for n in 0..27 {
+            let next = [i + n / 9 - 1, j + n / 3 % 3 - 1, k + n % 3 - 1];
+            for &span in self.cubes.get(&next).into_iter().flatten() {
+                if self.curve.nearest_in(span, a, b, p, within)?.is_some() {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 }

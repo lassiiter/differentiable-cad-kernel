@@ -3,7 +3,7 @@
 //! A signed distance changes by at most the distance travelled. That one fact
 //! discards space that cannot hold an intersection.
 
-use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Sample};
+use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Lookup, Sample};
 use crate::error::{Error, Result};
 use crate::surface::Surface;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, unit, Bounds, P};
@@ -220,15 +220,25 @@ pub fn intersect_where(
             }
         }
     }
-    'seeds: for q in seeds {
-        for curve in &found {
-            if curve.nearest(a, b, &q, 1e-9 * size)?.is_some() {
-                continue 'seeds;
+    // Seeds that no curve so far passes through start a new one.
+    let mut checked = 0;
+    loop {
+        for curve in &found[checked..] {
+            let known = Lookup::new(curve);
+            let mut left = Vec::new();
+            for q in seeds {
+                if !known.holds(a, b, &q, 1e-9 * size)? {
+                    left.push(q);
+                }
             }
+            seeds = left;
         }
-        found.push(Curve::trace(a, b, q, bounds, tol)?);
+        checked = found.len();
+        let Some(q) = seeds.first() else {
+            return Ok((found, junctions));
+        };
+        found.push(Curve::trace(a, b, *q, bounds, tol)?);
     }
-    Ok((found, junctions))
 }
 
 /// Something that can be cut by a surface.

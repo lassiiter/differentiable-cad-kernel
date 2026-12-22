@@ -458,6 +458,30 @@ fn edges_near_a_sphere_pole_are_measured_correctly() {
     }
 }
 
+/// A bore whose rim passes the wall of its block by a little. The rim then
+/// leaves the region of interest between two of its traced points, or not,
+/// depending on where they fall.
+#[test]
+fn rims_that_just_leave_the_part_are_whole() {
+    let mut draw = Draw(11);
+    for _ in 0..80 {
+        let (r, deep) = (draw.next(1.0, 3.0), draw.next(0.025, 0.055));
+        let y = draw.next(4.0, 11.0);
+        let stock = block("a", [18.0, 15.0, 15.0].map(Var::from)).unwrap();
+        let tool = cylinder("b", r.into(), 20.0.into()).unwrap();
+        let axis = [0.0, 0.0, 1.0];
+        let by = [18.0 + deep - r, y, -2.0].map(Var::from);
+        let tool = tool.moved(axis, draw.next(0.0, 6.0).into(), by);
+        let out = boolean(&stock, &tool, Op::Difference).unwrap();
+        out.check().unwrap();
+        // The circle without the segment outside the wall.
+        let half = (1.0 - deep / r).acos();
+        let area = r * r * (PI - half + half.sin() * half.cos());
+        let volume = out.measure().unwrap().volume.value;
+        close(volume, 15.0 * (18.0 * 15.0 - area), 1e-10, "volume");
+    }
+}
+
 #[test]
 fn every_branch_is_found() {
     let s = |name: &str, r: f64| cylinder(name, r.into(), 40.0.into()).unwrap();

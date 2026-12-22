@@ -162,7 +162,10 @@ impl Core {
         expected: Option<TopoSig>,
         retain: bool,
     ) -> Result<(), CoreError> {
-        ask!(self, c => c.validate_reuse(program, theta, segments, expected, retain))
+        match self {
+            Core::Old(c) => c.validate_reuse(program, theta, segments, expected, retain),
+            Core::New(c) => c.validate_reuse(program, theta, segments, expected),
+        }
     }
     fn check_bore_seam_motion(&self) -> Result<(), CoreError> {
         match self {
@@ -698,7 +701,7 @@ impl PyProgram {
             .allow_threads(move || {
                 if new_core {
                     let segments = (circle_segments, height_segments);
-                    return next::Capture::new(prog, theta, segments, exp, retain_for_grad)
+                    return next::Capture::new(prog, theta, segments, exp)
                         .map(Core::New);
                 }
                 Capture::new_with_options(

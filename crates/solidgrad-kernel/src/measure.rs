@@ -5,6 +5,7 @@
 //! derivatives once at the end.
 
 use crate::error::Result;
+use crate::scalar::Var;
 use crate::solid::Solid;
 use crate::surface::{u_rate, Motion, Surface};
 use crate::vec3::{add, cross, dot, norm, scale, sub, P};
@@ -30,6 +31,21 @@ pub struct Measure {
     pub centroid: [Quantity; 3],
     /// Integrals of `xx`, `yy`, `zz`, `xy`, `xz` and `yz` about the centroid.
     pub spread: [Quantity; 6],
+}
+
+impl Measure {
+    /// The same quantities for the solid somewhere else.
+    pub fn shifted(mut self, by: &[Var; 3]) -> Measure {
+        for (c, x) in self.centroid.iter_mut().zip(by) {
+            c.value += x.v;
+            let count = c.gradient.len().max(x.d.len());
+            c.gradient.resize(count, Some(0.0));
+            for (g, d) in c.gradient.iter_mut().zip(&x.d) {
+                *g = g.map(|g| g + d);
+            }
+        }
+        self
+    }
 }
 
 /// Gauss-Legendre nodes and weights on `[-1, 1]`.

@@ -91,6 +91,33 @@ def test_both_cores_agree(monkeypatch):
             assert torch.allclose(old, new, atol=2e-3)
 
 
+@pytest.mark.parametrize("turn_last", [False, True])
+def test_parts_far_from_the_origin_keep_their_precision(turn_last):
+    """100,000 km away, coordinates are only good to 6e-8 mm."""
+    def build(far):
+        m = sg.Model()
+        r, x = m.param("r", 3.), m.param("x", 1e8 if far else 0.)
+        s = m.cube(30., 24., 10.) - m.cylinder(r, 14.).translate(15., 12., -2.)
+        s = s.fillet_edges(1.2, near=(18., 12., 10.))
+        s = s.translate(x, 0., 0.).rotate(0., 0., 51.) if turn_last else s.rotate(0., 0., 51.).translate(x, 0., 0.)
+        p = m.compile(s)
+        t = p.initial_theta(dtype=torch.float64)
+        return p, t, p.capture(t, circle_segments=32)
+
+    (_, _, near), (p, t, far) = build(False), build(True)
+    v, w = (torch.frombuffer(bytearray(c.vertices_f64_bytes()), dtype=torch.float64).view(-1, 3) for c in (near, far))
+    assert near.triangles_u32_bytes() == far.triangles_u32_bytes()
+    angle = math.radians(51.) if turn_last else 0.
+    way = torch.tensor([math.cos(angle), math.sin(angle), 0.], dtype=torch.float64)
+    torch.testing.assert_close(w, v + 1e8*way, atol=5e-8, rtol=0.)
+    for k in range(2):
+        a, b = (torch.frombuffer(bytearray(c.forward_velocities_bytes(k)), dtype=torch.float64) for c in (near, far))
+        torch.testing.assert_close(a, b, atol=1e-10, rtol=0.)
+    moments = p.plate_moments(t, circle_segments=32, pre_captured=far)
+    rates, = torch.autograd.grad(moments[1]/moments[0], t)
+    assert rates[1].item() == pytest.approx(way[0].item(), abs=1e-6)
+
+
 def test_a_rate_that_does_not_exist_is_refused():
     m = sg.Model()
     a, b = m.param("a", 8.), m.param("b", 8.)

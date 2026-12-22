@@ -382,7 +382,16 @@ fn operate(
                 )));
             }
             if x != y || y != z {
-                return missing("scaling by different factors");
+                let axes = [(x, none()), (y, none()), (z, none())];
+                let mut k = 0;
+                let axes = axes.map(|(factor, mut axis)| {
+                    axis[k] = factor;
+                    k += 1;
+                    axis
+                });
+                return get(*target)
+                    .mapped(&kernel::Affine { axes, shift: none() })
+                    .map_err(fail);
             }
             Ok(get(*target).placed(&Placement {
                 scale: x,

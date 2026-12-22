@@ -14,13 +14,18 @@ const MARGIN: f64 = 0.1;
 const CONE: f64 = 0.15;
 /// Pieces are also divided until their tangents turn less than this in all.
 const FAN: f64 = 0.15;
+/// And until they are shorter than this share of their radius of curvature.
+const LONG: f64 = 0.5;
 
 /// Degrees and knots of a surface. Poles are stored apart, row by row in `v`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Grid {
     pub degree: [usize; 2],
-    /// Full knot vectors, with end knots repeated.
+    /// Full knot vectors. End knots are repeated unless the surface is closed.
     pub knots: [Vec<f64>; 2],
+    /// Whether the surface returns to its start after a full turn of `u`. The
+    /// first poles of each row are then repeated at its end.
+    pub closed: bool,
 }
 
 /// Basis functions that are not zero at a parameter, with two derivatives.
@@ -39,7 +44,11 @@ impl Grid {
                 .map(|i| (i.saturating_sub(p) as f64 / inner).min(1.0))
                 .collect()
         });
-        Grid { degree, knots }
+        Grid {
+            degree,
+            knots,
+            closed: false,
+        }
     }
 
     /// Bézier pieces between these knots, joined at their ends.
@@ -52,7 +61,35 @@ impl Grid {
         Grid {
             degree: [degree; 2],
             knots,
+            closed: false,
         }
+    }
+
+    /// Rings of evenly spaced poles, closed around `u`, with straight lines
+    /// between two rings. Also returns the angle of each pole of a ring, and
+    /// how far out poles must lie for the surface to follow a unit circle.
+    pub fn ring(degree: usize, count: usize) -> (Self, Vec<f64>, f64) {
+        let h = std::f64::consts::TAU / count as f64;
+        let around = (0..=count + 2 * degree).map(|i| (i as f64 - degree as f64) * h);
+        let grid = Grid {
+            degree: [degree, 1],
+            knots: [around.collect(), vec![0.0, 0.0, 1.0, 1.0]],
+            closed: true,
+        };
+        let angles: Vec<f64> = (0..count + degree).map(|i| grid.greville(0, i)).collect();
+        let start = grid.basis(0, 0.0);
+        let near = start.b.iter().zip(&angles[start.first..]);
+        let mean: f64 = near.map(|(b, t)| b[0] * t.cos()).sum();
+        (grid, angles, 1.0 / mean)
+    }
+
+    /// `t` brought into the domain, if the surface is closed that way.
+    fn wrap(&self, k: usize, t: f64) -> f64 {
+        if k == 1 || !self.closed {
+            return t;
+        }
+        let (a, b) = self.reach(0);
+        a + (t - a).rem_euclid(b - a)
     }
 
     /// The same grid walked backwards in `u`.
@@ -77,7 +114,11 @@ impl Grid {
     /// The domain with its margin.
     pub fn reach(&self, k: usize) -> (f64, f64) {
         let (a, b) = (self.knots[k][self.degree[k]], self.knots[k][self.count(k)]);
-        let pad = MARGIN * (b - a);
+        let pad = if k == 0 && self.closed {
+            0.0
+        } else {
+            MARGIN * (b - a)
+        };
         (a - pad, b + pad)
     }
 
@@ -94,6 +135,7 @@ impl Grid {
     }
 
     fn basis(&self, k: usize, t: f64) -> Basis {
+        let t = self.wrap(k, t);
         let (p, s, knots) = (self.degree[k], self.span(k, t), &self.knots[k]);
         // Each entry is a value with two derivatives.
         let mut b = vec![[0.0; 3]; p + 1];
@@ -332,12 +374,18 @@ impl Tree {
             curvature,
             parts: None,
         });
-        if (cone > CONE || turn > FAN) && depth < 24 {
+        // A long box around a slanted piece says little about where it is.
+        let long = bounds.diagonal() * curvature.min(1e300) > LONG;
+        if (cone > CONE || turn > FAN || long) && depth < 24 {
             // Split across the direction in which the tangents change most.
             let most = |d: &[P]| d.iter().map(norm).fold(0.0, f64::max);
             let (x, y, twist) = (most(&du), most(&dv), most(&duv));
             let bend = [most(&duu) / x + twist / y, most(&dvv) / y + twist / x];
-            let k = (bend[1] > bend[0]) as usize;
+            let k = if cone > CONE || turn > FAN {
+                (bend[1] > bend[0]) as usize
+            } else {
+                (y > x) as usize
+            };
             let mid = 0.5 * (rect[k].0 + rect[k].1);
             let (mut low, mut high) = (rect, rect);
             low[k].1 = mid;
@@ -408,7 +456,7 @@ impl Tree {
             let dv = (g * h[0] - f * h[1]) / det;
             let step = norm(&add(&scale(&s.su, &du), &scale(&s.sv, &dv)));
             let old = (u, v);
-            u = (u + du).clamp(reach[0].0, reach[0].1);
+            u = self.grid.wrap(0, u + du).clamp(reach[0].0, reach[0].1);
             v = (v + dv).clamp(reach[1].0, reach[1].1);
             let size = norm(&s.p) + norm(q) + 1.0;
             if (u, v) == old && step > 1e-9 * size {
@@ -427,7 +475,7 @@ impl Tree {
     /// where on the rim that is.
     fn rim(&self, q: &P, piece: &Piece) -> (f64, [f64; 2]) {
         let mut best = (f64::INFINITY, [0.5; 2]);
-        for k in 0..2 {
+        for k in self.grid.closed as usize..2 {
             let ends = self.grid.reach(k);
             for (side, end) in [(piece.rect[k].0, ends.0), (piece.rect[k].1, ends.1)] {
                 if side != end {
@@ -568,6 +616,22 @@ impl Tree {
         let range = d + 2.0 * r;
         let mut curvature: f64 = 0.0;
         let mut rect = [(foot.u, foot.u), (foot.v, foot.v)];
+        // On a closed surface, count `u` from the foot both ways.
+        let turn = if self.grid.closed {
+            let ends = self.grid.reach(0);
+            ends.1 - ends.0
+        } else {
+            0.0
+        };
+        let beside = |p: &Piece| {
+            let middle = 0.5 * (p.rect[0].0 + p.rect[0].1);
+            let laps = if turn > 0.0 {
+                turn * ((foot.u - middle) / turn).round()
+            } else {
+                0.0
+            };
+            [(p.rect[0].0 + laps, p.rect[0].1 + laps), p.rect[1]]
+        };
         let steep = |p: &Piece| p.cone + dot(&p.axis, &foot.normal).clamp(-1.0, 1.0).acos() > 1.0;
         let mut todo = self.roots.clone();
         while let Some(i) = todo.pop() {
@@ -588,7 +652,7 @@ impl Tree {
                 return UNKNOWN;
             }
             curvature = curvature.max(p.curvature);
-            for (r, s) in rect.iter_mut().zip(&p.rect) {
+            for (r, s) in rect.iter_mut().zip(&beside(p)) {
                 *r = (r.0.min(s.0), r.1.max(s.1));
             }
         }
@@ -601,8 +665,12 @@ impl Tree {
         let mut todo = self.roots.clone();
         while let Some(i) = todo.pop() {
             let p = &self.pieces[i];
-            let apart = |k: usize| p.rect[k].0 >= rect[k].1 || p.rect[k].1 <= rect[k].0;
-            if apart(0) || apart(1) || !steep(p) {
+            let misses = |a: (f64, f64), b: (f64, f64), by: f64| a.0 + by >= b.1 || a.1 + by <= b.0;
+            let apart = misses(p.rect[1], rect[1], 0.0)
+                || [-turn, 0.0, turn]
+                    .iter()
+                    .all(|by| misses(p.rect[0], rect[0], *by));
+            if apart || !steep(p) {
                 continue;
             }
             match p.parts {

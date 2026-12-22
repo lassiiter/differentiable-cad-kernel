@@ -144,6 +144,63 @@ impl Curve {
         }
     }
 
+    /// A curve fitted to known points: `at` gives a point and a direction for
+    /// each parameter in `spans`, and more points are added until it fits.
+    pub fn fitted(
+        a: &Surface,
+        b: &Surface,
+        at: &dyn Fn(f64) -> Result<(P, P)>,
+        spans: &[f64],
+        closed: bool,
+        tol: f64,
+    ) -> Result<Curve> {
+        let (first, way) = at(spans[0])?;
+        let n = cross(&a.project(&first).normal, &b.project(&first).normal);
+        let mut curve = Curve {
+            nodes: vec![],
+            closed,
+            sign: dot(&n, &way).signum(),
+            tolerance: 0.0,
+            min_sine: f64::INFINITY,
+            pinned: [false; 2],
+        };
+        let place = |curve: &Curve, t: f64| -> Result<(Node, f64)> {
+            let (p, way) = at(t)?;
+            let p = settle(a, b, p, &p, &way).ok_or(Error::Tangent { at: p })?;
+            Ok(curve.node(a, b, p, 0.0))
+        };
+        let (start, sine) = place(&curve, spans[0])?;
+        curve.nodes.push(start);
+        curve.min_sine = sine;
+        for w in spans.windows(2) {
+            let mut todo = vec![(w[0], w[1], 0)];
+            while let Some((from, to, depth)) = todo.pop() {
+                let last = *curve.nodes.last().unwrap();
+                let (mut next, sine) = place(&curve, to)?;
+                next.t = last.t + dist(&last.p, &next.p);
+                let gap = curve.gap(a, b, &last, &next);
+                if gap > tol {
+                    if depth == 30 {
+                        return Err(Error::Tangent { at: next.p });
+                    }
+                    let mid = 0.5 * (from + to);
+                    todo.extend([(mid, to, depth + 1), (from, mid, depth + 1)]);
+                    continue;
+                }
+                curve.nodes.push(next);
+                curve.tolerance = curve.tolerance.max(gap);
+                curve.min_sine = curve.min_sine.min(sine);
+            }
+        }
+        if closed {
+            // Both ends are one point.
+            let (p, tangent) = (curve.nodes[0].p, curve.nodes[0].tangent);
+            let end = curve.nodes.last_mut().unwrap();
+            (end.p, end.tangent) = (p, tangent);
+        }
+        Ok(curve)
+    }
+
     fn node(&self, a: &Surface, b: &Surface, p: P, t: f64) -> (Node, f64) {
         let n = cross(&a.project(&p).normal, &b.project(&p).normal);
         let sine = norm(&n);

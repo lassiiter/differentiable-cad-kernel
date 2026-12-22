@@ -31,6 +31,7 @@ CASES = {
         {"points": [(-a, -a), (a, -a), (a, a), (-a, a)]},
         {"points": [(-b, x - b), (b, -b), (b, b), (-b, b)], "origin": (x, 0., 20.)}]) - m.cylinder(2., 40.).translate(1., 1., -10.)),
     "spring": ([1., 6., 12.], lambda m, r, a, h: m.sweep_helix(r, a, 5., h, 2.2)),
+    "oval bar": ([3., 2.], lambda m, r, a: m.cylinder(r, 8.).scale(1., a, 1.) - m.box(2., 20., 3.).translate(-1., 0., 2.)),
     "bolt circle": ([2., 14.], lambda m, r, x: m.cylinder(20., 6.) - m.cylinder(r, 20.).translate(x, 0., -5.)
                     .circular_pattern(5)),
     "row of holes": ([2., 9.], lambda m, r, s: m.cube(50., 20., 6.) - m.cylinder(r, 20.).translate(8., 10., -5.)

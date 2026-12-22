@@ -431,6 +431,9 @@ impl Surface<f64> {
         self.freeform().is_some_and(|(n, tree)| {
             let f = tree.foot(q);
             [f.u, f.v].iter().enumerate().any(|(k, &t)| {
+                if k == 0 && n.grid.closed {
+                    return false;
+                }
                 let (lo, hi) = n.grid.reach(k);
                 (t - lo).min(hi - t) < 0.04 * (hi - lo)
             })
@@ -602,7 +605,11 @@ impl Surface<f64> {
 
     /// Period of `u`, when the surface closes on itself.
     pub fn period(&self) -> Option<f64> {
-        (!matches!(self.kind, Kind::Plane | Kind::Helix | Kind::Spline)).then_some(TAU)
+        match self.kind {
+            Kind::Plane | Kind::Helix => None,
+            Kind::Spline => self.net.as_ref()?.grid.closed.then_some(TAU),
+            _ => Some(TAU),
+        }
     }
 
     /// Where integration in `v` starts, and the far end if `v` is bounded.

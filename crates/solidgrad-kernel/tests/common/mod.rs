@@ -294,6 +294,34 @@ fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
             ];
             turned("pulley", &ring, p(2))
         }
+        // radius, stretch along x, hole radius
+        "drilled_oval_bar" => {
+            let axes = [[p(1), c(0.0), c(0.0)], fixed(Y), fixed([0.0, 0.0, 1.0])];
+            let shift = fixed([0.0; 3]);
+            let bar = cylinder("bar", p(0), c(20.0))?.mapped(&Affine { axes, shift })?;
+            let hole = across(cylinder("hole", p(2), c(40.0))?, fixed([-20.0, 1.0, 9.0]));
+            boolean(&bar, &hole, Op::Difference)
+        }
+        // end radius, lean along x
+        "leaning_slot" => {
+            let r = p(0);
+            let side = |x: Var, y: Var, c: Option<Point2>| Side {
+                start: [x, y],
+                arc: c.map(|c| (c, true)),
+            };
+            let ring = vec![
+                side(c(0.0), -r.clone(), None),
+                side(c(12.0), -r.clone(), Some([c(12.0), c(0.0)])),
+                side(c(12.0), r.clone(), None),
+                side(c(0.0), r, Some([c(0.0), c(0.0)])),
+            ];
+            extrude(
+                "slot",
+                &Frame::ground(),
+                &[ring],
+                &[p(1) * c(10.0), c(1.0), c(10.0)],
+            )
+        }
         // half-width below, half-width above, hole radius
         "tapered_loft" => {
             let top = square(&p(1), 0.0, c(20.0));

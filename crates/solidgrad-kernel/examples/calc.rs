@@ -12,6 +12,7 @@
 //! `loft` takes sections, each as x and y of every corner and then z, followed by the
 //! number of corners and the number of sections.
 //! `helix` takes the radii of the bar and of the helix, its height and its turns.
+//! `stretch` takes a factor for each axis, and `shear` the new direction of the z axis.
 //! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
 //! and `common` combine two solids.
 
@@ -159,6 +160,26 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
             "shift" => {
                 let by = st.numbers();
                 st.solid().moved([1.0, 0.0, 0.0], 0.0.into(), by)
+            }
+            "stretch" | "shear" => {
+                // Factors along the axes, or how far x and y move per z.
+                let [a, b, c] = st.numbers();
+                let (one, zero) = (Var::from(1.0), Var::from(0.0));
+                let axes = if word == "stretch" {
+                    [
+                        [a, zero.clone(), zero.clone()],
+                        [zero.clone(), b, zero.clone()],
+                        [zero.clone(), zero.clone(), c],
+                    ]
+                } else {
+                    [
+                        [one.clone(), zero.clone(), zero.clone()],
+                        [zero.clone(), one, zero.clone()],
+                        [a, b, c],
+                    ]
+                };
+                let shift = [0.0; 3].map(Var::from);
+                st.solid().mapped(&Affine { axes, shift })?
             }
             "rotx" | "roty" | "rotz" => {
                 let angle = st.number() * Var::from(std::f64::consts::PI / 180.0);

@@ -7,7 +7,7 @@
 Each part is written once and built twice, natively by the core and by Open
 CASCADE. The core's STEP export is also read back. `--sweep N SEED` compares N
 random variants of every part, numbered from SEED. `--only WORD`, given first,
-keeps the parts with WORD in their name.
+keeps the parts with WORD in their name, and `--group NAME` keeps one group.
 
 A part is `correct`, `refused` (a clear error), `unsupported` (needs an
 operation the core does not have yet) or `wrong`.
@@ -15,6 +15,7 @@ operation the core does not have yet) or `wrong`.
 import concurrent.futures
 import json
 import math
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -23,7 +24,7 @@ import sys
 from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepBuilderAPI import (BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon,
+from OCP.BRepBuilderAPI import (BRepBuilderAPI_GTransform, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon,
                                 BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform)
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_ThruSections
@@ -36,10 +37,10 @@ from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
                              BRepPrimAPI_MakeTorus)
 from OCP.Geom import Geom_BSplineSurface, Geom_CylindricalSurface
 from OCP.Geom2d import Geom2d_Line
-from OCP.GeomAbs import GeomAbs_Torus
-from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
+from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Torus
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_GTrsf, gp_Mat, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
-from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideArea, ShapeUpgrade_UnifySameDomain
 from OCP.STEPControl import STEPControl_Reader
 from OCP.TColgp import TColgp_Array2OfPnt
 from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal
@@ -48,7 +49,7 @@ from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopoDS import TopoDS
 from OCP.TopTools import TopTools_IndexedMapOfShape
 
-CALC = Path(__file__).resolve().parents[2] / "target/release/examples/calc"
+CALC = Path(os.environ.get("SOLIDGRAD_CALC", Path(__file__).resolve().parents[2] / "target/release/examples/calc"))
 
 
 class Value:
@@ -95,6 +96,23 @@ class Part:
         d = gp_Dir(*(float(k == axis) for k in "xyz"))
         t.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), d), math.radians(a.number))
         return self._move(t, f"rot{axis}", a)
+
+    def _bend(self, word, rows, *args):
+        t = gp_GTrsf()
+        t.SetVectorialPart(gp_Mat(*(c for row in rows for c in row)))
+        text = " ".join([self.text, *(a.text for a in args), word])
+        return Part(text, BRepBuilderAPI_GTransform(self.shape, t, True).Shape())
+
+    def stretch(self, x, y, z):
+        v = [wrap(a) for a in (x, y, z)]
+        a, b, c = (w.number for w in v)
+        return self._bend("stretch", ((a, 0, 0), (0, b, 0), (0, 0, c)), *v)
+
+    def shear(self, x, y, z):
+        """Turn the z axis into this direction."""
+        v = [wrap(a) for a in (x, y, z)]
+        a, b, c = (w.number for w in v)
+        return self._bend("shear", ((1, 0, a), (0, 1, b), (0, 0, c)), *v)
 
     def _with(self, other, word, op):
         return Part(f"{self.text} {other.text} {word}", op(self.shape, other.shape).Shape())
@@ -350,6 +368,15 @@ HELICES = {
     "handle on a plate": ([1, 5], lambda r, a: box(14, 6, 2).at(-7, -3, -2) | (helix(r, a, 0, .5).turn("x", 90))),
     "coil through a bar": ([1, 6, 1.5], lambda r, a, q: cyl(q, 24).at(6, 0, -2) | helix(r, a, 20, 2)),
 }
+STRETCHED = {
+    "oval bar": ([5, 2], lambda r, a: cyl(r, 10).stretch(a, 1, 1.5)),
+    "oval bar, cross hole": ([5, 1.5, 2], lambda r, a, q: cyl(r, 20).stretch(a, 1, 1) - bar(q, 40).at(-20, 1, 9)),
+    "oval cone, notch": ([8, 1.4, 5], lambda r, a, w: cone(r, 4, 20).stretch(1, a, 1) - box(20, w, 8).at(1, -2, 14)),
+    "leaning drilled plate": ([3, .4], lambda r, a: (box(30, 20, 8) - cyl(r, 20).at(12, 9, -5)).shear(a, .2, 1)),
+    "leaning slot": ([4, .5], lambda r, a: rounded(30, 2 * r + 4, r, 10).shear(a, .1, 1) - cyl(2, 40).at(16, 6, -10)),
+    "oval boss on a plate": ([5, 1.6], lambda r, a: box(40, 30, 5) | cyl(r, 12).stretch(a, 1, 1).turn("z", 30).at(20, 15, 5)),
+    "stretched freeform, hole": ([12, 3, 1.3], lambda h, a, x: terrain(40, 30, h, a).stretch(x, 1, .8) - cyl(4, 40).at(22, 14, -5)),
+}
 LOFTS = {
     "twisted loft": ([10, 7, 20], lambda a, b, h: loft([(square(a), 0), (square(b, 30), h)])),
     "twisted loft, cross hole": ([10, 7, 2], lambda a, b, r: loft([(square(a), 0), (square(b, 30), 20)]) - bar(r, 40).at(-20, 1, 9)),
@@ -375,7 +402,23 @@ def count(shape, kind):
     return found
 
 
+def finely(shape):
+    """The same shape in small faces if it has spline surfaces. The reference
+    integrates large ones to only five digits."""
+    found = count(shape, TopAbs_FACE)
+    faces = [TopoDS.Face_s(found.FindKey(i)) for i in range(1, found.Extent() + 1)]
+    if all(BRepAdaptor_Surface(f).GetType() != GeomAbs_BSplineSurface for f in faces):
+        return shape
+    area = GProp_GProps()
+    BRepGProp.SurfaceProperties_s(shape, area)
+    divide = ShapeUpgrade_ShapeDivideArea(shape)
+    divide.MaxArea = area.Mass() / 32
+    divide.Perform()
+    return divide.Result() or shape
+
+
 def measure(shape, precision=1e-11):
+    shape = finely(shape)
     volume, area = GProp_GProps(), GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, volume, precision)
     BRepGProp.SurfaceProperties_s(shape, area, precision)
@@ -557,7 +600,10 @@ def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA, "turned": TURNED,
-              "lofts": LOFTS, "helices": HELICES}
+              "lofts": LOFTS, "helices": HELICES, "stretched": STRETCHED}
+    if "--group" in sys.argv:
+        word = sys.argv[sys.argv.index("--group") + 1]
+        groups = {word: groups[word]}
     if "--only" in sys.argv:
         word = sys.argv[sys.argv.index("--only") + 1]
         groups = {g: {k: p for k, p in ps.items() if word in k} for g, ps in groups.items()}

@@ -38,7 +38,11 @@ impl Writer {
                 format!("({})", refs(&column))
             })
             .collect();
-        let knots = [0, 1].map(|k| n.grid.breaks(k));
+        let knots = [0, 1].map(|k| {
+            let mut all = n.grid.knots[k].clone();
+            all.dedup();
+            all
+        });
         let repeats = [0, 1].map(|k| {
             let count = |x: &f64| {
                 n.grid.knots[k]

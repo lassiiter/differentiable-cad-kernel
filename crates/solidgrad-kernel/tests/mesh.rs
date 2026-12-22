@@ -38,6 +38,8 @@ const PARTS: &[(&str, &[f64])] = &[
     ("twisted_loft", &[10.0, 7.0, 20.0]),
     ("spring", &[1.0, 6.0, 10.0, 2.3]),
     ("cut_spring", &[1.0, 6.0, 9.0]),
+    ("drilled_oval_bar", &[5.0, 1.5, 2.0]),
+    ("leaning_slot", &[4.0, 0.5]),
 ];
 
 /// `PARTS`, or those with `ONLY` in their name.

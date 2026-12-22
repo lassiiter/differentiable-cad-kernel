@@ -1,5 +1,6 @@
 //! Closed profiles of lines and arcs, and the prisms extruded from them.
 
+use crate::affine::Affine;
 use crate::curve::Curve;
 use crate::error::{Error, Result};
 use crate::primitive::{face, record, CURVE_TOL};
@@ -430,10 +431,15 @@ pub fn extrude(
     if first.area().abs() < 1e-12 * size * size {
         return Err(Error::InvalidInput("a profile encloses no area"));
     }
-    if leans && clean.iter().flat_map(|r| &r.sides).any(|s| s.arc.is_some()) {
-        return Err(Error::InvalidInput(
-            "arcs can only be extruded squarely so far",
-        ));
+    if leans && rings.iter().flatten().any(|s| s.arc.is_some()) {
+        // Build an upright solid at the world origin and tilt it.
+        let rise = dot(&up, &along);
+        let square = [0.0.into(), 0.0.into(), rise.clone()];
+        let upright = extrude(feature, &Frame::ground(), rings, &square)?;
+        return upright.mapped(&Affine {
+            axes: [frame.x, frame.y, along.map(|v| v / rise.clone())],
+            shift: frame.origin,
+        });
     }
     check_rings(&clean, size)?;
 

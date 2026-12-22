@@ -4,6 +4,7 @@
 //! signed distances, and construction carries derivatives. The design, its
 //! limits and its acceptance criteria are in `docs/architecture/new-core.md`.
 
+mod affine;
 mod ball;
 mod boolean;
 mod chart;
@@ -26,6 +27,7 @@ mod sweep;
 mod tape;
 mod vec3;
 
+pub use affine::Affine;
 pub use boolean::{boolean, Op};
 pub use curve::Curve;
 pub use error::{Error, Result};

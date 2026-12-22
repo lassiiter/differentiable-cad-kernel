@@ -1,4 +1,4 @@
-//! Volume, area and first moments, with exact shape derivatives.
+//! Volume, area and moments, with exact shape derivatives.
 //!
 //! Integrals over a face become integrals along its edges. The reverse pass
 //! gathers one adjoint per surface parameter and applies the construction
@@ -7,10 +7,11 @@
 use crate::error::Result;
 use crate::solid::Solid;
 use crate::surface::{u_rate, Motion, Surface};
-use crate::vec3::{add, cross, dot, norm, scale, P};
+use crate::vec3::{add, cross, dot, norm, scale, sub, P};
 
-/// Volume, area, then the first moments in x, y and z.
-const OUTPUTS: usize = 5;
+/// Volume, area, the first moments, then the second moments by `PAIRS`.
+const OUTPUTS: usize = 11;
+const PAIRS: [[usize; 2]; 6] = [[0, 0], [1, 1], [2, 2], [0, 1], [0, 2], [1, 2]];
 type Row = [f64; OUTPUTS];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -26,10 +27,12 @@ pub struct Measure {
     pub volume: Quantity,
     pub area: Quantity,
     pub centroid: [Quantity; 3],
+    /// Integrals of `xx`, `yy`, `zz`, `xy`, `xz` and `yz` about the centroid.
+    pub spread: [Quantity; 6],
 }
 
 /// Gauss-Legendre nodes and weights on `[-1, 1]`.
-fn gauss(n: usize) -> Vec<(f64, f64)> {
+pub(crate) fn gauss(n: usize) -> Vec<(f64, f64)> {
     (0..n)
         .map(|i| {
             let mut x = (std::f64::consts::PI * (i as f64 + 0.75) / (n as f64 + 0.5)).cos();
@@ -81,6 +84,9 @@ fn strip(breaks: &[f64], a: f64, b: f64) -> Vec<f64> {
 }
 
 struct Sums {
+    /// Moments are taken about this fixed point, near the solid, so that they
+    /// lose no digits when the solid is far from the origin.
+    center: P,
     value: [Total; OUTPUTS],
     /// Per surface, per surface parameter.
     adjoint: Vec<Vec<Row>>,
@@ -96,10 +102,15 @@ impl Sums {
             return;
         }
         let flux = scale(&n, &(weight * sense));
-        self.value[0].add(dot(&m.p, &flux) / 3.0);
+        let x = sub(&m.p, &self.center);
+        self.value[0].add(dot(&x, &flux) / 3.0);
         self.value[1].add(weight * size);
         for (i, f) in flux.iter().enumerate() {
-            self.value[2 + i].add(0.5 * m.p[i] * m.p[i] * f);
+            self.value[2 + i].add(0.5 * x[i] * x[i] * f);
+        }
+        for (k, [i, j]) in PAIRS.into_iter().enumerate() {
+            let share = if i == j { 1.0 / 3.0 } else { 0.5 };
+            self.value[5 + k].add(share * x[i] * x[i] * x[j] * flux[i]);
         }
         let up = scale(&n, &(1.0 / size));
         for r in &m.rates {
@@ -109,7 +120,10 @@ impl Sums {
             let dn = add(&cross(&r.su, &m.sv), &cross(&m.su, &r.sv));
             row[1] += weight * dot(&up, &dn);
             for i in 0..3 {
-                row[2 + i] += m.p[i] * swept;
+                row[2 + i] += x[i] * swept;
+            }
+            for (k, [i, j]) in PAIRS.into_iter().enumerate() {
+                row[5 + k] += x[i] * x[j] * swept;
             }
         }
     }
@@ -118,6 +132,7 @@ impl Sums {
 impl Solid {
     pub fn measure(&self) -> Result<Measure> {
         let mut sums = Sums {
+            center: self.bounds.center(),
             value: [Total::default(); OUTPUTS],
             adjoint: self
                 .surfaces
@@ -240,12 +255,19 @@ impl Solid {
         };
         let value = sums.value.map(|t| t.sum + t.lost);
         let volume = value[0];
+        let c = [2, 3, 4].map(|o| value[o] / volume);
         Measure {
             volume: quantity(volume, false, &|g| g[0]),
             area: quantity(value[1], true, &|g| g[1]),
-            centroid: [2, 3, 4].map(|o| {
-                let value = value[o] / volume;
-                quantity(value, false, &|g| (g[o] - value * g[0]) / volume)
+            centroid: [0, 1, 2].map(|i| {
+                let rate = |g: &Row| (g[2 + i] - c[i] * g[0]) / volume;
+                quantity(sums.center[i] + c[i], false, &rate)
+            }),
+            spread: [0, 1, 2, 3, 4, 5].map(|k| {
+                let [i, j] = PAIRS[k];
+                let rate =
+                    |g: &Row| g[5 + k] - c[j] * g[2 + i] - c[i] * g[2 + j] + c[i] * c[j] * g[0];
+                quantity(value[5 + k] - volume * c[i] * c[j], false, &rate)
             }),
         }
     }

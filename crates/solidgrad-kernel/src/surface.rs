@@ -1,10 +1,10 @@
 //! Surfaces. Everything outside this file uses only the shared interface.
 
-use crate::scalar::{Jet, Real};
+use crate::scalar::{Jet, Real, Var};
 use crate::spline::{Grid, Tree};
 use crate::vec3::{add, along, cross, dot, norm, scale, sub, Bounds, P, V3};
 use std::f64::consts::{FRAC_PI_2, TAU};
-use std::rc::Rc;
+use std::sync::Arc;
 
 /// Numbers that define a surface with a frame: the frame and two dimensions.
 const FRAME: usize = 14;
@@ -25,10 +25,10 @@ pub enum Kind {
 /// The poles of a freeform surface.
 #[derive(Clone, Debug)]
 pub struct Net<T = f64> {
-    pub grid: Rc<Grid>,
+    pub grid: Arc<Grid>,
     pub poles: Vec<V3<T>>,
     /// Present on plain numbers only.
-    tree: Option<Rc<Tree>>,
+    tree: Option<Arc<Tree>>,
 }
 
 /// A surface in the right-handed frame `x, y, z` at `origin`.
@@ -71,6 +71,36 @@ pub struct Rate {
     pub sv: P,
 }
 
+/// A change of place: turn or mirror, then scale, then shift.
+#[derive(Clone, Debug)]
+pub struct Placement<T = Var> {
+    /// Rows of an orthogonal matrix.
+    pub turn: [V3<T>; 3],
+    /// Whether that matrix is a mirror image rather than a rotation.
+    pub mirror: bool,
+    /// Positive.
+    pub scale: T,
+    pub shift: V3<T>,
+}
+
+impl<T: Real> Placement<T> {
+    pub fn turned(&self, v: &V3<T>) -> V3<T> {
+        [0, 1, 2].map(|i| dot(&self.turn[i], v))
+    }
+    pub fn point(&self, p: &V3<T>) -> V3<T> {
+        add(&scale(&self.turned(p), &self.scale), &self.shift)
+    }
+    pub fn value(&self) -> Placement<f64> {
+        let plain = |v: &V3<T>| [0, 1, 2].map(|i| v[i].val());
+        Placement {
+            turn: [0, 1, 2].map(|i| plain(&self.turn[i])),
+            mirror: self.mirror,
+            scale: self.scale.val(),
+            shift: plain(&self.shift),
+        }
+    }
+}
+
 impl<T: Real> Surface<T> {
     /// The defining map of every surface with a frame. Values and all
     /// derivatives come from this function.
@@ -100,7 +130,7 @@ impl<T: Real> Surface<T> {
     }
 
     /// A freeform surface from its poles.
-    pub fn spline(grid: Rc<Grid>, poles: Vec<V3<T>>) -> Self {
+    pub fn spline(grid: Arc<Grid>, poles: Vec<V3<T>>) -> Self {
         let zero = || std::array::from_fn(|_| T::cst(0.0));
         Surface {
             kind: Kind::Spline,
@@ -126,17 +156,26 @@ impl<T: Real> Surface<T> {
         }
     }
 
-    /// The surface after a rigid motion, given what it does to a direction.
-    pub fn moved(&self, turn: impl Fn(&V3<T>) -> V3<T>, by: &V3<T>) -> Self {
-        let place = |p: &V3<T>| add(&turn(p), by);
+    /// The surface after a placement. Its normal keeps its side.
+    pub fn placed(&self, m: &Placement<T>) -> Self {
         if let Some(n) = &self.net {
-            return Self::spline(n.grid.clone(), n.poles.iter().map(place).collect());
+            let mut poles: Vec<V3<T>> = n.poles.iter().map(|p| m.point(p)).collect();
+            if !m.mirror {
+                return Self::spline(n.grid.clone(), poles);
+            }
+            // A mirror turns the normal around. So does walking `u` backwards.
+            poles
+                .chunks_mut(n.grid.count(0))
+                .for_each(|row| row.reverse());
+            return Self::spline(Arc::new(n.grid.reversed()), poles);
         }
+        let y = m.turned(&self.y);
         Surface {
-            origin: place(&self.origin),
-            x: turn(&self.x),
-            y: turn(&self.y),
-            z: turn(&self.z),
+            origin: m.point(&self.origin),
+            x: m.turned(&self.x),
+            y: if m.mirror { y.map(|v| -v) } else { y },
+            z: m.turned(&self.z),
+            a: self.a.clone() * m.scale.clone(),
             ..self.clone()
         }
     }
@@ -191,7 +230,7 @@ impl<T: Real> Surface<T> {
                 .collect();
             let tree = Tree::new((*n.grid).clone(), poles.clone());
             let mut out = Surface::spline(n.grid.clone(), poles);
-            out.net.as_mut().unwrap().tree = Some(Rc::new(tree));
+            out.net.as_mut().unwrap().tree = Some(Arc::new(tree));
             return out;
         }
         Surface::from_frame(self.kind, self.frame().map(|p| p.val()))
@@ -407,6 +446,91 @@ impl Surface<f64> {
                     sv: slopes(&|i| p[i].d[1].d[k]),
                 })
                 .collect(),
+        }
+    }
+}
+
+/// How a unit normal changes with position and with each surface parameter.
+pub(crate) struct NormalMotion {
+    pub n: P,
+    pub nu: P,
+    pub nv: P,
+    pub rates: Vec<(usize, P)>,
+}
+
+impl Surface<f64> {
+    /// The unit normal at a parameter and its derivatives.
+    pub(crate) fn normal_motion(&self, u: f64, v: f64) -> NormalMotion {
+        let zero = [0.0; 3];
+        let axis = |k: usize, w: f64| std::array::from_fn(|m| if m == k { w } else { 0.0 });
+        if let Some((net, _)) = self.freeform() {
+            let weights = net.grid.weights2(u, v);
+            let mut s = [zero; 6];
+            for (i, w) in &weights {
+                for (s, w) in s.iter_mut().zip(w) {
+                    *s = along(s, *w, &net.poles[*i]);
+                }
+            }
+            let [_, su, sv, suu, suv, svv] = s;
+            let big = cross(&su, &sv);
+            let size = norm(&big);
+            let n = scale(&big, &(1.0 / size));
+            let turn = |du: &P, dv: &P| {
+                let d = add(&cross(du, &sv), &cross(&su, dv));
+                scale(&along(&d, -dot(&n, &d), &n), &(1.0 / size))
+            };
+            let mut rates = Vec::new();
+            for (i, w) in &weights {
+                for k in 0..3 {
+                    rates.push((3 * i + k, turn(&axis(k, w[1]), &axis(k, w[2]))));
+                }
+            }
+            return NormalMotion {
+                n,
+                nu: turn(&suu, &suv),
+                nv: turn(&suv, &svv),
+                rates,
+            };
+        }
+        let (su, cu) = u.sin_cos();
+        // Components along x, y and z, then their rates in u, v and b.
+        let zero3 = [0.0; 3];
+        let [c, du, dv, db] = match self.kind {
+            Kind::Plane => [[0.0, 0.0, 1.0], zero3, zero3, zero3],
+            Kind::Cylinder => [[cu, su, 0.0], [-su, cu, 0.0], zero3, zero3],
+            Kind::Cone => {
+                let (sb, cb) = self.b.sin_cos();
+                [
+                    [cu * cb, su * cb, -sb],
+                    [-su * cb, cu * cb, 0.0],
+                    zero3,
+                    [-cu * sb, -su * sb, -cb],
+                ]
+            }
+            Kind::Sphere => {
+                let (sv, cv) = v.sin_cos();
+                [
+                    [cu * cv, su * cv, sv],
+                    [-su * cv, cu * cv, 0.0],
+                    [-cu * sv, -su * sv, cv],
+                    zero3,
+                ]
+            }
+            Kind::Spline => unreachable!("handled above"),
+        };
+        let mix = |c: &P| -> P {
+            std::array::from_fn(|m| c[0] * self.x[m] + c[1] * self.y[m] + c[2] * self.z[m])
+        };
+        let mut rates = Vec::new();
+        for (i, w) in c.iter().enumerate() {
+            rates.extend((0..3).map(|k| (3 * (i + 1) + k, axis(k, *w))));
+        }
+        rates.push((FRAME - 1, mix(&db)));
+        NormalMotion {
+            n: mix(&c),
+            nu: mix(&du),
+            nv: mix(&dv),
+            rates,
         }
     }
 }

@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::build;
+use common::{build, slot, wavy};
 use solidgrad_kernel::*;
 use std::f64::consts::PI;
 
@@ -569,18 +569,6 @@ fn parting_a_junction_leaves_area_without_a_rate() {
     }
 }
 
-/// A 40 by 30 block with a wavy bicubic top, `a` high.
-fn wavy(h: &Var, a: &Var) -> Solid {
-    let heights: Vec<Var> = (0..30)
-        .map(|k| {
-            let (i, j) = ((k % 6) as f64, (k / 6) as f64);
-            let wave = (1.3 * i + 0.4).sin() * (0.9 * j - 0.3).cos();
-            h.clone() + a.clone() * Var::from(wave)
-        })
-        .collect();
-    terrain("top", [40.0.into(), 30.0.into()], [3, 3], [6, 5], &heights).unwrap()
-}
-
 /// Freeform faces, alone, cut by a cylinder and cut by each other.
 #[test]
 fn freeform_blocks_are_right() {
@@ -621,4 +609,213 @@ fn freeform_blocks_are_right() {
     let sum = 2.0 * block.measure().unwrap().volume.value;
     let parts = volume(Op::Union) + volume(Op::Intersection);
     close(parts, sum, 1e-12, "union and intersection");
+}
+
+fn line(x: &Var, y: &Var) -> Side {
+    Side {
+        start: [x.clone(), y.clone()],
+        arc: None,
+    }
+}
+fn arc(x: &Var, y: &Var, cx: &Var, cy: &Var) -> Side {
+    Side {
+        arc: Some(([cx.clone(), cy.clone()], true)),
+        ..line(x, y)
+    }
+}
+
+/// Straight sides run smoothly into arcs, and a slot is cut through a prism.
+#[test]
+fn smooth_profiles_extrude_and_cut() {
+    let values = [12.0, 4.0, 9.0];
+    let p = Var::parameters(&values);
+    let bar = extrude(
+        "bar",
+        &Frame::ground(),
+        &[slot(&p[0], &p[1])],
+        &[0.0.into(), 0.0.into(), p[2].clone()],
+    )
+    .unwrap();
+    assert_eq!((bar.faces.len(), bar.edges.len(), bar.euler()), (6, 12, 2));
+    let m = bar.measure().unwrap();
+    let (l, r, h) = (12.0, 4.0, 9.0);
+    let area = 4.0 * l * r + PI * r * r;
+    close(m.volume.value, area * h, 1e-13, "volume");
+    let exact = [4.0 * r * h, (4.0 * l + 2.0 * PI * r) * h, area];
+    for (g, e) in m.volume.gradient.iter().zip(exact) {
+        close(g.unwrap(), e, 1e-12, "volume rate");
+    }
+    let skin = 2.0 * area + (4.0 * l + 2.0 * PI * r) * h;
+    close(m.area.value, skin, 1e-13, "area");
+    let exact = [8.0 * r + 4.0 * h, 8.0 * l + 4.0 * PI * r + 2.0 * PI * h];
+    for (g, e) in m.area.gradient.iter().zip(exact) {
+        close(g.unwrap(), e, 1e-12, "area rate");
+    }
+
+    let plate = block("plate", [40.0.into(), 30.0.into(), 5.0.into()]).unwrap();
+    let tool = bar.moved(
+        [0.0, 0.0, 1.0],
+        0.4.into(),
+        [20.0.into(), 15.0.into(), (-1.0).into()],
+    );
+    let cut = boolean(&plate, &tool, Op::Difference).unwrap();
+    assert_eq!((cut.faces.len(), cut.euler()), (10, 0));
+    let m = cut.measure().unwrap();
+    close(m.volume.value, 6000.0 - 5.0 * area, 1e-13, "cut volume");
+    close(m.volume.gradient[2].unwrap(), 0.0, 1e-12, "depth rate");
+    for i in 0..cut.vertices.len() {
+        cut.vertex_rate(i).unwrap();
+    }
+    // One side of the plate runs along the slot's straight side.
+    let half = bar.moved(
+        [0.0, 0.0, 1.0],
+        0.0.into(),
+        [20.0.into(), 26.0.into(), (-1.0).into()],
+    );
+    let flush = boolean(&plate, &half, Op::Difference).unwrap();
+    let flush = flush.measure().unwrap().volume.value;
+    close(flush, 6000.0 - 5.0 * area, 1e-13, "flush slot");
+}
+
+/// Holes, a leaning extrusion, and profiles that must be refused.
+#[test]
+fn profiles_with_holes_and_refusals() {
+    let p = Var::parameters(&[20.0, 2.0, 6.0, 3.0]);
+    let c = |v: f64| Var::from(v);
+    let corners = |a: &Var| {
+        [
+            [c(0.0), c(0.0)],
+            [a.clone(), c(0.0)],
+            [a.clone(), c(10.0)],
+            [c(0.0), c(10.0)],
+        ]
+    };
+    let round = vec![arc(&(c(6.0) + p[1].clone()), &c(5.0), &c(6.0), &c(5.0))];
+    let square = polygon(&[
+        [c(12.0), c(4.0)],
+        [c(15.0), c(4.0)],
+        [c(15.0), c(7.0)],
+        [c(12.0), c(7.0)],
+    ]);
+    let up = [c(0.0), c(0.0), p[2].clone()];
+    let rings = [polygon(&corners(&p[0])), round.clone(), square.clone()];
+    let part = extrude("plate", &Frame::ground(), &rings, &up).unwrap();
+    assert_eq!((part.faces.len(), part.euler()), (11, -2));
+    let m = part.measure().unwrap();
+    close(m.volume.value, 6.0 * (191.0 - 4.0 * PI), 1e-13, "volume");
+    close(
+        m.volume.gradient[1].unwrap(),
+        -24.0 * PI,
+        1e-12,
+        "hole rate",
+    );
+
+    let lean = [p[3].clone(), c(0.0), -p[2].clone()];
+    let part = extrude("lean", &Frame::ground(), &rings[..1], &lean).unwrap();
+    let m = part.measure().unwrap();
+    close(m.volume.value, 1200.0, 1e-13, "leaning volume");
+    close(m.centroid[0].value, 11.5, 1e-13, "leaning centroid");
+    close(m.centroid[0].gradient[3].unwrap(), 0.5, 1e-12, "lean rate");
+    close(m.centroid[2].value, -3.0, 1e-13, "leaning height");
+
+    let bad = |rings: &[Vec<Side>]| extrude("bad", &Frame::ground(), rings, &up).is_err();
+    let mut crossed = corners(&p[0]);
+    crossed.swap(0, 1);
+    assert!(bad(&[polygon(&crossed)]));
+    assert!(bad(&[polygon(&corners(&p[0])[..2])]));
+    assert!(bad(&[square.clone(), round.clone()]));
+    assert!(bad(&[rings[0].clone(), round.clone(), round]));
+}
+
+/// The second moments of a turned box and their rates.
+#[test]
+fn second_moments_are_right() {
+    let p = Var::parameters(&[6.0, 4.0, 3.0, 0.3]);
+    let far = [500.0.into(), (-300.0).into(), 20.0.into()];
+    let part = block("box", [p[0].clone(), p[1].clone(), p[2].clone()]).unwrap();
+    let m = part
+        .moved([0.0, 0.0, 1.0], p[3].clone(), far)
+        .measure()
+        .unwrap();
+    let (xx, yy) = (72.0 * 36.0 / 12.0, 72.0 * 16.0 / 12.0);
+    let (s, c) = 0.3_f64.sin_cos();
+    close(m.spread[0].value, xx * c * c + yy * s * s, 1e-12, "xx");
+    close(m.spread[2].value, 72.0 * 9.0 / 12.0, 1e-12, "zz");
+    close(m.spread[3].value, (xx - yy) * s * c, 1e-12, "xy");
+    close(m.spread[4].value, 0.0, 1e-10, "xz");
+    let turn = m.spread[3].gradient[3].unwrap();
+    close(turn, (xx - yy) * (c * c - s * s), 1e-11, "xy as it turns");
+    close(
+        m.spread[2].gradient[2].unwrap(),
+        54.0,
+        1e-11,
+        "zz as it grows",
+    );
+}
+
+/// Mirroring and scaling keep a part whole and change it as they should.
+#[test]
+fn placements_keep_parts_whole() {
+    let p = Var::parameters(&[1.3, 0.2]);
+    let flip = Placement::mirror(
+        &[p[1].clone(), 0.0.into(), 0.0.into()],
+        &[1.0.into(), 0.0.into(), 0.0.into()],
+    );
+    let grow = Placement {
+        scale: p[0].clone(),
+        ..Placement::rotation(
+            &[0.0, 0.0, 1.0].map(Var::from),
+            &0.7.into(),
+            [0.0; 3].map(Var::from),
+        )
+    };
+    let parts: [(&str, &[f64]); 3] = [
+        ("tee", &[8.0, 40.0, 5.0, 25.0, 20.0, 10.0]),
+        ("wavy_block_with_hole", &[12.0, 3.0, 4.0]),
+        ("off_axis_ball_end", &[6.0, 9.0, 2.0]),
+    ];
+    for (name, values) in parts {
+        let fixed: Vec<Var> = values.iter().map(|v| (*v).into()).collect();
+        let part = build(name, &fixed).unwrap();
+        let before = part.measure().unwrap();
+        let mirrored = part.placed(&flip);
+        mirrored.check().unwrap();
+        let m = mirrored.measure().unwrap();
+        close(
+            m.volume.value,
+            before.volume.value,
+            1e-12,
+            "mirrored volume",
+        );
+        let x = 0.4 - before.centroid[0].value;
+        close(m.centroid[0].value, x, 1e-12, "mirrored centroid");
+        close(
+            m.centroid[0].gradient[1].unwrap(),
+            2.0,
+            1e-11,
+            "mirror rate",
+        );
+        let again = mirrored.placed(&grow);
+        again.check().unwrap();
+        let m = again.measure().unwrap();
+        close(
+            m.volume.value,
+            before.volume.value * 1.3f64.powi(3),
+            1e-12,
+            "scaled volume",
+        );
+        let rate = before.volume.value * 3.0 * 1.3 * 1.3;
+        close(m.volume.gradient[0].unwrap(), rate, 1e-11, "scale rate");
+        again.mesh(24).unwrap();
+        // A mirrored part can be cut like any other.
+        let ball = sphere("cut", 3.0.into()).unwrap();
+        let by = again.vertices.first().map_or([0.0; 3], |v| v.p);
+        if by != [0.0; 3] {
+            let ball = ball.moved([1.0, 0.0, 0.0], 0.0.into(), by.map(Var::from));
+            let cut = boolean(&again, &ball, Op::Difference).unwrap();
+            let common = boolean(&again, &ball, Op::Intersection).unwrap();
+            let sum = cut.measure().unwrap().volume.value + common.measure().unwrap().volume.value;
+            close(sum, m.volume.value, 1e-12, "cut and common");
+        }
+    }
 }

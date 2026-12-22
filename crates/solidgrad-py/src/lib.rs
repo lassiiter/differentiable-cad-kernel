@@ -4,7 +4,9 @@ use pyo3::create_exception;
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use solidgrad_core::{Capture, CoreError, Program, TopoSig};
+use solidgrad_core::{
+    next, BackwardTiming, Capture, CoreError, Program, SeedingStats, SurfaceCensus, TopoSig,
+};
 
 create_exception!(_solidgrad, SolidGradError, PyException);
 create_exception!(_solidgrad, TopologyChangedError, SolidGradError);
@@ -104,10 +106,154 @@ impl PyTopoSig {
     }
 }
 
+/// A capture by either geometry core.
+#[allow(clippy::large_enum_variant)]
+enum Core {
+    Old(Capture),
+    New(next::Capture),
+}
+
+/// Ask whichever core made the capture.
+macro_rules! ask {
+    ($self:expr, $c:ident => $($e:tt)+) => {
+        match $self {
+            Core::Old($c) => $($e)+,
+            Core::New($c) => $($e)+,
+        }
+    };
+}
+
+impl Core {
+    fn positions(&self) -> &[[f64; 3]] {
+        match self {
+            Core::Old(c) => c.positions(),
+            Core::New(c) => &c.mesh().positions,
+        }
+    }
+    fn triangles(&self) -> &[[u32; 3]] {
+        match self {
+            Core::Old(c) => c.triangles(),
+            Core::New(c) => &c.mesh().triangles,
+        }
+    }
+    fn corner_normals(&self) -> &[[f64; 3]] {
+        match self {
+            Core::Old(c) => c.corner_normals(),
+            Core::New(c) => &c.mesh().normals,
+        }
+    }
+    fn attr_triangles(&self) -> &[[u32; 3]] {
+        match self {
+            Core::Old(c) => c.attr_triangles(),
+            Core::New(c) => &c.mesh().normal_triangles,
+        }
+    }
+    fn triangle_faces(&self) -> &[u32] {
+        match self {
+            Core::Old(c) => c.triangle_faces(),
+            Core::New(c) => &c.mesh().triangle_faces,
+        }
+    }
+    fn validate_reuse(
+        &self,
+        program: &Arc<Program>,
+        theta: &[f64],
+        segments: (u32, u32),
+        expected: Option<TopoSig>,
+        retain: bool,
+    ) -> Result<(), CoreError> {
+        ask!(self, c => c.validate_reuse(program, theta, segments, expected, retain))
+    }
+    fn check_bore_seam_motion(&self) -> Result<(), CoreError> {
+        match self {
+            Core::Old(c) => c.check_bore_seam_motion(),
+            Core::New(c) => c.check_mesh_motion(),
+        }
+    }
+    fn check_mesh_motion(&self) -> Result<(), CoreError> {
+        ask!(self, c => c.check_mesh_motion())
+    }
+    fn same_mesh_layout(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Core::Old(a), Core::Old(b)) => a.same_mesh_layout(b),
+            (Core::New(a), Core::New(b)) => a.same_mesh_layout(b),
+            _ => false,
+        }
+    }
+    fn signature(&self) -> TopoSig {
+        ask!(self, c => c.signature())
+    }
+    fn build_ms(&self) -> f64 {
+        ask!(self, c => c.build_ms())
+    }
+    fn capture_ms(&self) -> f64 {
+        ask!(self, c => c.capture_ms())
+    }
+    fn volume(&self) -> f64 {
+        ask!(self, c => c.volume())
+    }
+    fn plate_moments(&self) -> Result<[f64; 4], CoreError> {
+        ask!(self, c => c.plate_moments())
+    }
+    fn plate_moments_jacobian(&self) -> Result<Vec<[f64; 4]>, CoreError> {
+        ask!(self, c => c.plate_moments_jacobian())
+    }
+    fn plate_inertia(&self) -> Result<[f64; 6], CoreError> {
+        ask!(self, c => c.plate_inertia())
+    }
+    fn plate_inertia_pullback(&self, weights: [f64; 6]) -> Result<Vec<f64>, CoreError> {
+        ask!(self, c => c.plate_inertia_pullback(weights))
+    }
+    fn plate_inertia_jacobian(&self) -> Result<Vec<[f64; 6]>, CoreError> {
+        ask!(self, c => c.plate_inertia_jacobian())
+    }
+    fn mass_properties(&self, density: f64) -> (f64, f64, [f64; 3], [[f64; 3]; 3]) {
+        ask!(self, c => c.mass_properties(density))
+    }
+    fn census(&self) -> SurfaceCensus {
+        ask!(self, c => c.census())
+    }
+    fn distance_query(&self) -> Option<solidgrad_core::FrozenQuery> {
+        ask!(self, c => c.distance_query())
+    }
+    fn evaluate_frozen_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
+        ask!(self, c => c.evaluate_frozen_at(theta))
+    }
+    fn evaluate_frozen_normals_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
+        ask!(self, c => c.evaluate_frozen_normals_at(theta))
+    }
+    fn backward_with_normals(
+        &self,
+        positions: &[[f64; 3]],
+        normals: Option<&[[f64; 3]]>,
+        probe_h: f64,
+    ) -> Result<(Vec<f64>, BackwardTiming), CoreError> {
+        match self {
+            Core::Old(c) => c.backward_with_normals(positions, normals, probe_h),
+            Core::New(c) => c.backward_with_normals(positions, normals),
+        }
+    }
+    fn analytical_seeding_stats(&self, probe_h: f64) -> Result<SeedingStats, CoreError> {
+        match self {
+            Core::Old(c) => c.analytical_seeding_stats(probe_h),
+            Core::New(c) => c.analytical_seeding_stats(),
+        }
+    }
+    fn forward_velocities(&self, k: usize, probe_h: f64) -> Result<Vec<[f64; 3]>, CoreError> {
+        match self {
+            Core::Old(c) => c.forward_velocities(k, probe_h),
+            Core::New(c) => c.forward_velocities(k),
+        }
+    }
+    fn export_step_bytes(&self) -> Result<Vec<u8>, CoreError> {
+        ask!(self, c => c.export_step_bytes())
+    }
+}
+
 /// Captured frozen-topology B-rep state at one parameter vector `theta`.
 #[pyclass(name = "CaptureHandle")]
 struct PyCapture {
-    inner: Capture,
+    inner: Core,
 }
 
 #[pymethods]
@@ -271,14 +417,22 @@ impl PyCapture {
     ) -> PyResult<Vec<(f64, [u32; 3], [f64; 3], Option<[f64; 3]>)>> {
         py.allow_threads(|| {
             let query = self.inner.distance_query().ok_or_else(|| {
-                CadBuildError::new_err("distance query requires a nonempty finite mesh with nondegenerate triangles")
+                CadBuildError::new_err(
+                    "distance query requires a nonempty finite mesh with nondegenerate triangles",
+                )
             })?;
-            points.into_iter().enumerate().map(|(i, p)| {
-                let hit = query.sample(p).ok_or_else(|| {
-                    pyo3::exceptions::PyValueError::new_err(format!("no finite projection for point {i}"))
-                })?;
-                Ok((hit.distance, hit.vertices, hit.weights, hit.gradient))
-            }).collect()
+            points
+                .into_iter()
+                .enumerate()
+                .map(|(i, p)| {
+                    let hit = query.sample(p).ok_or_else(|| {
+                        pyo3::exceptions::PyValueError::new_err(format!(
+                            "no finite projection for point {i}"
+                        ))
+                    })?;
+                    Ok((hit.distance, hit.vertices, hit.weights, hit.gradient))
+                })
+                .collect()
         })
     }
 
@@ -485,6 +639,19 @@ impl PyCapture {
 #[pyclass(name = "Program")]
 struct PyProgram {
     inner: Arc<Program>,
+    /// Whether the new geometry core evaluates this program.
+    new_core: bool,
+}
+
+/// `SOLIDGRAD_CORE=new` selects the new core for programs compiled afterwards.
+fn new_core() -> PyResult<bool> {
+    match std::env::var("SOLIDGRAD_CORE").as_deref() {
+        Err(_) | Ok("") | Ok("old") => Ok(false),
+        Ok("new") => Ok(true),
+        Ok(other) => Err(SolidGradError::new_err(format!(
+            "SOLIDGRAD_CORE must be old or new, not {other}"
+        ))),
+    }
 }
 
 #[pymethods]
@@ -494,6 +661,7 @@ impl PyProgram {
         let prog = Program::from_json(spec_json).map_err(core_err_to_py)?;
         Ok(Self {
             inner: Arc::new(prog),
+            new_core: new_core()?,
         })
     }
 
@@ -525,8 +693,14 @@ impl PyProgram {
     ) -> PyResult<PyCapture> {
         let exp = expected_signature.map(|s| s.inner);
         let prog = Arc::clone(&self.inner);
+        let new_core = self.new_core;
         let cap = py
             .allow_threads(move || {
+                if new_core {
+                    let segments = (circle_segments, height_segments);
+                    return next::Capture::new(prog, theta, segments, exp, retain_for_grad)
+                        .map(Core::New);
+                }
                 Capture::new_with_options(
                     prog,
                     theta,
@@ -535,6 +709,7 @@ impl PyProgram {
                     exp,
                     retain_for_grad,
                 )
+                .map(Core::Old)
             })
             .map_err(core_err_to_py)?;
         Ok(PyCapture { inner: cap })
@@ -543,8 +718,15 @@ impl PyProgram {
     /// Export the exact B-rep solid at `theta` directly to STEP bytes without tessellating.
     fn export_step_bytes(&self, py: Python<'_>, theta: Vec<f64>) -> PyResult<Py<PyBytes>> {
         let prog = Arc::clone(&self.inner);
+        let new_core = self.new_core;
         let bytes = py
-            .allow_threads(move || prog.export_step_bytes(&theta))
+            .allow_threads(move || {
+                if new_core {
+                    next::export_step_bytes(&prog, &theta)
+                } else {
+                    prog.export_step_bytes(&theta)
+                }
+            })
             .map_err(core_err_to_py)?;
         Ok(PyBytes::new(py, &bytes).unbind())
     }
@@ -556,7 +738,10 @@ mod mesh_frame;
 fn _solidgrad(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("SolidGradError", py.get_type::<SolidGradError>())?;
     m.add("DcadError", py.get_type::<SolidGradError>())?; // Historical dcad._dcad callers.
-    m.add("TopologyChangedError", py.get_type::<TopologyChangedError>())?;
+    m.add(
+        "TopologyChangedError",
+        py.get_type::<TopologyChangedError>(),
+    )?;
     m.add(
         "UnsupportedSurfaceError",
         py.get_type::<UnsupportedSurfaceError>(),

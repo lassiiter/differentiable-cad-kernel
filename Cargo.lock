@@ -644,6 +644,7 @@ dependencies = [
  "solidgrad-diff",
  "solidgrad-fillet",
  "solidgrad-geom",
+ "solidgrad-kernel",
  "solidgrad-math",
  "solidgrad-nurbs",
  "solidgrad-primitives",

@@ -4,17 +4,22 @@
 //! signed distances, and construction carries derivatives. The design, its
 //! limits and its acceptance criteria are in `docs/architecture/new-core.md`.
 
+mod ball;
 mod boolean;
 mod curve;
 mod error;
 mod intersect;
 mod measure;
+mod mesh;
+mod patch;
 mod primitive;
 mod scalar;
+mod sketch;
 mod solid;
 mod spline;
 mod step;
 mod surface;
+mod tape;
 mod vec3;
 
 pub use boolean::{boolean, Op};
@@ -22,8 +27,10 @@ pub use curve::Curve;
 pub use error::{Error, Result};
 pub use intersect::intersect;
 pub use measure::{Measure, Quantity};
+pub use mesh::{Mesh, MeshRates};
 pub use primitive::{block, cone, cylinder, sphere, terrain};
 pub use scalar::{Jet, Real, Var};
+pub use sketch::{extrude, polygon, Frame, Point2, Side};
 pub use solid::{Coedge, Edge, Face, Kink, Place, Solid, SurfaceRecord, Tolerance, Vertex};
-pub use surface::{Projection, Surface};
+pub use surface::{Kind, Placement, Projection, Surface};
 pub use vec3::Bounds;

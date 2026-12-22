@@ -1,0 +1,525 @@
+//! Triangles that fill a region of a surface, in flat coordinates.
+//!
+//! The coordinates may repeat with a period in `x`, as they do around a
+//! cylinder. Ties, such as points on a common circle, are decided by order and
+//! not by rounding, so nearby shapes get the same triangles.
+
+use crate::error::{Error, Result};
+use std::collections::HashMap;
+
+/// A node seen from a triangle, `lap` periods away from its own place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Corner {
+    pub node: usize,
+    pub lap: i32,
+}
+
+pub(crate) type Tri = [Corner; 3];
+/// A directed edge: its nodes, and how many laps the second lies ahead. Around
+/// a cylinder two nodes can be joined on both sides.
+pub(crate) type Way = (usize, usize, i32);
+type P2 = [f64; 2];
+
+/// How much better a choice must be to replace an earlier one.
+const TIE: f64 = 0.01;
+/// Two ways to divide four corners closer than this are equally good.
+const EVEN: f64 = 1e-6;
+const FAILED: Error = Error::Inconsistent("a face could not be divided into triangles");
+
+pub(crate) struct Patch {
+    pub nodes: Vec<P2>,
+    pub tris: Vec<Tri>,
+    pub period: f64,
+    /// Heights below this are zero.
+    flat: f64,
+    /// The triangle to the left of each directed edge.
+    left: HashMap<Way, usize>,
+}
+
+/// A closed walk with the region on its left. `turns` counts the periods that
+/// it advances.
+pub(crate) struct Loop {
+    pub nodes: Vec<usize>,
+    pub turns: i32,
+}
+
+pub(crate) fn way(a: Corner, b: Corner) -> Way {
+    (a.node, b.node, b.lap - a.lap)
+}
+fn back((a, b, lap): Way) -> Way {
+    (b, a, -lap)
+}
+fn area2(a: P2, b: P2, c: P2) -> f64 {
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+}
+fn gap(a: P2, b: P2) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+impl Patch {
+    /// Fill the region bounded by the loops.
+    pub fn fill(nodes: Vec<P2>, period: f64, loops: Vec<Loop>) -> Result<Patch> {
+        let mut size: f64 = 0.0;
+        for p in &nodes {
+            size = size.max(gap(*p, nodes[0]));
+        }
+        let mut out = Patch {
+            nodes,
+            tris: vec![],
+            period,
+            flat: 1e-11 * size,
+            left: HashMap::new(),
+        };
+        let ring = out.join(loops)?;
+        out.clip(ring)?;
+        for i in 0..out.tris.len() {
+            out.link(i)?;
+        }
+        out.improve(out.edges())?;
+        out.tidy()?;
+        Ok(out)
+    }
+
+    pub fn at(&self, c: Corner) -> P2 {
+        let [x, y] = self.nodes[c.node];
+        [x + c.lap as f64 * self.period, y]
+    }
+
+    /// Height of a triangle over its longest side, negative if turned over.
+    fn height(&self, t: &Tri) -> (f64, f64) {
+        let [a, b, c] = t.map(|c| self.at(c));
+        let long = gap(a, b).max(gap(b, c)).max(gap(c, a));
+        (area2(a, b, c) / long.max(1e-300), long)
+    }
+
+    /// Whether the open segment `a b` meets the segment `p q`.
+    fn blocks(&self, a: P2, b: P2, p: P2, q: P2) -> bool {
+        let len = gap(a, b).max(1e-300);
+        let on = |x: P2| {
+            let along = (x[0] - a[0]) * (b[0] - a[0]) + (x[1] - a[1]) * (b[1] - a[1]);
+            let end = gap(x, a) <= self.flat || gap(x, b) <= self.flat;
+            let near = (area2(a, b, x) / len).abs() <= self.flat;
+            !end && near && along > 0.0 && along < len * len
+        };
+        if on(p) || on(q) {
+            return true;
+        }
+        let near = |x: P2| (area2(a, b, x) / len).abs() <= self.flat;
+        let len = gap(p, q).max(1e-300);
+        let close = |x: P2| (area2(p, q, x) / len).abs() <= self.flat;
+        if near(p) || near(q) || close(a) || close(b) {
+            return false;
+        }
+        (area2(a, b, p) > 0.0) != (area2(a, b, q) > 0.0)
+            && (area2(p, q, a) > 0.0) != (area2(p, q, b) > 0.0)
+    }
+
+    /// Join the loops into one by bridges that are walked in both directions.
+    fn join(&self, loops: Vec<Loop>) -> Result<Vec<Corner>> {
+        let still = |l: &Loop| -> Vec<Corner> {
+            let at = |&node: &usize| Corner { node, lap: 0 };
+            l.nodes.iter().map(at).collect()
+        };
+        let area = |l: &Loop| -> f64 {
+            let p = |i: usize| self.nodes[l.nodes[i % l.nodes.len()]];
+            let o = p(0);
+            (0..l.nodes.len()).map(|i| area2(o, p(i), p(i + 1))).sum()
+        };
+        let around: Vec<usize> = (0..loops.len()).filter(|&i| loops[i].turns != 0).collect();
+        let first = match around[..] {
+            [] => (0..loops.len())
+                .max_by(|&i, &j| area(&loops[i]).total_cmp(&area(&loops[j])))
+                .ok_or(FAILED)?,
+            [i, j] if loops[i].turns + loops[j].turns == 0 => {
+                if loops[i].turns > 0 {
+                    i
+                } else {
+                    j
+                }
+            }
+            _ => return Err(FAILED),
+        };
+        let mut ring = still(&loops[first]);
+        let mut rest: Vec<(Vec<Corner>, i32)> = Vec::new();
+        for (i, l) in loops.iter().enumerate().filter(|(i, _)| *i != first) {
+            if l.turns == 0 && area(l) >= 0.0 {
+                return Err(FAILED);
+            }
+            rest.push((still(&loops[i]), l.turns));
+        }
+        if loops[first].turns != 0 {
+            // Bridge the two loops that go around before anything else.
+            let k = rest.iter().position(|r| r.1 != 0).ok_or(FAILED)?;
+            let other = rest.remove(k).0;
+            ring = self.bridge_around(ring, other, &rest)?;
+        }
+        // The nearest ring corner to each corner that is not yet joined.
+        let mut best: Vec<Vec<(f64, Corner, i32)>> = rest
+            .iter()
+            .map(|r| vec![(f64::INFINITY, ring[0], 0); r.0.len()])
+            .collect();
+        let mut fresh = ring.clone();
+        while !rest.is_empty() {
+            for (hole, best) in rest.iter().zip(&mut best) {
+                for (c, b) in hole.0.iter().zip(best) {
+                    for r in &fresh {
+                        let (d, lap) = self.reach(*r, *c);
+                        if d < b.0 * (1.0 - TIE) {
+                            *b = (d, *r, lap);
+                        }
+                    }
+                }
+            }
+            let mut pairs: Vec<(f64, usize, usize)> = Vec::new();
+            for (h, b) in best.iter().enumerate() {
+                pairs.extend(b.iter().enumerate().map(|(i, b)| (b.0, h, i)));
+            }
+            let pick = self.first_clear(
+                &mut pairs,
+                |&(_, h, i)| {
+                    let (_, r, lap) = best[h][i];
+                    let c = Corner {
+                        lap,
+                        ..rest[h].0[i]
+                    };
+                    (r, c)
+                },
+                &ring,
+                &rest,
+            )?;
+            let (_, h, i) = pick;
+            let (_, r, lap) = best[h][i];
+            let mut hole = rest.remove(h).0;
+            best.remove(h);
+            hole.rotate_left(i);
+            hole.push(hole[0]);
+            hole.iter_mut().for_each(|c| c.lap += lap);
+            let to = self.at(hole[0]);
+            let n = ring.len();
+            let place = (0..n)
+                .filter(|&k| ring[k] == r)
+                .find(|&k| self.opens(ring[(k + n - 1) % n], r, ring[(k + 1) % n], to))
+                .ok_or(FAILED)?;
+            fresh = hole.clone();
+            hole.push(r);
+            ring.splice(place + 1..place + 1, hole);
+        }
+        Ok(ring)
+    }
+
+    /// Distance between corners, with the lap that brings `b` closest.
+    fn reach(&self, a: Corner, b: Corner) -> (f64, i32) {
+        let (p, q) = (self.at(a), self.at(b));
+        let lap = if self.period > 0.0 {
+            ((p[0] - q[0]) / self.period).round() as i32
+        } else {
+            0
+        };
+        (gap(p, [q[0] + lap as f64 * self.period, q[1]]), b.lap + lap)
+    }
+
+    /// Whether the way from `b` to `to` starts inside the corner at `b`.
+    fn opens(&self, a: Corner, b: Corner, c: Corner, to: P2) -> bool {
+        let [a, b, c] = [a, b, c].map(|c| self.at(c));
+        let (l, r) = (area2(a, b, to) > 0.0, area2(b, c, to) > 0.0);
+        if area2(a, b, c) >= 0.0 {
+            l && r
+        } else {
+            l || r
+        }
+    }
+
+    /// The shortest pair whose connection crosses nothing.
+    fn first_clear<T: Copy>(
+        &self,
+        pairs: &mut [(f64, T, usize)],
+        ends: impl Fn(&(f64, T, usize)) -> (Corner, Corner),
+        ring: &[Corner],
+        rest: &[(Vec<Corner>, i32)],
+    ) -> Result<(f64, T, usize)> {
+        let shortest = |pairs: &[(f64, T, usize)]| {
+            let mut best: Option<usize> = None;
+            for (i, p) in pairs.iter().enumerate() {
+                if p.0.is_finite() && best.is_none_or(|b| p.0 < pairs[b].0 * (1.0 - TIE)) {
+                    best = Some(i);
+                }
+            }
+            best
+        };
+        let laps = if self.period > 0.0 { -2..=2 } else { 0..=0 };
+        for _ in 0..pairs.len() {
+            let i = shortest(pairs).ok_or(FAILED)?;
+            let (a, b) = ends(&pairs[i]);
+            let (a, b) = (self.at(a), self.at(b));
+            let mut clear = true;
+            let sides = std::iter::once((ring, 0)).chain(rest.iter().map(|r| (&r.0[..], r.1)));
+            for (walk, turns) in sides {
+                for k in 0..walk.len() {
+                    let (p, mut q) = (walk[k], walk[(k + 1) % walk.len()]);
+                    if k + 1 == walk.len() {
+                        q.lap += turns;
+                    }
+                    for lap in laps.clone() {
+                        let by = |mut c: Corner| {
+                            c.lap += lap;
+                            self.at(c)
+                        };
+                        clear &= !self.blocks(a, b, by(p), by(q));
+                    }
+                }
+            }
+            if clear {
+                return Ok(pairs[i]);
+            }
+            pairs[i].0 = f64::INFINITY;
+        }
+        Err(FAILED)
+    }
+
+    /// Cut a band open along a bridge between its two rims.
+    fn bridge_around(
+        &self,
+        mut a: Vec<Corner>,
+        mut b: Vec<Corner>,
+        rest: &[(Vec<Corner>, i32)],
+    ) -> Result<Vec<Corner>> {
+        let mut pairs = Vec::new();
+        for (i, p) in a.iter().enumerate() {
+            let mut best = (f64::INFINITY, (i, 0), 0);
+            for (j, q) in b.iter().enumerate() {
+                let (d, lap) = self.reach(*p, *q);
+                if d < best.0 * (1.0 - TIE) {
+                    best = (d, (i, lap), j);
+                }
+            }
+            pairs.push(best);
+        }
+        let mut others = rest.to_vec();
+        others.push((a.clone(), 1));
+        others.push((b.clone(), -1));
+        let ends = |&(_, (i, lap), j): &(f64, (usize, i32), usize)| (a[i], Corner { lap, ..b[j] });
+        let (_, (i, lap), j) = self.first_clear(&mut pairs, ends, &[], &others)?;
+        let turn = |walk: &mut Vec<Corner>, k: usize, turns: i32, lap: i32| {
+            walk[..k].iter_mut().for_each(|c| c.lap += turns);
+            walk.rotate_left(k);
+            walk.push(Corner {
+                lap: walk[0].lap + turns,
+                ..walk[0]
+            });
+            walk.iter_mut().for_each(|c| c.lap += lap);
+        };
+        turn(&mut a, i, 1, 0);
+        turn(&mut b, j, -1, lap + 1);
+        a.extend(b);
+        Ok(a)
+    }
+
+    /// Cut off one well-shaped corner after another.
+    fn clip(&mut self, mut ring: Vec<Corner>) -> Result<()> {
+        let ear = |s: &Self, ring: &[Corner], i: usize| -> f64 {
+            let n = ring.len();
+            let t = [ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]];
+            let (height, long) = s.height(&t);
+            if height <= s.flat {
+                return 0.0;
+            }
+            let [a, b, c] = t.map(|c| s.at(c));
+            let side = |p: P2, q: P2, x: P2| area2(p, q, x) >= -s.flat * gap(p, q);
+            let inside = |r: &Corner| {
+                let x = s.at(*r);
+                !t.contains(r) && side(a, b, x) && side(b, c, x) && side(c, a, x)
+            };
+            if ring.iter().any(inside) {
+                return 0.0;
+            }
+            height / long
+        };
+        let mut ears: Vec<f64> = (0..ring.len()).map(|i| ear(self, &ring, i)).collect();
+        while ring.len() > 3 {
+            let pick = |ears: &[f64]| {
+                let mut best = 0;
+                for (i, e) in ears.iter().enumerate() {
+                    if *e > ears[best] * (1.0 + TIE) {
+                        best = i;
+                    }
+                }
+                best
+            };
+            let mut i = pick(&ears);
+            if ears[i] == 0.0 {
+                // Corners that were in the way may be gone by now.
+                ears = (0..ring.len()).map(|i| ear(self, &ring, i)).collect();
+                i = pick(&ears);
+                if ears[i] == 0.0 {
+                    return Err(FAILED);
+                }
+            }
+            let n = ring.len();
+            self.tris
+                .push([ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]]);
+            ring.remove(i);
+            ears.remove(i);
+            let n = ring.len();
+            for k in [(i + n - 1) % n, i % n] {
+                ears[k] = ear(self, &ring, k);
+            }
+        }
+        let last = [ring[0], ring[1], ring[2]];
+        if self.height(&last).0 <= self.flat {
+            return Err(FAILED);
+        }
+        self.tris.push(last);
+        Ok(())
+    }
+
+    fn link(&mut self, t: usize) -> Result<()> {
+        for k in 0..3 {
+            let key = way(self.tris[t][k], self.tris[t][(k + 1) % 3]);
+            if self.left.insert(key, t).is_some_and(|old| old != t) {
+                return Err(FAILED);
+            }
+        }
+        Ok(())
+    }
+
+    fn unlink(&mut self, t: usize) {
+        for k in 0..3 {
+            let key = way(self.tris[t][k], self.tris[t][(k + 1) % 3]);
+            self.left.remove(&key);
+        }
+    }
+
+    /// The two triangles on an inner edge as `[a, b, c]` and `[b, a, d]`, both
+    /// seen from the first.
+    fn around(&self, edge: Way) -> Option<([usize; 2], Tri, Corner)> {
+        let (&s, &t) = (self.left.get(&edge)?, self.left.get(&back(edge))?);
+        let turned = |t: usize, edge: Way| -> Tri {
+            let v = self.tris[t];
+            let k = (0..3).find(|&k| way(v[k], v[(k + 1) % 3]) == edge).unwrap();
+            [v[k], v[(k + 1) % 3], v[(k + 2) % 3]]
+        };
+        let (one, two) = (turned(s, edge), turned(t, back(edge)));
+        let d = Corner {
+            lap: two[2].lap + one[1].lap - two[0].lap,
+            ..two[2]
+        };
+        Some(([s, t], one, d))
+    }
+
+    /// Exchange edges until the triangles are as even as their corners allow.
+    pub fn improve(&mut self, todo: Vec<Way>) -> Result<()> {
+        self.exchange(todo, |gain, _, _| gain < -TIE)
+    }
+
+    /// Make the triangles depend on the nodes alone, and not on the order in
+    /// which they were made. Where either way to divide four corners is as
+    /// good, take the one from the first node. Then sort the triangles.
+    pub fn tidy(&mut self) -> Result<()> {
+        let first = |e: [Corner; 2]| e[0].node.min(e[1].node);
+        let todo = self.edges();
+        self.exchange(todo, |gain, old, new| {
+            gain.abs() < EVEN && first(new) < first(old)
+        })?;
+        for t in &mut self.tris {
+            let k = (0..3).min_by_key(|&k| (t[k].node, t[k].lap)).unwrap();
+            t.rotate_left(k);
+        }
+        self.tris.sort_by_key(|t| t.map(|c| (c.node, c.lap)));
+        self.left.clear();
+        (0..self.tris.len()).try_for_each(|t| self.link(t))
+    }
+
+    fn edges(&self) -> Vec<Way> {
+        let sides = |t: &Tri| [0, 1, 2].map(|k| way(t[k], t[(k + 1) % 3]));
+        self.tris.iter().flat_map(sides).collect()
+    }
+
+    /// Exchange the edges that `better` says to, given a measure that is
+    /// negative when the exchange is more even, the old edge and the new one.
+    fn exchange(
+        &mut self,
+        mut todo: Vec<Way>,
+        better: impl Fn(f64, [Corner; 2], [Corner; 2]) -> bool,
+    ) -> Result<()> {
+        let mut left = 100 * (self.tris.len() + 100);
+        while let Some(edge) = todo.pop() {
+            let Some((at, [a, b, c], d)) = self.around(edge) else {
+                continue;
+            };
+            // Cotangents keep their meaning in long thin triangles, where the
+            // angles themselves are all close to zero or a half turn.
+            let cotangent = |p: Corner, tip: Corner, q: Corner| {
+                let [p, t, q] = [p, tip, q].map(|c| self.at(c));
+                let dot = (p[0] - t[0]) * (q[0] - t[0]) + (p[1] - t[1]) * (q[1] - t[1]);
+                dot / area2(t, p, q).abs()
+            };
+            let gain = cotangent(a, c, b) + cotangent(b, d, a);
+            if !better(gain, [a, b], [c, d]) {
+                continue;
+            }
+            let new = [[a, d, c], [d, b, c]];
+            if new.iter().any(|t| self.height(t).0 <= self.flat)
+                || self.left.contains_key(&way(c, d))
+                || self.left.contains_key(&way(d, c))
+            {
+                continue;
+            }
+            left -= 1;
+            if left == 0 {
+                return Err(FAILED);
+            }
+            at.iter().for_each(|&t| self.unlink(t));
+            for (t, new) in at.into_iter().zip(new) {
+                self.tris[t] = new;
+                self.link(t)?;
+            }
+            let ring = [a, d, b, c, a];
+            todo.extend(ring.windows(2).map(|w| way(w[0], w[1])));
+        }
+        Ok(())
+    }
+
+    /// Put a node on the middle of an inner edge. Returns the ends of the edge
+    /// as seen from where the node is placed.
+    pub fn split(&mut self, edge: Way) -> Result<[Corner; 2]> {
+        let (at, [a, b, c], d) = self.around(edge).ok_or(FAILED)?;
+        let (x, y) = (self.at(a), self.at(b));
+        let p = [0.5 * (x[0] + y[0]), 0.5 * (x[1] + y[1])];
+        let m = Corner {
+            node: self.nodes.len(),
+            lap: 0,
+        };
+        self.nodes.push(p);
+        at.iter().for_each(|&t| self.unlink(t));
+        let new = [[a, m, c], [m, b, c], [b, m, d], [m, a, d]];
+        self.tris[at[0]] = new[0];
+        self.tris[at[1]] = new[1];
+        self.tris.extend(&new[2..]);
+        let n = self.tris.len();
+        for t in [at[0], at[1], n - 2, n - 1] {
+            self.link(t)?;
+        }
+        let ring = [a, d, b, c, a];
+        self.improve(ring.windows(2).map(|w| way(w[0], w[1])).collect())?;
+        Ok([a, b])
+    }
+
+    /// Edges with a triangle on both sides, as seen from one of them.
+    pub fn inner_edges(&self) -> Vec<[Corner; 2]> {
+        let mut out = Vec::new();
+        for t in &self.tris {
+            for k in 0..3 {
+                let (a, b) = (t[k], t[(k + 1) % 3]);
+                let once = (a.node, a.lap) < (b.node, b.lap);
+                if once && self.left.contains_key(&way(b, a)) {
+                    out.push([a, b]);
+                }
+            }
+        }
+        out
+    }
+
+    pub fn has_edge(&self, edge: Way) -> bool {
+        self.left.contains_key(&edge)
+    }
+}

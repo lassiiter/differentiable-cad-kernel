@@ -7,7 +7,7 @@ use crate::solid::{Coedge, Edge, Face, Solid, SurfaceRecord, Vertex};
 use crate::spline::Grid;
 use crate::surface::{Kind, Surface};
 use crate::vec3::{along, dot, sub, Bounds, P, V3};
-use std::rc::Rc;
+use std::sync::Arc;
 
 /// Stored curve tolerance relative to model size.
 pub(crate) const CURVE_TOL: f64 = 1e-8;
@@ -26,7 +26,7 @@ fn frame(kind: Kind, origin: V3<Var>, x: P, z: P, a: Var, b: Var) -> Surface<Var
     }
 }
 
-fn record(feature: &str, role: &str, source: Surface<Var>) -> SurfaceRecord {
+pub(crate) fn record(feature: &str, role: &str, source: Surface<Var>) -> SurfaceRecord {
     SurfaceRecord {
         shape: source.value(),
         source,
@@ -34,7 +34,7 @@ fn record(feature: &str, role: &str, source: Surface<Var>) -> SurfaceRecord {
     }
 }
 
-fn face(surface: usize, loops: Vec<Vec<Coedge>>, bounds: Bounds) -> Face {
+pub(crate) fn face(surface: usize, loops: Vec<Vec<Coedge>>, bounds: Bounds) -> Face {
     Face {
         surface,
         sense: 1.0,
@@ -96,7 +96,7 @@ pub fn block(feature: &str, size: [Var; 3]) -> Result<Solid> {
             out.edges.push(Edge {
                 on,
                 between: on,
-                curve: Rc::new(curve),
+                curve: Arc::new(curve),
                 range,
                 ends: Some(ends),
             });
@@ -159,7 +159,7 @@ pub fn terrain(
         .collect();
     let tallest = heights.iter().map(|h| h.v).fold(0.0, f64::max);
     let mut out = block(feature, [size[0].clone(), size[1].clone(), tallest.into()])?;
-    let top = Surface::spline(Rc::new(grid), poles);
+    let top = Surface::spline(Arc::new(grid), poles);
     let name = &mut out.surfaces[5];
     *name = SurfaceRecord {
         shape: top.value(),
@@ -182,7 +182,7 @@ pub fn terrain(
         if !e.on.contains(&5) {
             let line = Curve::line(a, b, p, q);
             e.range = (0.0, line.length());
-            e.curve = Rc::new(line);
+            e.curve = Arc::new(line);
             continue;
         }
         let mut curve = Curve::trace(a, b, p, &room, tol)?;
@@ -196,7 +196,7 @@ pub fn terrain(
             range = (place(&curve, &p)?, place(&curve, &q)?);
         }
         e.range = range;
-        e.curve = Rc::new(curve);
+        e.curve = Arc::new(curve);
     }
     for i in 0..out.faces.len() {
         out.faces[i].bounds = match out.surfaces[out.faces[i].surface].shape.extent() {
@@ -258,7 +258,7 @@ fn capped(feature: &str, side: Surface<Var>, radii: [f64; 2], height: Var) -> Re
             on: [0, i + 1],
             between: [0, i + 1],
             range: (0.0, curve.length()),
-            curve: Rc::new(curve),
+            curve: Arc::new(curve),
             ends: None,
         };
         // On the side face, the interior lies towards the other rim.

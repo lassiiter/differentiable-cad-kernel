@@ -5,6 +5,7 @@ pub mod diff;
 pub mod joined;
 pub mod error;
 pub mod expr;
+pub mod next;
 pub mod program;
 pub mod seed;
 
@@ -16,7 +17,7 @@ pub use program::{
     SegmentSpec,
 };
 pub use seed::SeedingStats;
-pub use solidgrad_tessellate::{checked_f32_positions, MeshPrecisionError};
+pub use solidgrad_tessellate::{checked_f32_positions, FrozenQuery, MeshPrecisionError};
 
 #[cfg(test)]
 mod tests {

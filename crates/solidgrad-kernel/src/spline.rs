@@ -6,7 +6,7 @@
 //! the point returned is the closest on the whole surface and not only locally.
 
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P};
-use std::cell::Cell;
+use std::sync::Mutex;
 
 /// How far a surface continues past its edges, as a share of its extent.
 const MARGIN: f64 = 0.1;
@@ -38,6 +38,14 @@ impl Grid {
                 .collect()
         });
         Grid { degree, knots }
+    }
+
+    /// The same grid walked backwards in `u`.
+    pub fn reversed(&self) -> Self {
+        let mut out = self.clone();
+        let (a, b) = (self.knots[0][0], self.knots[0][self.knots[0].len() - 1]);
+        out.knots[0] = self.knots[0].iter().rev().map(|t| a + b - t).collect();
+        out
     }
 
     pub fn count(&self, k: usize) -> usize {
@@ -96,13 +104,21 @@ impl Grid {
     /// Each pole that matters at `(u, v)` with its weight in the position and
     /// in both tangents.
     pub fn weights(&self, u: f64, v: f64) -> Vec<(usize, [f64; 3])> {
+        let first = |(i, w): (usize, [f64; 6])| (i, [w[0], w[1], w[2]]);
+        self.weights2(u, v).into_iter().map(first).collect()
+    }
+
+    /// `weights`, followed by those for `uu`, `uv` and `vv`.
+    pub fn weights2(&self, u: f64, v: f64) -> Vec<(usize, [f64; 6])> {
         let (a, b) = (self.basis(0, u), self.basis(1, v));
         let row = self.count(0);
         let mut out = Vec::with_capacity(a.b.len() * b.b.len());
         for (j, y) in b.b.iter().enumerate() {
             for (i, x) in a.b.iter().enumerate() {
                 let at = (b.first + j) * row + a.first + i;
-                out.push((at, [x[0] * y[0], x[1] * y[0], x[0] * y[1]]));
+                let w = |i: usize, j: usize| x[i] * y[j];
+                let w = [w(0, 0), w(1, 0), w(0, 1), w(2, 0), w(1, 1), w(0, 2)];
+                out.push((at, w));
             }
         }
         out
@@ -143,13 +159,14 @@ pub struct Foot {
 }
 
 /// A surface prepared for queries.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct Tree {
     grid: Grid,
     poles: Vec<P>,
     pieces: Vec<Piece>,
     roots: Vec<usize>,
-    last: Cell<Option<(P, Foot)>>,
+    /// The last answer, since callers often repeat a question.
+    last: Mutex<Option<(P, Foot)>>,
 }
 
 impl Tree {
@@ -159,7 +176,7 @@ impl Tree {
             poles,
             pieces: vec![],
             roots: vec![],
-            last: Cell::new(None),
+            last: Mutex::new(None),
         };
         let cells = [0, 1].map(|k| {
             let mut b = tree.grid.breaks(k);
@@ -419,13 +436,13 @@ impl Tree {
     }
 
     pub fn foot(&self, q: &P) -> Foot {
-        if let Some((p, f)) = self.last.get() {
+        if let Some((p, f)) = *self.last.lock().unwrap() {
             if p == *q {
                 return f;
             }
         }
         let f = self.search(q);
-        self.last.set(Some((*q, f)));
+        *self.last.lock().unwrap() = Some((*q, f));
         f
     }
 

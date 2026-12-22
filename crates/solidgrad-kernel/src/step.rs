@@ -1,10 +1,10 @@
 //! STEP export, so other systems can check a solid independently.
 
-use crate::curve::handle;
+use crate::curve::{handle, Sample};
 use crate::error::Result;
 use crate::solid::Solid;
 use crate::surface::{Kind, Net, Surface};
-use crate::vec3::{along, dist, scale, P};
+use crate::vec3::{along, cross, dist, dot, norm, scale, sub, unit, P};
 use std::fmt::Write;
 
 struct Writer {
@@ -79,6 +79,60 @@ impl Writer {
     }
 }
 
+/// A curve that STEP can state exactly.
+enum Exact {
+    Line {
+        at: P,
+        along: P,
+    },
+    Circle {
+        centre: P,
+        axis: P,
+        start: P,
+        radius: f64,
+    },
+}
+
+/// The line or circle through all these samples, if there is one to `tol`.
+fn exact(samples: &[Sample], tol: f64) -> Option<Exact> {
+    let first = &samples[0];
+    let turn = |s: &Sample| norm(&cross(&first.tangent, &s.tangent));
+    let far = samples.iter().max_by(|a, b| turn(a).total_cmp(&turn(b)))?;
+    let straight = |s: &Sample| {
+        let gap = sub(&s.p, &first.p);
+        turn(s) < 1e-9 && norm(&cross(&first.tangent, &gap)) < tol
+    };
+    if samples.iter().all(straight) {
+        return Some(Exact::Line {
+            at: first.p,
+            along: first.tangent,
+        });
+    }
+    if turn(far) < 1e-6 {
+        return None;
+    }
+    // Two tangents give the plane of a circle, and the normals its centre.
+    // Which way it turns depends on the first step along it.
+    let mut axis = unit(&cross(&first.tangent, &far.tangent));
+    if dot(&axis, &cross(&first.tangent, &samples[1].tangent)) < 0.0 {
+        axis = scale(&axis, &-1.0);
+    }
+    let inward = |s: &Sample| cross(&axis, &s.tangent);
+    let apart = sub(&inward(first), &inward(far));
+    let radius = dot(&sub(&far.p, &first.p), &apart) / dot(&apart, &apart);
+    let centre = along(&first.p, radius, &inward(first));
+    let round = |s: &Sample| {
+        dist(&along(&s.p, radius, &inward(s)), &centre) < tol && dot(&axis, &s.tangent).abs() < 1e-9
+    };
+    let fits = radius > 0.0 && samples.iter().all(round);
+    fits.then(|| Exact::Circle {
+        centre,
+        axis,
+        start: scale(&inward(first), &-1.0),
+        radius,
+    })
+}
+
 fn real(v: f64) -> String {
     format!("{v:.17E}")
 }
@@ -109,6 +163,7 @@ impl Solid {
                 w.put(format!("VERTEX_POINT('',#{p})"))
             })
             .collect();
+        let tol = 1e-10 * self.bounds.diagonal();
         let mut edges = Vec::new();
         for (i, e) in self.edges.iter().enumerate() {
             let ts = Self::spans(e);
@@ -120,24 +175,51 @@ impl Solid {
                 let p = w.point(&at[0].p);
                 [w.put(format!("VERTEX_POINT('',#{p})")); 2]
             });
-            let mut poles = vec![w.point(&at[0].p)];
-            for s in at.windows(2) {
-                let k = handle(&s[0].tangent, &s[1].tangent, dist(&s[0].p, &s[1].p)) / 3.0;
-                poles.push(w.point(&along(&s[0].p, k, &s[0].tangent)));
-                poles.push(w.point(&along(&s[1].p, -k, &s[1].tangent)));
-                poles.push(w.point(&s[1].p));
-            }
-            let last = ts.len() - 1;
-            let repeats: Vec<_> = (0..=last)
-                .map(|k| if k == 0 || k == last { "4" } else { "3" })
-                .collect();
-            let closed = if e.ends.is_none() { ".T." } else { ".F." };
-            let curve = w.put(format!(
-                "B_SPLINE_CURVE_WITH_KNOTS('',3,({}),.UNSPECIFIED.,{closed},.F.,({}),({}),.UNSPECIFIED.)",
-                refs(&poles),
-                repeats.join(","),
-                numbers(&ts)
-            ));
+            let middles = ts
+                .windows(2)
+                .flat_map(|w| [0.3, 0.6].map(|k| w[0] + k * (w[1] - w[0])));
+            let mut dense: Vec<f64> = ts.iter().copied().chain(middles).collect();
+            dense.sort_by(f64::total_cmp);
+            let dense = dense
+                .into_iter()
+                .map(|t| self.sample(e, t))
+                .collect::<Result<Vec<_>>>()?;
+            let curve = match exact(&dense, tol) {
+                Some(Exact::Line { at, along }) => {
+                    let (p, d) = (w.point(&at), w.direction(&along));
+                    let v = w.put(format!("VECTOR('',#{d},1.)"));
+                    w.put(format!("LINE('',#{p},#{v})"))
+                }
+                Some(Exact::Circle {
+                    centre,
+                    axis,
+                    start,
+                    radius,
+                }) => {
+                    let at = w.placement(&centre, &axis, &start);
+                    w.put(format!("CIRCLE('',#{at},{})", real(radius)))
+                }
+                None => {
+                    let mut poles = vec![w.point(&at[0].p)];
+                    for s in at.windows(2) {
+                        let k = handle(&s[0].tangent, &s[1].tangent, dist(&s[0].p, &s[1].p)) / 3.0;
+                        poles.push(w.point(&along(&s[0].p, k, &s[0].tangent)));
+                        poles.push(w.point(&along(&s[1].p, -k, &s[1].tangent)));
+                        poles.push(w.point(&s[1].p));
+                    }
+                    let last = ts.len() - 1;
+                    let repeats: Vec<_> = (0..=last)
+                        .map(|k| if k == 0 || k == last { "4" } else { "3" })
+                        .collect();
+                    let closed = if e.ends.is_none() { ".T." } else { ".F." };
+                    w.put(format!(
+                    "B_SPLINE_CURVE_WITH_KNOTS('',3,({}),.UNSPECIFIED.,{closed},.F.,({}),({}),.UNSPECIFIED.)",
+                    refs(&poles),
+                    repeats.join(","),
+                    numbers(&ts)
+                ))
+                }
+            };
             let name = self.edge_name(i);
             edges.push(w.put(format!(
                 "EDGE_CURVE('{name}',#{},#{},#{curve},.T.)",

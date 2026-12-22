@@ -1,0 +1,1017 @@
+//! Triangle meshes with exact rates.
+//!
+//! Every mesh point follows a rule that depends smoothly on the shape. Corners
+//! are vertices. Points along an edge divide its length evenly. Points inside
+//! a face are midpoints in the surface's own coordinates. A shape built again
+//! with slightly different parameters gives points by the same rules, so the
+//! rates are those of the mesh and not of an approximation to it.
+
+use crate::error::{Error, Result};
+use crate::measure::gauss;
+use crate::patch::{way, Corner, Loop, Patch, Way};
+use crate::scalar::Var;
+use crate::solid::{Edge, Face, Solid};
+use crate::surface::{Kind, Surface};
+use crate::tape::{Tape, Terms, Terms3};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
+use std::collections::HashMap;
+use std::f64::consts::{FRAC_PI_2, TAU};
+use std::sync::Arc;
+
+/// Points per stretch of an edge when its motion is integrated.
+const ORDER: usize = 8;
+
+/// A closed triangle mesh of a solid.
+#[derive(Clone, Debug)]
+pub struct Mesh {
+    pub positions: Vec<P>,
+    pub triangles: Vec<[u32; 3]>,
+    /// The face of the solid that each triangle belongs to.
+    pub triangle_faces: Vec<u32>,
+    /// Exact outward normals. Faces do not share them.
+    pub normals: Vec<P>,
+    /// Indices into `normals`, corner for corner.
+    pub normal_triangles: Vec<[u32; 3]>,
+    pub rates: MeshRates,
+    layout: Arc<Layout>,
+}
+
+/// Everything about a mesh that does not depend on where the shape is: which
+/// points there are, the rule behind each and how they are connected.
+#[derive(Debug)]
+struct Layout {
+    signature: u64,
+    /// Parts of each edge.
+    counts: Vec<usize>,
+    faces: Vec<Piece>,
+}
+
+/// The layout of one face. Nodes are its edge points loop by loop, followed by
+/// inner points.
+#[derive(Debug)]
+enum Piece {
+    /// Inner points are midpoints of two earlier nodes, some laps away.
+    Sheet {
+        /// Where the first node of each loop is, to within half a lap.
+        begins: Vec<f64>,
+        middles: Vec<[Corner; 2]>,
+        tris: Vec<[usize; 3]>,
+    },
+    /// Inner points keep their direction from the centre.
+    Ball {
+        inner: Vec<P>,
+        tris: Vec<[usize; 3]>,
+    },
+}
+
+/// How mesh points and normals move with the design parameters.
+#[derive(Clone, Debug)]
+pub struct MeshRates {
+    tape: Tape,
+    /// Where each coordinate's rate is kept.
+    positions: Vec<[u32; 3]>,
+    normals: Vec<[u32; 3]>,
+    /// The rate of every tape input in every design parameter.
+    inputs: Vec<Vec<f64>>,
+    /// Parameters that would tear the mesh.
+    pub undefined: Vec<usize>,
+}
+
+impl MeshRates {
+    /// Rates of all positions and normals in one design parameter.
+    pub fn forward(&self, parameter: usize) -> (Vec<P>, Vec<P>) {
+        let all = match self.inputs.get(parameter) {
+            Some(d) => self.tape.forward(d),
+            None => vec![0.0; self.tape.len()],
+        };
+        let read = |at: &Vec<[u32; 3]>| {
+            let get = |i: &[u32; 3]| i.map(|i| all[i as usize]);
+            at.iter().map(get).collect()
+        };
+        (read(&self.positions), read(&self.normals))
+    }
+
+    /// Gradient in every design parameter from the gradient in the positions
+    /// and, unless empty, the normals.
+    pub fn backward(&self, positions: &[P], normals: &[P]) -> Vec<f64> {
+        let mut bar = vec![0.0; self.tape.len()];
+        let pairs = self.positions.iter().zip(positions);
+        for (at, g) in pairs.chain(self.normals.iter().zip(normals)) {
+            (0..3).for_each(|k| bar[at[k] as usize] += g[k]);
+        }
+        let bar = self.tape.backward(bar);
+        let sum = |d: &Vec<f64>| d.iter().zip(&bar).map(|(d, b)| d * b).sum();
+        self.inputs.iter().map(sum).collect()
+    }
+}
+
+/// Mesh points along one edge, in its own direction.
+struct Run {
+    /// Both ends included. A closed edge repeats its first point.
+    points: Vec<usize>,
+}
+
+/// The midpoints and triangles of a face.
+type Division = (Vec<[Corner; 2]>, Vec<[usize; 3]>);
+
+/// What fixes the first point of a closed edge.
+enum Anchor {
+    /// The half plane `u = 0` of a surface around which the edge goes.
+    Zero(usize),
+    /// The plane through the edge's centroid with this normal.
+    Middle(P),
+}
+
+struct Builder<'a> {
+    solid: &'a Solid,
+    /// Largest turn of a direction across a mesh edge.
+    step: f64,
+    finer: usize,
+    /// The layout to follow, or else one is chosen.
+    like: Option<&'a Layout>,
+    counts: Vec<usize>,
+    pieces: Vec<Piece>,
+    positions: Vec<P>,
+    /// Tape places of position rates.
+    rates: Vec<[u32; 3]>,
+    tape: Tape,
+    /// First tape input of each surface, and which inputs ever change.
+    base: Vec<usize>,
+    live: Vec<bool>,
+    normals: Vec<P>,
+    normal_rates: Vec<[u32; 3]>,
+    triangles: Vec<[u32; 3]>,
+    normal_triangles: Vec<[u32; 3]>,
+    faces: Vec<u32>,
+}
+
+/// Angle between unit vectors, accurate when it is small.
+fn angle(a: &P, b: &P) -> f64 {
+    2.0 * (0.5 * dist(a, b)).min(1.0).asin()
+}
+
+fn axis(k: usize) -> P {
+    std::array::from_fn(|m| (m == k) as u8 as f64)
+}
+
+/// Coordinates counted in smooth pieces of a freeform surface. A mesh edge
+/// should not pass over a whole piece.
+fn cells(s: &Surface, q: [f64; 2]) -> [f64; 2] {
+    [0, 1].map(|k| {
+        let b = s.breaks(k);
+        if b.is_empty() {
+            return 0.0;
+        }
+        let i = b.partition_point(|x| *x <= q[k]).clamp(1, b.len() - 1);
+        i as f64 + (q[k] - b[i - 1]) / (b[i] - b[i - 1])
+    })
+}
+
+/// Weights that turn values at Gauss points into the derivative at each.
+fn slopes(rule: &[(f64, f64)]) -> Vec<Vec<f64>> {
+    let x: Vec<f64> = rule.iter().map(|r| r.0).collect();
+    let n = x.len();
+    let bary = |i: usize| -> f64 { (0..n).filter(|&k| k != i).map(|k| x[i] - x[k]).product() };
+    let mut out = vec![vec![0.0; n]; n];
+    for i in 0..n {
+        for j in (0..n).filter(|&j| j != i) {
+            out[i][j] = bary(i) / bary(j) / (x[i] - x[j]);
+            out[i][i] -= out[i][j];
+        }
+    }
+    out
+}
+
+impl Solid {
+    /// A closed mesh in which a full circle has `segments` sides.
+    pub fn mesh(&self, segments: usize) -> Result<Mesh> {
+        let mut last = Error::InvalidInput("a circle needs at least three sides");
+        if segments < 3 {
+            return Err(last);
+        }
+        // Edges that nearly meet can need finer points than their own shape.
+        for finer in [1, 2, 4, 8] {
+            match self.mesh_at(segments, finer, None) {
+                Err(e @ Error::Inconsistent(_)) => last = e,
+                done => return done,
+            }
+        }
+        Err(last)
+    }
+
+    /// The mesh that a mesh of a similar solid becomes when that solid turns
+    /// into this one. It has the same points and triangles in the same order.
+    /// Fails if the solids are connected differently or triangles turn over.
+    pub fn mesh_like(&self, other: &Mesh) -> Result<Mesh> {
+        if self.signature() != other.layout.signature {
+            return Err(Error::InvalidInput("the solids are connected differently"));
+        }
+        self.mesh_at(3, 1, Some(&other.layout))
+    }
+
+    fn mesh_at(&self, segments: usize, finer: usize, like: Option<&Layout>) -> Result<Mesh> {
+        let mut base = Vec::new();
+        let mut live = Vec::new();
+        for s in &self.surfaces {
+            base.push(live.len());
+            live.extend(
+                s.source
+                    .params()
+                    .iter()
+                    .map(|p: &Var| p.d.iter().any(|d| *d != 0.0)),
+            );
+        }
+        let vertices = live.len();
+        live.resize(vertices + 3 * self.vertices.len(), true);
+        let mut b = Builder {
+            solid: self,
+            step: TAU / segments as f64,
+            finer,
+            like,
+            counts: vec![],
+            pieces: vec![],
+            positions: self.vertices.iter().map(|v| v.p).collect(),
+            rates: (0..self.vertices.len())
+                .map(|i| [0, 1, 2].map(|k| (vertices + 3 * i + k) as u32))
+                .collect(),
+            tape: Tape::new(live.len()),
+            base,
+            live,
+            normals: vec![],
+            normal_rates: vec![],
+            triangles: vec![],
+            normal_triangles: vec![],
+            faces: vec![],
+        };
+        let runs: Vec<Run> = self
+            .edges
+            .iter()
+            .map(|e| b.edge(e))
+            .collect::<Result<_>>()?;
+        for (i, f) in self.faces.iter().enumerate() {
+            b.face(i, f, &runs)?;
+        }
+
+        let count = self.parameters();
+        let mut inputs = vec![vec![0.0; b.live.len()]; count];
+        for (s, base) in self.surfaces.iter().zip(&b.base) {
+            for (i, p) in s.source.params().iter().enumerate() {
+                for (d, row) in p.d.iter().zip(&mut inputs) {
+                    row[base + i] = *d;
+                }
+            }
+        }
+        let mut torn: Vec<bool> = vec![false; count];
+        self.kinks.iter().for_each(|k| torn[k.parameter] = true);
+        for i in 0..self.vertices.len() {
+            for (k, w) in self.vertex_rate(i)?.into_iter().enumerate() {
+                match w {
+                    Some(w) => (0..3).for_each(|m| inputs[k][vertices + 3 * i + m] = w[m]),
+                    None => torn[k] = true,
+                }
+            }
+        }
+        Ok(Mesh {
+            layout: Arc::new(Layout {
+                signature: self.signature(),
+                counts: b.counts,
+                faces: b.pieces,
+            }),
+            positions: b.positions,
+            triangles: b.triangles,
+            triangle_faces: b.faces,
+            normals: b.normals,
+            normal_triangles: b.normal_triangles,
+            rates: MeshRates {
+                tape: b.tape,
+                positions: b.rates,
+                normals: b.normal_rates,
+                inputs,
+                undefined: (0..count).filter(|&k| torn[k]).collect(),
+            },
+        })
+    }
+
+    /// A name for each face: its surface, numbered when that has several.
+    pub fn face_names(&self) -> Vec<String> {
+        let mut seen: HashMap<&str, usize> = HashMap::new();
+        let mut out = Vec::new();
+        for f in &self.faces {
+            let name = self.surfaces[f.surface].name.as_str();
+            let k = seen.entry(name).or_insert(0);
+            *k += 1;
+            out.push(if *k == 1 {
+                name.into()
+            } else {
+                format!("{name}#{k}")
+            });
+        }
+        out
+    }
+
+    /// A number that changes when faces, edges or vertices are connected or
+    /// named differently, and not when they only move.
+    pub fn signature(&self) -> u64 {
+        let mut h: u64 = 0xcbf29ce484222325;
+        let mut feed = |bytes: &[u8]| {
+            for b in bytes.iter().chain(&[0xff]) {
+                h = (h ^ *b as u64).wrapping_mul(0x100000001b3);
+            }
+        };
+        for (f, name) in self.faces.iter().zip(self.face_names()) {
+            feed(name.as_bytes());
+            feed(&[(f.sense > 0.0) as u8, f.base as u8]);
+            for l in &f.loops {
+                for c in l {
+                    feed(&(c.edge as u64).to_le_bytes());
+                    feed(&[c.forward as u8]);
+                }
+                feed(b"loop");
+            }
+        }
+        for e in &self.edges {
+            let ends = e.ends.map_or([usize::MAX; 2], |v| v);
+            ends.iter().for_each(|v| feed(&(*v as u64).to_le_bytes()));
+        }
+        h
+    }
+}
+
+impl Builder<'_> {
+    fn shape(&self, s: usize) -> &Surface {
+        &self.solid.surfaces[s].shape
+    }
+
+    /// Adds `w` times a surface parameter, unless it never changes.
+    fn param(&self, out: &mut Terms, s: usize, p: usize, w: f64) {
+        let i = self.base[s] + p;
+        if w != 0.0 && self.live[i] {
+            out.push((i as u32, w));
+        }
+    }
+
+    /// Adds the rate along `g` of the least motion that keeps `p` on both
+    /// surfaces that define an edge.
+    fn follow(&self, out: &mut Terms, on: [usize; 2], p: &P, g: &P) {
+        let feet = on.map(|s| self.shape(s).project(p));
+        let [a, b] = feet.map(|q| q.normal);
+        let c = dot(&a, &b);
+        let det = 1.0 - c * c;
+        let (x, y) = (dot(g, &a), dot(g, &b));
+        let share = [(x - c * y) / det, (y - c * x) / det];
+        for i in 0..2 {
+            for r in &self.shape(on[i]).motion(feet[i].u, feet[i].v).rates {
+                self.param(out, on[i], r.param, share[i] * dot(&feet[i].normal, &r.p));
+            }
+        }
+    }
+
+    /// Where a closed edge starts, and the rule that fixes that point.
+    fn start(&self, e: &Edge) -> Result<(f64, Anchor)> {
+        let solid = self.solid;
+        // The place between `a` and `b` where `f` changes sign. `up` tells
+        // whether it is positive at `b`.
+        let find =
+            |f: &dyn Fn(f64) -> Result<f64>, mut a: f64, mut b: f64, up: bool| -> Result<f64> {
+                for _ in 0..60 {
+                    let m = 0.5 * (a + b);
+                    if (f(m)? >= 0.0) == up {
+                        b = m;
+                    } else {
+                        a = m;
+                    }
+                }
+                Ok(b)
+            };
+        for s in e.between.into_iter().chain(e.on) {
+            let shape = self.shape(s);
+            if !matches!(shape.kind, Kind::Cylinder | Kind::Cone) {
+                continue;
+            }
+            let ts = solid.spans_on(e, shape)?;
+            let u = |t: f64| -> Result<f64> { Ok(shape.project(&solid.sample(e, t)?.p).u) };
+            let mut us: Vec<f64> = ts.iter().map(|t| u(*t)).collect::<Result<_>>()?;
+            let total: f64 = us.windows(2).map(|w| shape.u_delta(w[1], w[0])).sum();
+            if total.abs() < 0.5 * TAU {
+                continue;
+            }
+            // Both ends are one point, whatever rounding says.
+            *us.last_mut().unwrap() = us[0];
+            let mut best: Option<(f64, f64)> = None;
+            for (w, t) in us.windows(2).zip(ts.windows(2)) {
+                let near = w[0].abs() < FRAC_PI_2 && w[1].abs() < FRAC_PI_2;
+                if near && (w[0] >= 0.0) != (w[1] >= 0.0) {
+                    let t = find(&u, t[0], t[1], w[1] >= 0.0)?;
+                    let x = solid.sample(e, t)?;
+                    let v = shape.project(&x.p).v;
+                    let steep = dot(&x.tangent, &shape.y).abs() > 1e-3;
+                    if steep && best.is_none_or(|b| v < b.1) {
+                        best = Some((t, v));
+                    }
+                }
+            }
+            if let Some((t, _)) = best {
+                return Ok((t, Anchor::Zero(s)));
+            }
+        }
+        // The edge goes around neither surface. Use its own centroid.
+        let rule = gauss(ORDER);
+        let ts = Solid::spans(e);
+        let (mut center, mut len) = ([0.0; 3], 0.0);
+        for w in ts.windows(2) {
+            let half = 0.5 * (w[1] - w[0]);
+            for (x, wx) in &rule {
+                let at = solid.sample(e, w[0] + half * (1.0 + x))?;
+                center = along(&center, wx * half * at.speed, &at.p);
+                len += wx * half * at.speed;
+            }
+        }
+        let center = scale(&center, &(1.0 / len));
+        for steep in [0.7, 0.3, 0.05] {
+            for k in 0..6 {
+                let (n, side) = (axis(k % 3), axis((k + 1 + k / 3) % 3));
+                let off = |t: f64| Ok(dot(&sub(&solid.sample(e, t)?.p, &center), &n));
+                let mut up: Vec<bool> = Vec::new();
+                for t in &ts {
+                    up.push(off(*t)? >= 0.0);
+                }
+                *up.last_mut().unwrap() = up[0];
+                for (w, up) in ts.windows(2).zip(up.windows(2)) {
+                    if up[0] == up[1] {
+                        continue;
+                    }
+                    let t = find(&off, w[0], w[1], up[1])?;
+                    let x = solid.sample(e, t)?;
+                    let ahead = dot(&sub(&x.p, &center), &side) > 0.0;
+                    if ahead && dot(&x.tangent, &n).abs() > steep {
+                        return Ok((t, Anchor::Middle(n)));
+                    }
+                }
+            }
+        }
+        Err(Error::Touching {
+            what: "a closed edge has no clear start",
+            at: center,
+        })
+    }
+
+    fn point(&mut self, p: P, rate: &Terms3) -> usize {
+        self.positions.push(p);
+        let at = self.tape.push3(rate);
+        self.rates.push(at);
+        self.positions.len() - 1
+    }
+
+    /// Place points along an edge at equal distances.
+    fn edge(&mut self, e: &Edge) -> Result<Run> {
+        let solid = self.solid;
+        let mut e = e.clone();
+        let anchor = if e.ends.is_none() {
+            let (t, anchor) = self.start(&e)?;
+            e.range = (t, t + e.curve.length());
+            Some(anchor)
+        } else {
+            None
+        };
+        let mut ts = solid.spans_on(&e, self.shape(e.on[0]))?;
+        ts.extend(solid.spans_on(&e, self.shape(e.on[1]))?);
+        ts.sort_by(f64::total_cmp);
+        let short = 1e-9 * (e.range.1 - e.range.0);
+        ts.dedup_by(|b, a| *b - *a < short);
+        *ts.last_mut().unwrap() = e.range.1;
+
+        // Lengths, and how fast directions turn on the way.
+        let rule = gauss(ORDER);
+        let run = |a: f64, b: f64| -> Result<f64> {
+            let half = 0.5 * (b - a);
+            let mut sum = 0.0;
+            for (x, w) in &rule {
+                sum += w * half * solid.sample(&e, a + half * (1.0 + x))?.speed;
+            }
+            Ok(sum)
+        };
+        let faces = e.between.map(|s| self.shape(s));
+        let look = |t: f64| -> Result<([P; 3], [[f64; 2]; 2], P)> {
+            let x = solid.sample(&e, t)?;
+            let [a, b] = faces.map(|s| s.project(&x.p));
+            let cells = [0, 1].map(|i| cells(faces[i], [[a.u, a.v], [b.u, b.v]][i]));
+            Ok(([x.tangent, a.normal, b.normal], cells, x.p))
+        };
+        let mut lengths = Vec::new();
+        let (mut total, mut fastest): (f64, f64) = (0.0, 0.0);
+        let mut last = look(ts[0])?;
+        for w in ts.windows(2) {
+            lengths.push(run(w[0], w[1])?);
+            for k in 1..=4 {
+                let next = look(w[0] + 0.25 * k as f64 * (w[1] - w[0]))?;
+                let mut turn = (0..3)
+                    .map(|i| angle(&last.0[i], &next.0[i]))
+                    .fold(0.0, f64::max);
+                for (a, b) in last.1.iter().flatten().zip(next.1.iter().flatten()) {
+                    turn = turn.max(self.step * (a - b).abs());
+                }
+                total += turn;
+                let gone = dist(&last.2, &next.2);
+                if gone > 0.0 && turn > 1e-12 {
+                    fastest = fastest.max(turn / gone);
+                }
+                last = next;
+            }
+        }
+        let length: f64 = lengths.iter().sum();
+        let turn = (length * fastest).min(3.0 * total);
+        let least = if e.ends.is_none() { 3.0 } else { 1.0 };
+        // An edge that needs exactly a whole number of parts must not get one
+        // more through rounding.
+        let count = match self.like {
+            Some(l) => l.counts[self.counts.len()],
+            None => (turn / self.step - 0.1).ceil().max(least) as usize * self.finer,
+        };
+        self.counts.push(count);
+
+        // Find the parameter at each distance.
+        let mut marks = vec![e.range.0];
+        for k in 1..count {
+            let mut left = length * k as f64 / count as f64;
+            let mut i = 0;
+            while i + 1 < lengths.len() && left > lengths[i] {
+                left -= lengths[i];
+                i += 1;
+            }
+            let (a, b) = (ts[i], ts[i + 1]);
+            let mut t = a + (b - a) * left / lengths[i];
+            for _ in 0..8 {
+                let step = (left - run(a, t)?) / solid.sample(&e, t)?.speed;
+                t = (t + step).clamp(a, b);
+                if step.abs() <= 1e-15 * (e.range.1 - e.range.0) {
+                    break;
+                }
+            }
+            marks.push(t);
+        }
+        marks.push(e.range.1);
+        if count == 1 {
+            return Ok(Run {
+                points: e.ends.unwrap().to_vec(),
+            });
+        }
+
+        // Rates. Points move with the surfaces across the edge. Along it they
+        // move so that every part keeps its share of the length.
+        let mut cuts: Vec<(f64, Option<usize>)> =
+            marks.iter().copied().zip((0..).map(Some)).collect();
+        cuts.extend(ts.iter().map(|t| (*t, None)));
+        cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let slope = slopes(&rule);
+        let mut gained = vec![self.tape.push(&[])];
+        let mut middle: Vec<(P, P, P, f64)> = Vec::new();
+        for w in cuts.windows(2) {
+            let (from, half) = (w[0].0, 0.5 * (w[1].0 - w[0].0));
+            let mut sum = vec![(*gained.last().unwrap(), 1.0)];
+            if half > 0.0 {
+                let at: Vec<_> = rule
+                    .iter()
+                    .map(|(x, _)| solid.sample(&e, from + half * (1.0 + x)))
+                    .collect::<Result<_>>()?;
+                for (i, (_, w)) in rule.iter().enumerate() {
+                    let mut bend = [0.0; 3];
+                    for (d, x) in slope[i].iter().zip(&at) {
+                        // Relative to this tangent, so that a line has none.
+                        bend = along(&bend, w * d, &sub(&x.tangent, &at[i].tangent));
+                    }
+                    if norm(&bend) > 1e-15 {
+                        self.follow(&mut sum, e.on, &at[i].p, &bend);
+                    }
+                    middle.push((at[i].p, at[i].tangent, bend, w * half * at[i].speed));
+                }
+            }
+            let next = self.tape.push(&sum);
+            gained.push(next);
+        }
+        let first = solid.sample(&e, e.range.0)?;
+        let end = solid.sample(&e, e.range.1)?;
+        let slide = |x: &P, rate: [u32; 3]| -> Terms { (0..3).map(|k| (rate[k], x[k])).collect() };
+        let (from, to) = match (e.ends, anchor) {
+            (Some([a, b]), _) => (
+                slide(&first.tangent, self.rates[a]),
+                slide(&end.tangent, self.rates[b]),
+            ),
+            (None, Some(anchor)) => {
+                let mut sum = Vec::new();
+                let n = match anchor {
+                    Anchor::Zero(s) => {
+                        let shape = self.shape(s).clone();
+                        let w = sub(&first.p, &shape.origin);
+                        for (k, w) in w.iter().enumerate() {
+                            self.param(&mut sum, s, k, shape.y[k]);
+                            self.param(&mut sum, s, 6 + k, -w);
+                        }
+                        shape.y
+                    }
+                    Anchor::Middle(n) => {
+                        let mut center = [0.0; 3];
+                        for (p, _, _, ds) in &middle {
+                            center = along(&center, ds / length, p);
+                        }
+                        for (p, _, bend, ds) in &middle {
+                            let lever = dot(&sub(p, &center), &n);
+                            let g = sub(&scale(&n, ds), &scale(bend, &lever));
+                            self.follow(&mut sum, e.on, p, &scale(&g, &(1.0 / length)));
+                        }
+                        n
+                    }
+                };
+                self.follow(&mut sum, e.on, &first.p, &scale(&n, &-1.0));
+                let k = 1.0 / dot(&first.tangent, &n);
+                sum.iter_mut().for_each(|t| t.1 *= k);
+                (sum.clone(), sum)
+            }
+            _ => unreachable!("a closed edge has an anchor"),
+        };
+        let (from, to) = (self.tape.push(&from), self.tape.push(&to));
+        let whole = *gained.last().unwrap();
+        let mut points = Vec::new();
+        for (i, c) in cuts.iter().enumerate() {
+            let Some(k) = c.1 else { continue };
+            if k == count {
+                break;
+            }
+            if let (0, Some([a, _])) = (k, e.ends) {
+                points.push(a);
+                continue;
+            }
+            let share = k as f64 / count as f64;
+            let slid = self.tape.push(&[
+                (from, 1.0 - share),
+                (to, share),
+                (whole, -share),
+                (gained[i], 1.0),
+            ]);
+            let x = solid.sample(&e, c.0)?;
+            let rate = [0, 1, 2].map(|m| {
+                let mut out = vec![(slid, x.tangent[m])];
+                self.follow(&mut out, e.on, &x.p, &axis(m));
+                out
+            });
+            points.push(self.point(x.p, &rate));
+        }
+        points.push(e.ends.map_or(points[0], |v| v[1]));
+        Ok(Run { points })
+    }
+
+    fn face(&mut self, index: usize, f: &Face, runs: &[Run]) -> Result<()> {
+        let mut loops = Vec::new();
+        for l in &f.loops {
+            let mut walk = Vec::new();
+            for c in l {
+                let points = &runs[c.edge].points;
+                let n = points.len() - 1;
+                if c.forward {
+                    walk.extend_from_slice(&points[..n]);
+                } else {
+                    walk.extend(points[1..].iter().rev());
+                }
+            }
+            loops.push(walk);
+        }
+        if self.shape(f.surface).kind == Kind::Sphere {
+            return self.ball(index, f, loops);
+        }
+        self.sheet(index, f, loops)
+    }
+
+    /// Record a triangle of a face from its position and normal indices.
+    fn triangle(&mut self, face: usize, sense: f64, mut p: [usize; 3], mut n: [usize; 3]) {
+        if sense < 0.0 {
+            p.swap(1, 2);
+            n.swap(1, 2);
+        }
+        self.triangles.push(p.map(|i| i as u32));
+        self.normal_triangles.push(n.map(|i| i as u32));
+        self.faces.push(face as u32);
+    }
+
+    /// Mesh a face in the coordinates of its surface.
+    fn sheet(&mut self, index: usize, f: &Face, loops: Vec<Vec<usize>>) -> Result<()> {
+        let s = self.shape(f.surface).clone();
+        let known = match self.like.map(|l| &l.faces[index]) {
+            Some(Piece::Sheet { begins, .. }) => Some(begins),
+            _ => None,
+        };
+        // Points in surface coordinates, followed around each loop.
+        let mut points: Vec<usize> = Vec::new();
+        let mut uv: Vec<[f64; 2]> = Vec::new();
+        let mut walks = Vec::new();
+        let mut begins = Vec::new();
+        for (k, l) in loops.iter().enumerate() {
+            let mut last = known.map(|b| b[k]);
+            let mut nodes = Vec::new();
+            for &i in l {
+                let q = s.project(&self.positions[i]);
+                let u = last.map_or(q.u, |u| u + s.u_delta(q.u, u));
+                last = Some(u);
+                nodes.push(points.len());
+                points.push(i);
+                uv.push([u, q.v]);
+            }
+            let (first, last) = (uv[nodes[0]][0], uv[uv.len() - 1][0]);
+            let gone = last + s.u_delta(first, last) - first;
+            let turns = s.period().map_or(0, |p| (gone / p).round() as i32);
+            begins.push(first);
+            walks.push(Loop { nodes, turns });
+        }
+        let edge_nodes = uv.len();
+        let (middles, tris) = match self.like.map(|l| &l.faces[index]) {
+            Some(Piece::Sheet { middles, tris, .. }) => (middles.clone(), tris.clone()),
+            Some(_) => return Err(Error::Inconsistent("a face changed its kind")),
+            None => self.divide(&s, f.sense, &uv, walks)?,
+        };
+        let period = s.period().unwrap_or(0.0);
+        for m in &middles {
+            let [a, b] = m.map(|c| [uv[c.node][0] + c.lap as f64 * period, uv[c.node][1]]);
+            uv.push([0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])]);
+        }
+        let mut places: Vec<[u32; 2]> = Vec::new();
+        if s.kind != Kind::Plane {
+            for i in 0..edge_nodes {
+                places.push(self.unmap(f.surface, points[i], uv[i]));
+            }
+        }
+        for (m, q) in middles.iter().zip(&uv[edge_nodes..]) {
+            let [a, b] = m.map(|c| places[c.node]);
+            let here = [0, 1].map(|k| self.tape.push(&[(a[k], 0.5), (b[k], 0.5)]));
+            places.push(here);
+            let m = s.motion(q[0], q[1]);
+            let rate = [0, 1, 2].map(|k| {
+                let mut out = vec![(here[0], m.su[k]), (here[1], m.sv[k])];
+                for r in &m.rates {
+                    self.param(&mut out, f.surface, r.param, r.p[k]);
+                }
+                out
+            });
+            points.push(self.point(s.point(q[0], q[1]), &rate));
+        }
+        let first = self.normals.len();
+        for (i, q) in uv.iter().enumerate() {
+            let m = s.normal_motion(q[0], q[1]);
+            let rate = [0, 1, 2].map(|k| {
+                let mut out = Vec::new();
+                if let Some([u, v]) = places.get(i) {
+                    out.push((*u, f.sense * m.nu[k]));
+                    out.push((*v, f.sense * m.nv[k]));
+                }
+                for (p, r) in &m.rates {
+                    self.param(&mut out, f.surface, *p, f.sense * r[k]);
+                }
+                out
+            });
+            self.normals.push(scale(&m.n, &f.sense));
+            let at = self.tape.push3(&rate);
+            self.normal_rates.push(at);
+        }
+        for t in &tris {
+            if self.like.is_some() {
+                self.check_turn(t.map(|i| points[i]), t.map(|i| first + i), f.sense)?;
+            }
+            self.triangle(index, f.sense, t.map(|i| points[i]), t.map(|i| first + i));
+        }
+        self.pieces.push(Piece::Sheet {
+            begins,
+            middles,
+            tris,
+        });
+        Ok(())
+    }
+
+    /// Refuse a triangle that faces against its normals.
+    fn check_turn(&self, t: [usize; 3], n: [usize; 3], sense: f64) -> Result<()> {
+        let [a, b, c] = t.map(|i| self.positions[i]);
+        let up = cross(&sub(&b, &a), &sub(&c, &a));
+        if n.iter().all(|&i| sense * dot(&up, &self.normals[i]) > 0.0) {
+            Ok(())
+        } else {
+            Err(Error::Inconsistent("a triangle turned over"))
+        }
+    }
+
+    /// Choose inner points and triangles for a face.
+    fn divide(
+        &self,
+        s: &Surface,
+        sense: f64,
+        uv: &[[f64; 2]],
+        mut walks: Vec<Loop>,
+    ) -> Result<Division> {
+        // Scale the coordinates to distances on the surface. The region must
+        // lie to the left, which it does as seen from outside.
+        let n = uv.len() as f64;
+        let mut size = [0.0; 2];
+        for q in uv {
+            let (su, sv) = s.tangents(q[0], q[1]);
+            size[0] += norm(&su) / n;
+            size[1] += norm(&sv) / n;
+        }
+        if matches!(s.kind, Kind::Cylinder | Kind::Cone) {
+            // These are straight along `v`, so triangles may be long that way.
+            size[1] *= 0.25;
+        }
+        if sense < 0.0 {
+            for w in &mut walks {
+                w.nodes.reverse();
+                w.turns = -w.turns;
+            }
+        }
+        let flat = uv
+            .iter()
+            .map(|q| [q[0] * size[0], q[1] * size[1]])
+            .collect();
+        let period = s.period().unwrap_or(0.0);
+        let mut patch = Patch::fill(flat, period * size[0], walks)?;
+        let middles = if s.kind == Kind::Plane {
+            vec![]
+        } else {
+            self.refine(s, &mut patch, uv.to_vec())?
+        };
+        let tris = patch.tris.iter().map(|t| t.map(|c| c.node)).collect();
+        Ok((middles, tris))
+    }
+
+    /// Rates of the surface coordinates of a point that is known in space.
+    fn unmap(&mut self, surface: usize, point: usize, q: [f64; 2]) -> [u32; 2] {
+        let m = self.shape(surface).motion(q[0], q[1]);
+        let (a, b, c) = (dot(&m.su, &m.su), dot(&m.su, &m.sv), dot(&m.sv, &m.sv));
+        let det = a * c - b * b;
+        let pull = [
+            sub(&scale(&m.su, &(c / det)), &scale(&m.sv, &(b / det))),
+            sub(&scale(&m.sv, &(a / det)), &scale(&m.su, &(b / det))),
+        ];
+        pull.map(|g| {
+            let mut sum: Terms = (0..3).map(|k| (self.rates[point][k], g[k])).collect();
+            for r in &m.rates {
+                self.param(&mut sum, surface, r.param, -dot(&g, &r.p));
+            }
+            self.tape.push(&sum)
+        })
+    }
+
+    /// Halve inner edges until the surface turns little across each.
+    fn refine(
+        &self,
+        s: &Surface,
+        patch: &mut Patch,
+        mut uv: Vec<[f64; 2]>,
+    ) -> Result<Vec<[Corner; 2]>> {
+        let period = s.period().unwrap_or(0.0);
+        let place = |uv: &[[f64; 2]], c: Corner| {
+            let q = uv[c.node];
+            [q[0] + c.lap as f64 * period, q[1]]
+        };
+        // How many times too long an edge is.
+        let excess = |a: [f64; 2], b: [f64; 2]| -> f64 {
+            if s.kind == Kind::Spline {
+                let mid = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
+                let [a3, m3, b3] = [a, mid, b].map(|q| {
+                    let (su, sv) = s.tangents(q[0], q[1]);
+                    unit(&cross(&su, &sv))
+                });
+                let turn = angle(&a3, &m3) + angle(&m3, &b3);
+                let [a, b] = [a, b].map(|q| cells(s, q));
+                let wide = (a[0] - b[0]).abs().max((a[1] - b[1]).abs());
+                return (turn / self.step).max(wide);
+            }
+            (a[0] - b[0]).abs() * if s.kind == Kind::Cone { s.b.cos() } else { 1.0 } / self.step
+        };
+        let mut made = Vec::new();
+        let mut known: HashMap<Way, f64> = HashMap::new();
+        for _ in 0..5000 {
+            let mut long: Vec<(f64, [Corner; 2])> = patch
+                .inner_edges()
+                .into_iter()
+                .map(|e| {
+                    let look = || excess(place(&uv, e[0]), place(&uv, e[1]));
+                    (*known.entry(way(e[0], e[1])).or_insert_with(look), e)
+                })
+                .filter(|e| e.0 > 1.25)
+                .collect();
+            if long.is_empty() {
+                return Ok(made);
+            }
+            // Longest first. Edges of equal length keep their order.
+            let class = |x: f64| (x.ln() * 1e3).round() as i64;
+            long.sort_by_key(|e| std::cmp::Reverse(class(e.0)));
+            let worst = long[0].0;
+            for (x, [a, b]) in long {
+                if x < 0.6 * worst || !patch.has_edge(way(a, b)) {
+                    continue;
+                }
+                let ends = patch.split(way(a, b))?;
+                let [p, q] = ends.map(|c| place(&uv, c));
+                uv.push([0.5 * (p[0] + q[0]), 0.5 * (p[1] + q[1])]);
+                made.push(ends);
+            }
+            if uv.len() > 2_000_000 {
+                break;
+            }
+        }
+        Err(Error::Inconsistent("a face needs too many triangles"))
+    }
+
+    /// Mesh part of a sphere with evenly spread points that keep their
+    /// direction from the centre.
+    fn ball(&mut self, index: usize, f: &Face, loops: Vec<Vec<usize>>) -> Result<()> {
+        let s = self.shape(f.surface).clone();
+        let mut points: Vec<usize> = loops.iter().flatten().copied().collect();
+        let mut dirs: Vec<P> = points
+            .iter()
+            .map(|&i| unit(&sub(&self.positions[i], &s.origin)))
+            .collect();
+        let edge_nodes = dirs.len();
+        let mut sides = Vec::new();
+        let mut at = 0;
+        for l in &loops {
+            for k in 0..l.len() {
+                let (a, b) = (at + k, at + (k + 1) % l.len());
+                sides.push(if f.sense > 0.0 { (a, b) } else { (b, a) });
+            }
+            at += l.len();
+        }
+        let tris = match self.like.map(|l| &l.faces[index]) {
+            Some(Piece::Ball { inner, tris }) => {
+                dirs.extend(inner);
+                tris.clone()
+            }
+            Some(_) => return Err(Error::Inconsistent("a face changed its kind")),
+            None => self.scatter(&mut dirs, &sides)?,
+        };
+        points.resize(dirs.len(), usize::MAX);
+        let first = self.normals.len();
+        for i in 0..dirs.len() {
+            let q = dirs[i];
+            let mut fixed: [Terms; 3] = Default::default();
+            if i >= edge_nodes {
+                for (k, out) in fixed.iter_mut().enumerate() {
+                    self.param(out, f.surface, k, 1.0);
+                    self.param(out, f.surface, 12, q[k]);
+                }
+                points[i] = self.point(along(&s.origin, s.a, &q), &fixed);
+                fixed = Default::default();
+            } else {
+                let w = f.sense / s.a;
+                for (k, out) in fixed.iter_mut().enumerate() {
+                    out.push((self.rates[points[i]][k], w));
+                    self.param(out, f.surface, k, -w);
+                    self.param(out, f.surface, 12, -w * q[k]);
+                }
+            }
+            self.normals.push(scale(&q, &f.sense));
+            let at = self.tape.push3(&fixed);
+            self.normal_rates.push(at);
+        }
+        for t in &tris {
+            let (p, n) = (t.map(|i| points[i]), t.map(|i| first + i));
+            if self.like.is_some() {
+                self.check_turn(p, n, f.sense)?;
+            }
+            self.triangle(index, f.sense, p, n);
+        }
+        self.pieces.push(Piece::Ball {
+            inner: dirs.split_off(edge_nodes),
+            tris,
+        });
+        Ok(())
+    }
+
+    /// Spread points over a part of the unit sphere and connect them.
+    fn scatter(&self, dirs: &mut Vec<P>, sides: &[(usize, usize)]) -> Result<Vec<[usize; 3]>> {
+        let edge_nodes = dirs.len();
+        let near = self.step / self.finer as f64;
+        for q in crate::ball::spread(self.step) {
+            let close = |&(a, b): &(usize, usize)| {
+                let (a, b): (&P, &P) = (&dirs[a], &dirs[b]);
+                let mid = scale(&add(a, b), &0.5);
+                dist(&q, &mid) < (0.6 * dist(a, b)).max(0.5 * near) || dist(&q, a) < 0.5 * near
+            };
+            if !sides.iter().any(close) {
+                dirs.push(q);
+            }
+        }
+        let tris = crate::ball::hull(dirs)?;
+        let mut tris = crate::ball::inside(tris, sides)?;
+        // Drop points outside the face.
+        let mut used = vec![false; dirs.len()];
+        used[..edge_nodes].fill(true);
+        tris.iter().flatten().for_each(|&i| used[i] = true);
+        let mut kept = 0;
+        let slot: Vec<usize> = used
+            .iter()
+            .map(|u| {
+                kept += *u as usize;
+                kept.wrapping_sub(1)
+            })
+            .collect();
+        tris.iter_mut().flatten().for_each(|i| *i = slot[*i]);
+        let mut used = used.into_iter();
+        dirs.retain(|_| used.next().unwrap());
+        Ok(tris)
+    }
+}

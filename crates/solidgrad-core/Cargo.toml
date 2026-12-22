@@ -17,6 +17,7 @@ solidgrad = { workspace = true }
 solidgrad-diff = { workspace = true }
 solidgrad-fillet = { workspace = true }
 solidgrad-geom = { workspace = true }
+solidgrad-kernel = { path = "../solidgrad-kernel" }
 solidgrad-math = { workspace = true }
 solidgrad-nurbs = { workspace = true }
 solidgrad-primitives = { workspace = true }

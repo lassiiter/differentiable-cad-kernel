@@ -15,7 +15,7 @@ use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, unit, Bound
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::f64::consts::TAU;
-use std::rc::Rc;
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Op {
@@ -79,7 +79,7 @@ struct Wedges {
 /// A curve to examine, with the vertices found on it.
 struct Carrier {
     on: [usize; 2],
-    curve: Rc<Curve>,
+    curve: Arc<Curve>,
     range: (f64, f64),
     /// Which faces it was made from, for a section curve.
     section: Option<[usize; 2]>,
@@ -190,7 +190,7 @@ fn share_surfaces(a: &Solid, b: &Solid, tol: Tolerance) -> Result<([Solid; 2], V
                 e.on = e.on.map(swap);
                 let mut c = (*e.curve).clone();
                 c.sign *= flip;
-                e.curve = Rc::new(c);
+                e.curve = Arc::new(c);
             }
             for v in &mut b.vertices {
                 v.on.iter_mut()
@@ -437,7 +437,7 @@ fn section(input: &[Solid; 2], size: f64, tol: Tolerance) -> Result<(Vec<Carrier
                 out.push(Carrier {
                     on,
                     range: (0.0, curve.length()),
-                    curve: Rc::new(curve),
+                    curve: Arc::new(curve),
                     section: Some([i, j]),
                     marks: vec![],
                 });
@@ -796,7 +796,7 @@ fn record(
         let mut c = (*edge.curve).clone();
         c.sign = dot(&cross(&normal(on[0]), &normal(on[1])), t).signum();
         edge.on = on;
-        edge.curve = Rc::new(c);
+        edge.curve = Arc::new(c);
     }
     pieces.push(Piece { edge, uses });
     Ok(())
@@ -846,7 +846,7 @@ impl Piece {
             edge: Edge {
                 on: e.on,
                 between: e.between,
-                curve: Rc::new(e.curve.reversed()),
+                curve: Arc::new(e.curve.reversed()),
                 range,
                 ends: e.ends.map(|[a, b]| [b, a]),
             },
@@ -918,7 +918,7 @@ fn join_smooth(
                     on: a.edge.on,
                     between: a.edge.between,
                     range: (0.0, curve.length()),
-                    curve: Rc::new(curve),
+                    curve: Arc::new(curve),
                     ends,
                 };
                 if edge.ends.is_some_and(|e| e[0] == e[1]) && !edge.pinned(0) {
@@ -957,7 +957,7 @@ fn close_up(table: &Solid, e: &Edge) -> Result<Edge> {
         on: e.on,
         between: e.between,
         range: (0.0, curve.length()),
-        curve: Rc::new(curve),
+        curve: Arc::new(curve),
         ends: None,
     })
 }

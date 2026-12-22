@@ -1,4 +1,5 @@
 //! The parts used to test the core.
+#![allow(dead_code)]
 
 use solidgrad_kernel::*;
 use std::f64::consts::{FRAC_PI_2, PI};
@@ -14,6 +15,10 @@ fn degrees(a: &Var) -> Var {
 }
 fn shifted(s: Solid, by: [Var; 3]) -> Solid {
     s.moved(X, 0.0.into(), by)
+}
+
+fn across(s: Solid, by: [Var; 3]) -> Solid {
+    s.moved(Y, FRAC_PI_2.into(), by)
 }
 
 /// Parameters are listed next to each part in `validation/occt/gate.py`.
@@ -47,7 +52,6 @@ pub fn build(name: &str, p: &[Var]) -> Result<Solid> {
 /// Parts chosen before they were first run, to test the core as it stood.
 fn held_out(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
     let c = |v: f64| Var::from(v);
-    let across = |s: Solid, by: [Var; 3]| s.moved(Y, c(FRAC_PI_2), by);
     match name {
         // radius, branch radius, wall
         "hollow_tee" => {
@@ -142,6 +146,79 @@ fn held_out(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
         "equal_tee" => {
             let branch = across(cylinder("branch", p(0), c(25.0))?, fixed([0.0, 0.0, 20.0]));
             boolean(&cylinder("main", p(0), c(40.0))?, &branch, Op::Union)
+        }
+        _ => shaped(name, p),
+    }
+}
+
+fn side(x: Var, y: Var, arc: Option<(Var, Var)>) -> Side {
+    Side {
+        start: [x, y],
+        arc: arc.map(|(x, y)| ([x, y], true)),
+    }
+}
+
+/// A slot of half length `l` and radius `r` around the origin.
+pub fn slot(l: &Var, r: &Var) -> Vec<Side> {
+    let o = || Var::from(0.0);
+    let (l, r, m, s) = (l.clone(), r.clone(), -l.clone(), -r.clone());
+    vec![
+        side(m.clone(), s.clone(), None),
+        side(l.clone(), s, Some((l.clone(), o()))),
+        side(l, r.clone(), None),
+        side(m.clone(), r, Some((m, o()))),
+    ]
+}
+
+/// A 40 by 30 block with a wavy bicubic top, `a` high.
+pub fn wavy(h: &Var, a: &Var) -> Solid {
+    let heights: Vec<Var> = (0..30)
+        .map(|k| {
+            let (i, j) = ((k % 6) as f64, (k / 6) as f64);
+            let wave = (1.3 * i + 0.4).sin() * (0.9 * j - 0.3).cos();
+            h.clone() + a.clone() * Var::from(wave)
+        })
+        .collect();
+    terrain("top", [40.0.into(), 30.0.into()], [3, 3], [6, 5], &heights).unwrap()
+}
+
+/// Sketched and freeform parts.
+fn shaped(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
+    let c = |v: f64| Var::from(v);
+    let ground = Frame::ground();
+    match name {
+        // half length, radius, turn, thickness
+        "slotted_plate" => {
+            let along = fixed([0.0, 0.0, 20.0]);
+            let tool = extrude("slot", &ground, &[slot(&p(0), &p(1))], &along)?;
+            let tool = tool.moved([0.0, 0.0, 1.0], degrees(&p(2)), fixed([20.0, 15.0, -5.0]));
+            boolean(
+                &block("plate", [c(40.0), c(30.0), p(3)])?,
+                &tool,
+                Op::Difference,
+            )
+        }
+        // half length, radius, height, hole radius, hole tilt
+        "slotted_bar" => {
+            let along = [c(0.0), c(0.0), p(2)];
+            let hole = vec![side(p(3), c(0.0), Some((c(0.0), c(0.0))))];
+            let bar = extrude("bar", &ground, &[slot(&p(0), &p(1)), hole], &along)?;
+            let drill = shifted(
+                cylinder("drill", c(1.5), c(60.0))?,
+                fixed([0.0, 0.0, -30.0]),
+            );
+            let drill = drill.moved(Y, degrees(&p(4)), fixed([11.0, 0.0, 5.0]));
+            boolean(&bar, &drill, Op::Difference)
+        }
+        // height, wave, hole radius
+        "wavy_block_with_hole" => {
+            let drill = shifted(cylinder("drill", p(2), c(30.0))?, fixed([20.0, 14.0, -5.0]));
+            boolean(&wavy(&p(0), &p(1)), &drill, Op::Difference)
+        }
+        // height, wave, hole radius
+        "wavy_block_with_side_hole" => {
+            let drill = across(cylinder("drill", p(2), c(50.0))?, fixed([-5.0, 15.0, 8.0]));
+            boolean(&wavy(&p(0), &p(1)), &drill, Op::Difference)
         }
         _ => Err(Error::InvalidInput("unknown part")),
     }

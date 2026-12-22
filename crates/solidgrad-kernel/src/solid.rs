@@ -4,10 +4,10 @@ use crate::curve::{Curve, Sample};
 use crate::error::{Error, Result};
 use crate::intersect::{crossings, Line};
 use crate::scalar::{Real, Var};
-use crate::surface::{u_rate, Surface};
+use crate::surface::{u_rate, Placement, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
-use std::cell::OnceCell;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::OnceLock;
 
 #[derive(Clone, Debug)]
 pub struct SurfaceRecord {
@@ -34,7 +34,7 @@ pub struct Edge {
     /// The surfaces of the two faces that share the edge. They differ from
     /// `on` when those faces are tangent and cannot define a curve.
     pub between: [usize; 2],
-    pub curve: Rc<Curve>,
+    pub curve: Arc<Curve>,
     pub range: (f64, f64),
     /// End vertices. `None` for a closed edge that needs no vertex.
     pub ends: Option<[usize; 2]>,
@@ -73,7 +73,7 @@ pub struct Face {
 /// The outline of a face, kept once it is known. A copy starts without one,
 /// since a face is copied in order to change it.
 #[derive(Debug, Default)]
-pub(crate) struct Kept(OnceCell<Rc<Outline>>);
+pub(crate) struct Kept(OnceLock<Arc<Outline>>);
 
 impl Clone for Kept {
     fn clone(&self) -> Self {
@@ -127,6 +127,62 @@ pub struct Kink {
     pub between: [String; 2],
 }
 
+impl Placement {
+    /// Rotate about a unit `axis` through the origin, then translate.
+    pub fn rotation(axis: &[Var; 3], angle: &Var, by: [Var; 3]) -> Self {
+        let (sin, cos) = angle.clone().sin_cos();
+        let rest = Var::cst(1.0) - cos.clone();
+        let turned = |k: usize| {
+            let e = [0, 1, 2].map(|i| Var::cst((i == k) as u8 as f64));
+            let part = scale(axis, &(axis[k].clone() * rest.clone()));
+            add(
+                &add(&scale(&e, &cos), &scale(&cross(axis, &e), &sin)),
+                &part,
+            )
+        };
+        let columns = [0, 1, 2].map(turned);
+        Placement {
+            turn: [0, 1, 2].map(|i| [0, 1, 2].map(|k| columns[k][i].clone())),
+            mirror: false,
+            scale: Var::cst(1.0),
+            shift: by,
+        }
+    }
+
+    /// Mirror in the plane through `at` with unit `normal`.
+    pub fn mirror(at: &[Var; 3], normal: &[Var; 3]) -> Self {
+        let two = Var::cst(2.0);
+        let turn = [0, 1, 2].map(|i| {
+            [0, 1, 2].map(|k| {
+                let unit = Var::cst((i == k) as u8 as f64);
+                unit - two.clone() * normal[i].clone() * normal[k].clone()
+            })
+        });
+        Placement {
+            turn,
+            mirror: true,
+            scale: Var::cst(1.0),
+            shift: scale(normal, &(two * dot(at, normal))),
+        }
+    }
+
+    /// This placement, then another.
+    pub fn then(&self, next: &Placement) -> Placement {
+        let turn = [0, 1, 2].map(|i| {
+            [0, 1, 2].map(|k| {
+                let column = [0, 1, 2].map(|m| self.turn[m][k].clone());
+                dot(&next.turn[i], &column)
+            })
+        });
+        Placement {
+            turn,
+            mirror: self.mirror != next.mirror,
+            scale: self.scale.clone() * next.scale.clone(),
+            shift: next.point(&self.shift),
+        }
+    }
+}
+
 /// Distances that count as contact and as clear separation. Anything between
 /// is refused.
 #[derive(Clone, Copy, Debug)]
@@ -165,7 +221,7 @@ pub(crate) struct Rung {
 }
 
 impl Solid {
-    pub fn bound(&self, e: &Edge) -> (Rc<Curve>, &Surface, &Surface) {
+    pub fn bound(&self, e: &Edge) -> (Arc<Curve>, &Surface, &Surface) {
         (
             e.curve.clone(),
             &self.surfaces[e.on[0]].shape,
@@ -465,7 +521,7 @@ impl Solid {
         let outline = match f.outline.0.get() {
             Some(o) => o.clone(),
             None => {
-                let made = Rc::new(self.outline(s, f.sense, &coedges)?);
+                let made = Arc::new(self.outline(s, f.sense, &coedges)?);
                 f.outline.0.get_or_init(|| made).clone()
             }
         };
@@ -567,46 +623,57 @@ impl Solid {
 
     /// Rotate about a unit `axis` through the world origin, then translate.
     pub fn moved(&self, axis: P, angle: Var, by: [Var; 3]) -> Solid {
-        let (sin, cos) = angle.sin_cos();
-        let k = axis.map(Var::cst);
-        let turn = |x: &[Var; 3]| {
-            let c = cross(&k, x);
-            let cc = cross(&k, &c);
-            add(
-                x,
-                &add(
-                    &scale(&c, &sin),
-                    &scale(&cc, &(Var::cst(1.0) - cos.clone())),
-                ),
-            )
-        };
-        let spin = |p: &P| turn(&p.map(Var::cst)).map(|v| v.v);
-        let shift = by.clone().map(|v| v.v);
-        let place = |p: &P| add(&spin(p), &shift);
+        self.placed(&Placement::rotation(&axis.map(Var::cst), &angle, by))
+    }
+
+    /// The solid after a placement.
+    pub fn placed(&self, m: &Placement) -> Solid {
+        let v = m.value();
         let enclose = |b: &Bounds| {
             let mut out = Bounds::empty();
-            b.corners().iter().for_each(|c| out.include(&place(c), 0.0));
+            b.corners()
+                .iter()
+                .for_each(|c| out.include(&v.point(c), 0.0));
             out
         };
         let mut out = self.clone();
         for s in &mut out.surfaces {
-            s.source = s.source.moved(turn, &by);
+            s.source = s.source.placed(m);
             s.shape = s.source.value();
         }
-        out.vertices.iter_mut().for_each(|v| v.p = place(&v.p));
+        out.vertices.iter_mut().for_each(|x| x.p = v.point(&x.p));
         for e in &mut out.edges {
             let mut c = (*e.curve).clone();
             for n in &mut c.nodes {
-                n.p = place(&n.p);
-                n.tangent = spin(&n.tangent);
+                n.p = v.point(&n.p);
+                n.tangent = v.turned(&n.tangent);
+                n.t *= v.scale;
             }
-            e.curve = Rc::new(c);
+            c.tolerance *= v.scale;
+            if m.mirror {
+                c.sign = -c.sign;
+            }
+            e.range = (e.range.0 * v.scale, e.range.1 * v.scale);
+            e.curve = Arc::new(c);
         }
-        out.faces
-            .iter_mut()
-            .for_each(|f| f.bounds = enclose(&f.bounds));
+        for f in &mut out.faces {
+            f.bounds = enclose(&f.bounds);
+            if m.mirror {
+                // The face must stay on the left as seen from outside.
+                for l in &mut f.loops {
+                    l.reverse();
+                    l.iter_mut().for_each(|c| c.forward = !c.forward);
+                }
+            }
+        }
         out.bounds = enclose(&self.bounds);
         out
+    }
+
+    /// The same solid with a suffix on every surface name, for a further copy.
+    pub fn renamed(mut self, suffix: &str) -> Solid {
+        self.surfaces.iter_mut().for_each(|s| s.name += suffix);
+        self
     }
 
     /// How a vertex moves with each design parameter. `None` where the vertex

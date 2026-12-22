@@ -1,0 +1,783 @@
+//! Programs evaluated by the new geometry core, `solidgrad-kernel`.
+//!
+//! Construction carries derivatives through every operation, so there is no
+//! rule per operation here and no probing. Operations that the new core does
+//! not have yet are refused by name.
+
+use std::collections::BTreeSet;
+use std::f64::consts::PI;
+use std::sync::{Arc, OnceLock};
+use std::time::Instant;
+
+use solidgrad_kernel::{
+    self as kernel, Frame, Kind, Measure, Mesh, Op, Placement, Point2, Quantity, Real, Side, Var,
+};
+use solidgrad_math::Point3;
+
+use crate::diff::{BackwardTiming, SurfaceCensus};
+use crate::error::{CoreError, TopoSig};
+use crate::expr::Expr;
+use crate::program::{HoleLoopSpec, NodeOp, ProfileSpec, Program, SegmentSpec};
+use crate::seed::SeedingStats;
+
+type Vec3 = [Var; 3];
+
+/// Evaluates expressions together with their derivatives.
+struct Values<'a> {
+    theta: &'a [f64],
+    /// Parameters at a corner of some expression, where it has no derivative.
+    kinks: BTreeSet<usize>,
+}
+
+impl Values<'_> {
+    fn get(&mut self, e: &Expr) -> Result<Var, CoreError> {
+        let mut used = BTreeSet::new();
+        e.collect_params(&mut used);
+        let v = e.eval(self.theta)?;
+        if used.is_empty() {
+            return Ok(v.into());
+        }
+        let mut d = vec![0.0; self.theta.len()];
+        for k in used {
+            match e.eval_dual(self.theta, k)? {
+                Some(x) if x.dual.is_finite() => d[k] = x.dual,
+                _ => {
+                    self.kinks.insert(k);
+                }
+            }
+        }
+        Ok(Var { v, d })
+    }
+
+    fn all<const N: usize>(&mut self, e: [&Expr; N]) -> Result<[Var; N], CoreError> {
+        let mut out: [Var; N] = std::array::from_fn(|_| Var::from(0.0));
+        for (o, e) in out.iter_mut().zip(e) {
+            *o = self.get(e)?;
+        }
+        Ok(out)
+    }
+
+    fn vec3(&mut self, e: &[Expr; 3]) -> Result<Vec3, CoreError> {
+        self.all([&e[0], &e[1], &e[2]])
+    }
+
+    /// Two values that must stay equal. Parameters that part them are kinks.
+    fn tie(&mut self, a: &Var, b: &Var, what: &str) -> Result<(), CoreError> {
+        let gap = a.clone() - b.clone();
+        if gap.v.abs() > 1e-6 {
+            return Err(CoreError::CadBuild(format!("sketch profile: {what}")));
+        }
+        let parting = gap.d.iter().enumerate().filter(|(_, d)| d.abs() > 1e-9);
+        self.kinks.extend(parting.map(|(k, _)| k));
+        Ok(())
+    }
+
+    fn sides(
+        &mut self,
+        points: &[[Expr; 2]],
+        segments: &[SegmentSpec],
+    ) -> Result<Vec<Side>, CoreError> {
+        if segments.is_empty() {
+            if points.len() < 3 {
+                return Err(CoreError::InvalidSpec(
+                    "a sketch loop requires segments or at least 3 vertices".into(),
+                ));
+            }
+            let points: Vec<Point2> = points
+                .iter()
+                .map(|p| self.all([&p[0], &p[1]]))
+                .collect::<Result<_, _>>()?;
+            return Ok(kernel::polygon(&points));
+        }
+        let mut sides = Vec::new();
+        let mut ends: Vec<Point2> = Vec::new();
+        for s in segments {
+            let (start, end, arc) = match s {
+                SegmentSpec::Line { start, end } => (start, end, None),
+                SegmentSpec::Arc {
+                    start,
+                    end,
+                    center,
+                    ccw,
+                } => (start, end, Some((center, *ccw))),
+            };
+            let start = self.all([&start[0], &start[1]])?;
+            let end = self.all([&end[0], &end[1]])?;
+            let arc = match arc {
+                None => None,
+                Some((c, ccw)) => {
+                    let c = self.all([&c[0], &c[1]])?;
+                    let reach = |p: &Point2| {
+                        let [x, y] = [0, 1].map(|i| p[i].clone() - c[i].clone());
+                        (x.clone() * x + y.clone() * y).sqrt()
+                    };
+                    self.tie(
+                        &reach(&start),
+                        &reach(&end),
+                        "an arc's ends are not on one circle",
+                    )?;
+                    Some((c, ccw))
+                }
+            };
+            sides.push(Side { start, arc });
+            ends.push(end);
+        }
+        for (i, end) in ends.iter().enumerate() {
+            let next = sides[(i + 1) % sides.len()].start.clone();
+            for k in 0..2 {
+                self.tie(&end[k], &next[k], "the loop is not closed")?;
+            }
+        }
+        Ok(sides)
+    }
+
+    fn profile(
+        &mut self,
+        p: &ProfileSpec,
+        holes: &[HoleLoopSpec],
+    ) -> Result<(Frame, Vec<Vec<Side>>), CoreError> {
+        let frame = Frame {
+            origin: self.vec3(&p.origin)?,
+            x: self.vec3(&p.x_dir)?,
+            y: self.vec3(&p.y_dir)?,
+        };
+        let mut rings = vec![self.sides(&p.points, &p.segments)?];
+        for h in holes {
+            rings.push(self.sides(&h.points, &h.segments)?);
+        }
+        Ok((frame, rings))
+    }
+}
+
+fn unit(v: &Vec3, what: &str) -> Result<Vec3, CoreError> {
+    let [x, y, z] = v.clone().map(|a| a.clone() * a);
+    let len = (x + y + z).sqrt();
+    if len.v.is_nan() || len.v < 1e-12 {
+        return Err(CoreError::CadBuild(format!("{what} is zero")));
+    }
+    Ok(v.clone().map(|a| a / len.clone()))
+}
+
+fn radians(v: Var) -> Var {
+    v * Var::from(PI / 180.0)
+}
+fn none() -> Vec3 {
+    [0.0; 3].map(Var::from)
+}
+fn shift(by: Vec3) -> Placement {
+    Placement::rotation(&[0.0, 0.0, 1.0].map(Var::from), &0.0.into(), by)
+}
+
+/// Rotate about an axis through a point.
+fn swing(origin: &Vec3, axis: &Vec3, angle: &Var) -> Placement {
+    shift(origin.clone().map(|v| -v))
+        .then(&Placement::rotation(axis, angle, none()))
+        .then(&shift(origin.clone()))
+}
+
+/// A solid with the parameters whose rates do not exist.
+struct Built {
+    solid: kernel::Solid,
+    kinks: BTreeSet<usize>,
+}
+
+fn build(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
+    let spec = program.spec();
+    if theta.len() != spec.num_params {
+        return Err(CoreError::ParamCountMismatch {
+            expected: spec.num_params,
+            got: theta.len(),
+        });
+    }
+    let mut values = Values {
+        theta,
+        kinks: BTreeSet::new(),
+    };
+    let mut done: Vec<Option<kernel::Solid>> = Vec::new();
+    for (i, node) in spec.nodes.iter().enumerate() {
+        let solid = if program.is_reachable(i) {
+            Some(operate(i, node, &mut values, &done)?)
+        } else {
+            None
+        };
+        done.push(solid);
+    }
+    let solid = done
+        .swap_remove(spec.output)
+        .expect("the output is reachable");
+    Ok(Built {
+        solid,
+        kinks: values.kinks,
+    })
+}
+
+fn operate(
+    i: usize,
+    node: &NodeOp,
+    at: &mut Values,
+    done: &[Option<kernel::Solid>],
+) -> Result<kernel::Solid, CoreError> {
+    let fail = |e: kernel::Error| CoreError::CadBuild(format!("node {i}: {e}"));
+    let get = |k: usize| done[k].as_ref().expect("inputs are built first");
+    let name = |op: &str| format!("n{i}.{op}");
+    let cut = |a: usize, b: usize, op: Op| kernel::boolean(get(a), get(b), op).map_err(fail);
+    let zero = || Var::from(0.0);
+    let missing = |what: &str| {
+        Err(CoreError::CadBuild(format!(
+            "node {i}: the new core does not support {what} yet"
+        )))
+    };
+    // Copies of a solid joined to it, each with names of its own.
+    let repeat = |target: usize, count: u32, place: &dyn Fn(f64) -> Placement| {
+        let base = get(target);
+        let mut out = base.clone();
+        for c in 1..count {
+            let copy = base.placed(&place(c as f64)).renamed(&format!("@{i}.{c}"));
+            out = kernel::boolean(&out, &copy, Op::Union).map_err(fail)?;
+        }
+        if count == 0 {
+            return Err(CoreError::CadBuild(format!(
+                "node {i}: a pattern requires count >= 1"
+            )));
+        }
+        Ok(out)
+    };
+    match node {
+        NodeOp::Cube { sx, sy, sz } => {
+            kernel::block(&name("cube"), at.all([sx, sy, sz])?).map_err(fail)
+        }
+        NodeOp::Cylinder { radius, height, .. } => {
+            let [r, h] = at.all([radius, height])?;
+            kernel::cylinder(&name("cylinder"), r, h).map_err(fail)
+        }
+        NodeOp::Sphere { radius, .. } => {
+            kernel::sphere(&name("sphere"), at.get(radius)?).map_err(fail)
+        }
+        NodeOp::Cone {
+            radius_bottom,
+            radius_top,
+            height,
+            ..
+        } => {
+            let [a, b, h] = at.all([radius_bottom, radius_top, height])?;
+            kernel::cone(&name("cone"), a, b, h).map_err(fail)
+        }
+        NodeOp::BicubicBlock {
+            sx,
+            sy,
+            sz,
+            offsets,
+        } => {
+            let [x, y, z] = at.all([sx, sy, sz])?;
+            let mut heights = vec![z.clone(); 16];
+            for (k, e) in offsets.iter().enumerate() {
+                heights[[5, 6, 9, 10][k]] = z.clone() + at.get(e)?;
+            }
+            kernel::terrain(&name("bicubic"), [x, y], [3, 3], [4, 4], &heights).map_err(fail)
+        }
+        NodeOp::Wedge { sx, sy, sz } => {
+            let [x, y, z] = at.all([sx, sy, sz])?;
+            let frame = Frame {
+                origin: none(),
+                x: [1.0, 0.0, 0.0].map(Var::from),
+                y: [0.0, 0.0, 1.0].map(Var::from),
+            };
+            let ring = kernel::polygon(&[[zero(), zero()], [x, zero()], [zero(), z]]);
+            kernel::extrude(&name("wedge"), &frame, &[ring], &[zero(), y, zero()]).map_err(fail)
+        }
+        NodeOp::Prism {
+            sides,
+            radius,
+            height,
+        } => {
+            let [r, h] = at.all([radius, height])?;
+            let corner = |k: u32| {
+                let (s, c) = (2.0 * PI * k as f64 / *sides as f64).sin_cos();
+                [r.clone() * Var::from(c), r.clone() * Var::from(s)]
+            };
+            let ring = kernel::polygon(&(0..*sides).map(corner).collect::<Vec<_>>());
+            kernel::extrude(
+                &name("prism"),
+                &Frame::ground(),
+                &[ring],
+                &[zero(), zero(), h],
+            )
+            .map_err(fail)
+        }
+        NodeOp::Extrude {
+            profile,
+            direction,
+            holes,
+        } => {
+            let (frame, rings) = at.profile(profile, holes)?;
+            let along = at.vec3(direction)?;
+            kernel::extrude(&name("extrude"), &frame, &rings, &along).map_err(fail)
+        }
+        NodeOp::Union { a, b } => cut(*a, *b, Op::Union),
+        NodeOp::Difference { a, b } | NodeOp::BlindDrill { a, b, .. } => {
+            cut(*a, *b, Op::Difference)
+        }
+        NodeOp::Intersection { a, b } => cut(*a, *b, Op::Intersection),
+        NodeOp::Translate { target, x, y, z } => {
+            Ok(get(*target).placed(&shift(at.all([x, y, z])?)))
+        }
+        NodeOp::Rotate {
+            target,
+            x_deg,
+            y_deg,
+            z_deg,
+        } => {
+            let [x, y, z] = at.all([x_deg, y_deg, z_deg])?;
+            let turn = |k: usize, a: Var| {
+                let axis = std::array::from_fn(|m| Var::from((m == k) as u8 as f64));
+                Placement::rotation(&axis, &radians(a), none())
+            };
+            let all = turn(2, z).then(&turn(1, y)).then(&turn(0, x));
+            Ok(get(*target).placed(&all))
+        }
+        NodeOp::RotateAxis {
+            target,
+            axis,
+            angle_deg,
+            origin,
+        } => {
+            let axis = unit(&at.vec3(axis)?, "a rotation axis")?;
+            let (angle, origin) = (radians(at.get(angle_deg)?), at.vec3(origin)?);
+            Ok(get(*target).placed(&swing(&origin, &axis, &angle)))
+        }
+        NodeOp::Mirror {
+            target,
+            plane_origin,
+            plane_normal,
+        } => {
+            let normal = unit(&at.vec3(plane_normal)?, "a mirror normal")?;
+            Ok(get(*target).placed(&Placement::mirror(&at.vec3(plane_origin)?, &normal)))
+        }
+        NodeOp::Scale { target, x, y, z } => {
+            let [x, y, z] = at.all([x, y, z])?;
+            if x.v <= 0.0 || y.v <= 0.0 || z.v <= 0.0 {
+                return Err(CoreError::CadBuild(format!(
+                    "node {i}: scale factors must be positive"
+                )));
+            }
+            if x != y || y != z {
+                return missing("scaling by different factors");
+            }
+            Ok(get(*target).placed(&Placement {
+                scale: x,
+                ..shift(none())
+            }))
+        }
+        NodeOp::LinearPattern {
+            target,
+            direction,
+            count,
+            spacing,
+        } => {
+            let step = at.get(spacing)?;
+            let along = at.vec3(direction)?;
+            let way = if *count > 1 {
+                unit(&along, "a pattern direction")?
+            } else {
+                none()
+            };
+            repeat(*target, *count, &|c| {
+                shift(way.clone().map(|w| w * step.clone() * Var::from(c)))
+            })
+        }
+        NodeOp::CircularPattern {
+            target,
+            axis_origin,
+            axis_dir,
+            count,
+            angle_deg,
+        } => {
+            let origin = at.vec3(axis_origin)?;
+            let axis = at.vec3(axis_dir)?;
+            let axis = if *count > 1 {
+                unit(&axis, "a pattern axis")?
+            } else {
+                none()
+            };
+            let step = radians(at.get(angle_deg)?) * Var::from(1.0 / (*count).max(1) as f64);
+            repeat(*target, *count, &|c| {
+                swing(&origin, &axis, &(step.clone() * Var::from(c)))
+            })
+        }
+        NodeOp::Torus { .. } | NodeOp::SweepCircle { .. } => missing("a torus"),
+        NodeOp::Revolve { .. } => missing("revolve"),
+        NodeOp::Loft { .. } => missing("loft"),
+        NodeOp::SweepHelix { .. } => missing("a helical sweep"),
+        NodeOp::Fillet { .. } | NodeOp::EdgeBlend { .. } => missing("edge blends"),
+        NodeOp::Chamfer { .. } => missing("chamfers"),
+        NodeOp::Shell { .. } | NodeOp::ShellOpen { .. } => missing("shells"),
+    }
+}
+
+/// STEP text of the solid at `theta`, without a mesh.
+pub fn export_step_bytes(program: &Program, theta: &[f64]) -> Result<Vec<u8>, CoreError> {
+    step(&build(program, theta)?.solid)
+}
+
+fn step(solid: &kernel::Solid) -> Result<Vec<u8>, CoreError> {
+    let text = solid
+        .to_step()
+        .map_err(|e| CoreError::StepExport(e.to_string()))?;
+    Ok(text.into_bytes())
+}
+
+fn mesh_error(e: kernel::Error) -> CoreError {
+    CoreError::CadBuild(format!("mesh: {e}"))
+}
+
+/// The solid and mesh of a program at one parameter vector. It answers the
+/// same questions as `diff::Capture`.
+pub struct Capture {
+    program: Arc<Program>,
+    theta: Vec<f64>,
+    segments: (u32, u32),
+    retained: bool,
+    built: Built,
+    mesh: Mesh,
+    signature: TopoSig,
+    measure: OnceLock<Result<Measure, kernel::Error>>,
+    build_ms: f64,
+    capture_ms: f64,
+}
+
+impl Capture {
+    pub fn new(
+        program: Arc<Program>,
+        theta: Vec<f64>,
+        segments: (u32, u32),
+        expected: Option<TopoSig>,
+        retained: bool,
+    ) -> Result<Self, CoreError> {
+        let start = Instant::now();
+        let built = build(&program, &theta)?;
+        let build_ms = start.elapsed().as_secs_f64() * 1e3;
+        let s = &built.solid;
+        let signature = TopoSig {
+            vertices: s.vertices.len(),
+            edges: s.edges.len(),
+            faces: s.faces.len(),
+            loops: s.faces.iter().map(|f| f.loops.len()).sum(),
+            connectivity_hash: s.signature(),
+        };
+        check(
+            expected,
+            signature,
+            "forward capture against expected signature",
+        )?;
+        let start = Instant::now();
+        let segments = (segments.0.max(3), segments.1.max(1));
+        let mesh = s.mesh(segments.0 as usize).map_err(mesh_error)?;
+        Ok(Self {
+            capture_ms: start.elapsed().as_secs_f64() * 1e3,
+            program,
+            theta,
+            segments,
+            retained,
+            built,
+            mesh,
+            signature,
+            measure: OnceLock::new(),
+            build_ms,
+        })
+    }
+
+    pub fn validate_reuse(
+        &self,
+        program: &Arc<Program>,
+        theta: &[f64],
+        segments: (u32, u32),
+        expected: Option<TopoSig>,
+        retained: bool,
+    ) -> Result<(), CoreError> {
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        let refuse = |why: &str| Err(CoreError::InvalidSpec(why.into()));
+        if !Arc::ptr_eq(&self.program, program) {
+            return refuse("capture belongs to a different program");
+        }
+        if bits(theta) != bits(&self.theta) {
+            return refuse("capture theta differs from requested theta");
+        }
+        if self.segments != (segments.0.max(3), segments.1.max(1)) {
+            return refuse("capture tessellation differs from requested tessellation");
+        }
+        check(
+            expected,
+            self.signature,
+            "reused capture against expected signature",
+        )?;
+        if retained && !self.retained {
+            return refuse("capture was created without gradient state");
+        }
+        Ok(())
+    }
+
+    pub fn same_mesh_layout(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.program, &other.program)
+            && self.segments == other.segments
+            && self.signature == other.signature
+            && self.mesh.positions.len() == other.mesh.positions.len()
+            && self.mesh.triangles == other.mesh.triangles
+            && self.mesh.normal_triangles == other.mesh.normal_triangles
+            && self.mesh.triangle_faces == other.mesh.triangle_faces
+    }
+
+    /// Refuse if any parameter has no mesh rates.
+    pub fn check_mesh_motion(&self) -> Result<(), CoreError> {
+        self.program
+            .used_params()
+            .iter()
+            .try_for_each(|&k| self.check_param(k))
+    }
+
+    fn check_param(&self, k: usize) -> Result<(), CoreError> {
+        let corner = self.built.kinks.contains(&k);
+        if !corner && !self.mesh.rates.undefined.contains(&k) {
+            return Ok(());
+        }
+        let name = self
+            .program
+            .param_names()
+            .get(k)
+            .cloned()
+            .unwrap_or(k.to_string());
+        let part = self.built.solid.kinks.iter().find(|q| q.parameter == k);
+        let why = match part {
+            _ if corner => "an expression has a corner here".into(),
+            Some(q) => format!("it parts {} and {}", q.between[0], q.between[1]),
+            None => "a vertex would split".into(),
+        };
+        Err(CoreError::Diff(format!(
+            "parameter {name} has no derivative at this shape, because {why}"
+        )))
+    }
+
+    fn check_grad(&self) -> Result<(), CoreError> {
+        if self.retained {
+            return Ok(());
+        }
+        Err(CoreError::InvalidSpec(
+            "capture was created with retain_for_grad=false".into(),
+        ))
+    }
+
+    pub fn mesh(&self) -> &Mesh {
+        &self.mesh
+    }
+    pub fn solid(&self) -> &kernel::Solid {
+        &self.built.solid
+    }
+    pub fn signature(&self) -> TopoSig {
+        self.signature
+    }
+    pub fn build_ms(&self) -> f64 {
+        self.build_ms
+    }
+    pub fn capture_ms(&self) -> f64 {
+        self.capture_ms
+    }
+
+    pub fn census(&self) -> SurfaceCensus {
+        let mut c = SurfaceCensus::default();
+        let s = &self.built.solid;
+        for f in &s.faces {
+            match s.surfaces[f.surface].shape.kind {
+                Kind::Plane => c.plane += 1,
+                Kind::Cylinder => c.cylinder += 1,
+                Kind::Cone => c.cone += 1,
+                Kind::Sphere => c.sphere += 1,
+                Kind::Spline => c.bspline += 1,
+            }
+        }
+        c
+    }
+
+    fn points(&self) -> Vec<Point3> {
+        let point = |p: &[f64; 3]| Point3::new(p[0], p[1], p[2]);
+        self.mesh.positions.iter().map(point).collect()
+    }
+
+    pub fn distance_query(&self) -> Option<solidgrad_tessellate::FrozenQuery> {
+        solidgrad_tessellate::FrozenQuery::new(&solidgrad_tessellate::frozen::FrozenMesh {
+            positions: self.points(),
+            triangles: self.mesh.triangles.clone(),
+        })
+    }
+
+    /// Volume of the mesh.
+    pub fn volume(&self) -> f64 {
+        solidgrad_diff::mesh_volume(&self.points(), &self.mesh.triangles)
+    }
+
+    /// Mass properties of the mesh.
+    pub fn mass_properties(&self, density: f64) -> (f64, f64, [f64; 3], [[f64; 3]; 3]) {
+        let m = solidgrad_diff::mass_properties(&self.points(), &self.mesh.triangles, density);
+        let c = m.centroid;
+        (m.volume, m.mass, [c.x, c.y, c.z], m.inertia_centroid)
+    }
+
+    fn replay(&self, theta: &[f64]) -> Result<Mesh, CoreError> {
+        let solid = build(&self.program, theta)?.solid;
+        solid
+            .mesh_like(&self.mesh)
+            .map_err(|e| CoreError::Diff(format!("replaying a mesh: {e}")))
+    }
+
+    /// This mesh's positions with other parameters.
+    pub fn evaluate_frozen_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
+        Ok(self.replay(theta)?.positions)
+    }
+
+    pub fn evaluate_frozen_normals_at(&self, theta: &[f64]) -> Result<Vec<[f64; 3]>, CoreError> {
+        Ok(self.replay(theta)?.normals)
+    }
+
+    pub fn forward_velocities(&self, k: usize) -> Result<Vec<[f64; 3]>, CoreError> {
+        if k >= self.theta.len() {
+            return Err(CoreError::ParamIndexOutOfBounds {
+                index: k,
+                len: self.theta.len(),
+            });
+        }
+        self.check_param(k)?;
+        Ok(self.mesh.rates.forward(k).0)
+    }
+
+    /// Gradient in `theta` from gradients in the positions and normals.
+    pub fn backward_with_normals(
+        &self,
+        positions: &[[f64; 3]],
+        normals: Option<&[[f64; 3]]>,
+    ) -> Result<(Vec<f64>, BackwardTiming), CoreError> {
+        self.check_grad()?;
+        let start = Instant::now();
+        let sizes = [
+            (positions.len(), self.mesh.positions.len()),
+            normals.map_or((0, 0), |n| (n.len(), self.mesh.normals.len())),
+        ];
+        for (got, expected) in sizes {
+            if got != expected {
+                return Err(CoreError::GradientLengthMismatch { expected, got });
+            }
+        }
+        self.check_mesh_motion()?;
+        let mut out = self.mesh.rates.backward(positions, normals.unwrap_or(&[]));
+        out.resize(self.theta.len(), 0.0);
+        if out.iter().any(|g| !g.is_finite()) {
+            return Err(CoreError::NonFiniteValue("mesh gradient".into()));
+        }
+        let ms = start.elapsed().as_secs_f64() * 1e3;
+        let timing = BackwardTiming {
+            pullback_ms: ms,
+            total_ms: ms,
+            ..Default::default()
+        };
+        Ok((out, timing))
+    }
+
+    fn measure(&self) -> Result<&Measure, CoreError> {
+        let m = self.measure.get_or_init(|| self.built.solid.measure());
+        m.as_ref()
+            .map_err(|e| CoreError::CadBuild(format!("measure: {e}")))
+    }
+
+    /// One row per parameter of the rates of these quantities.
+    fn rows<const N: usize>(&self, q: [&Quantity; N]) -> Result<Vec<[f64; N]>, CoreError> {
+        self.check_grad()?;
+        let used = self.program.used_params();
+        (0..self.theta.len())
+            .map(|k| {
+                let mut row = [0.0; N];
+                if !used.contains(&k) {
+                    return Ok(row);
+                }
+                if self.built.kinks.contains(&k) {
+                    self.check_param(k)?;
+                }
+                for (r, q) in row.iter_mut().zip(q) {
+                    match q.gradient.get(k) {
+                        Some(Some(g)) => *r = *g,
+                        Some(None) => self.check_param(k)?,
+                        None => {}
+                    }
+                }
+                Ok(row)
+            })
+            .collect()
+    }
+
+    /// Exact volume and first moments.
+    pub fn plate_moments(&self) -> Result<[f64; 4], CoreError> {
+        let m = self.measure()?;
+        let v = m.volume.value;
+        let [x, y, z] = [0, 1, 2].map(|i| v * m.centroid[i].value);
+        Ok([v, x, y, z])
+    }
+
+    pub fn plate_moments_jacobian(&self) -> Result<Vec<[f64; 4]>, CoreError> {
+        let m = self.measure()?;
+        let [x, y, z] = &m.centroid;
+        let mut rows = self.rows([&m.volume, x, y, z])?;
+        for r in &mut rows {
+            for i in 0..3 {
+                r[1 + i] = m.volume.value * r[1 + i] + r[0] * m.centroid[i].value;
+            }
+        }
+        Ok(rows)
+    }
+
+    /// Exact inertia about the centroid: xx, yy, zz, xy, xz, yz.
+    pub fn plate_inertia(&self) -> Result<[f64; 6], CoreError> {
+        Ok(inertia(self.measure()?.spread.each_ref().map(|q| q.value)))
+    }
+
+    pub fn plate_inertia_jacobian(&self) -> Result<Vec<[f64; 6]>, CoreError> {
+        let rows = self.rows(self.measure()?.spread.each_ref())?;
+        Ok(rows.into_iter().map(inertia).collect())
+    }
+
+    pub fn plate_inertia_pullback(&self, weights: [f64; 6]) -> Result<Vec<f64>, CoreError> {
+        if !weights.iter().all(|x| x.is_finite()) {
+            return Err(CoreError::NonFiniteValue("inertia load".into()));
+        }
+        let sum = |r: [f64; 6]| r.iter().zip(&weights).map(|(a, b)| a * b).sum();
+        Ok(self
+            .plate_inertia_jacobian()?
+            .into_iter()
+            .map(sum)
+            .collect())
+    }
+
+    /// Every rate is analytic, so nothing is ever probed.
+    pub fn analytical_seeding_stats(&self) -> Result<SeedingStats, CoreError> {
+        self.check_grad()?;
+        Ok(SeedingStats {
+            analytical_steps: self.program.used_params().len(),
+            ..Default::default()
+        })
+    }
+
+    pub fn export_step_bytes(&self) -> Result<Vec<u8>, CoreError> {
+        step(&self.built.solid)
+    }
+}
+
+/// Inertia from second moments given as xx, yy, zz, xy, xz, yz.
+fn inertia(s: [f64; 6]) -> [f64; 6] {
+    [s[1] + s[2], s[0] + s[2], s[0] + s[1], -s[3], -s[4], -s[5]]
+}
+
+fn check(expected: Option<TopoSig>, actual: TopoSig, context: &str) -> Result<(), CoreError> {
+    match expected {
+        Some(expected) if expected != actual => Err(CoreError::TopologyChanged {
+            expected,
+            actual,
+            context: context.into(),
+        }),
+        _ => Ok(()),
+    }
+}

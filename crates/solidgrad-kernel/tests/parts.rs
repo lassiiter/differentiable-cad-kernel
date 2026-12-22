@@ -293,13 +293,22 @@ fn near_tangent_input_is_right_or_refused() {
 
 #[test]
 fn tangent_and_invalid_input_is_refused() {
-    let Err(e) = measured("equal_tee", &[8.0]) else {
-        panic!("equal pipes are tangent");
-    };
-    assert!(
-        matches!(e, Error::Tangent { .. } | Error::Touching { .. }),
-        "{e}"
+    // A ball resting on a block touches it at one point.
+    let slab = block("slab", [10.0.into(), 10.0.into(), 4.0.into()]).unwrap();
+    let ball = sphere("ball", 3.0.into()).unwrap();
+    let ball = ball.moved(
+        [1.0, 0.0, 0.0],
+        0.0.into(),
+        [5.0.into(), 5.0.into(), 7.0.into()],
     );
+    let resting = boolean(&slab, &ball, Op::Union).err();
+    assert!(
+        matches!(resting, Some(Error::Touching { .. })),
+        "{resting:?}"
+    );
+    // A hole that touches the side of a plate along a line leaves no wall.
+    let thin = measured("slanted_hole", &[40.0, 30.0, 8.0, 3.0, 0.0, 20.0, 3.0]).err();
+    assert!(matches!(thin, Some(Error::Tangent { .. })), "{thin:?}");
     assert!(measured("tee", &[8.0, 40.0, -5.0, 25.0, 20.0, 0.0]).is_err());
 }
 
@@ -495,4 +504,67 @@ fn tangent_faces_join_at_an_existing_edge() {
     close(m.area.value, area(r, l), 1e-13, "area");
     let rate = (area(r + 1.0, l) - area(r - 1.0, l)) / 2.0;
     close(m.area.gradient[0].unwrap(), rate, 1e-11, "area rate");
+}
+
+/// Two pipes of equal size, crossing at right angles.
+fn crossed(radii: [Var; 2], op: Op) -> Result<Solid> {
+    let axis = [0.0, 1.0, 0.0];
+    let by = || [0.0.into(), 0.0.into(), (-20.0).into()];
+    let [a, b] = radii.map(|r| cylinder("pipe", r, 40.0.into()).unwrap());
+    let still = [0.0; 3].map(Var::from);
+    let a = a.moved(axis, 0.0.into(), by());
+    let b = b
+        .moved(axis, 0.0.into(), by())
+        .moved(axis, (PI / 2.0).into(), still);
+    boolean(&a, &b, op)
+}
+
+/// The curves of two equal pipes cross where the pipes are tangent.
+#[test]
+fn equal_pipes_meet_at_junctions() {
+    let r: f64 = 8.0;
+    let (tee, m) = measured("equal_tee", &[r]).unwrap();
+    assert_eq!((tee.faces.len(), tee.edges.len()), (5, 5));
+    let exact = 65.0 * PI * r * r - 8.0 / 3.0 * r.powi(3);
+    close(m.volume.value, exact, 1e-13, "tee");
+    let p = Var::parameters(&[r]);
+    let solid = crossed([p[0].clone(), p[0].clone()], Op::Intersection).unwrap();
+    let shape = (solid.faces.len(), solid.edges.len(), solid.vertices.len());
+    assert_eq!((shape, solid.euler()), ((4, 4, 2), 2));
+    let m = solid.measure().unwrap();
+    close(m.volume.value, 16.0 / 3.0 * r.powi(3), 1e-13, "volume");
+    close(
+        m.volume.gradient[0].unwrap(),
+        16.0 * r * r,
+        1e-12,
+        "volume rate",
+    );
+    close(m.area.value, 16.0 * r * r, 1e-13, "area");
+    close(m.area.gradient[0].unwrap(), 32.0 * r, 1e-11, "area rate");
+    for i in 0..2 {
+        let rate = solid.vertex_rate(i).unwrap()[0].unwrap();
+        close(rate[1], solid.vertices[i].p[1] / r, 1e-9, "junction rate");
+    }
+
+    let p = [p[0].clone(), p[0].clone()];
+    let union = crossed(p.clone(), Op::Union).unwrap();
+    assert_eq!((union.faces.len(), union.edges.len()), (8, 8));
+    let both = 80.0 * PI * r * r - 16.0 / 3.0 * r.powi(3);
+    close(union.measure().unwrap().volume.value, both, 1e-13, "union");
+    // What is left of one pipe is two parts that touch at two points.
+    let left = crossed(p, Op::Difference).err();
+    assert!(matches!(left, Some(Error::Touching { .. })), "{left:?}");
+}
+
+/// Growing one of two equal pipes reconnects the edges. Volume still has a rate.
+#[test]
+fn parting_a_junction_leaves_area_without_a_rate() {
+    let p = Var::parameters(&[8.0, 8.0]);
+    let solid = crossed([p[0].clone(), p[1].clone()], Op::Intersection).unwrap();
+    let m = solid.measure().unwrap();
+    for i in 0..2 {
+        close(m.volume.gradient[i].unwrap(), 512.0, 1e-12, "volume rate");
+        assert_eq!(m.area.gradient[i], None);
+        assert_eq!(solid.vertex_rate(0).unwrap()[i], None);
+    }
 }

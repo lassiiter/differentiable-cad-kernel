@@ -20,7 +20,8 @@ pub struct SurfaceRecord {
 #[derive(Clone, Debug)]
 pub struct Vertex {
     pub p: P,
-    /// The surfaces that meet here. The first three fix the point.
+    /// The surfaces that meet here. The first three fix the point, unless the
+    /// first two are tangent. Then the point is where they touch.
     pub on: Vec<usize>,
 }
 
@@ -36,6 +37,15 @@ pub struct Edge {
     pub range: (f64, f64),
     /// End vertices. `None` for a closed edge that needs no vertex.
     pub ends: Option<[usize; 2]>,
+}
+
+impl Edge {
+    /// Whether an end, `0` or `1`, is where the defining surfaces are tangent.
+    pub(crate) fn pinned(&self, end: usize) -> bool {
+        let len = self.curve.length();
+        let at = [self.range.0, len - self.range.1][end];
+        self.curve.pinned[end] && at.abs() < 1e-9 * len
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -497,8 +507,12 @@ impl Solid {
     pub fn vertex_rate(&self, i: usize) -> Result<Vec<Option<P>>> {
         let v = &self.vertices[i];
         let feet: Vec<_> = v.on.iter().map(|&s| self.normal_rate(s, &v.p)).collect();
+        let junction = norm(&cross(&feet[0].0, &feet[1].0)) < 1e-6;
         (0..self.parameters())
             .map(|k| {
+                if junction {
+                    return self.junction_rate(v, k);
+                }
                 let rhs = [feet[0].1[k], feet[1].1[k], feet[2].1[k]];
                 let what = "surfaces do not fix a vertex";
                 let w = solve3(&[feet[0].0, feet[1].0, feet[2].0], rhs)
@@ -510,6 +524,72 @@ impl Solid {
                 .then_some(w))
             })
             .collect()
+    }
+
+    /// How the point where two surfaces touch moves. `None` where they part or
+    /// overlap instead, or another surface there moves differently.
+    fn junction_rate(&self, v: &Vertex, k: usize) -> Result<Option<P>> {
+        let [a, b] = [v.on[0], v.on[1]];
+        let rate = |s: usize, p: &P| self.normal_rate(s, p).1[k];
+        let normal = |s: usize, p: &P| self.surfaces[s].shape.project(p).normal;
+        let n = normal(a, &v.p);
+        let flip = dot(&n, &normal(b, &v.p)).signum();
+        let apart = |p: &P| rate(b, p) - flip * rate(a, p);
+        if apart(&v.p).abs() > 1e-9 {
+            return Ok(None);
+        }
+        let side = if n[0].abs() < 0.6 {
+            [1.0, 0.0, 0.0]
+        } else {
+            [0.0, 1.0, 0.0]
+        };
+        let u = unit(&cross(&n, &side));
+        let w = cross(&n, &u);
+        // The normals stay equal. Differentiate that along the tangent plane.
+        let size = self.bounds.diagonal();
+        let h = 1e-3 * size;
+        let slope = |t: &P, f: &dyn Fn(&P) -> f64| {
+            let at = |j: f64| f(&along(&v.p, j * h, t));
+            (at(-2.0) - 8.0 * at(-1.0) + 8.0 * at(1.0) - at(2.0)) / (12.0 * h)
+        };
+        let row = |t: &P| -> (P, f64) {
+            let lean = |p: &P| dot(&normal(b, p), t) - flip * dot(&normal(a, p), t);
+            let turn = [&u, &w].map(|x| slope(x, &lean));
+            let row = add(&scale(&u, &turn[0]), &scale(&w, &turn[1]));
+            (scale(&row, &size), size * slope(t, &apart))
+        };
+        let ((ru, su), (rw, sw)) = (row(&u), row(&w));
+        let what = "surfaces do not fix a vertex";
+        let moved = solve3(&[n, ru, rw], [rate(a, &v.p), su, sw])
+            .ok_or(Error::Touching { what, at: v.p })?;
+        let agree = |&s: &usize| {
+            let (n, r) = self.normal_rate(s, &v.p);
+            (dot(&n, &moved) - r[k]).abs() <= 1e-9 * (1.0 + norm(&moved))
+        };
+        let split = self.kinks.iter().any(|q| q.parameter == k && q.volume);
+        Ok((v.on.iter().all(agree) && !split).then_some(moved))
+    }
+
+    /// Record the parameters that part two surfaces at a junction. The edges
+    /// there then reconnect, and area changes at an unbounded rate.
+    pub(crate) fn note_split(&mut self, vertex: usize) {
+        let v = &self.vertices[vertex];
+        let [(na, ra), (nb, rb)] = [0, 1].map(|i| self.normal_rate(v.on[i], &v.p));
+        if norm(&cross(&na, &nb)) > 1e-6 {
+            return;
+        }
+        let flip = dot(&na, &nb).signum();
+        let between = [0, 1].map(|i| self.surfaces[v.on[i]].name.clone());
+        for (k, (a, b)) in ra.iter().zip(&rb).enumerate() {
+            let known = self.kinks.iter().any(|q| q.parameter == k);
+            if !known && (b - flip * a).abs() > 1e-9 {
+                self.kinks.push(Kink {
+                    parameter: k,
+                    volume: false,
+                    between: between.clone(),
+                });
+            }
+        }
     }
 
     /// Number of design parameters.
@@ -563,6 +643,7 @@ impl Solid {
                 }
             }
         }
+        self.check_corners()?;
         if uses.iter().any(|u| *u != [1, 1]) {
             return Err(Error::Inconsistent("edge is not shared by two faces"));
         }
@@ -584,6 +665,34 @@ impl Solid {
             let off = |s: &usize| self.surfaces[*s].shape.project(&v.p).distance.abs();
             if v.on.iter().map(off).any(|d| d > 1e-9 * size) {
                 return Err(Error::Inconsistent("vertex misses its surface"));
+            }
+        }
+        Ok(())
+    }
+
+    /// Check that the faces around each vertex form one fan. Two fans mean that
+    /// the solid touches itself at a point.
+    fn check_corners(&self) -> Result<()> {
+        let mut fans: Vec<Vec<Vec<usize>>> = vec![vec![]; self.vertices.len()];
+        for l in self.faces.iter().flat_map(|f| &f.loops) {
+            for (i, c) in l.iter().enumerate() {
+                let Some(ends) = self.edges[c.edge].ends else {
+                    continue;
+                };
+                let v = ends[c.forward as usize];
+                let next = l[(i + 1) % l.len()].edge;
+                let (hit, mut rest): (Vec<_>, Vec<_>) = std::mem::take(&mut fans[v])
+                    .into_iter()
+                    .partition(|f| f.contains(&c.edge) || f.contains(&next));
+                rest.push(hit.into_iter().flatten().chain([c.edge, next]).collect());
+                fans[v] = rest;
+            }
+        }
+        for (v, f) in fans.iter().enumerate() {
+            if f.len() != 1 {
+                let what = "the solid touches itself at a point";
+                let at = self.vertices[v].p;
+                return Err(Error::Touching { what, at });
             }
         }
         Ok(())

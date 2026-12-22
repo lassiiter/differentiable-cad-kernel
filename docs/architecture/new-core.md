@@ -92,6 +92,11 @@ two faces. It keeps the pair of surfaces that first defined it, and records the
 two faces it separates. Around such an edge there is a measured distance within
 which the gap can only grow, so nothing else needs to be searched there.
 
+**Junctions.** Two surfaces can also be tangent at a single point, as in a tee with
+equal radii. The core solves for that point, reads the directions of the curves
+through it from how the surfaces bend, and makes it a vertex. If no curves pass
+through it, the solids touch only there and the input is refused.
+
 **Undefined rates.** Where faces are flush, growing and shrinking a parameter can
 give different rates. The gradient entry is then `None`. A flag is raised whenever
 the two faces move differently, so a rate that does exist can sometimes be
@@ -102,8 +107,8 @@ apart than 1e-7 do not. Anything between is refused.
 
 ## Not covered yet
 
-- Two surfaces that touch where neither solid has an edge, such as a tee with two
-  equal radii. The edges cross at a point where the surfaces are tangent. Refused.
+- Results that are not solid, such as two parts joined only at a point or along a
+  line. They are refused, and there is no plan to support them.
 - Freeform surfaces. They fit the interface, but `project` must return a reliable
   global closest point, which is the hard part and is unproven here.
 - Fillets, shells, sketches, meshing and the Python API.
@@ -128,13 +133,21 @@ faces were finished. The rounded slot and the domed post then guided the work on
 touching faces, so they no longer count as unseen.
 
 **Random variants.** 50 variants of each of 35 parts, 1,750 in all, drawn after
-the code was finished: 1,700 match, 50 are refused and none are wrong. All 50 refusals are
-the equal-radius tee. One evaluation part, the off-axis ball end, differs from
-Open CASCADE by 1e-8 in value and 5e-6 in gradient. The core's own rebuilds settle
-that difference in its favour.
+the code was finished, all match and none are refused. One evaluation part, the
+off-axis ball end, differs from Open CASCADE by 1e-8 in value and 5e-6 in gradient.
+The core's own rebuilds settle that difference in its favour.
 
-**Cost.** Most parts build in 2 to 100 ms. The slowest, a plate with four holes
-and a bore, takes about 370 ms. None of this has been optimized.
+**Exact check.** Two equal crossing cylinders have the known volume `16 r³ / 3` and
+area `16 r²`. The core gives both to 1e-15, their rates to 1e-13, and the motion of
+the vertices.
+
+**Near misses.** With one of those radii larger by a relative 1e-4 or 1e-6 the core
+gives the correct, different shape. Between about 1e-7 and 1e-9 it refuses, and
+below that it treats the radii as equal.
+
+**Cost.** Most parts build in 2 to 100 ms. The slowest in the gate is a plate with
+four holes and a bore, at about 370 ms. Near misses are slower, up to 5 s for the
+1e-6 case above. None of this has been optimized.
 
 ## Results: first sprint
 

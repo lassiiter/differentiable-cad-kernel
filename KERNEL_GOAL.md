@@ -48,7 +48,7 @@ Each step finishes before the next begins, apart from fixes to wrong answers.
 | Step | Work | Finished when |
 | --- | --- | --- |
 | 1. Clean crossings | Planes, cylinders, cones, spheres | Done in the prototype |
-| 2. Coincident and tangent faces | Flush, shared and touching faces | L-bracket, boss on plate and equal tee pass, with one-sided gradients or a clear refusal where none exists |
+| 2. Coincident and tangent faces | Flush, shared and touching faces | Done. L-bracket, boss on plate and equal tee pass, and a rate that does not exist is reported as undefined |
 | 3. Freeform trial | Time-boxed: closest points and intersection for B-spline surfaces | A freeform block with a side hole and with a boss match references, or the failure is understood and written down |
 | 4. Meshing and Python | Mesh, names and gradients through the existing API | IDR programs run on the new core without edits |
 | 5. Construction | Sketch, extrude, revolve, sweep, loft, full freeform coverage | All carry derivatives with no rule per operation |

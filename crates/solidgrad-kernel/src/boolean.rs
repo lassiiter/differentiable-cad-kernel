@@ -115,8 +115,11 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
             add_point(&mut points, v.p, tol)?;
         }
     }
+    let (mut carriers, junctions) = section(&input, size, tol)?;
+    for p in junctions {
+        add_point(&mut points, p, tol)?;
+    }
     pierce(&input, &mut points, size, tol)?;
-    let mut carriers = section(&input, size, tol)?;
     for s in &input {
         carriers.extend(s.edges.iter().map(|e| Carrier {
             on: e.on,
@@ -418,9 +421,11 @@ fn meet(s: [&Surface; 3], mut x: P) -> Result<P> {
     Ok(x)
 }
 
-/// Trace the curves where faces of the two solids cross.
-fn section(input: &[Solid; 2], size: f64, tol: Tolerance) -> Result<Vec<Carrier>> {
+/// Trace the curves where faces of the two solids cross, and find the points
+/// where such curves cross each other.
+fn section(input: &[Solid; 2], size: f64, tol: Tolerance) -> Result<(Vec<Carrier>, Vec<P>)> {
     let mut out = Vec::new();
+    let mut junctions = Vec::new();
     for (i, fa) in input[0].faces.iter().enumerate() {
         for (j, fb) in input[1].faces.iter().enumerate() {
             let room = fa.bounds.overlap(&fb.bounds, tol.clear);
@@ -440,7 +445,9 @@ fn section(input: &[Solid; 2], size: f64, tol: Tolerance) -> Result<Vec<Carrier>
                 // Checking the faces costs more than splitting a large box.
                 Ok(r > 0.002 * size || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?)
             };
-            for curve in intersect_where(sa, sb, &room, size, CURVE_TOL * size, matters)? {
+            let (curves, met) = intersect_where(sa, sb, &room, size, CURVE_TOL * size, matters)?;
+            junctions.extend(met.into_iter().map(|j| j.p));
+            for curve in curves {
                 out.push(Carrier {
                     on,
                     range: (0.0, curve.length()),
@@ -451,7 +458,7 @@ fn section(input: &[Solid; 2], size: f64, tol: Tolerance) -> Result<Vec<Carrier>
             }
         }
     }
-    Ok(out)
+    Ok((out, junctions))
 }
 
 /// Existing edges along which two surfaces are tangent, with the distance
@@ -879,7 +886,7 @@ fn join_smooth(
             s
         };
         match at[..] {
-            [i] if pieces[i].edge.ends == Some([v, v]) => {
+            [i] if pieces[i].edge.ends == Some([v, v]) && !pieces[i].edge.pinned(0) => {
                 let e = &pieces[i].edge;
                 let (a, b) = (table.sample(e, e.range.0)?, table.sample(e, e.range.1)?);
                 if dot(&a.tangent, &b.tangent) > 1.0 - 1e-9 {
@@ -907,12 +914,19 @@ fn join_smooth(
                 let off = |s: usize, p: &P| table.surfaces[s].shape.project(p).distance.abs();
                 let strays =
                     |x: &crate::curve::Sample| a.edge.on.iter().any(|&s| off(s, &x.p) > tol.on);
-                if dot(&x.tangent, &y.tangent) < 1.0 - 1e-9 || more.iter().any(strays) {
+                // Two surfaces that are tangent at the vertex need it as an end.
+                let junction = a.edge.pinned(1) || b.edge.pinned(0);
+                if junction || dot(&x.tangent, &y.tangent) < 1.0 - 1e-9 || more.iter().any(strays) {
                     continue;
                 }
                 let mut samples = samples(table, &a.edge)?;
                 samples.extend(more.into_iter().skip(1));
-                let curve = Curve::through(&a.edge.curve, &samples, false);
+                let curve = Curve::through(
+                    &a.edge.curve,
+                    &samples,
+                    false,
+                    [a.edge.pinned(0), b.edge.pinned(1)],
+                );
                 let ends = Some([a.edge.ends.unwrap()[0], b.edge.ends.unwrap()[1]]);
                 let mut edge = Edge {
                     on: a.edge.on,
@@ -921,7 +935,7 @@ fn join_smooth(
                     curve: Rc::new(curve),
                     ends,
                 };
-                if edge.ends.is_some_and(|e| e[0] == e[1]) {
+                if edge.ends.is_some_and(|e| e[0] == e[1]) && !edge.pinned(0) {
                     let (p, q) = (&samples[0], &samples[samples.len() - 1]);
                     let w = edge.ends.unwrap()[0];
                     let busy = pieces.iter().enumerate().any(|(k, p)| {
@@ -952,7 +966,7 @@ fn close_up(table: &Solid, e: &Edge) -> Result<Edge> {
     let mut s = samples(table, e)?;
     let last = s.len() - 1;
     s[last] = s[0];
-    let curve = Curve::through(&e.curve, &s, true);
+    let curve = Curve::through(&e.curve, &s, true, [false; 2]);
     Ok(Edge {
         on: e.on,
         between: e.between,
@@ -1004,6 +1018,7 @@ fn assemble(
     }
     for i in 0..out.vertices.len() {
         out.vertices[i].on = defining(out, i)?;
+        out.note_split(i);
     }
     out.clear_poles()?;
     for ((surface, outward), coedges) in sides {
@@ -1021,7 +1036,7 @@ fn assemble(
         {
             bounds = bounds.union(&f.bounds);
         }
-        let loops = link(out, &coedges)?;
+        let loops = link(out, &coedges, surface, sense)?;
         split_face(
             out,
             Face {
@@ -1067,7 +1082,8 @@ fn holds(
     Ok(above != below && below == (sense > 0.0))
 }
 
-/// The surfaces that meet at a vertex, with a well-conditioned three first.
+/// The surfaces that meet at a vertex. A well-conditioned three come first, or
+/// the two that are tangent at a junction.
 fn defining(s: &Solid, vertex: usize) -> Result<Vec<usize>> {
     let mut on: Vec<usize> = Vec::new();
     for e in s
@@ -1098,6 +1114,14 @@ fn defining(s: &Solid, vertex: usize) -> Result<Vec<usize>> {
         }
     }
     if best.1 == [0; 3] {
+        let ends_here = |e: &&Edge| {
+            e.ends
+                .is_some_and(|v| (0..2).any(|i| v[i] == vertex && e.pinned(i)))
+        };
+        if let Some(e) = s.edges.iter().find(ends_here) {
+            on.retain(|i| !e.on.contains(i));
+            return Ok(e.on.into_iter().chain(on).collect());
+        }
         let what = "surfaces do not fix a vertex";
         return Err(Error::Touching { what, at: p });
     }
@@ -1106,45 +1130,63 @@ fn defining(s: &Solid, vertex: usize) -> Result<Vec<usize>> {
     Ok(first.into_iter().chain(on).collect())
 }
 
-/// Join coedges end to start into closed loops.
-fn link(out: &Solid, coedges: &[Coedge]) -> Result<Vec<Vec<Coedge>>> {
+/// Join coedges end to start into closed loops. Where several start at one
+/// vertex, the next is the first one met when turning through the face.
+fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<Vec<Vec<Coedge>>> {
     let end = |c: &Coedge, last: bool| {
         out.edges[c.edge]
             .ends
             .map(|e| e[(c.forward == last) as usize])
     };
-    let mut loops = Vec::new();
-    let mut leaving: HashMap<usize, Coedge> = HashMap::new();
-    for c in coedges {
-        match end(c, false) {
-            None => loops.push(vec![*c]),
-            Some(v) => {
-                if leaving.insert(v, *c).is_some() {
-                    let at = out.vertices[v].p;
-                    return Err(Error::Touching {
-                        what: "a face pinches to a point",
-                        at,
-                    });
-                }
-            }
-        }
-    }
-    // Follow input order so that results do not depend on hashing.
-    for c in coedges {
-        let Some(first) = end(c, false).filter(|v| leaving.contains_key(v)) else {
-            continue;
+    // Direction of travel at the start or end of a coedge.
+    let heading = |c: &Coedge, last: bool| -> Result<P> {
+        let e = &out.edges[c.edge];
+        let t = if c.forward == last {
+            e.range.1
+        } else {
+            e.range.0
         };
-        let mut ring = Vec::new();
-        let mut at = first;
-        loop {
-            let c = leaving
-                .remove(&at)
-                .ok_or(Error::Inconsistent("open face boundary"))?;
-            at = end(&c, true).unwrap();
-            ring.push(c);
-            if at == first {
+        let way = if c.forward { 1.0 } else { -1.0 };
+        Ok(scale(&out.sample(e, t)?.tangent, &way))
+    };
+    let mut left: Vec<Coedge> = coedges.to_vec();
+    let mut loops = Vec::new();
+    while !left.is_empty() {
+        let mut ring = vec![left.remove(0)];
+        while let Some(v) = end(&ring[ring.len() - 1], true) {
+            let start = end(&ring[0], false) == Some(v);
+            let next: Vec<Coedge> = (left.iter().chain(start.then_some(&ring[0])))
+                .filter(|c| end(c, false) == Some(v))
+                .copied()
+                .collect();
+            let c = match next[..] {
+                [] => return Err(Error::Inconsistent("open face boundary")),
+                [c] => c,
+                _ => {
+                    let at = out.vertices[v].p;
+                    let n = out.surfaces[surface].shape.project(&at).normal;
+                    let n = scale(&n, &sense);
+                    let back = scale(&heading(&ring[ring.len() - 1], true)?, &-1.0);
+                    let side = cross(&back, &n);
+                    let mut turns = Vec::new();
+                    for c in next {
+                        let d = heading(&c, false)?;
+                        let turn = dot(&d, &side).atan2(dot(&d, &back)).rem_euclid(TAU);
+                        turns.push((turn, c));
+                    }
+                    turns.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    if turns[0].0 < UNCLEAR_ANGLE || turns[1].0 - turns[0].0 < UNCLEAR_ANGLE {
+                        let what = "edges leave a vertex the same way";
+                        return Err(Error::Touching { what, at });
+                    }
+                    turns[0].1
+                }
+            };
+            if c == ring[0] {
                 break;
             }
+            left.retain(|x| *x != c);
+            ring.push(c);
         }
         loops.push(ring);
     }

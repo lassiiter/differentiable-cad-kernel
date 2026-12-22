@@ -32,6 +32,20 @@ pub struct Curve {
     pub tolerance: f64,
     /// Smallest sine of the angle between the surfaces at a node.
     pub min_sine: f64,
+    /// Whether each end is a `Junction`. The surfaces are tangent there and
+    /// cannot fix the curve's direction, so the stored node does.
+    pub pinned: [bool; 2],
+}
+
+/// A point where two surfaces are tangent. Their curves cross there, or the
+/// surfaces touch only at that point and there are no curves.
+#[derive(Clone, Debug)]
+pub struct Junction {
+    pub p: P,
+    /// Unit directions of the curves that leave the point.
+    pub arms: Vec<P>,
+    /// Within this distance the surfaces meet only along the arms.
+    pub reach: f64,
 }
 
 /// Move `x` onto both surfaces while keeping it in the plane through `through`
@@ -112,30 +126,34 @@ impl Curve {
             sign: dot(&n, &tangent).signum(),
             tolerance: 0.0,
             min_sine: norm(&n),
+            pinned: [false; 2],
         }
     }
 
-    fn node(a: &Surface, b: &Surface, p: P, t: f64) -> (Node, f64) {
+    fn node(&self, a: &Surface, b: &Surface, p: P, t: f64) -> (Node, f64) {
         let n = cross(&a.project(&p).normal, &b.project(&p).normal);
         let sine = norm(&n);
-        let tangent = scale(&n, &(1.0 / sine));
+        let tangent = scale(&n, &(self.sign / sine));
         (Node { t, p, tangent }, sine)
     }
 
     /// Follow the curve from `seed` until it closes or leaves `bounds`.
     pub fn trace(a: &Surface, b: &Surface, seed: P, bounds: &Bounds, tol: f64) -> Result<Curve> {
-        let (first, sine) = Self::node(a, b, seed, 0.0);
         let mut curve = Curve {
-            nodes: vec![first],
+            nodes: vec![],
             closed: false,
             sign: 1.0,
             tolerance: 0.0,
-            min_sine: sine,
+            min_sine: f64::INFINITY,
+            pinned: [false; 2],
         };
-        curve.advance(a, b, 1.0, bounds, tol)?;
+        let (first, sine) = curve.node(a, b, seed, 0.0);
+        curve.nodes.push(first);
+        curve.min_sine = sine;
+        curve.advance(a, b, 1.0, bounds, tol, &[])?;
         if !curve.closed {
             let ahead = std::mem::replace(&mut curve.nodes, vec![first]);
-            curve.advance(a, b, -1.0, bounds, tol)?;
+            curve.advance(a, b, -1.0, bounds, tol, &[])?;
             curve.nodes.reverse();
             curve.nodes.extend_from_slice(&ahead[1..]);
             let start = curve.nodes[0].t;
@@ -144,6 +162,69 @@ impl Curve {
         Ok(curve)
     }
 
+    /// Follow one arm of a junction until it leaves `bounds` or reaches a
+    /// junction.
+    pub fn arm(
+        a: &Surface,
+        b: &Surface,
+        from: &Junction,
+        dir: P,
+        bounds: &Bounds,
+        tol: f64,
+        stops: &[Junction],
+    ) -> Result<Curve> {
+        let first = Node {
+            t: 0.0,
+            p: from.p,
+            tangent: dir,
+        };
+        let ahead = along(&from.p, 1e-2 * from.reach, &dir);
+        let n = cross(&a.project(&ahead).normal, &b.project(&ahead).normal);
+        let mut curve = Curve {
+            nodes: vec![first],
+            closed: false,
+            sign: dot(&n, &dir).signum(),
+            tolerance: 0.0,
+            min_sine: f64::INFINITY,
+            pinned: [true, false],
+        };
+        // Start inside the reach, where no other curve can be mistaken for it.
+        let mut step = 0.5 * from.reach;
+        loop {
+            let guess = along(&from.p, step, &dir);
+            if let Some(p) = settle(a, b, guess, &guess, &dir) {
+                let (next, sine) = curve.node(a, b, p, dist(&p, &from.p));
+                let near = dist(&p, &guess) <= 0.2 * step;
+                let gap = curve.gap(a, b, &first, &next);
+                if near && gap <= tol {
+                    curve.nodes.push(next);
+                    curve.tolerance = gap;
+                    curve.min_sine = sine;
+                    break;
+                }
+            }
+            step *= 0.5;
+            if step < 1e-3 * from.reach {
+                return Err(Error::Tangent { at: from.p });
+            }
+        }
+        curve.advance(a, b, 1.0, bounds, tol, stops)?;
+        Ok(curve)
+    }
+
+    /// Distance between a stored span and the curve. It is measured away from
+    /// the midpoint too, where symmetric arcs can hide it.
+    fn gap(&self, a: &Surface, b: &Surface, p: &Node, q: &Node) -> f64 {
+        let dir = unit(&sub(&q.p, &p.p));
+        let mut gap: f64 = 0.0;
+        for s in [0.25, 0.5, 0.75] {
+            let (x, _) = hermite(p, q, s);
+            gap = gap.max(settle(a, b, x, &x, &dir).map_or(f64::INFINITY, |y| dist(&x, &y)));
+        }
+        gap
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn advance(
         &mut self,
         a: &Surface,
@@ -151,9 +232,11 @@ impl Curve {
         way: f64,
         bounds: &Bounds,
         tol: f64,
+        stops: &[Junction],
     ) -> Result<()> {
         let seed = self.nodes[0];
         let size = bounds.diagonal();
+        let pinned = self.pinned[0];
         let mut h = 0.25 * size;
         while bounds.contains(&self.nodes.last().unwrap().p) {
             if self.nodes.len() > 100_000 {
@@ -164,11 +247,22 @@ impl Curve {
             if h < 1e-9 * size {
                 return Err(Error::Tangent { at: from.p });
             }
+            if let Some((next, gap)) = self.arrive(a, b, &from, stops) {
+                if gap <= tol {
+                    self.nodes.push(next);
+                    self.tolerance = self.tolerance.max(gap);
+                    self.pinned[1] = true;
+                    return Ok(());
+                }
+            }
             let home = sub(&seed.p, &from.p);
             // Compare forward distance, or a bent step could pass the seed.
             let forward = dot(&home, &dir);
-            let closing =
-                self.nodes.len() > 3 && forward > 0.0 && forward <= h && norm(&home) <= 1.2 * h;
+            let closing = !pinned
+                && self.nodes.len() > 3
+                && forward > 0.0
+                && forward <= h
+                && norm(&home) <= 1.2 * h;
             let step = if closing { norm(&home) } else { h };
             let middle = along(&from.p, 0.5 * step, &dir);
             if !crosses_cleanly(a, b, &middle, 0.75 * step) {
@@ -186,22 +280,13 @@ impl Curve {
                 continue;
             };
             let chord = dist(&from.p, &to);
-            let (next, sine) = Self::node(a, b, to, from.t + way * chord);
+            let (next, sine) = self.node(a, b, to, from.t + way * chord);
             let (p, q) = if way > 0.0 {
                 (from, next)
             } else {
                 (next, from)
             };
-            // Measure the gap away from the midpoint too, where symmetric
-            // arcs can hide it.
-            let mut gap: f64 = 0.0;
-            for s in [0.25, 0.5, 0.75] {
-                let (x, _) = hermite(&p, &q, s);
-                match settle(a, b, x, &x, &unit(&sub(&q.p, &p.p))) {
-                    Some(y) => gap = gap.max(dist(&x, &y)),
-                    None => gap = f64::INFINITY,
-                }
-            }
+            let gap = self.gap(a, b, &p, &q);
             if gap > tol {
                 h = step * (0.9 * (tol / gap).powf(0.2)).clamp(0.2, 0.9);
                 continue;
@@ -216,6 +301,35 @@ impl Curve {
             h = (step * (0.9 * (tol / gap.max(1e-300)).powf(0.2)).clamp(0.5, 2.0)).min(0.25 * size);
         }
         Ok(())
+    }
+
+    /// The last span onto a junction that lies ahead within its reach.
+    fn arrive(
+        &self,
+        a: &Surface,
+        b: &Surface,
+        from: &Node,
+        stops: &[Junction],
+    ) -> Option<(Node, f64)> {
+        for j in stops {
+            let ahead = sub(&j.p, &from.p);
+            let d = norm(&ahead);
+            if d > j.reach || dot(&ahead, &from.tangent) < 0.5 * d {
+                continue;
+            }
+            let along_arm = |x: &P| -dot(x, &ahead);
+            let arm = j
+                .arms
+                .iter()
+                .max_by(|x, y| along_arm(x).total_cmp(&along_arm(y)))?;
+            let next = Node {
+                t: from.t + d,
+                p: j.p,
+                tangent: scale(arm, &-1.0),
+            };
+            return Some((next, self.gap(a, b, from, &next)));
+        }
+        None
     }
 
     pub fn length(&self) -> f64 {
@@ -238,7 +352,21 @@ impl Curve {
     pub fn eval(&self, a: &Surface, b: &Surface, t: f64) -> Result<Sample> {
         let (i, t) = self.span(t);
         let (m, n) = (&self.nodes[i], &self.nodes[i + 1]);
-        let (x, dx) = hermite(m, n, (t - m.t) / (n.t - m.t));
+        let s = (t - m.t) / (n.t - m.t);
+        let (x, dx) = hermite(m, n, s);
+        // Next to a junction the stored curve is closer than the surfaces,
+        // which are nearly parallel, can place the point.
+        let start = i == 0 && self.pinned[0] && s < 1e-4;
+        let end = i + 2 == self.nodes.len() && self.pinned[1] && s > 1.0 - 1e-4;
+        if start || end {
+            let speed = norm(&dx);
+            let tangent = scale(&dx, &(1.0 / speed));
+            return Ok(Sample {
+                p: x,
+                tangent,
+                speed,
+            });
+        }
         let dir = unit(&sub(&n.p, &m.p));
         let p = settle(a, b, x, &x, &dir).ok_or(Error::Tangent { at: x })?;
         let c = cross(&a.project(&p).normal, &b.project(&p).normal);
@@ -313,12 +441,13 @@ impl Curve {
         Curve {
             nodes: self.nodes.iter().rev().map(flip).collect(),
             sign: -self.sign,
+            pinned: [self.pinned[1], self.pinned[0]],
             ..*self
         }
     }
 
     /// A curve through samples of an existing one, straightened if possible.
-    pub fn through(like: &Curve, samples: &[Sample], closed: bool) -> Curve {
+    pub fn through(like: &Curve, samples: &[Sample], closed: bool, pinned: [bool; 2]) -> Curve {
         let first = samples[0].tangent;
         let straight = samples.iter().all(|s| dist(&s.tangent, &first) < 1e-13);
         let last = samples.len() - 1;
@@ -338,6 +467,7 @@ impl Curve {
         Curve {
             nodes,
             closed,
+            pinned,
             ..*like
         }
     }

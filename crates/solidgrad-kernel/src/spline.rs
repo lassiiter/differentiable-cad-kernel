@@ -1,0 +1,683 @@
+//! B-spline surfaces: evaluation, and a closest point found by elimination.
+//!
+//! The surface is divided into pieces. Each has a box that contains it, a cone
+//! that contains its normals and a bound on its curvature, all taken from Bézier
+//! control points. A query discards every piece whose box is too far away, so
+//! the point returned is the closest on the whole surface and not only locally.
+
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P};
+use std::cell::Cell;
+
+/// How far a surface continues past its edges, as a share of its extent.
+const MARGIN: f64 = 0.1;
+/// Pieces are divided until their normals fit in a cone this narrow (radians).
+const CONE: f64 = 0.15;
+
+/// Degrees and knots of a surface. Poles are stored apart, row by row in `v`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Grid {
+    pub degree: [usize; 2],
+    /// Full knot vectors, with end knots repeated.
+    pub knots: [Vec<f64>; 2],
+}
+
+/// Basis functions that are not zero at a parameter, with two derivatives.
+struct Basis {
+    first: usize,
+    b: Vec<[f64; 3]>,
+}
+
+impl Grid {
+    /// Uniform knots on `[0, 1]` with the surface reaching its end poles.
+    pub fn uniform(degree: [usize; 2], count: [usize; 2]) -> Self {
+        let knots = std::array::from_fn(|k| {
+            let (p, n) = (degree[k], count[k]);
+            let inner = (n - p) as f64;
+            (0..n + p + 1)
+                .map(|i| (i.saturating_sub(p) as f64 / inner).min(1.0))
+                .collect()
+        });
+        Grid { degree, knots }
+    }
+
+    pub fn count(&self, k: usize) -> usize {
+        self.knots[k].len() - self.degree[k] - 1
+    }
+
+    /// Distinct knots within the domain, its ends included.
+    pub fn breaks(&self, k: usize) -> Vec<f64> {
+        let mut out = self.knots[k][self.degree[k]..=self.count(k)].to_vec();
+        out.dedup();
+        out
+    }
+
+    /// The domain with its margin.
+    pub fn reach(&self, k: usize) -> (f64, f64) {
+        let (a, b) = (self.knots[k][self.degree[k]], self.knots[k][self.count(k)]);
+        let pad = MARGIN * (b - a);
+        (a - pad, b + pad)
+    }
+
+    /// Average knots. Poles placed evenly by these give an evenly spaced map.
+    pub fn greville(&self, k: usize, i: usize) -> f64 {
+        let p = self.degree[k];
+        self.knots[k][i + 1..=i + p].iter().sum::<f64>() / p as f64
+    }
+
+    /// Index of the knot interval that holds `t`. End intervals extend outwards.
+    fn span(&self, k: usize, t: f64) -> usize {
+        let (p, n) = (self.degree[k], self.count(k));
+        self.knots[k][p + 1..n].partition_point(|x| *x <= t) + p
+    }
+
+    fn basis(&self, k: usize, t: f64) -> Basis {
+        let (p, s, knots) = (self.degree[k], self.span(k, t), &self.knots[k]);
+        // Each entry is a value with two derivatives.
+        let mut b = vec![[0.0; 3]; p + 1];
+        b[0][0] = 1.0;
+        for d in 1..=p {
+            let mut carry = [0.0; 3];
+            for i in 0..d {
+                let (lo, hi) = (knots[s + 1 + i - d], knots[s + 1 + i]);
+                let w = 1.0 / (hi - lo);
+                let old = b[i];
+                let ramp = |x: f64, slope: f64| -> [f64; 3] {
+                    std::array::from_fn(|m| x * old[m] + m as f64 * slope * old[m.max(1) - 1])
+                };
+                let (up, down) = (ramp((t - lo) * w, w), ramp((hi - t) * w, -w));
+                b[i] = std::array::from_fn(|m| carry[m] + down[m]);
+                carry = up;
+            }
+            b[d] = carry;
+        }
+        Basis { first: s - p, b }
+    }
+
+    /// Each pole that matters at `(u, v)` with its weight in the position and
+    /// in both tangents.
+    pub fn weights(&self, u: f64, v: f64) -> Vec<(usize, [f64; 3])> {
+        let (a, b) = (self.basis(0, u), self.basis(1, v));
+        let row = self.count(0);
+        let mut out = Vec::with_capacity(a.b.len() * b.b.len());
+        for (j, y) in b.b.iter().enumerate() {
+            for (i, x) in a.b.iter().enumerate() {
+                let at = (b.first + j) * row + a.first + i;
+                out.push((at, [x[0] * y[0], x[1] * y[0], x[0] * y[1]]));
+            }
+        }
+        out
+    }
+}
+
+/// Position with first and second derivatives.
+struct Local {
+    p: P,
+    su: P,
+    sv: P,
+    suu: P,
+    suv: P,
+    svv: P,
+}
+
+#[derive(Clone, Debug)]
+struct Piece {
+    rect: [(f64, f64); 2],
+    bounds: Bounds,
+    axis: P,
+    /// Half-angle of the normal cone, or more than a right angle if unknown.
+    cone: f64,
+    curvature: f64,
+    parts: Option<[usize; 2]>,
+}
+
+/// The closest point of a surface to a query.
+#[derive(Clone, Copy, Debug)]
+pub struct Foot {
+    pub u: f64,
+    pub v: f64,
+    pub distance: f64,
+    pub normal: P,
+    /// False beyond the surface's rim or so far away that several points could
+    /// compete. `distance` is then only a lower bound.
+    pub sure: bool,
+}
+
+/// A surface prepared for queries.
+#[derive(Clone, Debug)]
+pub struct Tree {
+    grid: Grid,
+    poles: Vec<P>,
+    pieces: Vec<Piece>,
+    roots: Vec<usize>,
+    last: Cell<Option<(P, Foot)>>,
+}
+
+impl Tree {
+    pub fn new(grid: Grid, poles: Vec<P>) -> Self {
+        let mut tree = Tree {
+            grid,
+            poles,
+            pieces: vec![],
+            roots: vec![],
+            last: Cell::new(None),
+        };
+        let cells = [0, 1].map(|k| {
+            let mut b = tree.grid.breaks(k);
+            let n = b.len() - 1;
+            (b[0], b[n]) = tree.grid.reach(k);
+            b
+        });
+        for v in cells[1].windows(2) {
+            for u in cells[0].windows(2) {
+                let root = tree.divide([(u[0], u[1]), (v[0], v[1])], 0);
+                tree.roots.push(root);
+            }
+        }
+        tree
+    }
+
+    pub fn bounds(&self) -> Bounds {
+        let mut out = Bounds::empty();
+        for &i in &self.roots {
+            out = out.union(&self.pieces[i].bounds);
+        }
+        out
+    }
+
+    /// Bézier control points of the part over `rect`, row by row in `v`.
+    fn bezier(&self, rect: [(f64, f64); 2]) -> Vec<Vec<P>> {
+        let g = &self.grid;
+        let mid = rect.map(|(a, b)| 0.5 * (a + b));
+        let spans = [0, 1].map(|k| g.span(k, mid[k]));
+        // De Boor's recurrence with a different argument at each level.
+        let blossom = |k: usize, c: &[P], m: usize| -> P {
+            let (p, s, knots) = (g.degree[k], spans[k], &g.knots[k]);
+            let mut c = c.to_vec();
+            for d in 1..=p {
+                let t = if d <= m { rect[k].1 } else { rect[k].0 };
+                for i in (d..=p).rev() {
+                    let (lo, hi) = (knots[s + i - p], knots[s + i + 1 - d]);
+                    let w = (t - lo) / (hi - lo);
+                    c[i] = add(&scale(&c[i - 1], &(1.0 - w)), &scale(&c[i], &w));
+                }
+            }
+            c[p]
+        };
+        let [p, q] = g.degree;
+        let row = g.count(0);
+        let rows: Vec<Vec<P>> = (0..=q)
+            .map(|j| {
+                let at = (spans[1] - q + j) * row + spans[0] - p;
+                (0..=p)
+                    .map(|m| blossom(0, &self.poles[at..=at + p], m))
+                    .collect()
+            })
+            .collect();
+        (0..=q)
+            .map(|m| {
+                (0..=p)
+                    .map(|i| {
+                        let column: Vec<P> = rows.iter().map(|r| r[i]).collect();
+                        blossom(1, &column, m)
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn divide(&mut self, rect: [(f64, f64); 2], depth: usize) -> usize {
+        let net = self.bezier(rect);
+        let mut bounds = Bounds::empty();
+        net.iter().flatten().for_each(|p| bounds.include(p, 0.0));
+        let flip = |net: &[Vec<P>]| -> Vec<Vec<P>> {
+            (0..net[0].len())
+                .map(|i| net.iter().map(|r| r[i]).collect())
+                .collect()
+        };
+        let slope = |net: &[Vec<P>]| -> Vec<Vec<P>> {
+            net.iter()
+                .map(|r| {
+                    let n = (r.len() - 1) as f64;
+                    r.windows(2)
+                        .map(|w| scale(&sub(&w[1], &w[0]), &n))
+                        .collect()
+                })
+                .collect()
+        };
+        // Derivatives over the unit square, by their control vectors.
+        let flat = |n: Vec<Vec<P>>| -> Vec<P> { n.into_iter().flatten().collect() };
+        let (du, dv) = (slope(&net), slope(&flip(&net)));
+        let twice = |n: &[Vec<P>]| {
+            if n[0].len() > 1 {
+                flat(slope(n))
+            } else {
+                vec![]
+            }
+        };
+        let (duu, dvv, duv) = (twice(&du), twice(&dv), flat(slope(&flip(&du))));
+        let (du, dv) = (flat(du), flat(dv));
+        let fan = |d: &[P]| -> (P, f64, f64) {
+            let axis = unit(&d.iter().fold([0.0; 3], |s, x| add(&s, x)));
+            let least = d
+                .iter()
+                .map(|x| dot(x, &axis))
+                .fold(f64::INFINITY, f64::min);
+            let sine = |x: &P| norm(&cross(x, &axis)) / norm(x);
+            let widest = d.iter().map(sine).fold(0.0, f64::max);
+            (axis, least, if least > 0.0 { widest } else { 1.0 })
+        };
+        let ((tu, a, wu), (tv, b, wv)) = (fan(&du), fan(&dv));
+        let n = cross(&tu, &tv);
+        let spread = (wu + wv + wu * wv) / norm(&n);
+        let axis = unit(&n);
+        let (mut cone, mut curvature) = (2.0, f64::INFINITY);
+        if spread < 1.0 {
+            cone = spread.asin();
+            let most = |d: &[P]| {
+                let along_normal = |x: &P| dot(x, &axis).abs() + spread * norm(x);
+                d.iter().map(along_normal).fold(0.0, f64::max)
+            };
+            let turn = wu.asin() + wv.asin();
+            let lean = (dot(&tu, &tv).abs().acos() - turn).max(0.0).cos();
+            let (l, m, n) = (
+                most(&duu) / (a * a),
+                most(&duv) / (a * b),
+                most(&dvv) / (b * b),
+            );
+            curvature = (l.max(n) + m) / (1.0 - lean);
+        }
+        let at = self.pieces.len();
+        self.pieces.push(Piece {
+            rect,
+            bounds,
+            axis,
+            cone,
+            curvature,
+            parts: None,
+        });
+        if cone > CONE && depth < 24 {
+            // Split across the direction in which the tangents change most.
+            let bend = |d: &[P]| d.iter().map(norm).fold(0.0, f64::max);
+            let k = (bend(&dvv) > bend(&duu)) as usize;
+            let mid = 0.5 * (rect[k].0 + rect[k].1);
+            let (mut low, mut high) = (rect, rect);
+            low[k].1 = mid;
+            high[k].0 = mid;
+            let parts = [self.divide(low, depth + 1), self.divide(high, depth + 1)];
+            self.pieces[at].parts = Some(parts);
+            // A wide cone may still follow from its parts.
+            let [p, q] = parts.map(|i| &self.pieces[i]);
+            let axis = unit(&add(&p.axis, &q.axis));
+            let wide = |p: &Piece| p.cone + dot(&p.axis, &axis).clamp(-1.0, 1.0).acos();
+            let (cone, curvature) = (wide(p).max(wide(q)), p.curvature.max(q.curvature));
+            let piece = &mut self.pieces[at];
+            piece.curvature = curvature;
+            if cone < piece.cone {
+                (piece.cone, piece.axis) = (cone, axis);
+            }
+        }
+        at
+    }
+
+    fn local(&self, u: f64, v: f64) -> Local {
+        let (a, b) = (self.grid.basis(0, u), self.grid.basis(1, v));
+        let row = self.grid.count(0);
+        let mut s = [[[0.0; 3]; 3]; 3];
+        for (j, y) in b.b.iter().enumerate() {
+            let at = (b.first + j) * row + a.first;
+            for m in 0..3 {
+                let mut c = [0.0; 3];
+                for (x, p) in a.b.iter().zip(&self.poles[at..]) {
+                    c = along(&c, x[m], p);
+                }
+                for n in 0..3 - m {
+                    s[m][n] = along(&s[m][n], y[n], &c);
+                }
+            }
+        }
+        Local {
+            p: s[0][0],
+            su: s[1][0],
+            sv: s[0][1],
+            suu: s[2][0],
+            suv: s[1][1],
+            svv: s[0][2],
+        }
+    }
+
+    /// Where the line from `q` meets the surface squarely, starting from
+    /// `(u, v)`. `None` if that leaves the surface.
+    fn drop(&self, q: &P, mut u: f64, mut v: f64) -> Option<(f64, f64, f64, P)> {
+        let reach = [0, 1].map(|k| self.grid.reach(k));
+        let mut last = f64::INFINITY;
+        for _ in 0..30 {
+            let s = self.local(u, v);
+            let w = sub(q, &s.p);
+            let (f, g) = (dot(&w, &s.su), dot(&w, &s.sv));
+            let mut h = [
+                dot(&s.su, &s.su) - dot(&w, &s.suu),
+                dot(&s.su, &s.sv) - dot(&w, &s.suv),
+                dot(&s.sv, &s.sv) - dot(&w, &s.svv),
+            ];
+            let first = [dot(&s.su, &s.su), dot(&s.su, &s.sv), dot(&s.sv, &s.sv)];
+            // Far from the surface, drop the bending term to keep descending.
+            if h[0] <= 0.0 || h[0] * h[2] - h[1] * h[1] <= 0.01 * first[0] * first[2] {
+                h = first;
+            }
+            let det = h[0] * h[2] - h[1] * h[1];
+            let du = (f * h[2] - g * h[1]) / det;
+            let dv = (g * h[0] - f * h[1]) / det;
+            let step = norm(&add(&scale(&s.su, &du), &scale(&s.sv, &dv)));
+            let old = (u, v);
+            u = (u + du).clamp(reach[0].0, reach[0].1);
+            v = (v + dv).clamp(reach[1].0, reach[1].1);
+            let size = norm(&s.p) + norm(q) + 1.0;
+            if (u, v) == old && step > 1e-9 * size {
+                return None;
+            }
+            if step <= 1e-15 * size || (step <= 1e-12 * size && step >= 0.5 * last) {
+                let n = unit(&cross(&s.su, &s.sv));
+                return Some((old.0, old.1, dot(&w, &n), n));
+            }
+            last = step;
+        }
+        None
+    }
+
+    /// Closest distance to the outer rim along the sides of a piece on it.
+    fn rim(&self, q: &P, piece: &Piece) -> f64 {
+        let mut best = f64::INFINITY;
+        for k in 0..2 {
+            let ends = self.grid.reach(k);
+            for (side, end) in [(piece.rect[k].0, ends.0), (piece.rect[k].1, ends.1)] {
+                if side != end {
+                    continue;
+                }
+                let (lo, hi) = piece.rect[1 - k];
+                let at = |t: f64| {
+                    if k == 0 {
+                        self.local(end, t)
+                    } else {
+                        self.local(t, end)
+                    }
+                };
+                let mut t = 0.5 * (lo + hi);
+                for _ in 0..8 {
+                    let s = at(t);
+                    let d = if k == 0 { s.sv } else { s.su };
+                    t = (t + dot(&sub(q, &s.p), &d) / dot(&d, &d)).clamp(lo, hi);
+                }
+                best = best.min(dist(&at(t).p, q));
+            }
+        }
+        best
+    }
+
+    fn gap(b: &Bounds, q: &P) -> f64 {
+        let d: P = std::array::from_fn(|i| (b.lo[i] - q[i]).max(q[i] - b.hi[i]).max(0.0));
+        norm(&d)
+    }
+
+    pub fn foot(&self, q: &P) -> Foot {
+        if let Some((p, f)) = self.last.get() {
+            if p == *q {
+                return f;
+            }
+        }
+        let f = self.search(q);
+        self.last.set(Some((*q, f)));
+        f
+    }
+
+    fn search(&self, q: &P) -> Foot {
+        let mut best: Option<(f64, f64, f64, P)> = None;
+        // Least distance that could not be settled.
+        let mut open = f64::INFINITY;
+        let mut near = f64::INFINITY;
+        let mut todo: Vec<(f64, usize)> = self
+            .roots
+            .iter()
+            .map(|&i| (Self::gap(&self.pieces[i].bounds, q), i))
+            .collect();
+        todo.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let mut closest = (f64::INFINITY, 0.5, 0.5);
+        while let Some((gap, i)) = todo.pop() {
+            if gap > near.min(open) {
+                continue;
+            }
+            let piece = &self.pieces[i];
+            if let Some(parts) = piece.parts {
+                let mut next = parts.map(|k| (Self::gap(&self.pieces[k].bounds, q), k));
+                if next[0].0 < next[1].0 {
+                    next.swap(0, 1);
+                }
+                todo.extend(next);
+                continue;
+            }
+            let [u, v] = piece.rect.map(|(a, b)| 0.5 * (a + b));
+            if gap < closest.0 {
+                closest = (gap, u, v);
+            }
+            let inside = |&(u, v, _, _): &(f64, f64, f64, P)| {
+                let [a, b] = piece.rect;
+                u >= a.0 && u <= a.1 && v >= b.0 && v <= b.1
+            };
+            // A foot found earlier in this piece is its only one if it is close
+            // compared with how sharply the piece bends.
+            let found = match best.filter(inside) {
+                Some(f) => Some(f),
+                None => self.drop(q, u, v),
+            };
+            if let Some(f) = found {
+                if f.2.abs() < near {
+                    near = f.2.abs();
+                    best = found;
+                }
+            }
+            let far = found.map_or(gap, |f| f.2.abs().max(gap)) * piece.curvature > 0.5;
+            if far {
+                open = open.min(gap);
+            } else if !found.as_ref().is_some_and(inside) {
+                open = open.min(self.rim(q, piece));
+            }
+        }
+        match best {
+            Some((u, v, distance, normal)) if near <= open => Foot {
+                u,
+                v,
+                distance,
+                normal,
+                sure: true,
+            },
+            _ => {
+                let (u, v, normal) = match best {
+                    Some((u, v, _, n)) => (u, v, n),
+                    None => {
+                        let s = self.local(closest.1, closest.2);
+                        (closest.1, closest.2, unit(&cross(&s.su, &s.sv)))
+                    }
+                };
+                let side = best.map_or(1.0, |f| f.2.signum());
+                Foot {
+                    u,
+                    v,
+                    distance: side * open.min(near),
+                    normal,
+                    sure: false,
+                }
+            }
+        }
+    }
+
+    /// Bound on how far the normal at the closest point turns as the query
+    /// moves by `r`. It is `2` unless one gently bent sheet is all there is.
+    pub fn normal_change(&self, q: &P, r: f64) -> f64 {
+        const UNKNOWN: f64 = 2.0;
+        let foot = self.foot(q);
+        if !foot.sure {
+            return UNKNOWN;
+        }
+        let d = foot.distance.abs();
+        let range = d + 2.0 * r;
+        let mut curvature: f64 = 0.0;
+        let mut rect = [(foot.u, foot.u), (foot.v, foot.v)];
+        let steep = |p: &Piece| p.cone + dot(&p.axis, &foot.normal).clamp(-1.0, 1.0).acos() > 1.0;
+        let mut todo = self.roots.clone();
+        while let Some(i) = todo.pop() {
+            let p = &self.pieces[i];
+            if Self::gap(&p.bounds, q) > range {
+                continue;
+            }
+            // Look closer unless all of the piece is in range.
+            let whole = p.bounds.corners().iter().all(|c| dist(c, q) <= range);
+            if let (true, Some(parts)) = (steep(p) || !whole, p.parts) {
+                todo.extend(parts);
+                continue;
+            }
+            if steep(p) {
+                return UNKNOWN;
+            }
+            if self.rim(q, p) <= range {
+                return UNKNOWN;
+            }
+            curvature = curvature.max(p.curvature);
+            for (r, s) in rect.iter_mut().zip(&p.rect) {
+                *r = (r.0.min(s.0), r.1.max(s.1));
+            }
+        }
+        let bend = curvature * (d + r);
+        if bend > 0.5 {
+            return UNKNOWN;
+        }
+        // Everything between the parts found must face the same way too, or
+        // they could be separate sheets.
+        let mut todo = self.roots.clone();
+        while let Some(i) = todo.pop() {
+            let p = &self.pieces[i];
+            let apart = |k: usize| p.rect[k].0 >= rect[k].1 || p.rect[k].1 <= rect[k].0;
+            if apart(0) || apart(1) || !steep(p) {
+                continue;
+            }
+            match p.parts {
+                Some(parts) => todo.extend(parts),
+                None => return UNKNOWN,
+            }
+        }
+
+        curvature * r / (1.0 - bend)
+    }
+
+    /// Tangents at a parameter.
+    pub fn tangents(&self, u: f64, v: f64) -> (P, P) {
+        let s = self.local(u, v);
+        (s.su, s.sv)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wavy(amplitude: f64) -> Tree {
+        let grid = Grid::uniform([3, 3], [6, 5]);
+        let mut poles = Vec::new();
+        for j in 0..5 {
+            for i in 0..6 {
+                let (x, y) = (grid.greville(0, i), grid.greville(1, j));
+                let wave = (1.3 * i as f64 + 0.4).sin() * (0.9 * j as f64 - 0.3).cos();
+                poles.push([40.0 * x, 30.0 * y, 12.0 + amplitude * wave]);
+            }
+        }
+        Tree::new(grid, poles)
+    }
+
+    fn draws(seed: u64) -> impl FnMut() -> f64 {
+        let mut s = seed;
+        move || {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (s >> 11) as f64 / (1u64 << 53) as f64
+        }
+    }
+
+    /// Against the nearest of many points of the surface.
+    #[test]
+    fn closest_points_are_closest() {
+        for amplitude in [0.0, 3.0, 12.0] {
+            let tree = wavy(amplitude);
+            let [a, b] = [0, 1].map(|k| tree.grid.reach(k));
+            let n = 300;
+            let mut cloud = Vec::new();
+            for i in 0..=n {
+                for j in 0..=n {
+                    let t = |(a, b): (f64, f64), i: usize| a + (b - a) * i as f64 / n as f64;
+                    cloud.push(tree.local(t(a, i), t(b, j)).p);
+                }
+            }
+            // No point of the surface is further than this from the cloud.
+            let steps = cloud.windows(2).chain(cloud.windows(n + 2));
+            let near_steps = steps.filter(|w| w.len() > 2 || dist(&w[0], &w[1]) < 20.0);
+            let spacing = near_steps
+                .map(|w| dist(&w[0], &w[w.len() - 1]))
+                .fold(0.0, f64::max);
+            let mut draw = draws(7);
+            let mut settled = 0;
+            for _ in 0..1000 {
+                let q = [
+                    60.0 * draw() - 10.0,
+                    50.0 * draw() - 10.0,
+                    40.0 * draw() - 8.0,
+                ];
+                let f = tree.foot(&q);
+                let near = cloud
+                    .iter()
+                    .map(|p| dist(p, &q))
+                    .fold(f64::INFINITY, f64::min);
+                assert!(f.distance.abs() <= near + 1e-12, "{q:?}: {f:?} but {near}");
+                if f.sure {
+                    settled += 1;
+                    let most = f.distance.hypot(spacing);
+                    assert!(near <= most, "{q:?}: {f:?} but {near}");
+                    let p = tree.local(f.u, f.v).p;
+                    assert!(dist(&along(&p, f.distance, &f.normal), &q) < 1e-11);
+                }
+            }
+            println!(
+                "amplitude {amplitude}: {settled} of 1000 settled, {} pieces",
+                tree.pieces.len()
+            );
+        }
+    }
+
+    /// The bound on the normal's turn holds for nearby queries.
+    #[test]
+    fn normals_turn_no_more_than_the_bound() {
+        let tree = wavy(6.0);
+        let mut draw = draws(3);
+        let mut bounded = 0;
+        for _ in 0..3000 {
+            let q = [40.0 * draw(), 30.0 * draw(), 40.0 * draw() - 8.0];
+            let r = 2.0 * draw() * draw();
+            let bound = tree.normal_change(&q, r);
+            if bound >= 2.0 {
+                continue;
+            }
+            bounded += 1;
+            let f = tree.foot(&q);
+            for _ in 0..10 {
+                let d = [draw() - 0.5, draw() - 0.5, draw() - 0.5];
+                let g = tree.foot(&along(&q, r / norm(&d), &d));
+                let turn = dist(&f.normal, &g.normal);
+                assert!(
+                    g.sure && turn <= bound + 1e-12,
+                    "{q:?} {r}: {turn} over {bound}"
+                );
+                let moved = (f.distance - g.distance).abs();
+                assert!(moved <= r + 1e-12);
+            }
+        }
+        println!("{bounded} of 3000 bounded");
+        assert!(bounded > 300);
+    }
+}

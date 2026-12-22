@@ -6,7 +6,8 @@
 
 Each part is written once and built twice, natively by the core and by Open
 CASCADE. The core's STEP export is also read back. `--sweep N SEED` compares N
-random variants of every part, numbered from SEED.
+random variants of every part, numbered from SEED. `--only WORD`, given first,
+keeps the parts with WORD in their name.
 
 A part is `correct`, `refused` (a clear error), `unsupported` (needs an
 operation the core does not have yet) or `wrong`.
@@ -21,15 +22,19 @@ import sys
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_Transform
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
-                             BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakeSphere)
+                             BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism,
+                             BRepPrimAPI_MakeSphere)
+from OCP.Geom import Geom_BSplineSurface
 from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
 from OCP.STEPControl import STEPControl_Reader
+from OCP.TColgp import TColgp_Array2OfPnt
+from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
 from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopoDS import TopoDS
@@ -104,6 +109,36 @@ cone = primitive("cone", lambda a, b, h: BRepPrimAPI_MakeCone(a, b, h).Shape())
 ball = primitive("sphere", lambda r: BRepPrimAPI_MakeSphere(r).Shape())
 
 
+def make_terrain(w, d, h, a):
+    """The core's `terrain`: a box with a wavy bicubic top over a 6 by 5 net."""
+    def even(n):
+        inner = n - 3
+        knots = [min(max(i - 3, 0) / inner, 1) for i in range(n + 4)]
+        return [sum(knots[i + 1:i + 4]) / 3 for i in range(n)], inner
+    (xs, nu), (ys, nv) = even(6), even(5)
+    poles = TColgp_Array2OfPnt(1, 6, 1, 5)
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            z = h + a * math.sin(1.3 * i + .4) * math.cos(.9 * j - .3)
+            poles.SetValue(i + 1, j + 1, gp_Pnt(w * x, d * y, z))
+
+    def knots(inner):
+        t, m = TColStd_Array1OfReal(1, inner + 1), TColStd_Array1OfInteger(1, inner + 1)
+        for i in range(inner + 1):
+            t.SetValue(i + 1, i / inner)
+            m.SetValue(i + 1, 4 if i in (0, inner) else 1)
+        return t, m
+    (tu, mu), (tv, mv) = knots(nu), knots(nv)
+    top = BRepBuilderAPI_MakeFace(Geom_BSplineSurface(poles, tu, tv, mu, mv, 3, 3), 1e-7).Face()
+    drop = 3 * (h + abs(a))
+    solid = BRepPrimAPI_MakePrism(top, gp_Vec(0, 0, -drop)).Shape()
+    below = BRepPrimAPI_MakeBox(gp_Pnt(-w, -d, -2 * drop), gp_Pnt(2 * w, 2 * d, 0)).Shape()
+    return BRepAlgoAPI_Cut(solid, below).Shape()
+
+
+terrain = primitive("terrain", make_terrain)
+
+
 def bar(r, h):
     """A cylinder along x."""
     return cyl(r, h).turn("y", 90)
@@ -150,8 +185,8 @@ EVALUATION = {
     "open box": ([2, 15], lambda t, h: box(30, 20, h) - box(30 - 2 * t, 20 - 2 * t, h).at(t, t, t)),
     "filleted open box": None,
     "gusseted L-bracket": None,
-    "freeform block, side hole": None,
-    "freeform block and boss": None,
+    "freeform block, side hole": ([12, 3, 4], lambda h, a, r: terrain(40, 30, h, a) - cyl(r, 50).turn("x", 90).at(20, 40, 6)),
+    "freeform block and boss": ([12, 3, 4], lambda h, a, r: terrain(40, 30, h, a) | cyl(r, 20).at(20, 14, 5)),
     "tapered loft, hole": None,
 }
 # Fourteen parts chosen before flush faces were implemented.
@@ -173,6 +208,17 @@ HELD_OUT = {
     "domed post": ([8, 20], lambda r, h: cyl(r, h) | ball(r).at(0, 0, h)),
     "stairs": ([10, 6], lambda d, h: box(3 * d, 20, h) | box(2 * d, 20, 2 * h) | box(d, 20, 3 * h)),
     "keyed shaft": ([10, 4], lambda r, k: cyl(r, 40) - box(k, 6, 40).at(-k / 2, r - 3, 0)),
+}
+# Freeform parts for the trial. The first two guided it, the rest did not.
+FREEFORM = {
+    "freeform, hole from above": ([12, 3, 4], lambda h, a, r: terrain(40, 30, h, a) - cyl(r, 30).at(20, 14, -5)),
+    "freeform, hole breaking the top": ([12, 3, 4], lambda h, a, r: terrain(40, 30, h, a) - cyl(r, 50).turn("x", 90).at(20, 40, 11)),
+    "freeform, tilted hole": ([12, 3, 3], lambda h, a, r: terrain(40, 30, h, a) - cyl(r, 60).at(0, 0, -30).turn("y", 25).at(22, 15, 6)),
+    "freeform, ball pocket": ([12, 3, 7], lambda h, a, r: terrain(40, 30, h, a) - ball(r).at(18, 16, 15)),
+    "freeform, slot": ([12, 3, 6], lambda h, a, w: terrain(40, 30, h, a) - box(w, 40, 20).turn("z", 20).at(20, -5, 8)),
+    "freeform against freeform": ([12, 3, 2], lambda h, a, b: terrain(40, 30, h, a) & terrain(30, 40, 12, b).turn("z", 90).at(40, 0, 0.7)),
+    "steep freeform, tapered boss": ([14, 7, 6], lambda h, a, r: terrain(40, 30, h, a) | cone(r, 3, 30).at(17, 13, 1)),
+    "freeform block over a block": ([12, 3], lambda h, a: terrain(40, 30, h, a) | box(20, 15, 13).at(10, 8, 0)),
 }
 # Extra parts from the first sprint, and tangent input that has no shortcut.
 EXTRA = {
@@ -196,10 +242,10 @@ def count(shape, kind):
     return found
 
 
-def measure(shape):
+def measure(shape, precision=1e-11):
     volume, area = GProp_GProps(), GProp_GProps()
-    BRepGProp.VolumeProperties_s(shape, volume, 1e-11)
-    BRepGProp.SurfaceProperties_s(shape, area, 1e-11)
+    BRepGProp.VolumeProperties_s(shape, volume, precision)
+    BRepGProp.SurfaceProperties_s(shape, area, precision)
     c = volume.CentreOfMass()
     return [volume.Mass(), area.Mass(), c.X(), c.Y(), c.Z()]
 
@@ -222,14 +268,14 @@ def describe(shape):
             "valid": BRepCheck_Analyzer(shape).IsValid(), "measure": measure(shape)}
 
 
-def slopes(make, values, h):
+def slopes(make, values, h, precision=1e-11):
     """Central differences (fourth order) and one-sided ones of fresh rebuilds."""
     centre, one_sided = [], []
     for i in range(len(values)):
         def at(k):
             v = list(values)
             v[i] += k * h
-            return measure(build(make, v).shape)
+            return measure(build(make, v).shape, precision)
         a, b, m, c, d = map(at, (-2, -1, 0, 1, 2))
         centre.append([(p - 8 * q + 8 * r - s) / (12 * h) for p, q, r, s in zip(a, b, c, d)])
         one_sided.append([[(3 * x - 4 * q + p) / (2 * h) for p, q, x in zip(a, b, m)],
@@ -247,8 +293,11 @@ def read_step(path):
 
 
 def core(text, values, *extra):
-    done = subprocess.run([str(CALC), text, *map(repr, map(float, values)), *extra],
-                          capture_output=True, text=True, timeout=120)
+    try:
+        done = subprocess.run([str(CALC), text, *map(repr, map(float, values)), *extra],
+                              capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        return {"crash": "did not finish in 120 s"}
     if done.returncode:
         return {"crash": done.stderr[-400:]}
     out = json.loads(done.stdout)
@@ -293,6 +342,11 @@ def check(job):
     coarse, _ = slopes(make, values, 2e-2)
     r["value_error"] = max(abs(a - b) / abs(b) for a, b in zip(ours["values"][:2], theirs["measure"]))
     worst, undefined = 0, 0
+    other = fine
+    if made.text.find("terrain") >= 0:
+        # Open CASCADE's freeform centroids move with the precision asked for,
+        # by up to 1e-5 against an exact integral. Count that as its doubt.
+        other, _ = slopes(make, values, 1e-2, 1e-9)
     for i, row in enumerate(ours["gradient"]):
         for o, g in enumerate(row):
             size = max(max(abs(f[o]) for f in fine), 1e-3)
@@ -302,7 +356,7 @@ def check(job):
                     r.setdefault("smooth_but_refused", []).append([i, o])
                 continue
             # Differences of the reference carry their own error.
-            doubt = 2 * abs(fine[i][o] - coarse[i][o])
+            doubt = 2 * max(abs(fine[i][o] - k[i][o]) for k in (coarse, other))
             worst = max(worst, (abs(g - fine[i][o]) - doubt) / size)
     r["gradient_error"], r["undefined_rates"] = worst, undefined
     if 1e-6 < worst < 1e-4 and own_slope_error(made.text, values, ours) < 1e-7:
@@ -347,16 +401,20 @@ def variant(job):
         return name, "self-check" if "consistency" in ours["error"] else "refused", values, ours["error"]
     if "crash" in ours:
         return name, "wrong", values, ours["crash"]
-    if not BRepCheck_Analyzer(made.shape).IsValid():
-        return name, "no reference", values, ""
-    error = max(abs(a - b) / b for a, b in zip(ours["values"][:2], measure(made.shape)))
+    theirs = measure(made.shape)[:2]
+    if not BRepCheck_Analyzer(made.shape).IsValid() or min(theirs) <= 0:
+        return name, "no reference", values, ours["values"][:2]
+    error = max(abs(a - b) / b for a, b in zip(ours["values"], theirs))
     return name, "agrees" if error < 1e-6 else "wrong", values, error
 
 
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "extra": EXTRA}
+    groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA}
+    if "--only" in sys.argv:
+        word = sys.argv[sys.argv.index("--only") + 1]
+        groups = {g: {k: p for k, p in ps.items() if word in k} for g, ps in groups.items()}
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         if "--sweep" in sys.argv:
             n, seed = map(int, sys.argv[-2:])

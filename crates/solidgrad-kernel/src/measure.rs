@@ -6,7 +6,7 @@
 
 use crate::error::Result;
 use crate::solid::Solid;
-use crate::surface::{Motion, Surface, PARAMS};
+use crate::surface::{u_rate, Motion, Surface};
 use crate::vec3::{add, cross, dot, norm, scale, P};
 
 /// Volume, area, then the first moments in x, y and z.
@@ -68,10 +68,22 @@ impl Total {
     }
 }
 
+/// The way from `a` to `b`, stopping at every break between them.
+fn strip(breaks: &[f64], a: f64, b: f64) -> Vec<f64> {
+    let (lo, hi) = (a.min(b), a.max(b));
+    let mut out = vec![lo];
+    out.extend(breaks.iter().filter(|x| **x > lo && **x < hi));
+    out.push(hi);
+    if b < a {
+        out.reverse();
+    }
+    out
+}
+
 struct Sums {
     value: [Total; OUTPUTS],
     /// Per surface, per surface parameter.
-    adjoint: Vec<[Row; PARAMS]>,
+    adjoint: Vec<Vec<Row>>,
 }
 
 impl Sums {
@@ -90,10 +102,11 @@ impl Sums {
             self.value[2 + i].add(0.5 * m.p[i] * m.p[i] * f);
         }
         let up = scale(&n, &(1.0 / size));
-        for (k, row) in self.adjoint[face].iter_mut().enumerate() {
-            let swept = dot(&m.dp[k], &flux);
+        for r in &m.rates {
+            let row = &mut self.adjoint[face][r.param];
+            let swept = dot(&r.p, &flux);
             row[0] += swept;
-            let dn = add(&cross(&m.dsu[k], &m.sv), &cross(&m.su, &m.dsv[k]));
+            let dn = add(&cross(&r.su, &m.sv), &cross(&m.su, &r.sv));
             row[1] += weight * dot(&up, &dn);
             for i in 0..3 {
                 row[2 + i] += m.p[i] * swept;
@@ -106,13 +119,18 @@ impl Solid {
     pub fn measure(&self) -> Result<Measure> {
         let mut sums = Sums {
             value: [Total::default(); OUTPUTS],
-            adjoint: vec![[[0.0; OUTPUTS]; PARAMS]; self.surfaces.len()],
+            adjoint: self
+                .surfaces
+                .iter()
+                .map(|s| vec![[0.0; OUTPUTS]; s.shape.params().len()])
+                .collect(),
         };
         let along_edge = gauss(8);
         for f in &self.faces {
             let s = &self.surfaces[f.surface].shape;
             let rule = gauss(s.v_order());
             let (base, top) = s.v_range();
+            let breaks = s.breaks(1);
             let mut turns = 0.0;
             for c in f.loops.iter().flatten() {
                 let e = &self.edges[c.edge];
@@ -124,14 +142,16 @@ impl Solid {
                         let q = s.project(&at.p);
                         let m = s.motion(q.u, q.v);
                         let ds = wx * half * at.speed;
-                        let du = way * ds * dot(&m.su, &at.tangent) / dot(&m.su, &m.su);
+                        let du = way * ds * u_rate(&m.su, &m.sv, &at.tangent);
                         turns += du * f.sense;
                         // Green's theorem: the strip between `base` and `v`.
-                        for &(y, wy) in &rule {
-                            let reach = 0.5 * (q.v - base);
-                            let v = base + reach * (1.0 + y);
-                            let weight = -f.sense * du * wy * reach;
-                            sums.add_point(f.surface, s, f.sense, q.u, v, weight);
+                        for part in strip(&breaks, base, q.v).windows(2) {
+                            let reach = 0.5 * (part[1] - part[0]);
+                            for &(y, wy) in &rule {
+                                let v = part[0] + reach * (1.0 + y);
+                                let weight = -f.sense * du * wy * reach;
+                                sums.add_point(f.surface, s, f.sense, q.u, v, weight);
+                            }
                         }
                         self.trim_motion(
                             f.surface,
@@ -179,8 +199,8 @@ impl Solid {
         // `way` combines the walking direction and the face's sense, so this
         // points out of the face whichever side of the surface is outside.
         let out = scale(&cross(&n, tangent), &-way);
-        for k in 0..PARAMS {
-            sums.adjoint[face][k][1] -= ds * dot(&out, &m.dp[k]);
+        for r in &m.rates {
+            sums.adjoint[face][r.param][1] -= ds * dot(&out, &r.p);
         }
         // The edge moves so as to stay on both surfaces that define it.
         let feet = on.map(|s| self.surfaces[s].shape.project(p));
@@ -191,9 +211,9 @@ impl Solid {
         let share = [(x - c * y) / det, (y - c * x) / det];
         for i in 0..2 {
             let motion = self.surfaces[on[i]].shape.motion(feet[i].u, feet[i].v);
-            for k in 0..PARAMS {
-                let swept = dot(&feet[i].normal, &motion.dp[k]);
-                sums.adjoint[on[i]][k][1] += ds * share[i] * swept;
+            for r in &motion.rates {
+                let swept = dot(&feet[i].normal, &r.p);
+                sums.adjoint[on[i]][r.param][1] += ds * share[i] * swept;
             }
         }
     }

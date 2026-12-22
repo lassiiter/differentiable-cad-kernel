@@ -4,8 +4,9 @@ use crate::curve::{Curve, Sample};
 use crate::error::{Error, Result};
 use crate::intersect::{crossings, Line};
 use crate::scalar::{Real, Var};
-use crate::surface::Surface;
+use crate::surface::{u_rate, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
+use std::cell::OnceCell;
 use std::rc::Rc;
 
 #[derive(Clone, Debug)]
@@ -66,6 +67,41 @@ pub struct Face {
     /// surfaces that close up there, such as a sphere, can have this set.
     pub base: bool,
     pub bounds: Bounds,
+    pub(crate) outline: Kept,
+}
+
+/// The outline of a face, kept once it is known. A copy starts without one,
+/// since a face is copied in order to change it.
+#[derive(Debug, Default)]
+pub(crate) struct Kept(OnceCell<Rc<Outline>>);
+
+impl Clone for Kept {
+    fn clone(&self) -> Self {
+        Kept::default()
+    }
+}
+
+/// Coedges followed across a surface.
+#[derive(Debug)]
+pub(crate) struct Outline(Vec<Side>);
+
+#[derive(Debug)]
+struct Side {
+    edge: usize,
+    /// `1` when the face lies on the side of increasing `v` as `u` grows.
+    way: f64,
+    corners: [P; 2],
+    marks: Vec<Mark>,
+}
+
+/// A point of an edge in the coordinates of a surface.
+#[derive(Clone, Copy, Debug)]
+struct Mark {
+    t: f64,
+    u: f64,
+    v: f64,
+    /// Rate of `u` along the edge.
+    rate: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -152,7 +188,12 @@ impl Solid {
 
     /// `spans`, divided further where the surface's coordinates change fast.
     pub(crate) fn spans_on(&self, e: &Edge, s: &Surface) -> Result<Vec<f64>> {
-        let spans = Self::spans(e);
+        let mut spans = Self::spans(e);
+        // The edge itself is less smooth where a defining surface is.
+        let [a, b] = e.on.map(|i| &self.surfaces[i].shape);
+        for s in [a, b, s] {
+            spans = self.split_at_breaks(e, s, spans)?;
+        }
         let mut out = vec![spans[0]];
         for w in spans.windows(2) {
             let mut todo = vec![(w[0], w[1], 0)];
@@ -175,6 +216,53 @@ impl Solid {
                 }
             }
         }
+        Ok(out)
+    }
+
+    /// Divide spans where the edge crosses a line on which `s` is less smooth.
+    fn split_at_breaks(&self, e: &Edge, s: &Surface, spans: Vec<f64>) -> Result<Vec<f64>> {
+        let lines = [0, 1].map(|k| {
+            let all = s.breaks(k);
+            all[all.len().min(1)..all.len().max(1) - 1].to_vec()
+        });
+        if lines.iter().all(Vec::is_empty) {
+            return Ok(spans);
+        }
+        let at = |t: f64| -> Result<[f64; 2]> {
+            let q = s.project(&self.sample(e, t)?.p);
+            Ok([q.u, q.v])
+        };
+        let mut out = spans.clone();
+        for w in spans.windows(2) {
+            // Spans are short enough that a few steps see every crossing.
+            let steps: Vec<f64> = (0..=4)
+                .map(|k| w[0] + 0.25 * k as f64 * (w[1] - w[0]))
+                .collect();
+            for pair in steps.windows(2) {
+                let ends = [at(pair[0])?, at(pair[1])?];
+                for k in 0..2 {
+                    let (f, g) = (ends[0][k], ends[1][k]);
+                    for line in lines[k].iter().filter(|x| (f < **x) != (g < **x)) {
+                        let (mut a, mut b) = (pair[0], pair[1]);
+                        for _ in 0..45 {
+                            let m = 0.5 * (a + b);
+                            if (at(m)?[k] < *line) == (f < *line) {
+                                a = m;
+                            } else {
+                                b = m;
+                            }
+                        }
+                        out.push(b);
+                    }
+                }
+            }
+        }
+        out.sort_by(f64::total_cmp);
+        let short = 1e-9 * (spans[spans.len() - 1] - spans[0]);
+        // Keep the exact ends of the edge.
+        let last = out[out.len() - 1];
+        out.dedup_by(|b, a| *b - *a < short);
+        *out.last_mut().unwrap() = last;
         Ok(out)
     }
 
@@ -247,49 +335,71 @@ impl Solid {
         Ok(None)
     }
 
-    /// Boundary points of a set of coedges on the line `u = u0`.
-    pub(crate) fn rungs(
-        &self,
-        s: &Surface,
-        sense: f64,
-        coedges: &[Coedge],
-        u0: f64,
-    ) -> Result<Vec<Rung>> {
+    /// Follow a set of coedges across a surface.
+    pub(crate) fn outline(&self, s: &Surface, sense: f64, coedges: &[Coedge]) -> Result<Outline> {
         let mut out = Vec::new();
-        for (i, c) in coedges.iter().enumerate() {
+        for c in coedges {
             let e = &self.edges[c.edge];
-            let way = sense * if c.forward { 1.0 } else { -1.0 };
             // Edges that share a vertex, and both ends of a closed edge, must
-            // agree on which side of the line it is.
+            // agree on which side of a line it is.
             let corners = match e.ends {
                 Some(v) => v.map(|i| self.vertices[i].p),
                 None => [self.sample(e, e.range.0)?.p; 2],
             };
-            // Offset from the line, its rate, and height.
-            let look = |t: f64| -> Result<(f64, f64, f64)> {
-                let x = self.sample(e, t)?;
-                let p = if t == e.range.0 {
-                    corners[0]
-                } else if t == e.range.1 {
-                    corners[1]
-                } else {
-                    x.p
-                };
-                let q = s.project(&p);
-                let su = s.tangents(q.u, q.v).0;
-                let rate = dot(&su, &x.tangent) / dot(&su, &su);
-                Ok((s.u_delta(q.u, u0), rate, q.v))
+            let way = sense * if c.forward { 1.0 } else { -1.0 };
+            let mut side = Side {
+                edge: c.edge,
+                way,
+                corners,
+                marks: vec![],
             };
-            let mut push = |mut a: f64, mut fa: f64, mut b: f64, mut fb: f64| -> Result<()> {
-                let up = way * if fb >= 0.0 { 1.0 } else { -1.0 };
-                let mut v = look(a)?.2;
+            for t in self.spans_on(e, s)? {
+                let mark = self.mark(s, &side, t)?;
+                side.marks.push(mark);
+            }
+            out.push(side);
+        }
+        Ok(Outline(out))
+    }
+
+    fn mark(&self, s: &Surface, side: &Side, t: f64) -> Result<Mark> {
+        let e = &self.edges[side.edge];
+        let x = self.sample(e, t)?;
+        let p = if t == e.range.0 {
+            side.corners[0]
+        } else if t == e.range.1 {
+            side.corners[1]
+        } else {
+            x.p
+        };
+        let q = s.project(&p);
+        let (su, sv) = s.tangents(q.u, q.v);
+        Ok(Mark {
+            t,
+            u: q.u,
+            v: q.v,
+            rate: u_rate(&su, &sv, &x.tangent),
+        })
+    }
+
+    /// Boundary points of an outline on the line `u = u0`.
+    pub(crate) fn rungs(&self, s: &Surface, outline: &Outline, u0: f64) -> Result<Vec<Rung>> {
+        let mut out = Vec::new();
+        for (i, side) in outline.0.iter().enumerate() {
+            let look = |t: f64| self.mark(s, side, t);
+            let off = |m: &Mark| s.u_delta(m.u, u0);
+            let mut push = |a: Mark, b: Mark| -> Result<()> {
+                let (mut fa, mut fb) = (off(&a), off(&b));
+                let (mut v, mut a, mut b) = (a.v, a.t, b.t);
+                let up = side.way * if fb >= 0.0 { 1.0 } else { -1.0 };
                 for k in 0..80 {
                     let mut t = b - fb * (b - a) / (fb - fa);
                     if k % 3 == 2 || !(t > a && t < b) {
                         t = 0.5 * (a + b);
                     }
-                    let (f, _, h) = look(t)?;
-                    v = h;
+                    let m = look(t)?;
+                    let f = off(&m);
+                    v = m.v;
                     if (f >= 0.0) == (fa >= 0.0) {
                         (a, fa) = (t, f);
                     } else {
@@ -302,34 +412,32 @@ impl Solid {
                 out.push(Rung { v, up, coedge: i });
                 Ok(())
             };
-            let ts = self.spans_on(e, s)?;
-            let mut last = look(ts[0])?;
-            for w in ts.windows(2) {
-                let next = look(w[1])?;
-                let wraps = s
-                    .period()
-                    .is_some_and(|p| (next.0 - last.0).abs() > 0.5 * p);
-                if !wraps && (last.0 >= 0.0) != (next.0 >= 0.0) {
-                    push(w[0], last.0, w[1], next.0)?;
-                } else if !wraps && last.1 * next.1 < 0.0 && last.1 * last.0 < 0.0 {
+            for w in side.marks.windows(2) {
+                let (last, next) = (w[0], w[1]);
+                let (f, g) = (off(&last), off(&next));
+                if s.period().is_some_and(|p| (g - f).abs() > 0.5 * p) {
+                    continue;
+                }
+                if (f >= 0.0) != (g >= 0.0) {
+                    push(last, next)?;
+                } else if last.rate * next.rate < 0.0 && last.rate * f < 0.0 {
                     // The span turns back towards the line. Find how close it
                     // comes, and count both crossings if it goes past.
-                    let (mut a, mut b) = (w[0], w[1]);
+                    let (mut a, mut b) = (last.t, next.t);
                     for _ in 0..60 {
                         let m = 0.5 * (a + b);
-                        if look(m)?.1 * last.1 > 0.0 {
+                        if look(m)?.rate * last.rate > 0.0 {
                             a = m;
                         } else {
                             b = m;
                         }
                     }
-                    let peak = look(a)?.0;
-                    if (peak >= 0.0) != (last.0 >= 0.0) {
-                        push(w[0], last.0, a, peak)?;
-                        push(a, peak, w[1], next.0)?;
+                    let peak = look(a)?;
+                    if (off(&peak) >= 0.0) != (f >= 0.0) {
+                        push(last, peak)?;
+                        push(peak, next)?;
                     }
                 }
-                last = next;
             }
         }
         out.sort_by(|a, b| a.v.total_cmp(&b.v));
@@ -354,7 +462,14 @@ impl Solid {
         }
         let s = &self.surfaces[f.surface].shape;
         let q = s.project(p);
-        let below = self.rungs(s, f.sense, &coedges, q.u)?;
+        let outline = match f.outline.0.get() {
+            Some(o) => o.clone(),
+            None => {
+                let made = Rc::new(self.outline(s, f.sense, &coedges)?);
+                f.outline.0.get_or_init(|| made).clone()
+            }
+        };
+        let below = self.rungs(s, &outline, q.u)?;
         let sum: f64 = below.iter().filter(|r| r.v < q.v).map(|r| r.up).sum();
         match sum + f.base as u8 as f64 {
             0.0 => Ok(Place::Outside),
@@ -475,15 +590,7 @@ impl Solid {
         };
         let mut out = self.clone();
         for s in &mut out.surfaces {
-            s.source = Surface {
-                kind: s.source.kind,
-                origin: add(&turn(&s.source.origin), &by),
-                x: turn(&s.source.x),
-                y: turn(&s.source.y),
-                z: turn(&s.source.z),
-                a: s.source.a.clone(),
-                b: s.source.b.clone(),
-            };
+            s.source = s.source.moved(turn, &by);
             s.shape = s.source.value();
         }
         out.vertices.iter_mut().for_each(|v| v.p = place(&v.p));
@@ -605,9 +712,14 @@ impl Solid {
         let q = rec.shape.project(p);
         let m = rec.shape.motion(q.u, q.v);
         let mut out = vec![0.0; self.parameters()];
-        for (p, dp) in rec.source.params().iter().zip(&m.dp) {
-            let w = dot(&q.normal, dp);
-            p.d.iter().zip(&mut out).for_each(|(d, o)| *o += w * d);
+        let params = rec.source.params();
+        for r in &m.rates {
+            let w = dot(&q.normal, &r.p);
+            params[r.param]
+                .d
+                .iter()
+                .zip(&mut out)
+                .for_each(|(d, o)| *o += w * d);
         }
         (q.normal, out)
     }

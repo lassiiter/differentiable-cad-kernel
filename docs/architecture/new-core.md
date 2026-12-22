@@ -1,7 +1,8 @@
 # New geometry core
 
 Status: on `claude/new-core`, in `crates/solidgrad-kernel`. Clean crossings, flush
-faces and touching faces work. Freeform surfaces are next. It has no dependency on the current B-rep, Boolean or gradient crates,
+faces, touching faces and a first freeform surface work. Meshing and Python are
+next. It has no dependency on the current B-rep, Boolean or gradient crates,
 and nothing in production calls it.
 
 ## Success criteria, set before implementation
@@ -29,6 +30,13 @@ results are reported whether or not they succeed.
   scalar `T`. `project(x)` returns the closest point, its normal and a signed
   distance. `normal_change(x, r)` bounds how far that normal can turn in a ball.
   Intersection and Boolean code see only these.
+- **Freeform surface.** A B-spline net. It is divided into pieces, each with a box
+  that contains it, a cone that contains its normals and a bound on its curvature,
+  all from Bézier control points. The closest point is found by discarding pieces
+  that are too far away, so it is closest on the whole surface and not only locally.
+  Where that cannot be promised, the surface returns a lower bound on distance and
+  says that its normal is unknown, and the caller looks closer. The surface
+  continues 10% past its edges, so that its neighbours cross it cleanly.
 - **Edge.** The definition is "where surfaces A and B meet". The stored curve
   is a cubic Hermite approximation with a measured tolerance. Evaluating an edge
   starts from the stored curve and solves back onto both surfaces, so geometry
@@ -109,24 +117,52 @@ apart than 1e-7 do not. Anything between is refused.
 
 - Results that are not solid, such as two parts joined only at a point or along a
   line. They are refused, and there is no plan to support them.
-- Freeform surfaces. They fit the interface, but `project` must return a reliable
-  global closest point, which is the hard part and is unproven here.
+- Freeform surfaces beyond single B-spline patches: weights, closed or pinched
+  patches, neighbouring patches that join smoothly, and two features that share
+  one freeform face.
 - Fillets, shells, sketches, meshing and the Python API.
 - Warnings before a topology change. The trace already measures how close two
   surfaces are to tangency, which is one of the needed signals.
 
+## Results: freeform trial
+
+The trial asked whether the same algorithm handles freeform surfaces. It does. The
+intersection and Boolean code did not change for them. Three assumptions elsewhere
+did: that surface coordinates are perpendicular, that every surface has 14
+parameters, and that an edge is smooth along a flat face even where its other face
+has a knot.
+
+The test shape is a 40 by 30 block with a wavy bicubic top. Its two evaluation
+parts, a side hole and a boss, guided the work. Eight more were written before
+they were first run: a hole from above, a hole breaking the top, a tilted hole, a
+ball pocket, a slot, two freeform tops cutting each other, a steep top with a
+tapered boss, and a block under the top. One of the eight, the two freeform tops,
+was too slow at first and guided a fix.
+
+- **Parts.** All ten match Open CASCADE in faces, volume and area, and their STEP
+  files read back as valid.
+- **Random variants.** 40 of each, 400 in all. 393 match and none are refused. For
+  the other 7, Open CASCADE returned an empty or invalid solid. The core's volumes
+  agree with direct numerical integration to 5e-10, the accuracy of that check.
+- **Gradients.** Exact integration of the polynomial top gives the same volume and
+  centroid to 15 digits, and the same rates to 1e-9. Open CASCADE's height centroid
+  is off by up to 1e-5 and moves with its precision setting, so the gate counts that
+  movement as doubt in the reference.
+- **Cost.** 70 to 330 ms to build, and 1.1 s for two freeform tops cutting each
+  other. Measuring with all gradients takes 100 to 340 ms.
+
 ## Results: flush and touching faces
 
-`validation/occt/gate.py` builds 40 everyday parts in the core and in Open CASCADE
+`validation/occt/gate.py` builds everyday parts in the core and in Open CASCADE
 and compares faces, edges, volume, area, centroid, every gradient and the
 exported STEP file.
 
 | | Correct | Refused | Needs a later step | Wrong |
 | --- | --- | --- | --- | --- |
 | Evaluation, 26 parts, before this step | 12 | 3 | 11 | 0 |
-| Evaluation, 26 parts, now | 15 | 0 | 11 | 0 |
+| Evaluation, 26 parts, after it | 15 | 0 | 11 | 0 |
 | Held-out, 14 parts, before this step | 0 | 14 | 0 | 0 |
-| Held-out, 14 parts, now | 14 | 0 | 0 | 0 |
+| Held-out, 14 parts, after it | 14 | 0 | 0 | 0 |
 
 The held-out parts were chosen before the work began. Twelve passed when flush
 faces were finished. The rounded slot and the domed post then guided the work on
@@ -145,9 +181,8 @@ the vertices.
 gives the correct, different shape. Between about 1e-7 and 1e-9 it refuses, and
 below that it treats the radii as equal.
 
-**Cost.** Most parts build in 2 to 100 ms. The slowest in the gate is a plate with
-four holes and a bore, at about 370 ms. Near misses are slower, up to 5 s for the
-1e-6 case above. None of this has been optimized.
+**Cost.** Parts build in 2 to 100 ms. Near misses are slower, up to 5 s for the 1e-6
+case above.
 
 ## Results: first sprint
 
@@ -207,8 +242,9 @@ planes, cylinders, cones and spheres that cross cleanly, and that gradients of
 volume, area, centroid and vertices follow without per-operation rules.
 
 The second step adds that flush and touching faces follow from the same
-combination rule. It does not show anything about freeform surfaces. That is the
-largest remaining risk, so a short trial of it comes next.
+combination rule, and the freeform trial that a B-spline patch does too. An
+existing kernel is therefore not needed on the evidence so far. The trial does not
+cover the freeform cases listed above, and one family of tops is not every shape.
 
 ## Reproduce
 

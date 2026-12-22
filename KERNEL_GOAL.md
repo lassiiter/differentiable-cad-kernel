@@ -49,15 +49,15 @@ Each step finishes before the next begins, apart from fixes to wrong answers.
 | --- | --- | --- |
 | 1. Clean crossings | Planes, cylinders, cones, spheres | Done in the prototype |
 | 2. Coincident and tangent faces | Flush, shared and touching faces | Done. L-bracket, boss on plate and equal tee pass, and a rate that does not exist is reported as undefined |
-| 3. Freeform trial | Time-boxed: closest points and intersection for B-spline surfaces | A freeform block with a side hole and with a boss match references, or the failure is understood and written down |
+| 3. Freeform trial | Time-boxed: closest points and intersection for B-spline surfaces | Done. A freeform block with a side hole and with a boss match references, and so do 400 random variants |
 | 4. Meshing and Python | Mesh, names and gradients through the existing API | IDR programs run on the new core without edits |
 | 5. Construction | Sketch, extrude, revolve, sweep, loft, full freeform coverage | All carry derivatives with no rule per operation |
 | 6. Fillets, shells, offsets | Blends as surfaces with their own equations | Curved-edge fillets match references |
 | 7. Retire the old core | Move remaining callers | Special-case fields deleted |
 
 Step 2 comes first because flush faces occur in most real parts. Step 3 is the
-largest risk, so it is tried early. If it fails, stop and ask Tristan whether to
-use an existing kernel before starting step 4.
+largest risk, so it is tried early. It passed, so there is no need to
+ask Tristan about using an existing kernel.
 
 Until step 7, fix wrong answers in the old core but add no features to it, and do
 not convert its builders to automatic derivatives.

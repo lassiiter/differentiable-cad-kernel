@@ -1,9 +1,10 @@
 //! Primitive solids. Each is a list of surfaces plus the edges where they meet.
 
-use crate::curve::{settle, Curve};
+use crate::curve::{meet, settle, Curve};
 use crate::error::{Error, Result};
 use crate::scalar::{Real, Var};
 use crate::solid::{Coedge, Edge, Face, Solid, SurfaceRecord, Vertex};
+use crate::spline::Grid;
 use crate::surface::{Kind, Surface};
 use crate::vec3::{along, dot, sub, Bounds, P, V3};
 use std::rc::Rc;
@@ -21,6 +22,7 @@ fn frame(kind: Kind, origin: V3<Var>, x: P, z: P, a: Var, b: Var) -> Surface<Var
         z: z.map(Var::cst),
         a,
         b,
+        net: None,
     }
 }
 
@@ -39,6 +41,7 @@ fn face(surface: usize, loops: Vec<Vec<Coedge>>, bounds: Bounds) -> Face {
         loops,
         base: false,
         bounds,
+        outline: Default::default(),
     }
 }
 
@@ -128,6 +131,80 @@ pub fn block(feature: &str, size: [Var; 3]) -> Result<Solid> {
         let bounds = out.edge_bounds(&loops);
         out.faces.push(face(s, loops, bounds));
     }
+    Ok(out)
+}
+
+/// A box whose top is a freeform surface. The poles of the top stand evenly
+/// over the base at the given heights, row by row in y.
+pub fn terrain(
+    feature: &str,
+    size: [Var; 2],
+    degree: [usize; 2],
+    count: [usize; 2],
+    heights: &[Var],
+) -> Result<Solid> {
+    if (0..2).any(|k| degree[k] == 0 || count[k] <= degree[k])
+        || heights.len() != count[0] * count[1]
+    {
+        return Err(Error::InvalidInput("the net does not fit its degree"));
+    }
+    positive(&heights.iter().collect::<Vec<_>>())?;
+    let grid = Grid::uniform(degree, count);
+    let poles = (0..heights.len())
+        .map(|i| {
+            let at = |k: usize, i: usize| Var::cst(grid.greville(k, i)) * size[k].clone();
+            let (x, y) = (at(0, i % count[0]), at(1, i / count[0]));
+            [x, y, heights[i].clone()]
+        })
+        .collect();
+    let tallest = heights.iter().map(|h| h.v).fold(0.0, f64::max);
+    let mut out = block(feature, [size[0].clone(), size[1].clone(), tallest.into()])?;
+    let top = Surface::spline(Rc::new(grid), poles);
+    let name = &mut out.surfaces[5];
+    *name = SurfaceRecord {
+        shape: top.value(),
+        source: top,
+        name: std::mem::take(&mut name.name),
+    };
+    let shapes: Vec<Surface> = out.surfaces.iter().map(|s| s.shape.clone()).collect();
+    for v in out.vertices.iter_mut().filter(|v| v.on.contains(&5)) {
+        let s = [&shapes[v.on[0]], &shapes[v.on[1]], &shapes[v.on[2]]];
+        v.p[2] = shapes[5].point((v.p[0] > 0.0) as u8 as f64, (v.p[1] > 0.0) as u8 as f64)[2];
+        v.p = meet(s, v.p)?;
+    }
+    let mut room = out.bounds;
+    room.include(&out.bounds.lo, 0.01 * out.bounds.diagonal());
+    room.include(&out.bounds.hi, 0.01 * out.bounds.diagonal());
+    let tol = CURVE_TOL * out.bounds.diagonal();
+    for e in &mut out.edges {
+        let [a, b] = e.on.map(|s| &shapes[s]);
+        let [p, q] = e.ends.unwrap().map(|v| out.vertices[v].p);
+        if !e.on.contains(&5) {
+            let line = Curve::line(a, b, p, q);
+            e.range = (0.0, line.length());
+            e.curve = Rc::new(line);
+            continue;
+        }
+        let mut curve = Curve::trace(a, b, p, &room, tol)?;
+        let place = |c: &Curve, p: &P| -> Result<f64> {
+            let found = c.nearest(a, b, p, tol)?;
+            Ok(found.ok_or(Error::Inconsistent("rim missed a corner"))?.0)
+        };
+        let mut range = (place(&curve, &p)?, place(&curve, &q)?);
+        if range.0 > range.1 {
+            curve = curve.reversed();
+            range = (place(&curve, &p)?, place(&curve, &q)?);
+        }
+        e.range = range;
+        e.curve = Rc::new(curve);
+    }
+    for i in 0..out.faces.len() {
+        out.faces[i].bounds = match out.surfaces[out.faces[i].surface].shape.extent() {
+            Some(b) => b.overlap(&out.bounds, 0.0).unwrap_or(b),
+            None => out.edge_bounds(&out.faces[i].loops),
+        };
+    }
+    out.check()?;
     Ok(out)
 }
 

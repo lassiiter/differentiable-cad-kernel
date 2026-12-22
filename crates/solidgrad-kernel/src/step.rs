@@ -3,7 +3,7 @@
 use crate::curve::handle;
 use crate::error::Result;
 use crate::solid::Solid;
-use crate::surface::{Kind, Surface};
+use crate::surface::{Kind, Net, Surface};
 use crate::vec3::{along, dist, scale, P};
 use std::fmt::Write;
 
@@ -28,7 +28,42 @@ impl Writer {
         let (o, z, x) = (self.point(origin), self.direction(z), self.direction(x));
         self.put(format!("AXIS2_PLACEMENT_3D('',#{o},#{z},#{x})"))
     }
+    fn spline(&mut self, n: &Net) -> usize {
+        let row = n.grid.count(0);
+        let poles: Vec<usize> = n.poles.iter().map(|p| self.point(p)).collect();
+        // STEP lists poles by `u` first.
+        let net: Vec<String> = (0..row)
+            .map(|i| {
+                let column: Vec<usize> = poles[i..].iter().step_by(row).copied().collect();
+                format!("({})", refs(&column))
+            })
+            .collect();
+        let knots = [0, 1].map(|k| n.grid.breaks(k));
+        let repeats = [0, 1].map(|k| {
+            let count = |x: &f64| {
+                n.grid.knots[k]
+                    .iter()
+                    .filter(|y| *y == x)
+                    .count()
+                    .to_string()
+            };
+            knots[k].iter().map(count).collect::<Vec<_>>().join(",")
+        });
+        self.put(format!(
+            "B_SPLINE_SURFACE_WITH_KNOTS('',{},{},({}),.UNSPECIFIED.,.F.,.F.,.F.,({}),({}),({}),({}),.UNSPECIFIED.)",
+            n.grid.degree[0],
+            n.grid.degree[1],
+            net.join(","),
+            repeats[0],
+            repeats[1],
+            numbers(&knots[0]),
+            numbers(&knots[1]),
+        ))
+    }
     fn surface(&mut self, s: &Surface) -> usize {
+        if let Some(n) = &s.net {
+            return self.spline(n);
+        }
         // STEP cones need a positive half-angle.
         let flip = s.kind == Kind::Cone && s.b < 0.0;
         let z = scale(&s.z, &if flip { -1.0 } else { 1.0 });
@@ -39,6 +74,7 @@ impl Writer {
             Kind::Cylinder => format!("CYLINDRICAL_SURFACE('',#{at},{a})"),
             Kind::Cone => format!("CONICAL_SURFACE('',#{at},{a},{})", real(s.b.abs())),
             Kind::Sphere => format!("SPHERICAL_SURFACE('',#{at},{a})"),
+            Kind::Spline => unreachable!("handled above"),
         })
     }
 }

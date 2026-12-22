@@ -67,6 +67,20 @@ pub fn settle(a: &Surface, b: &Surface, mut x: P, through: &P, dir: &P) -> Optio
     (last <= 1e-12 * scale).then_some(x)
 }
 
+/// Polish the common point of three surfaces.
+pub fn meet(s: [&Surface; 3], mut x: P) -> Result<P> {
+    for _ in 0..6 {
+        let q = s.map(|s| s.project(&x));
+        let rows = [q[0].normal, q[1].normal, q[2].normal];
+        let step = solve3(&rows, q.map(|q| -q.distance)).ok_or(Error::Tangent { at: x })?;
+        x = add(&x, &step);
+        if norm(&step) < 1e-15 * (1.0 + norm(&x)) {
+            break;
+        }
+    }
+    Ok(x)
+}
+
 /// Whether bounded normal change proves that the surfaces cross cleanly within
 /// `r` of `c`. Then every plane slice across the curve holds at most one curve
 /// point, so the ball contains one arc and no hidden loop.

@@ -568,3 +568,57 @@ fn parting_a_junction_leaves_area_without_a_rate() {
         assert_eq!(solid.vertex_rate(0).unwrap()[i], None);
     }
 }
+
+/// A 40 by 30 block with a wavy bicubic top, `a` high.
+fn wavy(h: &Var, a: &Var) -> Solid {
+    let heights: Vec<Var> = (0..30)
+        .map(|k| {
+            let (i, j) = ((k % 6) as f64, (k / 6) as f64);
+            let wave = (1.3 * i + 0.4).sin() * (0.9 * j - 0.3).cos();
+            h.clone() + a.clone() * Var::from(wave)
+        })
+        .collect();
+    terrain("top", [40.0.into(), 30.0.into()], [3, 3], [6, 5], &heights).unwrap()
+}
+
+/// Freeform faces, alone, cut by a cylinder and cut by each other.
+#[test]
+fn freeform_blocks_are_right() {
+    let p = Var::parameters(&[12.0, 3.0, 4.0]);
+    let rod = |by: [f64; 3]| {
+        let rod = cylinder("rod", p[2].clone(), 30.0.into()).unwrap();
+        rod.moved([1.0, 0.0, 0.0], 0.0.into(), by.map(Var::from))
+    };
+    let block = wavy(&p[0], &p[1]);
+    let m = block.measure().unwrap();
+    // From integrating the polynomial top exactly.
+    close(m.volume.value, 14393.19245459741, 1e-14, "volume");
+    close(m.centroid[2].value, 6.0316178203964474, 1e-13, "centroid");
+    close(m.volume.gradient[0].unwrap(), 1200.0, 1e-13, "volume rate");
+
+    let hole = boolean(&block, &rod([20.0, 14.0, -5.0]), Op::Difference).unwrap();
+    let shape = (hole.faces.len(), hole.edges.len(), hole.euler());
+    assert_eq!(shape, (7, 14, 0));
+    let m = hole.measure().unwrap();
+    let left = 1200.0 - 16.0 * PI;
+    close(m.volume.gradient[0].unwrap(), left, 1e-12, "hole rate");
+    let boss = boolean(&block, &rod([20.0, 14.0, 5.0]), Op::Union).unwrap();
+    assert_eq!((boss.faces.len(), boss.edges.len()), (8, 14));
+    // The boss fills the hole and reaches a height of 35.
+    let both = m.volume.value + 35.0 * 16.0 * PI;
+    close(boss.measure().unwrap().volume.value, both, 1e-12, "boss");
+
+    let still = [0.0; 3].map(Var::from);
+    let z = [0.0, 0.0, 1.0];
+    let lid = wavy(&p[0], &p[1])
+        .moved(z, 0.0.into(), [(-20.0).into(), (-15.0).into(), 0.0.into()])
+        .moved(z, (PI / 2.0).into(), still)
+        .moved(z, 0.0.into(), [20.0.into(), 15.0.into(), 0.7.into()]);
+    let volume = |op| {
+        let solid = boolean(&block, &lid, op).unwrap();
+        solid.measure().unwrap().volume.value
+    };
+    let sum = 2.0 * block.measure().unwrap().volume.value;
+    let parts = volume(Op::Union) + volume(Op::Intersection);
+    close(parts, sum, 1e-12, "union and intersection");
+}

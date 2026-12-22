@@ -5,7 +5,7 @@
 //! ```
 //!
 //! Numbers and `p0, p1, ...` push values. `+ - * /` combine two values.
-//! `block`, `cylinder`, `cone` and `sphere` make solids from their dimensions.
+//! `block`, `cylinder`, `cone`, `sphere` and `terrain` make solids from their dimensions.
 //! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
 //! and `common` combine two solids.
 
@@ -62,6 +62,18 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
             "cone" => {
                 let [a, b, h] = st.numbers();
                 cone(&name, a, b, h)?
+            }
+            "terrain" => {
+                // A wavy top over a 6 by 5 net, `a` high and `h` on average.
+                let [w, d, h, a] = st.numbers();
+                let wave = |k: usize| {
+                    let (i, j) = ((k % 6) as f64, (k / 6) as f64);
+                    (1.3 * i + 0.4).sin() * (0.9 * j - 0.3).cos()
+                };
+                let heights: Vec<Var> = (0..30)
+                    .map(|k| h.clone() + a.clone() * Var::from(wave(k)))
+                    .collect();
+                terrain(&name, [w, d], [3, 3], [6, 5], &heights)?
             }
             "sphere" => sphere(&name, st.number())?,
             "shift" => {

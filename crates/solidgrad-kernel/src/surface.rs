@@ -1,11 +1,13 @@
 //! Surfaces. Everything outside this file uses only the shared interface.
 
 use crate::scalar::{Jet, Real};
-use crate::vec3::{add, cross, dot, norm, scale, sub, P, V3};
+use crate::spline::{Grid, Tree};
+use crate::vec3::{add, along, cross, dot, norm, scale, sub, Bounds, P, V3};
 use std::f64::consts::{FRAC_PI_2, TAU};
+use std::rc::Rc;
 
-/// Numbers that define a surface: a frame and up to two dimensions.
-pub const PARAMS: usize = 14;
+/// Numbers that define a surface with a frame: the frame and two dimensions.
+const FRAME: usize = 14;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -16,6 +18,17 @@ pub enum Kind {
     Cone,
     /// Radius `a`.
     Sphere,
+    /// Shaped by its net of poles. The frame is not used.
+    Spline,
+}
+
+/// The poles of a freeform surface.
+#[derive(Clone, Debug)]
+pub struct Net<T = f64> {
+    pub grid: Rc<Grid>,
+    pub poles: Vec<V3<T>>,
+    /// Present on plain numbers only.
+    tree: Option<Rc<Tree>>,
 }
 
 /// A surface in the right-handed frame `x, y, z` at `origin`.
@@ -28,6 +41,7 @@ pub struct Surface<T = f64> {
     pub z: V3<T>,
     pub a: T,
     pub b: T,
+    pub net: Option<Net<T>>,
 }
 
 /// The closest point of a surface.
@@ -40,19 +54,27 @@ pub struct Projection {
     pub normal: P,
 }
 
-/// Position and tangents, each with its derivative in every surface parameter.
+/// Position and tangents, with how they change with the surface parameters.
 pub struct Motion {
     pub p: P,
     pub su: P,
     pub sv: P,
-    pub dp: [P; PARAMS],
-    pub dsu: [P; PARAMS],
-    pub dsv: [P; PARAMS],
+    /// Only the parameters that matter at this point.
+    pub rates: Vec<Rate>,
+}
+
+/// Derivatives of position and tangents in one surface parameter.
+pub struct Rate {
+    pub param: usize,
+    pub p: P,
+    pub su: P,
+    pub sv: P,
 }
 
 impl<T: Real> Surface<T> {
-    /// The defining map. Values and all derivatives come from this function.
-    pub fn point(&self, u: T, v: T) -> V3<T> {
+    /// The defining map of every surface with a frame. Values and all
+    /// derivatives come from this function.
+    fn map(&self, u: T, v: T) -> V3<T> {
         let (i, j, k) = match self.kind {
             Kind::Plane => (u, v, T::cst(0.0)),
             Kind::Cylinder => {
@@ -71,12 +93,55 @@ impl<T: Real> Surface<T> {
                 let r = cv * self.a.clone();
                 (c * r.clone(), s * r, sv * self.a.clone())
             }
+            Kind::Spline => unreachable!("a freeform surface is evaluated from its net"),
         };
         let plane = add(&scale(&self.x, &i), &scale(&self.y, &j));
         add(&self.origin, &add(&plane, &scale(&self.z, &k)))
     }
 
-    pub fn params(&self) -> [T; PARAMS] {
+    /// A freeform surface from its poles.
+    pub fn spline(grid: Rc<Grid>, poles: Vec<V3<T>>) -> Self {
+        let zero = || std::array::from_fn(|_| T::cst(0.0));
+        Surface {
+            kind: Kind::Spline,
+            origin: poles[0].clone(),
+            x: zero(),
+            y: zero(),
+            z: zero(),
+            a: T::cst(0.0),
+            b: T::cst(0.0),
+            net: Some(Net {
+                grid,
+                poles,
+                tree: None,
+            }),
+        }
+    }
+
+    /// Every number that defines the surface.
+    pub fn params(&self) -> Vec<T> {
+        match &self.net {
+            Some(n) => n.poles.iter().flatten().cloned().collect(),
+            None => self.frame().to_vec(),
+        }
+    }
+
+    /// The surface after a rigid motion, given what it does to a direction.
+    pub fn moved(&self, turn: impl Fn(&V3<T>) -> V3<T>, by: &V3<T>) -> Self {
+        let place = |p: &V3<T>| add(&turn(p), by);
+        if let Some(n) = &self.net {
+            return Self::spline(n.grid.clone(), n.poles.iter().map(place).collect());
+        }
+        Surface {
+            origin: place(&self.origin),
+            x: turn(&self.x),
+            y: turn(&self.y),
+            z: turn(&self.z),
+            ..self.clone()
+        }
+    }
+
+    fn frame(&self) -> [T; FRAME] {
         let frame = [&self.origin, &self.x, &self.y, &self.z];
         std::array::from_fn(|i| match i {
             12 => self.a.clone(),
@@ -85,7 +150,7 @@ impl<T: Real> Surface<T> {
         })
     }
 
-    pub fn from_params(kind: Kind, p: [T; PARAMS]) -> Self {
+    fn from_frame(kind: Kind, p: [T; FRAME]) -> Self {
         let v = |k: usize| std::array::from_fn(|i| p[3 * k + i].clone());
         Surface {
             kind,
@@ -95,6 +160,7 @@ impl<T: Real> Surface<T> {
             z: v(3),
             a: p[12].clone(),
             b: p[13].clone(),
+            net: None,
         }
     }
 
@@ -117,8 +183,25 @@ impl<T: Real> Surface<T> {
     }
 
     pub fn value(&self) -> Surface<f64> {
-        Surface::from_params(self.kind, self.params().map(|p| p.val()))
+        if let Some(n) = &self.net {
+            let poles: Vec<P> = n
+                .poles
+                .iter()
+                .map(|p| [0, 1, 2].map(|i| p[i].val()))
+                .collect();
+            let tree = Tree::new((*n.grid).clone(), poles.clone());
+            let mut out = Surface::spline(n.grid.clone(), poles);
+            out.net.as_mut().unwrap().tree = Some(Rc::new(tree));
+            return out;
+        }
+        Surface::from_frame(self.kind, self.frame().map(|p| p.val()))
     }
+}
+
+/// How fast `u` changes when moving along `t` in the tangent plane.
+pub fn u_rate(su: &P, sv: &P, t: &P) -> f64 {
+    let (a, b, c) = (dot(su, su), dot(su, sv), dot(sv, sv));
+    (dot(su, t) * c - dot(sv, t) * b) / (a * c - b * b)
 }
 
 /// How far a unit vector can turn when its foot moves `r` at distance `d`
@@ -132,7 +215,35 @@ fn turn(r: f64, d: f64) -> f64 {
 }
 
 impl Surface<f64> {
+    /// The net and its search tree, for a freeform surface.
+    fn freeform(&self) -> Option<(&Net, &Tree)> {
+        let n = self.net.as_ref()?;
+        Some((n, n.tree.as_ref().expect("a plain surface has its tree")))
+    }
+
+    pub fn point(&self, u: f64, v: f64) -> P {
+        match self.freeform() {
+            Some((n, _)) => {
+                let w = n.grid.weights(u, v);
+                let sum = |s: P, (i, w): &(usize, [f64; 3])| along(&s, w[0], &n.poles[*i]);
+                w.iter().fold([0.0; 3], sum)
+            }
+            None => self.map(u, v),
+        }
+    }
+
+    /// The closest point of the surface. Far from a freeform surface the
+    /// distance can be only a lower bound.
     pub fn project(&self, q: &P) -> Projection {
+        if let Some((_, tree)) = self.freeform() {
+            let f = tree.foot(q);
+            return Projection {
+                u: f.u,
+                v: f.v,
+                distance: f.distance,
+                normal: f.normal,
+            };
+        }
         let w = sub(q, &self.origin);
         let (i, j, k) = (dot(&w, &self.x), dot(&w, &self.y), dot(&w, &self.z));
         let rho = i.hypot(j);
@@ -159,6 +270,7 @@ impl Surface<f64> {
                 };
                 (j.atan2(i), k.atan2(rho), d - self.a, n)
             }
+            Kind::Spline => unreachable!("handled above"),
         };
         let normal =
             std::array::from_fn(|m| n[0] * self.x[m] + n[1] * self.y[m] + n[2] * self.z[m]);
@@ -172,6 +284,9 @@ impl Surface<f64> {
 
     /// Largest change of the projected normal within distance `r` of `q`.
     pub fn normal_change(&self, q: &P, r: f64) -> f64 {
+        if let Some((_, tree)) = self.freeform() {
+            return tree.normal_change(q, r);
+        }
         let w = sub(q, &self.origin);
         let rho = dot(&w, &self.x).hypot(dot(&w, &self.y));
         match self.kind {
@@ -179,26 +294,39 @@ impl Surface<f64> {
             Kind::Cylinder => turn(r, rho),
             Kind::Cone => self.b.cos() * turn(r, rho),
             Kind::Sphere => turn(r, norm(&w)),
+            Kind::Spline => unreachable!("handled above"),
         }
     }
 
     /// Period of `u`, when the surface closes on itself.
     pub fn period(&self) -> Option<f64> {
-        (self.kind != Kind::Plane).then_some(TAU)
+        (!matches!(self.kind, Kind::Plane | Kind::Spline)).then_some(TAU)
     }
 
     /// Where integration in `v` starts, and the far end if `v` is bounded.
     pub fn v_range(&self) -> (f64, Option<f64>) {
         match self.kind {
             Kind::Sphere => (-FRAC_PI_2, Some(FRAC_PI_2)),
+            Kind::Spline => (self.breaks(1)[0], None),
             _ => (0.0, None),
         }
+    }
+
+    /// Parameters where the surface is not smooth to all orders.
+    pub fn breaks(&self, k: usize) -> Vec<f64> {
+        self.net.as_ref().map_or(vec![], |n| n.grid.breaks(k))
+    }
+
+    /// A box around the whole surface, if it is freeform.
+    pub fn extent(&self) -> Option<Bounds> {
+        self.freeform().map(|(_, tree)| tree.bounds())
     }
 
     /// Gauss points that integrate this surface's moments in `v`.
     pub fn v_order(&self) -> usize {
         match self.kind {
             Kind::Sphere => 24,
+            Kind::Spline => 10,
             _ => 4,
         }
     }
@@ -222,34 +350,63 @@ impl Surface<f64> {
     }
 
     pub fn tangents(&self, u: f64, v: f64) -> (P, P) {
-        let lift = Surface::from_params(self.kind, self.params().map(Jet::<f64, 2>::cst));
-        let p = lift.point(Jet::variable(u, 0), Jet::variable(v, 1));
+        if let Some((_, tree)) = self.freeform() {
+            return tree.tangents(u, v);
+        }
+        let lift = Surface::from_frame(self.kind, self.frame().map(Jet::<f64, 2>::cst));
+        let p = lift.map(Jet::variable(u, 0), Jet::variable(v, 1));
         let col = |k: usize| std::array::from_fn(|i| p[i].d[k]);
         (col(0), col(1))
     }
 
     pub fn motion(&self, u: f64, v: f64) -> Motion {
-        type Inner = Jet<f64, PARAMS>;
+        if let Some((n, _)) = self.freeform() {
+            let mut out = Motion {
+                p: [0.0; 3],
+                su: [0.0; 3],
+                sv: [0.0; 3],
+                rates: Vec::new(),
+            };
+            for (i, [w, wu, wv]) in n.grid.weights(u, v) {
+                let pole = &n.poles[i];
+                out.p = along(&out.p, w, pole);
+                out.su = along(&out.su, wu, pole);
+                out.sv = along(&out.sv, wv, pole);
+                for k in 0..3 {
+                    let axis = |w: f64| std::array::from_fn(|m| if m == k { w } else { 0.0 });
+                    out.rates.push(Rate {
+                        param: 3 * i + k,
+                        p: axis(w),
+                        su: axis(wu),
+                        sv: axis(wv),
+                    });
+                }
+            }
+            return out;
+        }
+        type Inner = Jet<f64, FRAME>;
         let mut i = 0;
-        let params = self.params().map(|p| {
+        let params = self.frame().map(|p| {
             i += 1;
             Jet::<Inner, 2>::from_inner(Inner::variable(p, i - 1))
         });
-        let p = Surface::from_params(self.kind, params).point(
+        let p = Surface::from_frame(self.kind, params).map(
             Jet::variable(Inner::cst(u), 0),
             Jet::variable(Inner::cst(v), 1),
         );
-        let grid = |f: &dyn Fn(usize) -> Inner| -> [P; PARAMS] {
-            let c: [Inner; 3] = std::array::from_fn(f);
-            std::array::from_fn(|k| std::array::from_fn(|i| c[i].d[k]))
-        };
+        let slopes = |f: &dyn Fn(usize) -> f64| -> P { std::array::from_fn(f) };
         Motion {
-            p: std::array::from_fn(|i| p[i].v.v),
-            su: std::array::from_fn(|i| p[i].d[0].v),
-            sv: std::array::from_fn(|i| p[i].d[1].v),
-            dp: grid(&|i| p[i].v),
-            dsu: grid(&|i| p[i].d[0]),
-            dsv: grid(&|i| p[i].d[1]),
+            p: slopes(&|i| p[i].v.v),
+            su: slopes(&|i| p[i].d[0].v),
+            sv: slopes(&|i| p[i].d[1].v),
+            rates: (0..FRAME)
+                .map(|k| Rate {
+                    param: k,
+                    p: slopes(&|i| p[i].v.d[k]),
+                    su: slopes(&|i| p[i].d[0].d[k]),
+                    sv: slopes(&|i| p[i].d[1].d[k]),
+                })
+                .collect(),
         }
     }
 }

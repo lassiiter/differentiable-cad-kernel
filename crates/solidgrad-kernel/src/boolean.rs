@@ -5,12 +5,12 @@
 //! around the curve. Combining the wedges says what the result looks like
 //! there, whether faces cross, lie flush or continue smoothly.
 
-use crate::curve::Curve;
+use crate::curve::{meet, Curve};
 use crate::error::{Error, Result};
 use crate::intersect::{crossings, intersect_where, Bound, Path};
 use crate::primitive::CURVE_TOL;
 use crate::solid::{Coedge, Edge, Face, Kink, Place, Solid, Tolerance, Vertex};
-use crate::surface::Surface;
+use crate::surface::{Kind, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, unit, Bounds, P};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
@@ -405,20 +405,6 @@ fn clear_start(path: &Bound, e: &Edge, s: &Surface, tol: Tolerance) -> Result<(f
         }
     }
     Ok(e.range)
-}
-
-/// Polish the common point of three surfaces.
-fn meet(s: [&Surface; 3], mut x: P) -> Result<P> {
-    for _ in 0..6 {
-        let q = s.map(|s| s.project(&x));
-        let rows = [q[0].normal, q[1].normal, q[2].normal];
-        let step = solve3(&rows, q.map(|q| -q.distance)).ok_or(Error::Tangent { at: x })?;
-        x = add(&x, &step);
-        if norm(&step) < 1e-15 * (1.0 + norm(&x)) {
-            break;
-        }
-    }
-    Ok(x)
 }
 
 /// Trace the curves where faces of the two solids cross, and find the points
@@ -1045,6 +1031,7 @@ fn assemble(
                 loops,
                 base,
                 bounds,
+                outline: Default::default(),
             },
         )?;
     }
@@ -1209,6 +1196,7 @@ fn split_face(out: &mut Solid, whole: Face) -> Result<()> {
         .enumerate()
         .flat_map(|(i, l)| l.iter().map(move |_| i))
         .collect();
+    let outline = out.outline(&s, whole.sense, &coedges)?;
     let n = whole.loops.len();
     // Group `n` is the part that contains the base of the surface.
     let mut group: Vec<usize> = (0..=n).collect();
@@ -1223,7 +1211,7 @@ fn split_face(out: &mut Solid, whole: Face) -> Result<()> {
         // The face lies below this loop. Whatever is met first going down
         // bounds the same piece.
         for u in us {
-            let rungs = out.rungs(&s, whole.sense, &coedges, u)?;
+            let rungs = out.rungs(&s, &outline, u)?;
             let Some(k) = rungs.iter().position(|r| owner[r.coedge] == i) else {
                 continue;
             };
@@ -1256,7 +1244,7 @@ fn split_face(out: &mut Solid, whole: Face) -> Result<()> {
         }
         let loops: Vec<_> = members.iter().map(|&i| whole.loops[i].clone()).collect();
         // A flat face lies within its edges. A curved one can bulge past them.
-        let bounds = if s.period().is_none() {
+        let bounds = if s.kind == Kind::Plane {
             out.edge_bounds(&loops)
         } else {
             whole.bounds
@@ -1265,6 +1253,7 @@ fn split_face(out: &mut Solid, whole: Face) -> Result<()> {
             loops,
             base,
             bounds,
+            outline: Default::default(),
             ..whole
         });
     }

@@ -459,3 +459,40 @@ fn every_branch_is_found() {
     assert_eq!(found.len(), 2);
     assert!(found.iter().all(|c| c.closed));
 }
+
+/// A tangent side is an edge between two faces that cannot define a curve.
+#[test]
+fn tangent_faces_join_at_an_existing_edge() {
+    let p = Var::parameters(&[4.0, 14.0]);
+    let (r, l) = (p[0].clone(), p[1].clone());
+    let place = |s: Solid, by: [Var; 3]| s.moved([1.0, 0.0, 0.0], 0.0.into(), by);
+    let two = Var::from(2.0);
+    let bar = block("bar", [l.clone(), two * r.clone(), 8.0.into()]).unwrap();
+    let bar = place(bar, [0.0.into(), -r.clone(), 0.0.into()]);
+    let left = cylinder("left", r.clone(), 8.0.into()).unwrap();
+    let right = cylinder("right", r, 8.0.into()).unwrap();
+    let right = place(right, [l, 0.0.into(), 0.0.into()]);
+    let slot = boolean(&boolean(&bar, &left, Op::Union).unwrap(), &right, Op::Union).unwrap();
+    assert_eq!(
+        (slot.faces.len(), slot.edges.len(), slot.euler()),
+        (6, 12, 2)
+    );
+    let m = slot.measure().unwrap();
+    let (r, l) = (4.0, 14.0);
+    close(
+        m.volume.value,
+        8.0 * (2.0 * r * l + PI * r * r),
+        1e-13,
+        "volume",
+    );
+    close(
+        m.volume.gradient[0].unwrap(),
+        8.0 * (2.0 * l + 2.0 * PI * r),
+        1e-12,
+        "radius",
+    );
+    let area = |r: f64, l: f64| 2.0 * (2.0 * r * l + PI * r * r) + 8.0 * (2.0 * l + 2.0 * PI * r);
+    close(m.area.value, area(r, l), 1e-13, "area");
+    let rate = (area(r + 1.0, l) - area(r - 1.0, l)) / 2.0;
+    close(m.area.gradient[0].unwrap(), rate, 1e-11, "area rate");
+}

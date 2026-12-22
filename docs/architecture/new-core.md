@@ -1,7 +1,7 @@
 # New geometry core
 
-Status: prototype on `claude/new-core`, in `crates/solidgrad-kernel`. Both target
-parts pass. It has no dependency on the current B-rep, Boolean or gradient crates,
+Status: on `claude/new-core`, in `crates/solidgrad-kernel`. Clean crossings, flush
+faces and touching faces work. Freeform surfaces are next. It has no dependency on the current B-rep, Boolean or gradient crates,
 and nothing in production calls it.
 
 ## Success criteria, set before implementation
@@ -18,7 +18,7 @@ refuses, and a pipe tee, which it builds with a 728-edge polyline.
    is included because, unlike volume, its rate depends on how edges move.
 4. **No special cases.** No type or field named after a feature or a surface
    pair, and no branch in the intersection or Boolean code on a surface type.
-5. **Honest refusal.** Tangent or coincident input returns an error.
+5. **Honest refusal.** Input the core cannot decide returns an error.
 
 Parts that were not used to develop the code are run once it passes, and their
 results are reported whether or not they succeed.
@@ -48,6 +48,8 @@ by at most the distance travelled.
   touch that surface. It is discarded.
 - A box is accepted when bounded normal change proves the two surfaces cross
   cleanly throughout. The curve there is a single arc with no hidden loop.
+- Two nearly parallel surfaces are compared directly. The difference of their
+  distances changes slowly, so a small gap is enough to rule out a meeting.
 - Anything else is split. A box still undecided at the size floor is reported as
   tangent or coincident, with its location. It is never guessed.
 
@@ -71,21 +73,70 @@ Gradients never pass through a decision.
 
 ## Boolean
 
-1. Intersect each edge with the other solid's faces. Each hit is one shared vertex.
-2. Trace each pair of surfaces once and cut the curve at those vertices.
-3. Keep or drop each piece with the inside/outside test.
-4. Link the kept pieces into loops, and group loops into faces.
+1. Give surfaces that coincide one shared identity, so the rest of the algorithm
+   never compares two copies of the same plane or cylinder.
+2. Intersect each edge with the other solid's faces. Each hit is one shared vertex.
+3. Trace each pair of surfaces once. Cut these curves, and all existing edges, at
+   every vertex that lies on them.
+4. On each piece, list the wedges of material that both solids have around it and
+   combine them. Two remaining faces make an edge. One surface continuing through
+   makes no edge. Four or more faces would be non-manifold, and are refused.
+5. Join pieces that continue each other smoothly, link them into loops, and group
+   loops into faces.
 
-## Not covered by the prototype
+Step 4 has no separate rule for flush or touching faces. Where two faces leave an
+edge at the same angle, their curvature decides which is on the outside.
 
-- Coincident and tangent faces. They are refused and need their own design.
+**Touching faces.** An edge where two faces are tangent cannot be defined by those
+two faces. It keeps the pair of surfaces that first defined it, and records the
+two faces it separates. Around such an edge there is a measured distance within
+which the gap can only grow, so nothing else needs to be searched there.
+
+**Undefined rates.** Where faces are flush, growing and shrinking a parameter can
+give different rates. The gradient entry is then `None`. A flag is raised whenever
+the two faces move differently, so a rate that does exist can sometimes be
+reported as undefined. It is never reported wrongly as defined.
+
+**Tolerance.** Points within 1e-9 of the model size coincide, and points further
+apart than 1e-7 do not. Anything between is refused.
+
+## Not covered yet
+
+- Two surfaces that touch where neither solid has an edge, such as a tee with two
+  equal radii. The edges cross at a point where the surfaces are tangent. Refused.
 - Freeform surfaces. They fit the interface, but `project` must return a reliable
   global closest point, which is the hard part and is unproven here.
 - Fillets, shells, sketches, meshing and the Python API.
 - Warnings before a topology change. The trace already measures how close two
   surfaces are to tangency, which is one of the needed signals.
 
-## Results
+## Results: flush and touching faces
+
+`validation/occt/gate.py` builds 40 everyday parts in the core and in Open CASCADE
+and compares faces, edges, volume, area, centroid, every gradient and the
+exported STEP file.
+
+| | Correct | Refused | Needs a later step | Wrong |
+| --- | --- | --- | --- | --- |
+| Evaluation, 26 parts, before this step | 12 | 3 | 11 | 0 |
+| Evaluation, 26 parts, now | 15 | 0 | 11 | 0 |
+| Held-out, 14 parts, before this step | 0 | 14 | 0 | 0 |
+| Held-out, 14 parts, now | 14 | 0 | 0 | 0 |
+
+The held-out parts were chosen before the work began. Twelve passed when flush
+faces were finished. The rounded slot and the domed post then guided the work on
+touching faces, so they no longer count as unseen.
+
+**Random variants.** 50 variants of each of 35 parts, 1,750 in all, drawn after
+the code was finished: 1,700 match, 50 are refused and none are wrong. All 50 refusals are
+the equal-radius tee. One evaluation part, the off-axis ball end, differs from
+Open CASCADE by 1e-8 in value and 5e-6 in gradient. The core's own rebuilds settle
+that difference in its favour.
+
+**Cost.** Most parts build in 2 to 100 ms. The slowest, a plate with four holes
+and a bore, takes about 370 ms. None of this has been optimized.
+
+## Results: first sprint
 
 Both target parts meet every criterion. Rows are relative differences from Open
 CASCADE 7.9.3. Gradient rows give the worst design parameter, measured against
@@ -142,16 +193,15 @@ It shows that one intersection method, with no code for surface pairs, handles
 planes, cylinders, cones and spheres that cross cleanly, and that gradients of
 volume, area, centroid and vertices follow without per-operation rules.
 
-It does not show that the core handles everyday parts. Two of the three refusals
-are ordinary shapes, and faces that lie flush are common in real CAD. **Coincident
-faces are the next problem to solve**, before freeform surfaces or fillets.
+The second step adds that flush and touching faces follow from the same
+combination rule. It does not show anything about freeform surfaces. That is the
+largest remaining risk, so a short trial of it comes next.
 
 ## Reproduce
 
 ```bash
 cargo test --release -p solidgrad-kernel
-cargo build --release -p solidgrad-kernel --example part
-python validation/occt/new_core.py target/review/new-core
-python validation/occt/new_core.py target/review/new-core --sweep 60 0
-python validation/occt/new_core.py target/review/new-core --sweep 80 1000
+cargo build --release -p solidgrad-kernel --example calc
+python validation/occt/gate.py target/review/gate
+python validation/occt/gate.py target/review/gate --sweep 50 9000
 ```

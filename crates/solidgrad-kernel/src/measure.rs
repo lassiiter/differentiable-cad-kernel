@@ -52,8 +52,24 @@ fn gauss(n: usize) -> Vec<(f64, f64)> {
         .collect()
 }
 
+/// A sum that keeps the rounding error of each addition.
+#[derive(Clone, Copy, Default)]
+struct Total {
+    sum: f64,
+    lost: f64,
+}
+
+impl Total {
+    fn add(&mut self, x: f64) {
+        let sum = self.sum + x;
+        let kept = sum - self.sum;
+        self.lost += (self.sum - (sum - kept)) + (x - kept);
+        self.sum = sum;
+    }
+}
+
 struct Sums {
-    value: Row,
+    value: [Total; OUTPUTS],
     /// Per surface, per surface parameter.
     adjoint: Vec<[Row; PARAMS]>,
 }
@@ -68,10 +84,10 @@ impl Sums {
             return;
         }
         let flux = scale(&n, &(weight * sense));
-        self.value[0] += dot(&m.p, &flux) / 3.0;
-        self.value[1] += weight * size;
+        self.value[0].add(dot(&m.p, &flux) / 3.0);
+        self.value[1].add(weight * size);
         for (i, f) in flux.iter().enumerate() {
-            self.value[2 + i] += 0.5 * m.p[i] * m.p[i] * f;
+            self.value[2 + i].add(0.5 * m.p[i] * m.p[i] * f);
         }
         let up = scale(&n, &(1.0 / size));
         for (k, row) in self.adjoint[face].iter_mut().enumerate() {
@@ -89,7 +105,7 @@ impl Sums {
 impl Solid {
     pub fn measure(&self) -> Result<Measure> {
         let mut sums = Sums {
-            value: [0.0; OUTPUTS],
+            value: [Total::default(); OUTPUTS],
             adjoint: vec![[[0.0; OUTPUTS]; PARAMS]; self.surfaces.len()],
         };
         let along_edge = gauss(8);
@@ -159,19 +175,26 @@ impl Solid {
         ds: f64,
         sums: &mut Sums,
     ) {
-        let other = if on[0] == face { on[1] } else { on[0] };
-        let s = &self.surfaces[other].shape;
-        let q = s.project(p);
         let n = self.surfaces[face].shape.project(p).normal;
         // `way` combines the walking direction and the face's sense, so this
         // points out of the face whichever side of the surface is outside.
         let out = scale(&cross(&n, tangent), &-way);
-        let (c, sine) = (dot(&n, &q.normal), dot(&out, &q.normal));
-        let theirs = s.motion(q.u, q.v);
         for k in 0..PARAMS {
-            sums.adjoint[other][k][1] += ds * dot(&q.normal, &theirs.dp[k]) / sine;
-            let own = -c / sine * dot(&n, &m.dp[k]) - dot(&out, &m.dp[k]);
-            sums.adjoint[face][k][1] += ds * own;
+            sums.adjoint[face][k][1] -= ds * dot(&out, &m.dp[k]);
+        }
+        // The edge moves so as to stay on both surfaces that define it.
+        let feet = on.map(|s| self.surfaces[s].shape.project(p));
+        let [a, b] = feet.map(|q| q.normal);
+        let c = dot(&a, &b);
+        let det = 1.0 - c * c;
+        let (x, y) = (dot(&out, &a), dot(&out, &b));
+        let share = [(x - c * y) / det, (y - c * x) / det];
+        for i in 0..2 {
+            let motion = self.surfaces[on[i]].shape.motion(feet[i].u, feet[i].v);
+            for k in 0..PARAMS {
+                let swept = dot(&feet[i].normal, &motion.dp[k]);
+                sums.adjoint[on[i]][k][1] += ds * share[i] * swept;
+            }
         }
     }
 
@@ -195,12 +218,13 @@ impl Solid {
                 .map(|i| (!kinked(i, area)).then(|| rate(&grad[i])))
                 .collect(),
         };
-        let volume = sums.value[0];
+        let value = sums.value.map(|t| t.sum + t.lost);
+        let volume = value[0];
         Measure {
             volume: quantity(volume, false, &|g| g[0]),
-            area: quantity(sums.value[1], true, &|g| g[1]),
+            area: quantity(value[1], true, &|g| g[1]),
             centroid: [2, 3, 4].map(|o| {
-                let value = sums.value[o] / volume;
+                let value = value[o] / volume;
                 quantity(value, false, &|g| (g[o] - value * g[0]) / volume)
             }),
         }

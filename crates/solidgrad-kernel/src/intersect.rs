@@ -13,6 +13,17 @@ const FLOOR: f64 = 1e-5;
 /// Padding for rounding in otherwise exact bounds, relative to the model size.
 const ROUNDING: f64 = 1e-12;
 
+/// Whether a gap between nearly parallel surfaces stays open within `r` of `c`.
+/// The difference of the two distances vanishes wherever the surfaces meet, and
+/// changes slowly where the normals agree.
+fn apart(a: &Surface, b: &Surface, c: &P, r: f64) -> bool {
+    let (pa, pb) = (a.project(c), b.project(c));
+    let flip = dot(&pa.normal, &pb.normal).signum();
+    let gap = (pa.distance - flip * pb.distance).abs();
+    let turn = dist(&pa.normal, &scale(&pb.normal, &flip));
+    gap > r * (turn + a.normal_change(c, r) + b.normal_change(c, r))
+}
+
 /// The nearest point of both surfaces, moving only along their normals.
 fn drop_onto(a: &Surface, b: &Surface, mut x: P, limit: f64) -> Option<P> {
     let start = x;
@@ -64,7 +75,8 @@ pub fn intersect_where(
         let c = cell.center();
         let r = 0.5 * cell.diagonal();
         let reach = r + ROUNDING * size;
-        if a.project(&c).distance.abs() > reach || b.project(&c).distance.abs() > reach {
+        let (pa, pb) = (a.project(&c), b.project(&c));
+        if pa.distance.abs() > reach || pb.distance.abs() > reach || apart(a, b, &c, reach) {
             continue;
         }
         if crosses_cleanly(a, b, &c, 3.0 * r) {
@@ -85,7 +97,7 @@ pub fn intersect_where(
             if r < FLOOR * size {
                 continue;
             }
-        } else if r < 0.002 * size && !matters(&c, r)? {
+        } else if !matters(&c, r)? {
             continue;
         } else if r < FLOOR * size {
             return Err(Error::Tangent { at: c });

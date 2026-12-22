@@ -16,7 +16,7 @@ fn shifted(s: Solid, by: [Var; 3]) -> Solid {
     s.moved(X, 0.0.into(), by)
 }
 
-/// Parameters are listed next to each part in `validation/occt/new_core.py`.
+/// Parameters are listed next to each part in `validation/occt/gate.py`.
 pub fn build(name: &str, p: &[Var]) -> Result<Solid> {
     let p = |i: usize| p[i].clone();
     let c = |v: f64| Var::from(v);

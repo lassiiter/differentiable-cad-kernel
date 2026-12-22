@@ -92,6 +92,7 @@ pub fn block(feature: &str, size: [Var; 3]) -> Result<Solid> {
             let range = (0.0, curve.length());
             out.edges.push(Edge {
                 on,
+                between: on,
                 curve: Rc::new(curve),
                 range,
                 ends: Some(ends),
@@ -178,6 +179,7 @@ fn capped(feature: &str, side: Surface<Var>, radii: [f64; 2], height: Var) -> Re
         }
         let e = Edge {
             on: [0, i + 1],
+            between: [0, i + 1],
             range: (0.0, curve.length()),
             curve: Rc::new(curve),
             ends: None,

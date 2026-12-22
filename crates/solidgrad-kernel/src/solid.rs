@@ -27,7 +27,11 @@ pub struct Vertex {
 /// A stretch of the curve where two surfaces meet.
 #[derive(Clone, Debug)]
 pub struct Edge {
+    /// Two surfaces that cross here and so define the curve.
     pub on: [usize; 2],
+    /// The surfaces of the two faces that share the edge. They differ from
+    /// `on` when those faces are tangent and cannot define a curve.
+    pub between: [usize; 2],
     pub curve: Rc<Curve>,
     pub range: (f64, f64),
     /// End vertices. `None` for a closed edge that needs no vertex.
@@ -174,7 +178,7 @@ impl Solid {
             }
             // Edge points as directions in the surface's own frame.
             let mut seen = Vec::new();
-            for e in self.edges.iter().filter(|e| e.on.contains(&i)) {
+            for e in self.edges.iter().filter(|e| e.between.contains(&i)) {
                 for t in Self::spans(e) {
                     let n = s.project(&self.sample(e, t)?.p).normal;
                     seen.push([dot(&n, &s.x), dot(&n, &s.y), dot(&n, &s.z)]);
@@ -545,7 +549,7 @@ impl Solid {
                 for (i, c) in l.iter().enumerate() {
                     let e = &self.edges[c.edge];
                     uses[c.edge][c.forward as usize] += 1;
-                    if !e.on.contains(&f.surface) {
+                    if !e.between.contains(&f.surface) {
                         return Err(Error::Inconsistent("edge does not lie on its face"));
                     }
                     let next = l[(i + 1) % l.len()];
@@ -563,6 +567,13 @@ impl Solid {
             return Err(Error::Inconsistent("edge is not shared by two faces"));
         }
         for e in &self.edges {
+            for k in [0.1, 0.5, 0.8] {
+                let p = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?.p;
+                let off = |s: usize| self.surfaces[s].shape.project(&p).distance.abs();
+                if e.between.iter().any(|&s| off(s) > 1e-8 * size) {
+                    return Err(Error::Inconsistent("edge leaves its faces"));
+                }
+            }
             let (a, b) = (self.sample(e, e.range.0)?.p, self.sample(e, e.range.1)?.p);
             let ends = e.ends.map_or([a, a], |v| v.map(|i| self.vertices[i].p));
             if dist(&a, &ends[0]).max(dist(&b, &ends[1])) > 1e-9 * size {
@@ -598,7 +609,9 @@ impl Solid {
 
     /// The name of an edge: the two surfaces that define it.
     pub fn edge_name(&self, i: usize) -> String {
-        let mut n = self.edges[i].on.map(|s| self.surfaces[s].name.as_str());
+        let mut n = self.edges[i]
+            .between
+            .map(|s| self.surfaces[s].name.as_str());
         n.sort();
         n.join(" & ")
     }

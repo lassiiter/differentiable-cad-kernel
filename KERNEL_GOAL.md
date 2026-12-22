@@ -53,7 +53,7 @@ Each step finishes before the next begins, apart from fixes to wrong answers.
 | 4. Meshing and Python | Mesh, names and gradients through the existing API | Done. The IDR programs pass on the new core without edits |
 | 5. Construction | Sketch, extrude, revolve, sweep, loft, full freeform coverage | Done. All carry derivatives with no rule per operation, and 33 further parts and their random variants match references |
 | 6. Fillets, shells, offsets | Blends as surfaces with their own equations | Done. Curved-edge fillets match an independent integral to 1e-11, and no blend or shell in the gate is wrong |
-| 7. Retire the old core | Move remaining callers | Done on `claude/new-core`. The 17 old crates and their 21 special-case fields are deleted, and the Python tests pass. Waiting for Tristan to approve the merge |
+| 7. Retire the old core | Move remaining callers | Done and merged into `main` on 2026-12-22. The 17 old crates and their 21 special-case fields are deleted, and the Python tests pass |
 
 Step 2 comes first because flush faces occur in most real parts. Step 3 is the
 largest risk, so it is tried early. It passed, so there is no need to

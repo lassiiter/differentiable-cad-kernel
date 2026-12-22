@@ -1,4 +1,7 @@
 //! Signed distances from points to a triangle mesh.
+//!
+//! Adapted from `clearance.rs` in vcad's `vcad-kernel-tessellate`, which is labeled MIT.
+//! Copyright 2026 Municipal Robotics Corporation. Changed by Tristan Lassiter. See NOTICE.
 
 type Tri = [[f64; 3]; 3];
 

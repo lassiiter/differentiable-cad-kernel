@@ -1,10 +1,10 @@
 # Geometry core
 
-Status: `crates/solidgrad-kernel` is the only geometry core on `claude/new-core`. It
+Status: `crates/solidgrad-kernel` is the only geometry core. It
 does Booleans, sketches, extrusions, revolves, lofts, sweeps, uneven scaling, fillets,
 chamfers, shells, meshes, exact properties and STEP export, and every Python program
-runs on it. It has no dependencies. The core that came from vcad is deleted there, and
-`main` still has it until the branch is merged. Below, "current kernel" means that old core.
+runs on it. It has no dependencies. The core that came from vcad was
+deleted when this one was merged into `main` on 2026-12-22. Below, "current kernel" means that old core.
 
 ## Success criteria, set before implementation
 

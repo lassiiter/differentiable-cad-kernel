@@ -15,9 +15,7 @@ default-members = ["crates/solidgrad-kernel", "crates/solidgrad-core"]
 [workspace.package]
 version = "0.11.0"
 edition = "2021"
-# Kept exactly as upstream declares it for the kernel crates (upstream's
-# repository-level LICENSE file is Apache-2.0; see NOTICE).
-license = "MIT"
+license = "Apache-2.0"
 repository = "https://github.com/lassiiter/solidgrad"
 
 [workspace.dependencies]

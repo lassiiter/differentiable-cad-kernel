@@ -2,7 +2,8 @@
 name = "solidgrad-core"
 version.workspace = true
 edition.workspace = true
-license = "Apache-2.0"
+# src/query.rs is adapted from an MIT-labeled vcad crate (see NOTICE).
+license = "Apache-2.0 AND MIT"
 repository.workspace = true
 description = "Parametric CAD programs with exact derivatives, evaluated by solidgrad-kernel"
 

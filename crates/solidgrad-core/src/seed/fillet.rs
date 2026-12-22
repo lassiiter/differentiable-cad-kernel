@@ -1,5 +1,6 @@
 //! Box roundovers have six wall frames and centered cylinder strips.
-//! Only all-edge fillets add spherical corner frames.
+//! Only all-edge fillets add spherical corner frames. These closed forms
+//! are the independent reference for the automatic rates in `rolling`.
 
 use super::{BRepSolid, CylinderSurface, Plane, SphereSurface, SurfDeriv, Vec3, D};
 
@@ -51,8 +52,6 @@ pub(super) fn derivatives(
         let mut axial = Vec3::zeros();
         let tol = 1e-10 * (1. + radius.real);
         for (i, parent) in input.iter().enumerate() {
-            #[cfg(feature = "architecture-trace")]
-            crate::trace::FILLET_WALL_TESTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let wall = parent.as_any().downcast_ref::<Plane>()?;
             let d = match previous {
                 Some(ds) => ds.get(i)?,

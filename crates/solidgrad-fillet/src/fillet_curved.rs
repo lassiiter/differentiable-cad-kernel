@@ -427,7 +427,7 @@ fn fillet_edges_detailed_inner(
         CornerBlend::SphereWhenCube,
         &mut vertex_cache,
         &mut new_topo,
-        &mut new_geom,
+        &mut |s| new_geom.add_surface(s.value()),
         &mut all_faces,
         None,
     );

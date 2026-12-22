@@ -36,13 +36,14 @@
 //! the same tangent-point / arc-sampling formulas, so coincident points
 //! quantize to a single welded vertex and the result is watertight.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use solidgrad_geom::{CylinderSurface, GeometryStore, Plane, SurfaceKind};
-use solidgrad_math::{Dir3, Point3, Vec3};
+use solidgrad_math::{Point3, Scalar, Vec3};
 use solidgrad_primitives::BRepSolid;
 use solidgrad_topo::{EdgeId, FaceId, HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
-use crate::topology::{extract_edges, extract_faces, pair_twin_half_edges, quantize};
+use crate::scalar::{value, value_vec, Blend, BlendSurface, Stock};
+use crate::topology::{extract_edges, extract_faces, extract_faces_of, pair_twin_half_edges, quantize};
 use crate::FilletResult;
 
 /// Number of segments each 90°-ish blend arc is sampled with. Chosen
@@ -59,25 +60,25 @@ const ARC_SEGMENTS: usize = 128;
 const MITER_SYM_TOL: f64 = 1e-7;
 
 /// Precomputed geometry for one selected plane-plane edge.
-struct BlendGeom {
+struct BlendGeom<S> {
     v_start: VertexId,
     v_end: VertexId,
     face_a: FaceId,
     face_b: FaceId,
-    n_a: Vec3,
-    n_b: Vec3,
+    n_a: tang::Vec3<S>,
+    n_b: tang::Vec3<S>,
     /// Cylinder axis point in the plane through `v_start` (⊥ to the edge).
-    center_start: Point3,
+    center_start: tang::Point3<S>,
     /// Cylinder axis point in the plane through `v_end`.
-    center_end: Point3,
+    center_end: tang::Point3<S>,
     /// Unit edge direction, `v_start` → `v_end`.
-    axis: Vec3,
-    radius: f64,
+    axis: tang::Vec3<S>,
+    radius: S,
 }
 
-impl BlendGeom {
+impl<S: Scalar> BlendGeom<S> {
     /// Axis point in the plane through vertex `v` (must be an endpoint).
-    fn center_at(&self, v: VertexId) -> Point3 {
+    fn center_at(&self, v: VertexId) -> tang::Point3<S> {
         if v == self.v_start {
             self.center_start
         } else {
@@ -85,15 +86,15 @@ impl BlendGeom {
         }
     }
     /// Tangent point on `face_a` in the plane through vertex `v`.
-    fn tan_a_at(&self, v: VertexId) -> Point3 {
+    fn tan_a_at(&self, v: VertexId) -> tang::Point3<S> {
         self.center_at(v) + self.n_a * self.radius
     }
     /// Tangent point on `face_b` in the plane through vertex `v`.
-    fn tan_b_at(&self, v: VertexId) -> Point3 {
+    fn tan_b_at(&self, v: VertexId) -> tang::Point3<S> {
         self.center_at(v) + self.n_b * self.radius
     }
     /// Unit edge direction pointing away from endpoint `v`.
-    fn dir_away_from(&self, v: VertexId) -> Vec3 {
+    fn dir_away_from(&self, v: VertexId) -> tang::Vec3<S> {
         if v == self.v_start {
             self.axis
         } else {
@@ -218,22 +219,22 @@ fn edge_dir_away(brep: &BRepSolid, e: &crate::topology::EdgeInfo, v: VertexId) -
 /// A miter corner: the shared face and the trimmed-intersection curve both
 /// blend cylinders terminate on. `ring[0]` lies on `A ∩ C` (the surviving
 /// third edge of the corner); `ring[last]` lies on the shared face `S`.
-struct MiterCorner {
+struct MiterCorner<S> {
     shared_face: FaceId,
-    ring: Vec<Point3>,
+    ring: Vec<tang::Point3<S>>,
 }
 
 /// Sample the miter curve at vertex `v` from blend `b` (either blend works
 /// by symmetry): the blend's arc from its tangency on its non-shared face
 /// to its tangency on `shared`, with each sample slid along the axis onto
 /// the miter plane `{x : (x − v)·m = 0}`.
-fn sample_miter_ring(
-    b: &BlendGeom,
+fn sample_miter_ring<S: Scalar>(
+    b: &BlendGeom<S>,
     v: VertexId,
-    v_pos: Point3,
+    v_pos: tang::Point3<S>,
     shared: FaceId,
-    m: Vec3,
-) -> Vec<Point3> {
+    m: tang::Vec3<S>,
+) -> Vec<tang::Point3<S>> {
     let center = b.center_at(v);
     let r = b.radius;
     let (from, to) = if b.face_a == shared {
@@ -244,7 +245,7 @@ fn sample_miter_ring(
     let u = (from - center) / r;
     let mut w = b.axis.cross(u);
     let wn = w.norm();
-    if wn < 1e-12 {
+    if wn < S::from_f64(1e-12) {
         return vec![from, to];
     }
     w = w / wn;
@@ -253,7 +254,7 @@ fn sample_miter_ring(
     let am = b.axis.dot(m);
     let mut pts = Vec::with_capacity(ARC_SEGMENTS + 1);
     for i in 0..=ARC_SEGMENTS {
-        let t = ang * (i as f64 / ARC_SEGMENTS as f64);
+        let t = ang * S::from_f64(i as f64 / ARC_SEGMENTS as f64);
         let radial = u * t.cos() + w * t.sin();
         let p0 = center + radial * r;
         // Slide along the axis onto the miter plane.
@@ -270,15 +271,28 @@ pub fn fillet_plane_chain_edges(
     edge_ids: &[EdgeId],
     radius: f64,
 ) -> (BRepSolid, Vec<FilletResult>) {
-    let faces = extract_faces(brep);
+    let (blend, results) = fillet_plane_chain_edges_of(brep, brep, edge_ids, radius);
+    (blend.body, results)
+}
+
+/// [`fillet_plane_chain_edges`] in the scalar of a planar stock. Dual
+/// numbers carry the rate of every output surface through the build.
+pub fn fillet_plane_chain_edges_of<S: Scalar>(
+    brep: &BRepSolid,
+    stock: &impl Stock<S>,
+    edge_ids: &[EdgeId],
+    radius: S,
+) -> (Blend<S>, Vec<FilletResult>) {
+    let faces = extract_faces_of(brep, stock);
     let edges = extract_edges(brep);
     let topo = &brep.topology;
     let selected: HashSet<EdgeId> = edge_ids.iter().copied().collect();
 
-    let face_normal: HashMap<FaceId, Vec3> = faces.iter().map(|f| (f.face_id, f.normal)).collect();
+    let face_normal: HashMap<FaceId, _> = faces.iter().map(|f| (f.face_id, f.normal)).collect();
 
-    // Precompute blend geometry for every selected edge.
-    let mut blends: HashMap<EdgeId, BlendGeom> = HashMap::new();
+    // Precompute blend geometry for every selected edge. Ordered by edge,
+    // so a second evaluation emits the strips at the same surface indices.
+    let mut blends: BTreeMap<EdgeId, BlendGeom<S>> = BTreeMap::new();
     let mut results: Vec<FilletResult> = Vec::new();
     for e in &edges {
         if !selected.contains(&e.edge_id) {
@@ -286,21 +300,21 @@ pub fn fillet_plane_chain_edges(
         }
         let n_a = face_normal[&e.face_a];
         let n_b = face_normal[&e.face_b];
-        let sin2_half = (1.0 + n_a.dot(n_b)) * 0.5;
-        if sin2_half < 1e-9 {
+        let sin2_half = (S::ONE + n_a.dot(n_b)) * S::HALF;
+        if sin2_half < S::from_f64(1e-9) {
             results.push(FilletResult::DegenerateGeometry { edge_id: e.edge_id });
             continue;
         }
-        let v_start_pos = topo.vertices[e.v_start].point;
-        let v_end_pos = topo.vertices[e.v_end].point;
+        let v_start_pos = stock.point(e.v_start);
+        let v_end_pos = stock.point(e.v_end);
         let edge_vec = v_end_pos - v_start_pos;
         let edge_len = edge_vec.norm();
-        if edge_len < 1e-12 {
+        if edge_len < S::from_f64(1e-12) {
             results.push(FilletResult::DegenerateGeometry { edge_id: e.edge_id });
             continue;
         }
         let axis = edge_vec / edge_len;
-        let offset = -radius * (n_a + n_b) / (2.0 * sin2_half);
+        let offset = (n_a + n_b) * -radius / (S::TWO * sin2_half);
         blends.insert(
             e.edge_id,
             BlendGeom {
@@ -332,7 +346,7 @@ pub fn fillet_plane_chain_edges(
     // Precompute every miter corner's shared face and trim curve. Both
     // blends at the corner reference the SAME point list, so their welding
     // along the miter is exact by construction.
-    let mut miters: HashMap<VertexId, MiterCorner> = HashMap::new();
+    let mut miters: HashMap<VertexId, MiterCorner<S>> = HashMap::new();
     for (&v, eids) in &edges_at_vertex {
         if eids.len() != 2 {
             continue;
@@ -344,7 +358,7 @@ pub fn fillet_plane_chain_edges(
         } else {
             b2.face_b
         };
-        let v_pos = topo.vertices[v].point;
+        let v_pos = stock.point(v);
         let m = (b1.dir_away_from(v) - b2.dir_away_from(v)).normalize();
         let ring = sample_miter_ring(b1, v, v_pos, shared, m);
         miters.insert(
@@ -357,14 +371,14 @@ pub fn fillet_plane_chain_edges(
     }
 
     let mut new_topo = Topology::new();
-    let mut new_geom = GeometryStore::new();
+    let mut surfaces: Vec<BlendSurface<S>> = Vec::new();
     let mut vertex_cache: HashMap<[i64; 3], VertexId> = HashMap::new();
     let mut all_faces: Vec<FaceId> = Vec::new();
 
     // 1. Rebuild every original face with the correct local modification.
     for face in &faces {
         let n = face.vertex_ids.len();
-        let mut loop_positions: Vec<Point3> = Vec::with_capacity(n);
+        let mut loop_positions: Vec<tang::Point3<S>> = Vec::with_capacity(n);
 
         for i in 0..n {
             let v = face.vertex_ids[i];
@@ -409,9 +423,10 @@ pub fn fillet_plane_chain_edges(
             continue;
         }
 
-        let surf_idx =
-            new_geom.add_surface(Box::new(Plane::from_normal(loop_positions[0], face.normal)));
+        let surf_idx = surfaces.len();
+        surfaces.push(BlendSurface::Plane(Plane::from_normal(loop_positions[0], face.normal)));
         let orientation = topo.faces[face.face_id].orientation;
+        let loop_positions: Vec<_> = loop_positions.into_iter().map(value).collect();
         add_face(
             &loop_positions,
             surf_idx,
@@ -427,7 +442,8 @@ pub fn fillet_plane_chain_edges(
     //    endpoint plane, a mitered end uses the corner's trim curve
     //    (oriented so it starts on this blend's face_a side).
     for b in blends.values() {
-        let ring_at = |v: VertexId, center: Point3, ta: Point3, tb: Point3| -> Vec<Point3> {
+        type P<S> = tang::Point3<S>;
+        let ring_at = |v: VertexId, center: P<S>, ta: P<S>, tb: P<S>| -> Vec<P<S>> {
             match miters.get(&v) {
                 Some(corner) => {
                     // ring[0] is on A ∩ C (this blend's non-shared side),
@@ -459,12 +475,13 @@ pub fn fillet_plane_chain_edges(
         // radially outward (away from the axis, i.e. out of the solid).
         let mut loop_positions = ring_start;
         loop_positions.extend(ring_end.into_iter().rev());
+        let loop_positions: Vec<_> = loop_positions.into_iter().map(value).collect();
 
         let ref_dir = (b.tan_a_at(b.v_start) - b.center_start).normalize();
         let cyl = CylinderSurface {
             center: b.center_start,
-            axis: Dir3::new_normalize(b.axis),
-            ref_dir: Dir3::new_normalize(ref_dir),
+            axis: tang::Dir3::new_normalize(b.axis),
+            ref_dir: tang::Dir3::new_normalize(ref_dir),
             radius: b.radius,
         };
 
@@ -473,8 +490,10 @@ pub fn fillet_plane_chain_edges(
         // solid lies on the axis side, so outward == radial-out ==
         // `Forward`; but if the loop happens to wind the other way we
         // flip via `Reversed`.
-        let orientation = cylinder_orientation(&loop_positions, &b.axis, &b.center_start);
-        let surf_idx = new_geom.add_surface(Box::new(cyl));
+        let orientation =
+            cylinder_orientation(&loop_positions, &value_vec(b.axis), &value(b.center_start));
+        let surf_idx = surfaces.len();
+        surfaces.push(BlendSurface::Cylinder(cyl));
         add_face(
             &loop_positions,
             surf_idx,
@@ -488,12 +507,19 @@ pub fn fillet_plane_chain_edges(
     pair_twin_half_edges(&mut new_topo);
     let shell = new_topo.add_shell(all_faces, ShellType::Outer);
     let solid_id = new_topo.add_solid(shell);
+    let mut new_geom = GeometryStore::new();
+    for s in &surfaces {
+        new_geom.add_surface(s.value());
+    }
 
     (
-        BRepSolid {
-            topology: new_topo,
-            geometry: new_geom,
-            solid_id,
+        Blend {
+            body: BRepSolid {
+                topology: new_topo,
+                geometry: new_geom,
+                solid_id,
+            },
+            surfaces,
         },
         results,
     )
@@ -502,16 +528,16 @@ pub fn fillet_plane_chain_edges(
 /// Decide which of the two tangent points continues the loop toward the
 /// previous vertex and which toward the next, so the inserted arc keeps
 /// the face's boundary orientation.
-pub(crate) fn orient_cap_tangents(
-    pos: Point3,
-    prev: Point3,
-    next: Point3,
-    ta: Point3,
-    tb: Point3,
-) -> (Point3, Point3) {
+pub(crate) fn orient_cap_tangents<S: Scalar>(
+    pos: tang::Point3<S>,
+    prev: tang::Point3<S>,
+    next: tang::Point3<S>,
+    ta: tang::Point3<S>,
+    tb: tang::Point3<S>,
+) -> (tang::Point3<S>, tang::Point3<S>) {
     let dir_prev = (prev - pos).normalize();
     let to_ta = (ta - pos).normalize();
-    if to_ta.dot(dir_prev) > 0.0 {
+    if to_ta.dot(dir_prev) > S::ZERO {
         (ta, tb)
     } else {
         let _ = next;
@@ -522,21 +548,21 @@ pub(crate) fn orient_cap_tangents(
 /// Sample the short circular arc from `from` to `to` about `center`,
 /// returning `segments + 1` points (inclusive of both ends). `axis` only
 /// fixes the rotation plane; the traversal always takes the ≤π arc.
-pub(crate) fn sample_arc(
-    center: Point3,
-    from: Point3,
-    to: Point3,
-    axis: Vec3,
+pub(crate) fn sample_arc<S: Scalar>(
+    center: tang::Point3<S>,
+    from: tang::Point3<S>,
+    to: tang::Point3<S>,
+    axis: tang::Vec3<S>,
     segments: usize,
-) -> Vec<Point3> {
+) -> Vec<tang::Point3<S>> {
     let r_vec = from - center;
     let r = r_vec.norm();
-    if r < 1e-12 {
+    if r < S::from_f64(1e-12) {
         return vec![from, to];
     }
     let u = r_vec / r;
     let mut v = axis.cross(u);
-    if v.norm() < 1e-12 {
+    if v.norm() < S::from_f64(1e-12) {
         return vec![from, to];
     }
     v = v.normalize();
@@ -544,7 +570,7 @@ pub(crate) fn sample_arc(
     let ang = d.dot(v).atan2(d.dot(u));
     let mut pts = Vec::with_capacity(segments + 1);
     for i in 0..=segments {
-        let t = ang * (i as f64 / segments as f64);
+        let t = ang * S::from_f64(i as f64 / segments as f64);
         pts.push(center + (u * t.cos() + v * t.sin()) * r);
     }
     pts

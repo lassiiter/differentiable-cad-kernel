@@ -213,14 +213,14 @@ pub struct Plane<S = f64> {
     pub normal_dir: tang::Dir3<S>,
 }
 
-impl Plane {
+impl<S: Scalar> Plane<S> {
     /// Create a plane from origin and two direction vectors spanning the plane.
     /// `x_dir` is normalized and `y_dir` is Gram–Schmidt orthogonalized so
     /// `(x_dir, y_dir, normal_dir)` is always a right-handed orthonormal frame.
-    pub fn new(origin: Point3, x_dir: Vec3, y_dir: Vec3) -> Self {
-        let x = Dir3::new_normalize(x_dir);
-        let n = Dir3::new_normalize(x_dir.cross(y_dir));
-        let y = Dir3::new_normalize(n.as_ref().cross(x.as_ref()));
+    pub fn new(origin: tang::Point3<S>, x_dir: tang::Vec3<S>, y_dir: tang::Vec3<S>) -> Self {
+        let x = tang::Dir3::new_normalize(x_dir);
+        let n = tang::Dir3::new_normalize(x_dir.cross(y_dir));
+        let y = tang::Dir3::new_normalize(n.as_ref().cross(x.as_ref()));
         Self {
             origin,
             x_dir: x,
@@ -230,16 +230,16 @@ impl Plane {
     }
 
     /// Create a plane from origin and normal. X/Y directions are chosen arbitrarily.
-    pub fn from_normal(origin: Point3, normal: Vec3) -> Self {
-        let n = Dir3::new_normalize(normal);
+    pub fn from_normal(origin: tang::Point3<S>, normal: tang::Vec3<S>) -> Self {
+        let n = tang::Dir3::new_normalize(normal);
         // Pick an arbitrary perpendicular vector
-        let arbitrary = if n.as_ref().x.abs() < 0.9 {
-            Vec3::x()
+        let arbitrary = if n.as_ref().x.abs() < S::from_f64(0.9) {
+            tang::Vec3::x()
         } else {
-            Vec3::y()
+            tang::Vec3::y()
         };
-        let x = Dir3::new_normalize(arbitrary.cross(n.as_ref()));
-        let y = Dir3::new_normalize(n.as_ref().cross(x.as_ref()));
+        let x = tang::Dir3::new_normalize(arbitrary.cross(n.as_ref()));
+        let y = tang::Dir3::new_normalize(n.as_ref().cross(x.as_ref()));
         Self {
             origin,
             x_dir: x,
@@ -247,6 +247,9 @@ impl Plane {
             normal_dir: n,
         }
     }
+}
+
+impl Plane {
 
     /// XY plane at the origin.
     pub fn xy() -> Self {

@@ -255,7 +255,7 @@ fn drilled_plate_shared_reverse_scales_independently_of_parameter_count() {
                 w1.local_probes,
                 w1.output_probes,
                 w1.moment_columns,
-                w1.fillet_wall_tests,
+                w1.fillet_replays,
             ),
             (0, 0, 0, 0, 0, 0, 0)
         );

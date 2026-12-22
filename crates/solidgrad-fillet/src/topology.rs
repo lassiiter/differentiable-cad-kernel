@@ -2,20 +2,22 @@
 
 use std::collections::HashMap;
 use solidgrad_geom::SurfaceKind;
-use solidgrad_math::{Point3, Vec3};
+use solidgrad_math::{Point3, Scalar, Vec3};
+
+use crate::scalar::{value, Stock};
 use solidgrad_primitives::BRepSolid;
 use solidgrad_topo::{EdgeId, FaceId, HalfEdgeId, Topology, VertexId};
 
 /// Information about a face extracted from the B-rep.
 #[derive(Debug, Clone)]
-pub(crate) struct FaceInfo {
+pub(crate) struct FaceInfo<S = f64> {
     pub face_id: FaceId,
     /// Vertices in loop order.
     pub vertex_ids: Vec<VertexId>,
     /// Vertex positions in loop order.
-    pub positions: Vec<Point3>,
+    pub positions: Vec<tang::Point3<S>>,
     /// Outward face normal (from vertex winding).
-    pub normal: Vec3,
+    pub normal: tang::Vec3<S>,
     /// When the face surface is a `CylinderSurface`, the cylinder's
     /// analytic parameters. Trim-vertex computation uses these to move
     /// cap-edge vertices axially into the face instead of relying on
@@ -62,13 +64,21 @@ pub(crate) struct CurvedFaceInfo {
 
 /// Extract face information from a B-rep solid.
 pub(crate) fn extract_faces(brep: &BRepSolid) -> Vec<FaceInfo> {
+    extract_faces_of(brep, brep)
+}
+
+/// [`extract_faces`] with positions and normals in the stock's scalar.
+pub(crate) fn extract_faces_of<S: Scalar>(
+    brep: &BRepSolid,
+    stock: &impl Stock<S>,
+) -> Vec<FaceInfo<S>> {
     let topo = &brep.topology;
     let geom = &brep.geometry;
     let mut faces = Vec::new();
 
     for (face_id, face) in &topo.faces {
         let vertex_ids = topo.loop_vertices(face.outer_loop);
-        let positions: Vec<Point3> = vertex_ids.iter().map(|&v| topo.vertices[v].point).collect();
+        let positions: Vec<_> = vertex_ids.iter().map(|&v| stock.point(v)).collect();
         let normal = compute_face_normal(&positions);
         let surface = &geom.surfaces[face.surface_index];
         let cylinder = surface
@@ -93,12 +103,12 @@ pub(crate) fn extract_faces(brep: &BRepSolid) -> Vec<FaceInfo> {
 }
 
 /// Compute face normal from vertex positions using Newell's method.
-pub(crate) fn compute_face_normal(positions: &[Point3]) -> Vec3 {
+pub(crate) fn compute_face_normal<S: Scalar>(positions: &[tang::Point3<S>]) -> tang::Vec3<S> {
     let n = positions.len();
     if n < 3 {
-        return Vec3::z();
+        return tang::Vec3::z();
     }
-    let mut normal = Vec3::zeros();
+    let mut normal = tang::Vec3::zeros();
     for i in 0..n {
         let curr = positions[i];
         let next = positions[(i + 1) % n];
@@ -107,8 +117,8 @@ pub(crate) fn compute_face_normal(positions: &[Point3]) -> Vec3 {
         normal.z += (curr.x - next.x) * (curr.y + next.y);
     }
     let len = normal.norm();
-    if len < 1e-15 {
-        Vec3::z()
+    if len < S::from_f64(1e-15) {
+        tang::Vec3::z()
     } else {
         normal / len
     }
@@ -158,12 +168,12 @@ pub(crate) fn extract_edges(brep: &BRepSolid) -> Vec<EdgeInfo> {
 }
 
 /// Compute the centroid of all faces' vertex positions.
-pub(crate) fn compute_centroid(faces: &[FaceInfo]) -> Point3 {
+pub(crate) fn compute_centroid<S: Scalar>(faces: &[FaceInfo<S>]) -> Point3 {
     let mut sum = Vec3::zeros();
     let mut count = 0;
     for face in faces {
         for p in &face.positions {
-            sum += p.to_vec();
+            sum += value(*p).to_vec();
             count += 1;
         }
     }

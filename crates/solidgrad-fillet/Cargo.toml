@@ -17,6 +17,7 @@ solidgrad-topo = { workspace = true }
 solidgrad-geom = { workspace = true }
 solidgrad-nurbs = { workspace = true }
 solidgrad-primitives = { workspace = true }
+tang = { workspace = true }
 
 [dev-dependencies]
 solidgrad-tessellate = { workspace = true }

@@ -136,7 +136,7 @@ pub fn fillet_all_edges_recorded(
             trims: Vec::new(),
         },
     });
-    let body = crate::fillet_planar::build(stock, radius, draft.as_mut())?;
+    let body = crate::fillet_planar::build(stock, stock, radius, draft.as_mut())?.body;
     let history = if body.topology.rounded_box {
         draft
             .ok_or(HistoryError::Incomplete)
@@ -159,7 +159,7 @@ impl Draft {
             generator,
         });
     }
-    pub(crate) fn wall(&mut self, source: &FaceInfo, output: FaceId, vertices: &[VertexId]) {
+    pub(crate) fn wall<S>(&mut self, source: &FaceInfo<S>, output: FaceId, vertices: &[VertexId]) {
         if self.record.patches.is_empty() {
             self.record.patches.reserve_exact(26);
             self.record.trims.reserve_exact(24);

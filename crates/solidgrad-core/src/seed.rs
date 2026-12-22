@@ -38,6 +38,7 @@ use solidgrad::solidgrad_booleans::history::SlotHistory;
 use solidgrad_diff::{
     prepare_synthesis, synthesize_from_builds, ParamSeeding, PreparedSynthesis, SurfaceSeed,
 };
+use solidgrad_fillet::EdgeQuery;
 use solidgrad_geom::{
     ConeSurface, CylinderSurface, Plane, SphereSurface, Surface, SurfaceKind, TorusSurface,
 };
@@ -52,10 +53,12 @@ use crate::program::{panic_message, NodeOp, Program};
 pub(crate) mod extrude;
 mod bore;
 pub(crate) mod chamfer;
+#[cfg(test)]
 mod fillet;
 mod loft;
 pub(crate) mod plate;
 mod revolve;
+mod rolling;
 mod roof;
 mod shell;
 
@@ -2070,15 +2073,12 @@ fn synthesize_param_analytical(
             }
             NodeOp::Fillet { target, radius } => {
                 let result = radius.eval_dual(theta, k)?.and_then(|r| {
-                    if !chamfer::rigid_box(program, *target) {
-                        return None;
-                    }
-                    fillet::derivatives(
+                    rolling::derivatives(
                         base_solids[*target].as_brep()?,
                         brep,
                         node_derivs[*target].as_deref(),
                         r,
-                        12,
+                        &EdgeQuery::All,
                     )
                 });
                 if result.is_some() {
@@ -2137,22 +2137,23 @@ fn synthesize_param_analytical(
                             d,
                         )
                     })
+                } else if used.is_empty() && section == 1. {
+                    let selected = query.resolve(&base_solids[*target], theta, i)?;
+                    size.eval_dual(theta, k)?.and_then(|r| {
+                        let stock = base_solids[*target].as_brep()?;
+                        if !matches!(selected, EdgeQuery::All) {
+                            chamfer::selected(stock, query, theta)?;
+                        }
+                        rolling::derivatives(
+                            stock,
+                            brep,
+                            node_derivs[*target].as_deref(),
+                            r,
+                            &selected,
+                        )
+                    })
                 } else if used.is_empty() && chamfer::rigid_box(program, *target) {
                     size.eval_dual(theta, k)?.and_then(|d| {
-                        if section == 1. {
-                            let stock = base_solids[*target].as_brep()?;
-                            let count = match query {
-                                crate::program::EdgeQuerySpec::All => 12,
-                                _ => chamfer::stable(stock, query, theta)?,
-                            };
-                            return fillet::derivatives(
-                                stock,
-                                brep,
-                                node_derivs[*target].as_deref(),
-                                d,
-                                count,
-                            );
-                        }
                         if section != 0. {
                             return None;
                         }

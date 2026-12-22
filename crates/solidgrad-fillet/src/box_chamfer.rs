@@ -3,21 +3,21 @@
 //! Corner identity is topological. No coordinate weld or sampling is needed.
 
 use crate::topology::{extract_edges, EdgeInfo};
+use crate::scalar::{value, value_vec, Blend, BlendSurface, Stock};
 use crate::{BlendKey, EdgeQuery, ResolvedEdge};
 use std::collections::{BTreeMap, BTreeSet};
 use solidgrad_geom::{Circle3d, CylinderSurface, GeometryStore, Line3d, Plane};
-use solidgrad_math::Dir3;
+use solidgrad_math::Scalar;
 use solidgrad_primitives::BRepSolid;
 use solidgrad_topo::{FaceId, Orientation, ShellType, Topology, VertexId};
 
-struct Wall<'a> {
-    plane: &'a Plane,
+struct Wall {
     vertices: Vec<VertexId>,
 }
 
 /// Accept only convex, outward-wound rectangular faces on a single box.
 /// Use local differences for the right-angle and plane checks.
-fn walls(body: &BRepSolid) -> Option<BTreeMap<FaceId, Wall<'_>>> {
+fn walls(body: &BRepSolid) -> Option<BTreeMap<FaceId, Wall>> {
     let t = &body.topology;
     if t.vertices.len() != 8
         || t.edges.len() != 12
@@ -60,7 +60,7 @@ fn walls(body: &BRepSolid) -> Option<BTreeMap<FaceId, Wall<'_>>> {
         {
             return None;
         }
-        result.insert(id, Wall { plane, vertices });
+        result.insert(id, Wall { vertices });
     }
     (result.len() == 6).then_some(result)
 }
@@ -191,33 +191,59 @@ pub(super) fn try_build(
         return None;
     }
     let walls = walls(body)?;
+    Some(selected_build(body, body, &walls, resolved, keys[0].section.size, round).map(|b| b.body))
+}
+
+/// The constant-radius box branch of an edge query in the scalar of its
+/// stock. `None` when [`uses_box_fillet`] rejects the selection. Dual
+/// numbers carry the rate of every output surface through the build.
+pub fn fillet_box_edges_of<S: Scalar>(
+    body: &BRepSolid,
+    stock: &impl Stock<S>,
+    resolved: &[ResolvedEdge],
+    radius: S,
+) -> Option<Result<Blend<S>, &'static str>> {
+    if !parallel_selection(body, resolved) {
+        return None;
+    }
+    let walls = walls(body)?;
+    Some(selected_build(body, stock, &walls, resolved, radius, true))
+}
+
+fn selected_build<S: Scalar>(
+    body: &BRepSolid,
+    stock: &impl Stock<S>,
+    walls: &BTreeMap<FaceId, Wall>,
+    resolved: &[ResolvedEdge],
+    d: S,
+    round: bool,
+) -> Result<Blend<S>, &'static str> {
     let ids: BTreeSet<_> = resolved.iter().map(|e| e.edge_id).collect();
     // Use material edge order. The query's world-coordinate ordering
     // changes as the stock rotates through an axis-aligned pose.
     let edges = extract_edges(body);
     let selected: Vec<_> = edges.iter().filter(|e| ids.contains(&e.edge_id)).collect();
     if edges.len() != 12 || selected.len() != resolved.len() {
-        return Some(Err("incomplete box blend edge incidence"));
+        return Err("incomplete box blend edge incidence");
     }
-    Some(build(
-        body,
-        &walls,
-        &edges,
-        &selected,
-        keys[0].section.size,
-        round,
-    ))
+    build(body, stock, walls, &edges, &selected, d, round)
 }
 
-fn build(
+fn build<S: Scalar>(
     body: &BRepSolid,
-    walls: &BTreeMap<FaceId, Wall<'_>>,
+    stock: &impl Stock<S>,
+    walls: &BTreeMap<FaceId, Wall>,
     edges: &[EdgeInfo],
     selected: &[&EdgeInfo],
-    d: f64,
+    d: S,
     round: bool,
-) -> Result<BRepSolid, &'static str> {
+) -> Result<Blend<S>, &'static str> {
     let old = &body.topology;
+    let mut planes = BTreeMap::new();
+    for &id in walls.keys() {
+        let plane = stock.plane(old.faces[id].surface_index);
+        planes.insert(id, plane.ok_or("box blend requires planar walls")?);
+    }
     let mut cut = BTreeMap::new();
     for e in selected {
         for v in [e.v_start, e.v_end] {
@@ -226,7 +252,8 @@ fn build(
             }
         }
     }
-    if !d.is_finite() || d <= 0. {
+    let size = d.to_f64();
+    if !size.is_finite() || size <= 0. {
         return Err("box blend requires a positive finite setback");
     }
     for e in edges {
@@ -241,28 +268,31 @@ fn build(
         let b = old.vertices[e.v_end].point;
         let length = (b - a).norm();
         let scale = length.max(a.coords().norm()).max(b.coords().norm());
-        if length - k as f64 * d <= 64. * f64::EPSILON * scale {
+        if length - k as f64 * size <= 64. * f64::EPSILON * scale {
             return Err("blend setbacks consume a transverse box edge");
         }
     }
 
     let mut t = Topology::new();
     let mut g = GeometryStore::new();
+    let mut surfaces: Vec<BlendSurface<S>> = Vec::new();
     let mut intact = BTreeMap::new();
     let mut station = BTreeMap::new();
-    for (v, vertex) in &old.vertices {
+    for v in old.vertices.keys() {
+        let point = stock.point(v);
         if let Some(&[a, b]) = cut.get(&v) {
             // A station on A retreats from wall B by d and vice versa.
             for (owner, other) in [(a, b), (b, a)] {
-                let n = *walls[&other].plane.normal_dir.as_ref();
-                station.insert((v, owner), t.add_vertex(vertex.point - n * d));
+                let n = *planes[&other].normal_dir.as_ref();
+                station.insert((v, owner), t.add_vertex(value(point - n * d)));
             }
         } else {
-            intact.insert(v, t.add_vertex(vertex.point));
+            intact.insert(v, t.add_vertex(value(point)));
         }
     }
     let mut polygons = Vec::new();
     for (&id, wall) in walls {
+        surfaces.push(BlendSurface::Plane(planes[&id].clone()));
         let mut polygon = Vec::new();
         for (i, &v) in wall.vertices.iter().enumerate() {
             if let Some(&u) = intact.get(&v) {
@@ -281,7 +311,6 @@ fn build(
                 polygon.extend(pair.map(|side| station[&(v, side)]));
             }
         }
-        g.add_surface(Box::new(wall.plane.clone()));
         polygons.push(polygon);
     }
     let mut arcs = BTreeMap::new();
@@ -295,32 +324,32 @@ fn build(
             station[&(u, b)],
             station[&(v, b)],
         ];
-        let origin = t.vertices[row[0]].point;
-        let axis = old.vertices[u].point - old.vertices[v].point;
-        let na = *walls[&a].plane.normal_dir.as_ref();
-        let nb = *walls[&b].plane.normal_dir.as_ref();
+        let axis = stock.point(u) - stock.point(v);
+        let na = *planes[&a].normal_dir.as_ref();
+        let nb = *planes[&b].normal_dir.as_ref();
         let n = na + nb;
         if round {
             // Both end arcs share their stations with the cap. Keep the
             // cylinder origin on the midsection for material axial motion.
-            let center = |id| old.vertices[id].point - n * d;
-            g.add_surface(Box::new(CylinderSurface {
-                center: center(v) + axis * 0.5,
-                axis: Dir3::new_normalize(axis),
-                ref_dir: Dir3::new_normalize(na),
+            let center = |id| stock.point(id) - n * d;
+            surfaces.push(BlendSurface::Cylinder(CylinderSurface {
+                center: center(v) + axis * S::HALF,
+                axis: tang::Dir3::new_normalize(axis),
+                ref_dir: tang::Dir3::new_normalize(na),
                 radius: d,
             }));
             // Store in the cap half-edge direction (first in the shell).
             arcs.insert(
                 (row[2], row[1]),
-                Circle3d::with_normal(center(u), d, nb.cross(na)),
+                Circle3d::with_normal(value(center(u)), size, value_vec(nb.cross(na))),
             );
             arcs.insert(
                 (row[0], row[3]),
-                Circle3d::with_normal(center(v), d, na.cross(nb)),
+                Circle3d::with_normal(value(center(v)), size, value_vec(na.cross(nb))),
             );
         } else {
-            g.add_surface(Box::new(Plane::new(origin, axis, n.cross(axis))));
+            let origin = stock.point(v) - nb * d;
+            surfaces.push(BlendSurface::Plane(Plane::new(origin, axis, n.cross(axis))));
         }
         // Start on an arc so each sampled rail forms a complete run.
         if round {
@@ -362,9 +391,15 @@ fn build(
     let shell = t.add_shell(faces, ShellType::Outer);
     let solid_id = t.add_solid(shell);
     t.rounded_box = round;
-    Ok(BRepSolid {
-        topology: t,
-        geometry: g,
-        solid_id,
+    for s in &surfaces {
+        g.add_surface(s.value());
+    }
+    Ok(Blend {
+        body: BRepSolid {
+            topology: t,
+            geometry: g,
+            solid_id,
+        },
+        surfaces,
     })
 }

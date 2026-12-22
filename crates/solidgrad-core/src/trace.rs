@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub(crate) static FULL_BUILDS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static BUILT_NODES: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static SEED_NODES: AtomicUsize = AtomicUsize::new(0);
-pub(crate) static FILLET_WALL_TESTS: AtomicUsize = AtomicUsize::new(0);
+pub(crate) static FILLET_REPLAYS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static SLOT_RECAPTURES: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static SLOT_TRANSFERS: AtomicUsize = AtomicUsize::new(0);
 pub(crate) static SURFACE_COMPARISONS: AtomicUsize = AtomicUsize::new(0);
@@ -42,7 +42,7 @@ pub struct Work {
     #[serde(skip_serializing_if = "zero")]
     pub slot_recaptures: usize,
     #[serde(skip_serializing_if = "zero")]
-    pub fillet_wall_tests: usize,
+    pub fillet_replays: usize,
     pub local_probes: usize,
     pub output_probes: usize,
     pub contractions: usize,
@@ -73,7 +73,7 @@ pub fn take() -> Work {
         surface_comparisons: read(&SURFACE_COMPARISONS),
         slot_transfers: read(&SLOT_TRANSFERS),
         slot_recaptures: read(&SLOT_RECAPTURES),
-        fillet_wall_tests: read(&FILLET_WALL_TESTS),
+        fillet_replays: read(&FILLET_REPLAYS),
         local_probes: read(&LOCAL_PROBES),
         output_probes: read(&OUTPUT_PROBES),
         contractions: read(&CONTRACTIONS),

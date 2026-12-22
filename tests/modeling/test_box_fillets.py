@@ -50,7 +50,8 @@ def test_box_corner_motion_at_other_heights(history, rows):
     a = m.param("yaw", 21.)
     stock = m.cube(12., 10., 8.)
     if history == "scaled":
-        # General scaling is outside the rigid-box analytical dispatch.
+        # General scaling is outside the closed-form box rule. The builder
+        # is differentiated directly, so no probe is needed.
         part = stock.scale(1.25, 1., 1.).rotate(0., 0., a).fillet(1.)
     else:
         part = stock.fillet(1.).rotate(0., 0., a)
@@ -58,7 +59,7 @@ def test_box_corner_motion_at_other_heights(history, rows):
     t = p.initial_theta(dtype=torch.float64)
     h = p.capture(t, height_segments=rows)
     stats = h.analytical_seeding_stats()
-    assert stats["local_probe_steps"] == int(history == "scaled")
+    assert stats["local_probe_steps"] == 0
     v = np.frombuffer(h.vertices_f64_bytes()).reshape(-1, 3)
     velocity = np.frombuffer(h.forward_velocities_bytes(0)).reshape(-1, 3)
     np.testing.assert_allclose(velocity, np.cross([0., 0., np.pi/180.], v), rtol=0, atol=1e-7)

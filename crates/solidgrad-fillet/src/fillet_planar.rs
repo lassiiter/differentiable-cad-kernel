@@ -2,12 +2,13 @@
 
 use std::collections::HashMap;
 use solidgrad_geom::{CylinderSurface, GeometryStore, Plane, SurfaceKind};
-use solidgrad_math::{Dir3, Point3};
+use solidgrad_math::{Dir3, Point3, Scalar};
 use solidgrad_primitives::BRepSolid;
 use solidgrad_topo::{FaceId, HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
+use crate::scalar::{value, value_vec, Blend, BlendSurface, Stock};
 use crate::topology::{
-    compute_centroid, extract_edges, extract_faces, pair_twin_half_edges, quantize, EdgeInfo,
+    compute_centroid, extract_edges, extract_faces_of, pair_twin_half_edges, quantize, EdgeInfo,
     FaceInfo,
 };
 use crate::trim::{
@@ -50,17 +51,28 @@ pub fn fillet_all_edges_checked(
     brep: &BRepSolid,
     radius: f64,
 ) -> Result<BRepSolid, crate::BlendRefusal> {
-    build(brep, radius, None)
+    build(brep, brep, radius, None).map(|b| b.body)
 }
 
-pub(super) fn build(
+/// [`fillet_all_edges_checked`] in the scalar of a planar stock. Dual
+/// numbers carry the rate of every output surface through the build.
+pub fn fillet_all_edges_of<S: Scalar>(
     brep: &BRepSolid,
-    radius: f64,
+    stock: &impl Stock<S>,
+    radius: S,
+) -> Result<Blend<S>, crate::BlendRefusal> {
+    build(brep, stock, radius, None)
+}
+
+pub(super) fn build<S: Scalar>(
+    brep: &BRepSolid,
+    stock: &impl Stock<S>,
+    radius: S,
     history: Option<&mut crate::history::Draft>,
-) -> Result<BRepSolid, crate::BlendRefusal> {
+) -> Result<Blend<S>, crate::BlendRefusal> {
     use crate::BlendRefusal;
 
-    let faces = extract_faces(brep);
+    let faces = extract_faces_of(brep, stock);
     let edges = extract_edges(brep);
 
     if edges.is_empty() {
@@ -68,15 +80,15 @@ pub(super) fn build(
     }
 
     fillet_safety(brep, &faces, &edges)?;
-    let rounded_box = crate::box_chamfer::inset_dimensions(brep, &edges, radius)?.is_some();
+    let rounded_box = crate::box_chamfer::inset_dimensions(brep, &edges, radius.to_f64())?.is_some();
 
     let mut history = history.filter(|_| rounded_box);
 
     // Dihedral-correct tangent setbacks: r/tan(θ/2) per edge, capped at
     // 8·r. An infinite entry marks a knife edge — refuse the whole solid
     // rather than crack the shell around it.
-    let setbacks = fillet_edge_setbacks(&faces, &edges, radius, 8.0 * radius);
-    if setbacks.values().any(|s| !s.is_finite()) {
+    let setbacks = fillet_edge_setbacks(&faces, &edges, radius, S::from_f64(8.0) * radius);
+    if setbacks.values().any(|s| !s.to_f64().is_finite()) {
         return Err(BlendRefusal::KnifeEdge);
     }
 
@@ -90,7 +102,7 @@ pub(super) fn build(
     if !trimmed_faces_are_valid(&faces, &trims) {
         return Err(BlendRefusal::RadiusTooLargeForFeature);
     }
-    let face_map: HashMap<FaceId, &FaceInfo> = faces.iter().map(|f| (f.face_id, f)).collect();
+    let face_map: HashMap<FaceId, &FaceInfo<S>> = faces.iter().map(|f| (f.face_id, f)).collect();
 
     let mut vertex_edges: HashMap<VertexId, Vec<&EdgeInfo>> = HashMap::new();
     for edge in &edges {
@@ -99,7 +111,11 @@ pub(super) fn build(
     }
 
     let mut new_topo = Topology::new();
-    let mut new_geom = GeometryStore::new();
+    let mut surfaces: Vec<BlendSurface<S>> = Vec::new();
+    let mut add_surface = |s: BlendSurface<S>| {
+        surfaces.push(s);
+        surfaces.len() - 1
+    };
     let mut vertex_cache: HashMap<[i64; 3], VertexId> = HashMap::new();
 
     let get_or_create_vertex =
@@ -112,7 +128,7 @@ pub(super) fn build(
 
     // 1. Build modified original faces
     for face in &faces {
-        let new_positions: Vec<Point3> = face
+        let new_positions: Vec<_> = face
             .vertex_ids
             .iter()
             .filter_map(|&v_id| trims.get(&(v_id, face.face_id)).copied())
@@ -124,17 +140,23 @@ pub(super) fn build(
 
         let verts: Vec<VertexId> = new_positions
             .iter()
-            .map(|p| get_or_create_vertex(&mut vertex_cache, &mut new_topo, *p))
+            .map(|p| get_or_create_vertex(&mut vertex_cache, &mut new_topo, value(*p)))
             .collect();
 
         let p0 = new_positions[0];
-        let x_dir = new_positions[1] - p0;
-        let y_dir = new_positions[new_positions.len() - 1] - p0;
-        let surf_idx = if x_dir.norm() > 1e-12 && y_dir.norm() > 1e-12 {
-            new_geom.add_surface(Box::new(Plane::new(p0, x_dir, y_dir)))
-        } else {
-            new_geom.add_surface(Box::new(Plane::from_normal(p0, face.normal)))
-        };
+        // Trimmed edges are parallel to the stock edges. The stock spans keep
+        // the frame and its rate accurate when the trim almost closes a wall.
+        let origin = face.positions[0];
+        let x_dir = face.positions[1] - origin;
+        let y_dir = face.positions[face.positions.len() - 1] - origin;
+        let tiny = S::from_f64(1e-12);
+        let surf_idx = add_surface(BlendSurface::Plane(
+            if x_dir.norm() > tiny && y_dir.norm() > tiny {
+                Plane::new(p0, x_dir, y_dir)
+            } else {
+                Plane::from_normal(p0, face.normal)
+            },
+        ));
 
         let hes: Vec<HalfEdgeId> = verts.iter().map(|&v| new_topo.add_half_edge(v)).collect();
         let loop_id = new_topo.add_loop(&hes);
@@ -156,11 +178,11 @@ pub(super) fn build(
         let pb_e = trims.get(&(edge_info.v_end, edge_info.face_b));
 
         if let (Some(&pa_s), Some(&pa_e), Some(&pb_s), Some(&pb_e)) = (pa_s, pa_e, pb_s, pb_e) {
-            let v_start_pos = brep.topology.vertices[edge_info.v_start].point;
-            let v_end_pos = brep.topology.vertices[edge_info.v_end].point;
+            let v_start_pos = stock.point(edge_info.v_start);
+            let v_end_pos = stock.point(edge_info.v_end);
             let edge_dir = v_end_pos - v_start_pos;
             let edge_len = edge_dir.norm();
-            if edge_len < 1e-12 {
+            if edge_len < S::from_f64(1e-12) {
                 continue;
             }
             let edge_unit = edge_dir / edge_len;
@@ -181,33 +203,35 @@ pub(super) fn build(
             // for outward unit normals lets us write the offset purely in
             // terms of the dotted normals, with no trig calls.
             let normal_dot = fa.normal.dot(fb.normal);
-            let sin2_half = (1.0 + normal_dot) * 0.5;
-            if sin2_half < 1e-9 {
+            let sin2_half = (S::ONE + normal_dot) * S::HALF;
+            if sin2_half < S::from_f64(1e-9) {
                 // Faces nearly coplanar at this edge; fillet is
                 // ill-defined. Skip — `is_fillet_safe` should already
                 // have caught this for the whole solid.
                 continue;
             }
-            let center_offset = -radius * (fa.normal + fb.normal) / (2.0 * sin2_half);
+            let center_offset = (fa.normal + fb.normal) * -radius / (S::TWO * sin2_half);
             let center_start = v_start_pos + center_offset;
 
             let to_tangent_a = pa_s - center_start;
-            let ref_dir = to_tangent_a - to_tangent_a.dot(edge_unit) * edge_unit;
+            let ref_dir = to_tangent_a - edge_unit * to_tangent_a.dot(edge_unit);
             let ref_len = ref_dir.norm();
-            if ref_len < 1e-12 {
+            if ref_len < S::from_f64(1e-12) {
                 continue;
             }
 
             let cyl_surface = CylinderSurface {
                 // A material middle row needs a fixed axial station under
                 // length edits. Keep the general trim convention elsewhere.
-                center: if rounded_box { center_start + edge_dir * 0.5 } else { center_start },
-                axis: Dir3::new_normalize(edge_unit),
-                ref_dir: Dir3::new_normalize(ref_dir),
+                center: if rounded_box { center_start + edge_dir * S::HALF } else { center_start },
+                axis: tang::Dir3::new_normalize(edge_unit),
+                ref_dir: tang::Dir3::new_normalize(ref_dir),
                 radius,
             };
-            let surf_idx = new_geom.add_surface(Box::new(cyl_surface));
+            let surf_idx = add_surface(BlendSurface::Cylinder(cyl_surface));
 
+            // Winding and welding use positions only.
+            let [pa_s, pa_e, pb_s, pb_e] = [pa_s, pa_e, pb_s, pb_e].map(value);
             let solid_center = compute_centroid(&faces);
             let chamfer_center = Point3::from(
                 (pa_s.to_vec() + pa_e.to_vec() + pb_e.to_vec() + pb_s.to_vec()) * 0.25,
@@ -245,12 +269,12 @@ pub(super) fn build(
         &faces,
         &vertex_edges,
         &trims,
-        brep,
+        stock,
         radius,
         if rounded_box { CornerBlend::BoxOctant } else { CornerBlend::SphereWhenCube },
         &mut vertex_cache,
         &mut new_topo,
-        &mut new_geom,
+        &mut add_surface,
         &mut all_faces,
         history,
     );
@@ -261,6 +285,10 @@ pub(super) fn build(
     // 5. Build shell and solid
     let shell = new_topo.add_shell(all_faces, ShellType::Outer);
     let solid_id = new_topo.add_solid(shell);
+    let mut new_geom = GeometryStore::new();
+    for s in &surfaces {
+        new_geom.add_surface(s.value());
+    }
     if rounded_box {
         if new_topo.vertices.len() != 24 || new_topo.edges.len() != 48
             || new_topo.faces.len() != 26
@@ -271,22 +299,28 @@ pub(super) fn build(
         new_topo.rounded_box = true;
     }
 
-    Ok(BRepSolid {
-        topology: new_topo,
-        geometry: new_geom,
-        solid_id,
+    Ok(Blend {
+        body: BRepSolid {
+            topology: new_topo,
+            geometry: new_geom,
+            solid_id,
+        },
+        surfaces,
     })
 }
 
 /// Check that every trimmed face polygon still faces the same way as the
 /// original face and has meaningful area. Inverted or collapsed inset
 /// polygons mean the requested radius exceeds the local feature size.
-fn trimmed_faces_are_valid(faces: &[FaceInfo], trims: &HashMap<TrimKey, Point3>) -> bool {
+fn trimmed_faces_are_valid<S: Scalar>(
+    faces: &[FaceInfo<S>],
+    trims: &HashMap<TrimKey, tang::Point3<S>>,
+) -> bool {
     for face in faces {
         let pts: Vec<Point3> = face
             .vertex_ids
             .iter()
-            .filter_map(|&v| trims.get(&(v, face.face_id)).copied())
+            .filter_map(|&v| trims.get(&(v, face.face_id)).map(|p| value(*p)))
             .collect();
         if pts.len() < 3 {
             return false;
@@ -303,7 +337,7 @@ fn trimmed_faces_are_valid(faces: &[FaceInfo], trims: &HashMap<TrimKey, Point3>)
             n.y += (a.z - b.z) * (a.x + b.x);
             n.z += (a.x - b.x) * (a.y + b.y);
         }
-        if n.norm() < 1e-9 || n.dot(face.normal) <= 0.0 {
+        if n.norm() < 1e-9 || n.dot(value_vec(face.normal)) <= 0.0 {
             return false;
         }
     }
@@ -314,9 +348,9 @@ fn trimmed_faces_are_valid(faces: &[FaceInfo], trims: &HashMap<TrimKey, Point3>)
 /// geometry for this B-rep. Rejects inputs that would explode the trim
 /// calculation: non-planar surfaces and near-coplanar adjacent faces (the
 /// pattern produced by tessellating an extruded arc profile).
-fn fillet_safety(
+fn fillet_safety<S: Scalar>(
     brep: &BRepSolid,
-    faces: &[FaceInfo],
+    faces: &[FaceInfo<S>],
     edges: &[EdgeInfo],
 ) -> Result<(), crate::BlendRefusal> {
     use crate::BlendRefusal;
@@ -327,7 +361,7 @@ fn fillet_safety(
         }
     }
 
-    let face_map: HashMap<FaceId, &FaceInfo> = faces.iter().map(|f| (f.face_id, f)).collect();
+    let face_map: HashMap<FaceId, &FaceInfo<S>> = faces.iter().map(|f| (f.face_id, f)).collect();
     convex_edges_only(brep, faces, edges)?;
     for edge in edges {
         let Some(fa) = face_map.get(&edge.face_a) else {
@@ -336,7 +370,7 @@ fn fillet_safety(
         let Some(fb) = face_map.get(&edge.face_b) else {
             continue;
         };
-        let dot = fa.normal.dot(fb.normal).clamp(-1.0, 1.0);
+        let dot = fa.normal.dot(fb.normal).to_f64().clamp(-1.0, 1.0);
         // Dihedral angle between outward face normals. `acos(dot)` is 0
         // for identical normals and π for opposite normals. Two adjacent
         // faces of a convex solid have an outward dihedral < π (the
@@ -357,12 +391,12 @@ fn fillet_safety(
 /// faces inward, which is only right for convex edges. Face A's half-edge
 /// runs start→end counter-clockwise about its outward normal, so a convex
 /// edge has `(n_a × n_b)·dir > 0`; coplanar seams (cross ≈ 0) pass here.
-pub(crate) fn convex_edges_only(
+pub(crate) fn convex_edges_only<S: Scalar>(
     brep: &BRepSolid,
-    faces: &[FaceInfo],
+    faces: &[FaceInfo<S>],
     edges: &[EdgeInfo],
 ) -> Result<(), crate::BlendRefusal> {
-    let face_map: HashMap<FaceId, &FaceInfo> = faces.iter().map(|f| (f.face_id, f)).collect();
+    let face_map: HashMap<FaceId, &FaceInfo<S>> = faces.iter().map(|f| (f.face_id, f)).collect();
     for edge in edges {
         let (Some(fa), Some(fb)) = (face_map.get(&edge.face_a), face_map.get(&edge.face_b)) else {
             continue;
@@ -370,7 +404,7 @@ pub(crate) fn convex_edges_only(
         let dir =
             brep.topology.vertices[edge.v_end].point - brep.topology.vertices[edge.v_start].point;
         let len = dir.norm();
-        if len > 1e-12 && fa.normal.cross(fb.normal).dot(dir) < -1e-9 * len {
+        if len > 1e-12 && value_vec(fa.normal.cross(fb.normal)).dot(dir) < -1e-9 * len {
             return Err(crate::BlendRefusal::ConcaveEdge);
         }
     }

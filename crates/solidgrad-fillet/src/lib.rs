@@ -23,6 +23,7 @@ pub mod history;
 mod near;
 mod revolved;
 mod rolling_ball;
+mod scalar;
 mod topology;
 mod trim;
 
@@ -31,19 +32,22 @@ pub use blend_loft::{
     loft_blend_edge_keyed, resolve_edge_query, BlendKey, BlendOutcome, BlendSection, EdgeQuery,
     ResolvedEdge,
 };
-pub use box_chamfer::uses_box_fillet;
+pub use box_chamfer::{fillet_box_edges_of, uses_box_fillet};
 pub use chamfer::{chamfer_all_edges, chamfer_all_edges_checked, chamfer_with_box_volume};
 pub use closest_point::closest_point_uv;
 pub use fillet_curved::{
     fillet_edges_detailed, fillet_edges_detailed_with_trace, FilletTrace, JunctionOutcome,
     JunctionTrace,
 };
-pub use fillet_planar::{fillet_all_edges, fillet_all_edges_checked};
-pub use fillet_subset::{fillet_plane_chain_edges, is_plane_plane_chain_set};
+pub use fillet_planar::{fillet_all_edges, fillet_all_edges_checked, fillet_all_edges_of};
+pub use fillet_subset::{
+    fillet_plane_chain_edges, fillet_plane_chain_edges_of, is_plane_plane_chain_set,
+};
 pub use revolved::{
     blend_revolved, RevolvedBlend, RevolvedBlendKind, RevolvedEdges, RevolvedRefusal,
 };
 pub use rolling_ball::rolling_ball_blend;
+pub use scalar::{Blend, BlendSurface, Stock};
 
 use solidgrad_geom::{CylinderSurface, Surface, SurfaceKind};
 use solidgrad_topo::EdgeId;

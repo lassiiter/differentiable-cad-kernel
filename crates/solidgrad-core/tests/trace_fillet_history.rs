@@ -90,7 +90,9 @@ fn count_wall_scans_and_preserve_checks_at_zero_loss() {
         fresh,
         trace::Work {
             seed_nodes: 3,
-            fillet_wall_tests: 2 * 26 * 6,
+            // Two replays, each checked against all 26 stored surfaces.
+            surface_comparisons: 2 * 26,
+            fillet_replays: 2,
             contractions: 2,
             checked_rows: 240,
             ..Default::default()
@@ -108,7 +110,7 @@ fn count_wall_scans_and_preserve_checks_at_zero_loss() {
     );
     println!(
         "reference,{},{},{},{},{refused}",
-        fresh.fillet_wall_tests, cached.fillet_wall_tests, fresh.checked_rows, cached.checked_rows
+        fresh.fillet_replays, cached.fillet_replays, fresh.checked_rows, cached.checked_rows
     );
 
     let graph = build
@@ -147,7 +149,7 @@ fn count_wall_scans_and_preserve_checks_at_zero_loss() {
         );
         println!(
             "projected,{scale},{},{},{}",
-            work.fillet_wall_tests,
+            work.fillet_replays,
             work.checked_rows,
             work.graph_reverse.len()
         );

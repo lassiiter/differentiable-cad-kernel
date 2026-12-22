@@ -19,8 +19,14 @@ pub(crate) fn rigid_box(program: &Program, mut id: usize) -> bool {
     }
 }
 
-/// Leave ties, moving hints and angular boundaries to the local probe.
+/// The matched edges of one box selection.
 pub(crate) fn stable(source: &BRepSolid, query: &EdgeQuerySpec, theta: &[f64]) -> Option<usize> {
+    let count = selected(source, query, theta)?;
+    (count == 4 || !matches!(query, EdgeQuerySpec::Direction { .. })).then_some(count)
+}
+
+/// Leave ties, moving hints and angular boundaries to the local probe.
+pub(super) fn selected(source: &BRepSolid, query: &EdgeQuerySpec, theta: &[f64]) -> Option<usize> {
     let t = &source.topology;
     let edges = t.edges.values().map(|edge| {
         let he = &t.half_edges[edge.half_edge];
@@ -60,7 +66,7 @@ pub(crate) fn stable(source: &BRepSolid, query: &EdgeQuerySpec, theta: &[f64]) -
                 }
                 count += usize::from(margin > 0.);
             }
-            (count == 4).then_some(4)
+            Some(count)
         }
         EdgeQuerySpec::Named { .. } => Some(1),
         EdgeQuerySpec::All => None,

@@ -270,6 +270,28 @@ impl ProfileSpec {
     }
 }
 
+/// Edges the analytic plane-plane chain builder takes for a full round.
+/// The checked box builder retains exact arcs and rejects collapsed
+/// setbacks before sampling, so its selections are excluded.
+pub(crate) fn chain_fillet_edges(
+    brep: &solidgrad_brep::BRepSolid,
+    query: &EdgeQuery,
+    shape: f64,
+    size: f64,
+) -> Option<Vec<solidgrad_topo::EdgeId>> {
+    if matches!(query, EdgeQuery::All)
+        || brep.topology.faces.values().any(|f| !f.inner_loops.is_empty())
+    {
+        return None;
+    }
+    let resolved = resolve_edge_query(brep, query);
+    let ids: Vec<_> = resolved.iter().map(|r| r.edge_id).collect();
+    (!ids.is_empty()
+        && !(shape >= 1. && solidgrad_fillet::uses_box_fillet(brep, &resolved))
+        && is_plane_plane_chain_set(brep, &ids, size))
+    .then_some(ids)
+}
+
 /// Edge selector query for selective `EdgeBlend` (fillets / chamfers on edge subsets).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -294,6 +316,40 @@ fn default_tol_deg() -> Expr {
 }
 
 impl EdgeQuerySpec {
+    /// Evaluate the selector against the solid it will blend.
+    pub(crate) fn resolve(
+        &self,
+        target: &Solid,
+        theta: &[f64],
+        node: usize,
+    ) -> Result<EdgeQuery, CoreError> {
+        Ok(match self {
+            EdgeQuerySpec::All => EdgeQuery::All,
+            EdgeQuerySpec::Near { point } => {
+                let p = eval_vec3(point, theta)?;
+                EdgeQuery::Near {
+                    point: Point3::new(p[0], p[1], p[2]),
+                }
+            }
+            EdgeQuerySpec::Direction { axis, tol_deg } => {
+                let a = eval_vec3(axis, theta)?;
+                let tdeg = tol_deg.eval(theta)?;
+                EdgeQuery::Direction {
+                    axis: Vec3::new(a[0], a[1], a[2]),
+                    tol_deg: tdeg,
+                }
+            }
+            EdgeQuerySpec::Named { face_a, face_b } => {
+                let (a, b) = target.resolve_named_edge(face_a, face_b).map_err(|e| {
+                    CoreError::CadBuild(format!(
+                        "node {node} edge_blend named ({face_a}, {face_b}): {e}"
+                    ))
+                })?;
+                EdgeQuery::Endpoints { a, b }
+            }
+        })
+    }
+
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
         match self {
             EdgeQuerySpec::All | EdgeQuerySpec::Named { .. } => {}
@@ -1447,32 +1503,7 @@ impl Program {
                         )));
                     }
                     let target_solid = &solids[*target];
-                    let edge_query = match query {
-                        EdgeQuerySpec::All => EdgeQuery::All,
-                        EdgeQuerySpec::Near { point } => {
-                            let p_arr = eval_vec3(point, theta)?;
-                            let pt = Point3::new(p_arr[0], p_arr[1], p_arr[2]);
-                            EdgeQuery::Near { point: pt }
-                        }
-                        EdgeQuerySpec::Direction { axis, tol_deg } => {
-                            let a = eval_vec3(axis, theta)?;
-                            let tdeg = tol_deg.eval(theta)?;
-                            EdgeQuery::Direction {
-                                axis: Vec3::new(a[0], a[1], a[2]),
-                                tol_deg: tdeg,
-                            }
-                        }
-                        EdgeQuerySpec::Named { face_a, face_b } => {
-                            let (a, b) = target_solid
-                                .resolve_named_edge(face_a, face_b)
-                                .map_err(|e| {
-                                    CoreError::CadBuild(format!(
-                                        "node {i} edge_blend named ({face_a}, {face_b}): {e}"
-                                    ))
-                                })?;
-                            EdgeQuery::Endpoints { a, b }
-                        }
-                    };
+                    let edge_query = query.resolve(target_solid, theta, i)?;
                     let keys = [BlendKey {
                         t: 0.0,
                         section: BlendSection {
@@ -1485,33 +1516,17 @@ impl Program {
                     // without inner loops; otherwise delegate to `Solid::edge_blend`
                     // (which supports chamfers, variable shapes, holes, and revolved rims).
                     let mut analytic_out: Option<Solid> = None;
-                    if sh >= 1.0 - 1e-12 && !matches!(edge_query, EdgeQuery::All) {
+                    if sh >= 1.0 - 1e-12 {
                         if let Some(brep) = target_solid.as_brep() {
-                            let has_inner = brep
-                                .topology
-                                .faces
-                                .values()
-                                .any(|f| !f.inner_loops.is_empty());
-                            if !has_inner {
-                                let resolved = resolve_edge_query(brep, &edge_query);
-                                let edge_ids: Vec<_> =
-                                    resolved.iter().map(|r| r.edge_id).collect();
-                                // The checked builder retains exact box arcs and
-                                // rejects collapsed setbacks before sampling.
-                                if !edge_ids.is_empty()
-                                    && !(keys[0].section.shape == 1.
-                                        && solidgrad_fillet::uses_box_fillet(brep, &resolved))
-                                    && is_plane_plane_chain_set(brep, &edge_ids, sz)
+                            if let Some(edge_ids) = chain_fillet_edges(brep, &edge_query, sh, sz) {
+                                let (out_brep, results) =
+                                    fillet_plane_chain_edges(brep, &edge_ids, sz);
+                                if !results.is_empty()
+                                    && results
+                                        .iter()
+                                        .all(|r| matches!(r, FilletResult::Success { .. }))
                                 {
-                                    let (out_brep, results) =
-                                        fillet_plane_chain_edges(brep, &edge_ids, sz);
-                                    if !results.is_empty()
-                                        && results
-                                            .iter()
-                                            .all(|r| matches!(r, FilletResult::Success { .. }))
-                                    {
-                                        analytic_out = Some(Solid::from_brep(out_brep));
-                                    }
+                                    analytic_out = Some(Solid::from_brep(out_brep));
                                 }
                             }
                         }

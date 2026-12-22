@@ -1,11 +1,11 @@
 //! Trim vertex computation for fillet/chamfer operations.
 
 use std::collections::HashMap;
-use solidgrad_geom::{GeometryStore, Plane, SphereSurface};
-use solidgrad_math::{Dir3, Point3, Vec3};
-use solidgrad_primitives::BRepSolid;
+use solidgrad_geom::{Plane, SphereSurface};
+use solidgrad_math::{Point3, Scalar, Vec3};
 use solidgrad_topo::{FaceId, HalfEdgeId, Orientation, Topology, VertexId};
 
+use crate::scalar::{value, BlendSurface, Stock};
 use crate::topology::{compute_centroid, quantize, CylinderInfo, EdgeInfo, FaceInfo};
 
 /// Key for a trim vertex: (original_vertex, face_id).
@@ -34,25 +34,25 @@ fn edge_setback_key(a: VertexId, b: VertexId) -> EdgeSetbackKey {
 ///
 /// Edges whose setback would exceed `max_setback` (knife edges, α → π)
 /// map to `f64::INFINITY` so callers can refuse cleanly.
-pub(crate) fn fillet_edge_setbacks(
-    faces: &[FaceInfo],
+pub(crate) fn fillet_edge_setbacks<S: Scalar>(
+    faces: &[FaceInfo<S>],
     edges: &[EdgeInfo],
-    radius: f64,
-    max_setback: f64,
-) -> HashMap<EdgeSetbackKey, f64> {
-    let face_map: HashMap<FaceId, &FaceInfo> = faces.iter().map(|f| (f.face_id, f)).collect();
+    radius: S,
+    max_setback: S,
+) -> HashMap<EdgeSetbackKey, S> {
+    let face_map: HashMap<FaceId, &FaceInfo<S>> = faces.iter().map(|f| (f.face_id, f)).collect();
     let mut out = HashMap::new();
     for edge in edges {
         let (Some(fa), Some(fb)) = (face_map.get(&edge.face_a), face_map.get(&edge.face_b)) else {
             continue;
         };
-        let dot = fa.normal.dot(fb.normal).clamp(-1.0, 1.0);
+        let dot = fa.normal.dot(fb.normal).clamp(-S::ONE, S::ONE);
         let alpha = dot.acos();
-        let s = radius * (alpha * 0.5).tan();
-        let s = if s.is_finite() && s <= max_setback {
+        let s = radius * (alpha * S::HALF).tan();
+        let s = if s.to_f64().is_finite() && s <= max_setback {
             s
         } else {
-            f64::INFINITY
+            S::INFINITY
         };
         out.insert(edge_setback_key(edge.v_start, edge.v_end), s);
     }
@@ -73,11 +73,12 @@ pub(crate) fn compute_trim_vertices(faces: &[FaceInfo], distance: f64) -> HashMa
 ///   (parallel to each edge, offset inward by that edge's setback from
 ///   `setbacks`, falling back to `distance`)
 /// - The trim vertex is at the intersection of these two trim lines
-pub(crate) fn compute_trim_vertices_with_setbacks(
-    faces: &[FaceInfo],
-    distance: f64,
-    setbacks: &HashMap<EdgeSetbackKey, f64>,
-) -> HashMap<TrimKey, Point3> {
+pub(crate) fn compute_trim_vertices_with_setbacks<S: Scalar>(
+    faces: &[FaceInfo<S>],
+    distance: S,
+    setbacks: &HashMap<EdgeSetbackKey, S>,
+) -> HashMap<TrimKey, tang::Point3<S>> {
+    let tiny = S::from_f64(1e-15);
     let mut trims = HashMap::new();
 
     for face in faces {
@@ -124,7 +125,7 @@ pub(crate) fn compute_trim_vertices_with_setbacks(
             let d_leave = next_pos - v_pos;
             let d_leave_len = d_leave.norm();
 
-            if d_enter_len < 1e-15 || d_leave_len < 1e-15 {
+            if d_enter_len < tiny || d_leave_len < tiny {
                 trims.insert((v_id, face.face_id), v_pos);
                 continue;
             }
@@ -137,7 +138,7 @@ pub(crate) fn compute_trim_vertices_with_setbacks(
             let perp_leave = normal.cross(d_leave);
             let pl_len = perp_leave.norm();
 
-            if pe_len < 1e-15 || pl_len < 1e-15 {
+            if pe_len < tiny || pl_len < tiny {
                 trims.insert((v_id, face.face_id), v_pos);
                 continue;
             }
@@ -145,7 +146,7 @@ pub(crate) fn compute_trim_vertices_with_setbacks(
             let perp_enter = perp_enter / pe_len;
             let perp_leave = perp_leave / pl_len;
 
-            let delta = s_enter * perp_enter - s_leave * perp_leave;
+            let delta = perp_enter * s_enter - perp_leave * s_leave;
             let cross_dirs = d_enter.cross(d_leave);
             let denom = cross_dirs.dot(normal);
 
@@ -161,19 +162,19 @@ pub(crate) fn compute_trim_vertices_with_setbacks(
             // the trim further than a corner geometrically should support.
             let cross_delta = delta.cross(d_leave);
             let t1_safe_limit = d_enter_len.min(d_leave_len);
-            let t1 = if denom.abs() < 1e-12 {
-                f64::NAN
+            let t1 = if denom.abs() < S::from_f64(1e-12) {
+                S::from_f64(f64::NAN)
             } else {
                 -cross_delta.dot(normal) / denom
             };
-            if !t1.is_finite() || t1.abs() > t1_safe_limit {
-                let p = v_pos + 0.5 * (s_enter * perp_enter + s_leave * perp_leave);
+            if !t1.to_f64().is_finite() || t1.abs() > t1_safe_limit {
+                let p = v_pos + (perp_enter * s_enter + perp_leave * s_leave) * S::HALF;
                 trims.insert((v_id, face.face_id), p);
                 continue;
             }
 
-            let p1 = v_pos + s_enter * perp_enter;
-            let trim_point = Point3::from(p1.to_vec() + t1 * d_enter);
+            let p1 = v_pos + perp_enter * s_enter;
+            let trim_point = tang::Point3::from(p1.to_vec() + d_enter * t1);
             trims.insert((v_id, face.face_id), trim_point);
         }
     }
@@ -193,11 +194,13 @@ pub(crate) fn compute_trim_vertices_with_setbacks(
 /// cylinders agree on the seam-vertex position and the weld closes
 /// the seam; the residual corner-blend gap between adjacent torus
 /// blends is smaller than the rectangular seam gap would be.
-fn trim_cylinder_face(
-    face: &FaceInfo,
+///
+/// The cylinder is constant. Moving stock is planar and never gets here.
+fn trim_cylinder_face<S: Scalar>(
+    face: &FaceInfo<S>,
     cyl: &CylinderInfo,
-    distance: f64,
-    trims: &mut HashMap<TrimKey, Point3>,
+    distance: S,
+    trims: &mut HashMap<TrimKey, tang::Point3<S>>,
 ) {
     let n = face.vertex_ids.len();
     if n == 0 {
@@ -207,7 +210,7 @@ fn trim_cylinder_face(
 
     let mut vs: Vec<f64> = Vec::with_capacity(n);
     for p in &face.positions {
-        let d = *p - cyl.center;
+        let d = value(*p) - cyl.center;
         vs.push(d.dot(axis));
     }
     let v_min = vs.iter().cloned().fold(f64::INFINITY, f64::min);
@@ -220,7 +223,8 @@ fn trim_cylinder_face(
         let v_id = face.vertex_ids[i];
         let v_pos = face.positions[i];
 
-        let mut shift = Vec3::zeros();
+        let mut shift = tang::Vec3::zeros();
+        let axis = tang::Vec3::new(S::from_f64(axis.x), S::from_f64(axis.y), S::from_f64(axis.z));
         if (v - v_min).abs() < eps_v {
             shift += axis * distance;
         } else if (v_max - v).abs() < eps_v {
@@ -243,7 +247,11 @@ fn trim_cylinder_face(
 ///
 /// Returns `Some(surface)` when the geometry matches the cube case;
 /// `None` falls back to the planar approximation.
-fn try_sphere_blend(face_normals: &[Vec3], v_pos: Point3, radius: f64) -> Option<SphereSurface> {
+fn try_sphere_blend<S: Scalar>(
+    face_normals: &[tang::Vec3<S>],
+    v_pos: tang::Point3<S>,
+    radius: S,
+) -> Option<SphereSurface<S>> {
     if face_normals.len() != 3 {
         return None;
     }
@@ -254,26 +262,26 @@ fn try_sphere_blend(face_normals: &[Vec3], v_pos: Point3, radius: f64) -> Option
     // to the planar patch.
     let [n1, n2, n3] = [face_normals[0], face_normals[1], face_normals[2]];
     let det = n1.dot(n2.cross(n3));
-    if det.abs() < 1e-6 {
+    if det.abs() < S::from_f64(1e-6) {
         return None;
     }
-    let offset = -radius * (n2.cross(n3) + n3.cross(n1) + n1.cross(n2)) / det;
+    let offset = (n2.cross(n3) + n3.cross(n1) + n1.cross(n2)) * -radius / det;
     // A wildly skewed corner puts the tangency center far from the
     // vertex; refuse rather than emit a huge patch.
-    if !offset.norm().is_finite() || offset.norm() > 10.0 * radius {
+    if !offset.norm().to_f64().is_finite() || offset.norm() > S::from_f64(10.0) * radius {
         return None;
     }
-    let center = Point3::from(v_pos.to_vec() + offset);
+    let center = tang::Point3::from(v_pos.to_vec() + offset);
 
     // Pick ref/axis so the surface is properly oriented. Any orthonormal
     // pair works for tessellation; orthonormalize the first two face
     // normals so non-orthogonal corners still get a valid frame.
-    let axis = Dir3::new_normalize(n1);
-    let ref_raw = n2 - n2.dot(n1) / n1.norm_squared() * n1;
-    if ref_raw.norm() < 1e-9 {
+    let axis = tang::Dir3::new_normalize(n1);
+    let ref_raw = n2 - n1 * (n2.dot(n1) / n1.norm_squared());
+    if ref_raw.norm() < S::from_f64(1e-9) {
         return None;
     }
-    let ref_axis = Dir3::new_normalize(ref_raw);
+    let ref_axis = tang::Dir3::new_normalize(ref_raw);
     Some(SphereSurface {
         center,
         radius,
@@ -297,16 +305,16 @@ pub(crate) enum CornerBlend {
 
 /// Build vertex faces for all vertices where >=3 edges meet.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn build_vertex_faces(
-    faces: &[FaceInfo],
+pub(crate) fn build_vertex_faces<S: Scalar>(
+    faces: &[FaceInfo<S>],
     vertex_edges: &HashMap<VertexId, Vec<&EdgeInfo>>,
-    trims: &HashMap<TrimKey, Point3>,
-    brep: &BRepSolid,
-    radius: f64,
+    trims: &HashMap<TrimKey, tang::Point3<S>>,
+    stock: &impl Stock<S>,
+    radius: S,
     blend: CornerBlend,
     vertex_cache: &mut HashMap<[i64; 3], VertexId>,
     new_topo: &mut Topology,
-    new_geom: &mut GeometryStore,
+    add_surface: &mut dyn FnMut(BlendSurface<S>) -> usize,
     all_faces: &mut Vec<FaceId>,
     mut history: Option<&mut crate::history::Draft>,
 ) {
@@ -327,13 +335,13 @@ pub(crate) fn build_vertex_faces(
             continue;
         }
 
-        let v_pos = brep.topology.vertices[v_id].point;
+        let v_pos = stock.point(v_id);
 
         // Collect both the trim points AND the face outward normals at
         // this vertex. The normals are needed to detect the cube case
         // and place the sphere center.
-        let mut vertex_face_points: Vec<Point3> = Vec::new();
-        let mut vertex_face_normals: Vec<Vec3> = Vec::new();
+        let mut vertex_face_points: Vec<tang::Point3<S>> = Vec::new();
+        let mut vertex_face_normals: Vec<tang::Vec3<S>> = Vec::new();
         for face in faces {
             if face.vertex_ids.contains(&v_id) {
                 if let Some(&p) = trims.get(&(v_id, face.face_id)) {
@@ -348,7 +356,7 @@ pub(crate) fn build_vertex_faces(
         }
 
         let solid_center = compute_centroid(faces);
-        let axis = (v_pos - solid_center).normalize();
+        let axis = (value(v_pos) - solid_center).normalize();
 
         let arbitrary = if axis.x.abs() < 0.9 {
             Vec3::x()
@@ -360,7 +368,7 @@ pub(crate) fn build_vertex_faces(
 
         let center = vertex_face_points
             .iter()
-            .fold(Vec3::zeros(), |acc, p| acc + p.to_vec())
+            .fold(Vec3::zeros(), |acc, p| acc + value(*p).to_vec())
             / vertex_face_points.len() as f64;
         let center = Point3::from(center);
 
@@ -368,7 +376,7 @@ pub(crate) fn build_vertex_faces(
             .iter()
             .enumerate()
             .map(|(i, p)| {
-                let d = *p - center;
+                let d = value(*p) - center;
                 (i, d.dot(v_dir).atan2(d.dot(u_dir)))
             })
             .collect();
@@ -381,18 +389,18 @@ pub(crate) fn build_vertex_faces(
             indexed.rotate_left(first);
         }
 
-        let sorted_positions: Vec<Point3> = indexed
+        let sorted_positions: Vec<_> = indexed
             .iter()
             .map(|(i, _)| vertex_face_points[*i])
             .collect();
-        let sorted_normals: Vec<Vec3> = indexed
+        let sorted_normals: Vec<_> = indexed
             .iter()
             .map(|(i, _)| vertex_face_normals[*i])
             .collect();
 
         if sorted_positions.len() >= 3 {
-            let e1 = sorted_positions[1] - sorted_positions[0];
-            let e2 = sorted_positions[2] - sorted_positions[0];
+            let e1 = value(sorted_positions[1]) - value(sorted_positions[0]);
+            let e2 = value(sorted_positions[2]) - value(sorted_positions[0]);
             let n = e1.cross(e2);
             let outward = center - solid_center;
             let reversed = n.dot(outward) <= 0.0;
@@ -422,7 +430,7 @@ pub(crate) fn build_vertex_faces(
 
             let verts: Vec<VertexId> = final_positions
                 .iter()
-                .map(|p| get_or_create_vertex(vertex_cache, new_topo, *p))
+                .map(|p| get_or_create_vertex(vertex_cache, new_topo, value(*p)))
                 .collect();
 
             let sphere = match blend {
@@ -430,11 +438,11 @@ pub(crate) fn build_vertex_faces(
                 CornerBlend::AlwaysPlane => None,
             };
             let surf_idx = if let Some(s) = sphere {
-                new_geom.add_surface(Box::new(s))
+                add_surface(BlendSurface::Sphere(s))
             } else {
                 let x_dir = final_positions[1] - final_positions[0];
                 let y_dir = final_positions[final_positions.len() - 1] - final_positions[0];
-                new_geom.add_surface(Box::new(Plane::new(final_positions[0], x_dir, y_dir)))
+                add_surface(BlendSurface::Plane(Plane::new(final_positions[0], x_dir, y_dir)))
             };
 
             let hes: Vec<HalfEdgeId> = verts.iter().map(|&v| new_topo.add_half_edge(v)).collect();

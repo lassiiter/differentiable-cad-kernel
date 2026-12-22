@@ -1,0 +1,380 @@
+//! Whole-part checks against closed forms, the core's own rebuilds and known
+//! refusals. Open CASCADE comparisons live in `validation/occt/new_core.py`.
+
+#[path = "../examples/part/parts.rs"]
+mod parts;
+
+use parts::build;
+use solidgrad_kernel::*;
+use std::f64::consts::PI;
+
+fn measured(name: &str, values: &[f64]) -> Result<(Solid, Measure)> {
+    let solid = build(name, &Var::parameters(values))?;
+    let m = solid.measure()?;
+    Ok((solid, m))
+}
+
+fn outputs(m: &Measure) -> [Quantity; 5] {
+    let [x, y, z] = m.centroid.clone();
+    [m.volume.clone(), m.area.clone(), x, y, z]
+}
+
+fn close(a: f64, b: f64, tol: f64, what: &str) {
+    assert!(
+        (a - b).abs() <= tol * b.abs().max(1.0),
+        "{what}: {a} against {b}"
+    );
+}
+
+/// Repeatable numbers in `[lo, hi)`.
+struct Draw(u64);
+impl Draw {
+    fn next(&mut self, lo: f64, hi: f64) -> f64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        lo + (hi - lo) * (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// Area of overlap swept by a branch of radius `r` inside a pipe of radius `big`.
+fn saddle(big: f64, r: f64) -> f64 {
+    let n = 4000;
+    // Smooth and periodic, so the trapezoid rule converges geometrically.
+    let f = |i: usize| {
+        let (s, c) = (2.0 * PI * i as f64 / n as f64).sin_cos();
+        r * r * c * c * (big * big - r * r * s * s).sqrt()
+    };
+    (0..n).map(f).sum::<f64>() * 2.0 * PI / n as f64
+}
+
+#[test]
+fn slanted_hole_matches_its_closed_form() {
+    let (w, d, t, r, tilt) = (40.0, 30.0, 8.0, 3.0, 25.0_f64);
+    let (solid, m) = measured("slanted_hole", &[w, d, t, r, tilt, 20.0, 15.0]).unwrap();
+    assert_eq!(
+        (solid.faces.len(), solid.edges.len(), solid.euler()),
+        (7, 14, 0)
+    );
+    let (sin, cos) = tilt.to_radians().sin_cos();
+    let hole = PI * r * r / cos;
+    close(m.volume.value, w * d * t - hole * t, 1e-13, "volume");
+    let exact = [
+        d * t,
+        w * t,
+        w * d - hole,
+        -2.0 * hole * t / r,
+        -hole * t * sin / cos * PI / 180.0,
+        0.0,
+        0.0,
+    ];
+    for (g, e) in m.volume.gradient.iter().zip(exact) {
+        close(*g, e, 1e-11, "volume rate");
+    }
+}
+
+#[test]
+fn tee_matches_an_independent_integral() {
+    let (big, len, r, reach) = (8.0, 40.0, 5.0, 25.0);
+    let (solid, m) = measured("tee", &[big, len, r, reach, 20.0, 0.0]).unwrap();
+    assert_eq!(
+        (solid.faces.len(), solid.edges.len(), solid.euler()),
+        (5, 4, 2)
+    );
+    let volume = |a: f64, b: f64| PI * (a * a * len + b * b * reach) - saddle(a, b);
+    close(m.volume.value, volume(big, r), 1e-13, "volume");
+    let h = 1e-3;
+    let slope =
+        |f: &dyn Fn(f64) -> f64| (f(-2.0 * h) - 8.0 * f(-h) + 8.0 * f(h) - f(2.0 * h)) / (12.0 * h);
+    close(
+        m.volume.gradient[0],
+        slope(&|e| volume(big + e, r)),
+        1e-10,
+        "main radius",
+    );
+    close(
+        m.volume.gradient[2],
+        slope(&|e| volume(big, r + e)),
+        1e-10,
+        "branch radius",
+    );
+    close(m.volume.gradient[3], PI * r * r, 1e-12, "branch length");
+}
+
+#[test]
+fn names_say_which_feature_made_each_edge() {
+    let (solid, _) = measured("tee", &[8.0, 40.0, 5.0, 25.0, 20.0, 0.0]).unwrap();
+    let names = |s: &Solid| {
+        (0..s.edges.len())
+            .map(|i| s.edge_name(i))
+            .collect::<Vec<_>>()
+    };
+    assert!(names(&solid).contains(&"branch/side & main/side".to_string()));
+    let (other, _) = measured("tee", &[9.0, 55.0, 4.0, 30.0, 25.0, 30.0]).unwrap();
+    assert_eq!(names(&solid), names(&other), "names survive a rebuild");
+}
+
+/// Agreement with a difference of rebuilds, allowing for their rounding noise.
+fn matches_slope(got: f64, fd: f64, value: f64, h: f64, what: &str) {
+    let allowed = 1e-8 * fd.abs().max(1.0) + 2e-14 * value.abs() / h;
+    assert!((got - fd).abs() <= allowed, "{what}: {got} against {fd}");
+}
+
+/// Every output and parameter of every supported part, against fourth-order
+/// differences of fresh rebuilds.
+#[test]
+fn gradients_match_rebuilds() {
+    let cases: [(&str, &[f64]); 13] = [
+        ("slanted_hole", &[40.0, 30.0, 8.0, 3.0, 25.0, 20.0, 15.0]),
+        ("tee", &[8.0, 40.0, 5.0, 25.0, 20.0, 0.0]),
+        ("tee", &[8.0, 60.0, 5.0, 35.0, 25.0, 45.0]),
+        ("hollow_tee", &[8.0, 5.0, 1.5]),
+        ("tilted_hole_through_side", &[5.0, 20.0, 38.0]),
+        ("two_crossing_holes", &[3.0, 35.0]),
+        ("cross_drilled_shaft", &[8.0, 2.0]),
+        ("sphere_off_centre_hole", &[12.0, 3.0, 4.0]),
+        ("off_axis_ball_end", &[5.0, 6.0, 2.0]),
+        ("cone_cross_hole", &[12.0, 6.0, 2.0]),
+        ("two_spheres", &[10.0, 8.0, 9.0]),
+        ("tilted_boxes", &[8.0, 30.0]),
+        ("two_crossing_holes", &[3.5, 20.0]),
+    ];
+    std::thread::scope(|scope| {
+        for (name, values) in cases {
+            scope.spawn(move || check_gradients(name, values));
+        }
+    });
+}
+
+fn check_gradients(name: &str, values: &[f64]) {
+    let (solid, m) = measured(name, values).unwrap();
+    for i in 0..values.len() {
+        let h = 1e-3;
+        let at = |k: f64| {
+            let mut v = values.to_vec();
+            v[i] += k * h;
+            measured(name, &v).unwrap()
+        };
+        let near = [at(-2.0), at(-1.0), at(1.0), at(2.0)];
+        let slope = |f: &dyn Fn(&(Solid, Measure)) -> f64| {
+            let [a, b, c, d] = [0, 1, 2, 3].map(|k| f(&near[k]));
+            (a - 8.0 * b + 8.0 * c - d) / (12.0 * h)
+        };
+        for (o, q) in outputs(&m).iter().enumerate() {
+            let fd = slope(&|s| outputs(&s.1)[o].value);
+            matches_slope(
+                q.gradient[i],
+                fd,
+                q.value,
+                h,
+                &format!("{name} output {o} parameter {i}"),
+            );
+        }
+        for v in 0..solid.vertices.len() {
+            let rate = solid.vertex_rate(v).unwrap();
+            for k in 0..3 {
+                let fd = slope(&|s| s.0.vertices[v].p[k]);
+                let got = rate.get(i).map_or(0.0, |r| r[k]);
+                matches_slope(
+                    got,
+                    fd,
+                    solid.vertices[v].p[k],
+                    h,
+                    &format!("{name} vertex {v} parameter {i}"),
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn random_slanted_holes_are_right() {
+    let mut draw = Draw(1);
+    for k in 0..300 {
+        let (t, r, tilt) = (
+            draw.next(1.0, 20.0),
+            draw.next(0.2, 5.0),
+            draw.next(-50.0, 50.0),
+        );
+        // Keep the hole clear of the sides and the drill through both faces.
+        let reach = (r + 0.5 * t * tilt.to_radians().tan().abs() * tilt.to_radians().cos())
+            / tilt.to_radians().cos();
+        let (w, d) = (
+            2.0 * reach + draw.next(0.01, 40.0),
+            2.0 * r + draw.next(0.01, 40.0),
+        );
+        let (solid, m) = measured("slanted_hole", &[w, d, t, r, tilt, 0.5 * w, 0.5 * d])
+            .unwrap_or_else(|e| panic!("case {k}: {e}"));
+        assert_eq!((solid.faces.len(), solid.edges.len()), (7, 14), "case {k}");
+        let gone = PI * r * r * t / tilt.to_radians().cos();
+        close(
+            m.volume.value,
+            w * d * t - gone,
+            1e-11,
+            &format!("case {k}"),
+        );
+        close(
+            m.volume.gradient[3],
+            -2.0 * gone / r,
+            1e-9,
+            &format!("case {k} rate"),
+        );
+    }
+}
+
+#[test]
+fn random_tees_are_right() {
+    let mut draw = Draw(2);
+    for k in 0..300 {
+        let big = draw.next(2.0, 20.0);
+        let r = big * draw.next(0.05, 0.97);
+        let tilt = draw.next(-50.0, 50.0_f64);
+        let cos = tilt.to_radians().cos();
+        let reach = (big + r) / cos + draw.next(1.0, 20.0);
+        let len = 2.0 * reach + 4.0 * big;
+        let values = [big, len, r, reach, 0.5 * len, tilt];
+        let (solid, m) =
+            measured("tee", &values).unwrap_or_else(|e| panic!("case {k} {values:?}: {e}"));
+        assert_eq!((solid.faces.len(), solid.edges.len()), (5, 4), "case {k}");
+        let exact = PI * (big * big * len + r * r * reach) - saddle(big, r) / cos;
+        close(
+            m.volume.value,
+            exact,
+            1e-10,
+            &format!("case {k} {values:?}"),
+        );
+    }
+}
+
+/// Approaching tangency the core may refuse, but must not return a wrong shape.
+#[test]
+fn near_tangent_input_is_right_or_refused() {
+    let mut built = 0;
+    for k in 1..=12 {
+        let gap = 10f64.powi(-k);
+        for r in [8.0 - gap, 8.0 + gap] {
+            // Pipes of nearly equal radius.
+            match measured("tee", &[8.0, 60.0, r, 25.0, 30.0, 0.0]) {
+                Ok((_, m)) if r < 8.0 => {
+                    let exact = PI * (64.0 * 60.0 + r * r * 25.0) - saddle(8.0, r);
+                    close(m.volume.value, exact, 1e-7, &format!("gap {gap}"));
+                    built += 1;
+                }
+                Ok(_) => {}
+                Err(Error::Tangent { .. } | Error::Touching { .. }) => {}
+                Err(e) => panic!("gap {gap}: {e}"),
+            }
+        }
+        // A hole whose edge almost reaches the side of the plate.
+        match measured(
+            "slanted_hole",
+            &[40.0, 30.0, 8.0, 3.0, 0.0, 20.0, 3.0 + gap],
+        ) {
+            Ok((_, m)) => {
+                close(
+                    m.volume.value,
+                    9600.0 - 72.0 * PI,
+                    1e-10,
+                    &format!("wall {gap}"),
+                );
+                built += 1;
+            }
+            Err(Error::Tangent { .. } | Error::Touching { .. }) => {}
+            Err(e) => panic!("wall {gap}: {e}"),
+        }
+    }
+    assert!(built >= 6, "only {built} built");
+}
+
+#[test]
+fn coincident_and_tangent_input_is_refused() {
+    for (name, values) in [
+        ("l_bracket", 5.0),
+        ("boss_on_plate", 8.0),
+        ("equal_tee", 8.0),
+    ] {
+        let e = measured(name, &[values]).unwrap_err();
+        assert!(
+            matches!(e, Error::Tangent { .. } | Error::Touching { .. }),
+            "{name}: {e}"
+        );
+    }
+    assert!(measured("tee", &[8.0, 40.0, -5.0, 25.0, 20.0, 0.0]).is_err());
+}
+
+#[test]
+fn results_scale_and_move_with_the_part() {
+    let base = [8.0, 60.0, 5.0, 35.0, 25.0, 40.0];
+    let (_, one) = measured("tee", &base).unwrap();
+    for k in [1e-3, 1e3] {
+        let mut v = base.map(|x| x * k);
+        v[5] = base[5];
+        let (_, m) = measured("tee", &v).unwrap();
+        close(
+            m.volume.value / k.powi(3) / one.volume.value,
+            1.0,
+            1e-10,
+            "scaled volume",
+        );
+        close(
+            m.area.gradient[2] / k / one.area.gradient[2],
+            1.0,
+            1e-9,
+            "scaled area rate",
+        );
+    }
+    let solid = build("tee", &Var::parameters(&base)).unwrap();
+    let axis = [0.36, 0.48, 0.8];
+    let far = solid.moved(axis, 0.7.into(), [1e3, -2e3, 5e2].map(Var::from));
+    far.check().unwrap();
+    let m = far.measure().unwrap();
+    close(m.volume.value / one.volume.value, 1.0, 1e-9, "moved volume");
+    for (a, b) in m.area.gradient.iter().zip(&one.area.gradient) {
+        close(*a, *b, 1e-7, "moved area rate");
+    }
+}
+
+/// An edge passing close to a sphere's coordinate pole once gave a volume that
+/// was wrong by up to 5%, with no error.
+#[test]
+fn edges_near_a_sphere_pole_are_measured_correctly() {
+    for gap in [3e-1, 3e-2, 1e-3, 1e-5, 0.0] {
+        let (big, r) = (12.0_f64, 3.0);
+        // The drill's wall passes `gap` from the pole of the ball.
+        let (solid, m) = measured("sphere_off_centre_hole", &[big, r, r - gap]).unwrap();
+        assert_eq!((solid.faces.len(), solid.edges.len()), (2, 2));
+        // Height of the ball over each point of the drill's circle.
+        let (rings, turns) = (400, 400);
+        let mut gone = 0.0;
+        for i in 0..rings {
+            let rho = r * (i as f64 + 0.5) / rings as f64;
+            for k in 0..turns {
+                let x = r - gap + rho * (2.0 * PI * k as f64 / turns as f64).cos();
+                let y = rho * (2.0 * PI * k as f64 / turns as f64).sin();
+                gone += 2.0 * (big * big - x * x - y * y).sqrt() * rho;
+            }
+        }
+        gone *= r / rings as f64 * 2.0 * PI / turns as f64;
+        let exact = 4.0 / 3.0 * PI * big.powi(3) - gone;
+        close(m.volume.value, exact, 1e-6, &format!("gap {gap}"));
+    }
+}
+
+#[test]
+fn every_branch_is_found() {
+    let s = |name: &str, r: f64| cylinder(name, r.into(), 40.0.into()).unwrap();
+    let across = s("b", 3.0).moved(
+        [0.0, 1.0, 0.0],
+        std::f64::consts::FRAC_PI_2.into(),
+        [-20.0, 0.0, 20.0].map(Var::from),
+    );
+    let bounds = Bounds {
+        lo: [-25.0, -10.0, 0.0],
+        hi: [25.0, 10.0, 40.0],
+    };
+    let a = &s("a", 8.0).surfaces[0].shape;
+    let found = intersect(a, &across.surfaces[0].shape, &bounds, 50.0, 1e-7).unwrap();
+    assert_eq!(found.len(), 2);
+    assert!(found.iter().all(|c| c.closed));
+}

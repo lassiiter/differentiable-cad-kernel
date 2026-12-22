@@ -1,0 +1,9 @@
+[package]
+name = "solidgrad-kernel"
+description = "Prototype geometry core: implicit edges, bounded decisions and built-in gradients"
+readme = "README.md"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false

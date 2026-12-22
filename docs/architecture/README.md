@@ -19,3 +19,6 @@ is the design target. Start with the [plate and through-cut trace](kernel-contin
 Feature expansion is paused until the
 [acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
 have recorded evidence. Maintain decisions under [decisions](../decisions/).
+
+The [new geometry core](new-core.md) is a separate prototype that tests a
+different foundation for edges and intersections.

@@ -197,11 +197,16 @@ confirm the gradient. `close` means that Open CASCADE's fitted fillet differs by
 | Chamfers, 23 | 15 | 1 | 6 | 1 | 0 |
 | Shells, 18 | 17 | 0 | 1 | 0 | 0 |
 
-- **Who is right about curved fillets.** `validation/occt/rolling_ball.py` integrates two
-  of them without either kernel. For the rim of a slanted hole and for 50 sizes of a
+- **Who is right about curved fillets.** `validation/occt/rolling_ball.py` integrates three
+  of them without a CAD kernel. For the rim of a slanted hole and for 50 sizes of a
   cross-drilled shaft it agrees with the core to 1e-11. Open CASCADE is off by 5e-6 on
-  the first and by 1e-4 on the second.
-- **Random variants.** SWEEP
+  the first and by 1e-4 on the second. On a split shaft it agrees with the core's curved
+  faces to 4e-8, the accuracy of that check, and Open CASCADE is off by up to 1 in 500.
+- **Random variants.** 50 of each part. None is wrong. All 1,650 of turned parts, lofts, helices
+  and stretched parts match. Fillets: 901 match, 166 are close, 56 have no reference and
+  27 are refused. Chamfers: 794 match, 292 have no reference and 64 are refused. Shells:
+  850 match and 50 have no reference. The refused ones are blends too large for the part
+  and blends of different width at a corner.
 - **Faults found on the way.** Tests of vertex and mesh rates found two wrong rates at
   rounded corners that no volume or area showed: a cross-section that did not follow
   its corner, and points that slid along a fitted fillet. A tray took minutes because an

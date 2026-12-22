@@ -14,9 +14,9 @@ operation the core does not have yet) or `wrong`. It is `alone` if Open CASCADE
 could not build it, and only the core's own rebuilds confirm its gradient.
 Open CASCADE fits curved fillets to five or six digits however small a tolerance
 it is given. Such a part is `close` if it differs by less than 1e-5 and its
-gradient agrees with the core's own rebuilds. `rolling_ball.py` integrates two
-of them independently, and agrees with the core to eleven digits. One of those is
-worse in Open CASCADE, which is off by 1e-4, so there that program decides.
+gradient agrees with the core's own rebuilds. `rolling_ball.py` integrates three
+of them independently, and agrees with the core. Open CASCADE is off by more in two
+of those, so there that program decides.
 """
 import concurrent.futures
 import json
@@ -161,6 +161,10 @@ def sharp_edges(shape):
     return out
 
 
+# Turned off for a part on which Open CASCADE crashed or never finished.
+COMPARED = True
+
+
 def blend(part, size, at, compared):
     """Round or bevel every sharp edge, or only those nearest to some points.
     Where Open CASCADE takes many minutes, the part is not `compared` with it."""
@@ -178,7 +182,7 @@ def blend(part, size, at, compared):
         chosen.append(nearest(edges, p))
         text += " " + " ".join(wrap(c).text for c in p) + f" {size.text} {word}at"
     # Some blends that fail with tight tolerances succeed with the usual ones.
-    for tight in ([False] if flat else [True, False]) if compared else []:
+    for tight in ([False] if flat else [True, False]) if compared and COMPARED else []:
         make = BRepFilletAPI_MakeChamfer(shape) if flat else BRepFilletAPI_MakeFillet(shape)
         if tight:
             make.SetParams(1e-6, 1e-9, 1e-8, 1e-8, 1e-9, 1e-4)
@@ -523,8 +527,8 @@ SHELLS = {
 # faces are square to each other. Otherwise Open CASCADE fits a curved patch, and
 # the core keeps the facet through the ends of the three chamfers.
 OWN_CORNERS = {f"{k}, beveled" for k in ("inner corner", "outer corner", "pocket", "wedge", "arrow", "freeform rim")}
-# How far Open CASCADE may be from a blend. `rolling_ball.py` checks the exception.
-FITTED = {"cross-drilled": 1e-3}
+# How far Open CASCADE may be from a blend. `rolling_ball.py` checks the exceptions.
+FITTED = {"cross-drilled": 1e-3, "split shaft": 1e-4}
 CHAMFERS = {f"{k}, beveled": (v, lambda r, *a, make=m: make(Setback(r.text, r.number), *a)) for k, (v, m) in FILLETS.items()}
 STRETCHED = {
     "oval bar": ([5, 2], lambda r, a: cyl(r, 10).stretch(a, 1, 1.5)),
@@ -790,6 +794,32 @@ def variant(job):
     return name, result, values, error
 
 
+def report(function, job, compared, line):
+    global COMPARED
+    COMPARED = compared
+    line.send(function(job))
+
+
+def guarded(function, job, limit):
+    """Run a job in its own process. Open CASCADE sometimes crashes on a blend or
+    never finishes it. The job then runs again without that comparison."""
+    fork = multiprocessing.get_context("fork")
+    for compared in (True, False):
+        ours, theirs = fork.Pipe(duplex=False)
+        child = fork.Process(target=report, args=(function, job, compared, theirs), daemon=True)
+        child.start()
+        theirs.close()
+        try:
+            if ours.poll(limit):
+                return ours.recv()
+        except EOFError:
+            pass
+        finally:
+            child.kill()
+            child.join()
+    raise RuntimeError(f"{job} failed or took more than {limit} s")
+
+
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -800,11 +830,12 @@ def main():
     if "--only" in sys.argv:
         word = sys.argv[sys.argv.index("--only") + 1]
         groups = {g: {k: p for k, p in ps.items() if word in k} for g, ps in groups.items()}
-    with concurrent.futures.ProcessPoolExecutor(4, multiprocessing.get_context("fork")) as pool:
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
         if "--sweep" in sys.argv:
             n, seed = map(int, sys.argv[-2:])
             parts = {k: g for g, ps in groups.items() for k, p in ps.items() if p}
-            rows = list(pool.map(variant, [(g, k, seed + i) for k, g in parts.items() for i in range(n)]))
+            rows = list(pool.map(lambda job: guarded(variant, job, 60),
+                                 [(g, k, seed + i) for k, g in parts.items() for i in range(n)]))
             (out / "sweep.json").write_text(json.dumps(rows, indent=1))
             tally = lambda rs: {k: sum(r[1] == k for r in rs) for k in sorted({r[1] for r in rs})}
             for part in parts:
@@ -816,7 +847,7 @@ def main():
             return
         results = {}
         for group, parts in groups.items():
-            rows = results[group] = list(pool.map(check, [(group, k, out) for k in parts]))
+            rows = results[group] = list(pool.map(lambda job: guarded(check, job, 300), [(group, k, out) for k in parts]))
             kinds = ("correct", "close", "alone", "refused", "unsupported", "wrong")
             print(f"{group}:", ", ".join(f"{sum(r['result'] == k for r in rows)} {k}" for k in kinds), f"of {len(rows)}")
             for r in rows:

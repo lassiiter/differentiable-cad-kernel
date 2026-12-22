@@ -34,6 +34,9 @@ pub(crate) struct Patch {
     flat: f64,
     /// The triangle to the left of each directed edge.
     left: HashMap<Way, usize>,
+    /// Edges of the triangles made since `news` was called, seen from their
+    /// first node. Some may be gone again.
+    fresh: Vec<Way>,
 }
 
 /// A closed walk with the region on its left. `turns` counts the periods that
@@ -69,6 +72,7 @@ impl Patch {
             period,
             flat: 1e-11 * size,
             left: HashMap::new(),
+            fresh: vec![],
         };
         let ring = out.join(loops)?;
         out.clip(ring)?;
@@ -392,6 +396,9 @@ impl Patch {
             if self.left.insert(key, t).is_some_and(|old| old != t) {
                 return Err(FAILED);
             }
+            let (a, b, lap) = key;
+            let first = (a, 0) < (b, lap);
+            self.fresh.push(if first { key } else { back(key) });
         }
         Ok(())
     }
@@ -518,22 +525,13 @@ impl Patch {
         Ok([a, b])
     }
 
-    /// Edges with a triangle on both sides, as seen from one of them.
-    pub fn inner_edges(&self) -> Vec<[Corner; 2]> {
-        let mut out = Vec::new();
-        for t in &self.tris {
-            for k in 0..3 {
-                let (a, b) = (t[k], t[(k + 1) % 3]);
-                let once = (a.node, a.lap) < (b.node, b.lap);
-                if once && self.left.contains_key(&way(b, a)) {
-                    out.push([a, b]);
-                }
-            }
-        }
-        out
+    /// Edges that may be new since the last call, each seen from its first node.
+    pub fn news(&mut self) -> Vec<Way> {
+        std::mem::take(&mut self.fresh)
     }
 
-    pub fn has_edge(&self, edge: Way) -> bool {
-        self.left.contains_key(&edge)
+    /// Whether this edge still has a triangle on both sides.
+    pub fn is_inner(&self, edge: Way) -> bool {
+        self.left.contains_key(&edge) && self.left.contains_key(&back(edge))
     }
 }

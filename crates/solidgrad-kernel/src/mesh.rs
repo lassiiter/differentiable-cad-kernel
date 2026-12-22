@@ -9,13 +9,14 @@
 use crate::chart::{lay_out, Chart, Rim};
 use crate::error::{Error, Result};
 use crate::measure::{gauss, slopes};
-use crate::patch::{way, Corner, Loop, Patch, Way};
+use crate::patch::{Corner, Loop, Patch};
 use crate::scalar::Var;
 use crate::solid::{Edge, Face, Solid, SurfaceRecord};
 use crate::surface::{Kind, Surface};
 use crate::tape::{Tape, Terms, Terms3};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
-use std::collections::HashMap;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::Arc;
 
@@ -24,6 +25,9 @@ const ORDER: usize = 8;
 /// The most times that the points of an edge are multiplied where edges nearly
 /// meet.
 const FINEST: usize = 64;
+/// How many times longer than asked an edge inside a face may be. Repeated halving
+/// often gives simple fractions, so this is not one.
+const LONGEST: f64 = 1.27;
 
 /// A closed triangle mesh of a solid.
 #[derive(Clone, Debug)]
@@ -943,17 +947,22 @@ impl Builder<'_> {
         chart: &Chart,
         walks: Vec<Loop>,
     ) -> Result<Division> {
-        // Scale the coordinates to distances on the surface.
+        // Scale the coordinates to distances on the surface. Triangles may be
+        // longer where it bends less, up to four times.
         let n = uv.len() as f64;
-        let mut size = [0.0; 2];
+        let (mut size, mut bend) = ([0.0; 2], [0.0; 2]);
         for q in uv {
             let (su, sv) = s.tangents(q[0], q[1]);
-            size[0] += norm(&su) / n;
-            size[1] += norm(&sv) / n;
+            let m = s.normal_motion(q[0], q[1]);
+            for (k, (t, turn)) in [(su, m.nu), (sv, m.nv)].iter().enumerate() {
+                size[k] += norm(t) / n;
+                bend[k] += norm(turn) / n;
+            }
         }
-        if matches!(s.kind, Kind::Cylinder | Kind::Cone) {
-            // These are straight along `v`, so triangles may be long that way.
-            size[1] *= 0.25;
+        let curved = [0, 1].map(|k| bend[k] / size[k]);
+        let most = curved[0].max(curved[1]);
+        if most > 0.0 {
+            size = [0, 1].map(|k| size[k] * (curved[k] / most).max(0.25));
         }
         let flat = |q: &[f64; 2]| chart.flat([q[0] * size[0], q[1] * size[1]]);
         let period = if chart.axis == 1 {
@@ -1021,36 +1030,30 @@ impl Builder<'_> {
             (a[0] - b[0]).abs() * if s.kind == Kind::Cone { s.b.cos() } else { 1.0 } / self.step
         };
         let mut made = Vec::new();
-        let mut known: HashMap<Way, f64> = HashMap::new();
-        for _ in 0..5000 {
-            let mut long: Vec<(f64, [Corner; 2])> = patch
-                .inner_edges()
-                .into_iter()
-                .map(|e| {
-                    let look = || excess(place(&uv, e[0]), place(&uv, e[1]));
-                    (*known.entry(way(e[0], e[1])).or_insert_with(look), e)
-                })
-                .filter(|e| e.0 > 1.25)
-                .collect();
-            if long.is_empty() {
-                return Ok(made);
-            }
-            // Longest first. Edges of equal length keep their order.
-            let class = |x: f64| (x.ln() * 1e3).round() as i64;
-            long.sort_by_key(|e| std::cmp::Reverse(class(e.0)));
-            let worst = long[0].0;
-            for (x, [a, b]) in long {
-                if x < 0.6 * worst || !patch.has_edge(way(a, b)) {
-                    continue;
+        // Longest first. Edges of about equal length keep their order, so that
+        // tiny changes to the part seldom change the mesh.
+        let class = |x: f64| (x.ln() * 8.0 + 0.3).floor() as i64;
+        let mut todo = BinaryHeap::new();
+        let mut order = 0u64;
+        while uv.len() < 2_000_000 {
+            for e in patch.news() {
+                let [a, b] = [(e.0, 0), (e.1, e.2)].map(|(node, lap)| Corner { node, lap });
+                let long = excess(place(&uv, a), place(&uv, b));
+                if long > LONGEST {
+                    todo.push((class(long), Reverse(order), e));
+                    order += 1;
                 }
-                let ends = patch.split(way(a, b))?;
-                let [p, q] = ends.map(|c| place(&uv, c));
-                uv.push([0.5 * (p[0] + q[0]), 0.5 * (p[1] + q[1])]);
-                made.push(ends);
             }
-            if uv.len() > 2_000_000 {
-                break;
+            let Some((_, _, e)) = todo.pop() else {
+                return Ok(made);
+            };
+            if !patch.is_inner(e) {
+                continue;
             }
+            let ends = patch.split(e)?;
+            let [p, q] = ends.map(|c| place(&uv, c));
+            uv.push([0.5 * (p[0] + q[0]), 0.5 * (p[1] + q[1])]);
+            made.push(ends);
         }
         Err(Error::Inconsistent("a face needs too many triangles"))
     }

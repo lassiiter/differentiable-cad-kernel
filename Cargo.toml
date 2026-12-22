@@ -20,7 +20,7 @@ members = [
     "crates/solidgrad",
     # Differentiable seam (frozen-topology parameter gradients).
     "crates/solidgrad-diff",
-    # Prototype geometry core (docs/architecture/new-core.md). Unused elsewhere.
+    # New geometry core (docs/architecture/new-core.md).
     "crates/solidgrad-kernel",
     # Python front door: CAD DAG + reverse-mode VJP bridge, and its PyO3 module.
     "crates/solidgrad-core",

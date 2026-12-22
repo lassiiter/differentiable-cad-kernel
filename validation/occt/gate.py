@@ -22,8 +22,9 @@ import sys
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_Transform
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_Transform
 from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
                              BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism,
@@ -139,6 +140,32 @@ def make_terrain(w, d, h, a):
 terrain = primitive("terrain", make_terrain)
 
 
+def make_rounded(w, d, r, h):
+    """A box with fillets on its upright edges."""
+    solid = BRepPrimAPI_MakeBox(w, d, h).Shape()
+    fillet, edges = BRepFilletAPI_MakeFillet(solid), count(solid, TopAbs_EDGE)
+    for i in range(1, edges.Extent() + 1):
+        edge = TopoDS.Edge_s(edges.FindKey(i))
+        a, b = (BRep_Tool.Pnt_s(v) for v in (TopExp.FirstVertex_s(edge), TopExp.LastVertex_s(edge)))
+        if abs(a.Z() - b.Z()) > h / 2:
+            fillet.Add(r, edge)
+    return fillet.Shape()
+
+
+rounded = primitive("rounded", make_rounded)
+
+
+def polygon(points, h):
+    """A polygon in the ground plane, extruded upwards."""
+    def make(*v):
+        wire = BRepBuilderAPI_MakePolygon()
+        for x, y in zip(v[0:-2:2], v[1:-2:2]):
+            wire.Add(gp_Pnt(x, y, 0))
+        wire.Close()
+        return BRepPrimAPI_MakePrism(BRepBuilderAPI_MakeFace(wire.Wire()).Face(), gp_Vec(0, 0, v[-1])).Shape()
+    return primitive("polygon", make)(*(c for p in points for c in p), len(points), h)
+
+
 def bar(r, h):
     """A cylinder along x."""
     return cyl(r, h).turn("y", 90)
@@ -181,10 +208,10 @@ EVALUATION = {
     "two spheres": ([10, 8], lambda a, b: ball(a) | ball(b).at(9, 0, 0)),
     "slanted hole": ([3, 25], lambda r, a: box(40, 30, 8) - slanted(r, a, 20, 15, 4)),
     "hole breaking the side": ([5, 38], lambda r, x: box(40, 30, 8) - cyl(r, 20).at(x, 15, -5)),
-    "pocket, filleted corners": None,
+    "pocket, filleted corners": ([2], lambda r: box(40, 30, 10) - rounded(20, 14, r, 10).at(10, 8, 4)),
     "open box": ([2, 15], lambda t, h: box(30, 20, h) - box(30 - 2 * t, 20 - 2 * t, h).at(t, t, t)),
-    "filleted open box": None,
-    "gusseted L-bracket": None,
+    "filleted open box": ([2], lambda t: rounded(30, 20, 4, 15) - rounded(30 - 2 * t, 20 - 2 * t, 4 - t, 15).at(t, t, t)),
+    "gusseted L-bracket": ([5], lambda t: bracket(5) | polygon([(5, 5), (25, 5), (5, 25)], t).turn("x", 90).at(0, 12, 0)),
     "freeform block, side hole": ([12, 3, 4], lambda h, a, r: terrain(40, 30, h, a) - cyl(r, 50).turn("x", 90).at(20, 40, 6)),
     "freeform block and boss": ([12, 3, 4], lambda h, a, r: terrain(40, 30, h, a) | cyl(r, 20).at(20, 14, 5)),
     "tapered loft, hole": None,

@@ -149,6 +149,47 @@ fn refs(ids: &[usize]) -> String {
 }
 
 impl Solid {
+    /// The edges that are lines or circles. A sphere has no axis of its own, so
+    /// one whose edges all circle the same axis is turned to that axis. Readers
+    /// lose accuracy on any other circle on a sphere, which gets no exact form.
+    fn exact_edges(&self, shapes: &mut [Surface]) -> Result<Vec<Option<Exact>>> {
+        let tol = 1e-10 * self.bounds.diagonal();
+        let mut out = Vec::new();
+        for e in &self.edges {
+            let ts = Self::spans(e);
+            let inside = |w: &[f64]| [0.0, 0.3, 0.6].map(|k| w[0] + k * (w[1] - w[0]));
+            let dense = ts.windows(2).flat_map(inside).chain(ts.last().copied());
+            let dense = dense
+                .map(|t| self.sample(e, t))
+                .collect::<Result<Vec<_>>>()?;
+            out.push(exact(&dense, tol));
+        }
+        for (k, s) in shapes.iter_mut().enumerate() {
+            if s.kind != Kind::Sphere {
+                continue;
+            }
+            let on = |i: &usize| self.edges[*i].between.contains(&k);
+            let mine: Vec<usize> = (0..self.edges.len()).filter(on).collect();
+            let axis = |i: &usize| match &out[*i] {
+                Some(Exact::Circle { axis, .. }) => Some(*axis),
+                _ => None,
+            };
+            let along = |z: &P, a: &P| norm(&cross(z, a)) < 1e-9;
+            let first = mine.first().and_then(axis);
+            if let Some(z) = first.filter(|z| {
+                let same = |i: &usize| axis(i).is_some_and(|a| along(z, &a));
+                mine.iter().all(same)
+            }) {
+                let away = [0, 1, 2].map(|k| (z[k].abs() < 0.6) as u8 as f64);
+                (s.z, s.x) = (z, unit(&cross(&z, &away)));
+            }
+            let askew = |i: &usize| axis(i).is_some_and(|a| !along(&s.z, &a));
+            let askew: Vec<usize> = mine.into_iter().filter(askew).collect();
+            askew.into_iter().for_each(|i| out[i] = None);
+        }
+        Ok(out)
+    }
+
     /// This solid as an AP214 file in millimetres. Expects one outer shell.
     pub fn to_step(&self) -> Result<String> {
         let mut w = Writer {
@@ -163,9 +204,10 @@ impl Solid {
                 w.put(format!("VERTEX_POINT('',#{p})"))
             })
             .collect();
-        let tol = 1e-10 * self.bounds.diagonal();
+        let mut shapes: Vec<Surface> = self.surfaces.iter().map(|r| r.shape.clone()).collect();
+        let exact = self.exact_edges(&mut shapes)?;
         let mut edges = Vec::new();
-        for (i, e) in self.edges.iter().enumerate() {
+        for (i, (e, exact)) in self.edges.iter().zip(exact).enumerate() {
             let ts = Self::spans(e);
             let at = ts
                 .iter()
@@ -175,16 +217,7 @@ impl Solid {
                 let p = w.point(&at[0].p);
                 [w.put(format!("VERTEX_POINT('',#{p})")); 2]
             });
-            let middles = ts
-                .windows(2)
-                .flat_map(|w| [0.3, 0.6].map(|k| w[0] + k * (w[1] - w[0])));
-            let mut dense: Vec<f64> = ts.iter().copied().chain(middles).collect();
-            dense.sort_by(f64::total_cmp);
-            let dense = dense
-                .into_iter()
-                .map(|t| self.sample(e, t))
-                .collect::<Result<Vec<_>>>()?;
-            let curve = match exact(&dense, tol) {
+            let curve = match exact {
                 Some(Exact::Line { at, along }) => {
                     let (p, d) = (w.point(&at), w.direction(&along));
                     let v = w.put(format!("VECTOR('',#{d},1.)"));
@@ -242,13 +275,13 @@ impl Solid {
                 bounds.push(w.put(format!("FACE_BOUND('',#{ring},.T.)")));
             }
             if bounds.is_empty() {
-                let s = &record.shape;
+                let s = &shapes[f.surface];
                 let p = w.point(&s.point(0.0, s.v_range().0));
                 let v = w.put(format!("VERTEX_POINT('',#{p})"));
                 let ring = w.put(format!("VERTEX_LOOP('',#{v})"));
                 bounds.push(w.put(format!("FACE_BOUND('',#{ring},.T.)")));
             }
-            let s = w.surface(&record.shape);
+            let s = w.surface(&shapes[f.surface]);
             let same = if f.sense > 0.0 { ".T." } else { ".F." };
             faces.push(w.put(format!(
                 "ADVANCED_FACE('{}',({}),#{s},{same})",

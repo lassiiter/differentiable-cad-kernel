@@ -6,6 +6,8 @@
 //!
 //! Numbers and `p0, p1, ...` push values. `+ - * /` combine two values.
 //! `block`, `cylinder`, `cone`, `sphere` and `terrain` make solids from their dimensions.
+//! `rounded` extrudes a rectangle with round corners: width, depth, radius, height.
+//! `polygon` takes the x and y of each corner, the number of corners and a height.
 //! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
 //! and `common` combine two solids.
 
@@ -74,6 +76,44 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                     .map(|k| h.clone() + a.clone() * Var::from(wave(k)))
                     .collect();
                 terrain(&name, [w, d], [3, 3], [6, 5], &heights)?
+            }
+            "rounded" => {
+                let [w, d, r, h] = st.numbers();
+                let zero = || Var::from(0.0);
+                let mut ring = Vec::new();
+                // Each side runs to a corner, then turns around it.
+                for (k, far) in [[true, false], [true, true], [false, true], [false, false]]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let pick = |far: bool, size: &Var, by: &Var| match far {
+                        true => size.clone() - by.clone(),
+                        false => by.clone(),
+                    };
+                    let centre = [pick(far[0], &w, &r), pick(far[1], &d, &r)];
+                    // Where the turn starts, and where the one before ended.
+                    let (across, along) = (k % 2, 1 - k % 2);
+                    let mut start = centre.clone();
+                    start[along] = pick(far[along], if along == 0 { &w } else { &d }, &zero());
+                    let mut end = centre.clone();
+                    end[across] = pick(far[across], if across == 0 { &w } else { &d }, &zero());
+                    ring.push(Side {
+                        start,
+                        arc: Some((centre, true)),
+                    });
+                    ring.push(Side {
+                        start: end,
+                        arc: None,
+                    });
+                }
+                extrude(&name, &Frame::ground(), &[ring], &[zero(), zero(), h])?
+            }
+            "polygon" => {
+                let [n, h] = st.numbers();
+                let mut points: Vec<Point2> = (0..n.v as usize).map(|_| st.numbers()).collect();
+                points.reverse();
+                let along = [0.0.into(), 0.0.into(), h];
+                extrude(&name, &Frame::ground(), &[polygon(&points)], &along)?
             }
             "sphere" => sphere(&name, st.number())?,
             "shift" => {

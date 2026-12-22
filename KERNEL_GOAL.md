@@ -50,7 +50,7 @@ Each step finishes before the next begins, apart from fixes to wrong answers.
 | 1. Clean crossings | Planes, cylinders, cones, spheres | Done in the prototype |
 | 2. Coincident and tangent faces | Flush, shared and touching faces | Done. L-bracket, boss on plate and equal tee pass, and a rate that does not exist is reported as undefined |
 | 3. Freeform trial | Time-boxed: closest points and intersection for B-spline surfaces | Done. A freeform block with a side hole and with a boss match references, and so do 400 random variants |
-| 4. Meshing and Python | Mesh, names and gradients through the existing API | IDR programs run on the new core without edits |
+| 4. Meshing and Python | Mesh, names and gradients through the existing API | Done. The IDR programs pass on the new core without edits, with `SOLIDGRAD_CORE=new` |
 | 5. Construction | Sketch, extrude, revolve, sweep, loft, full freeform coverage | All carry derivatives with no rule per operation |
 | 6. Fillets, shells, offsets | Blends as surfaces with their own equations | Curved-edge fillets match references |
 | 7. Retire the old core | Move remaining callers | Special-case fields deleted |

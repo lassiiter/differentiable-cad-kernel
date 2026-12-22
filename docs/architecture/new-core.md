@@ -1,9 +1,9 @@
 # New geometry core
 
 Status: on `claude/new-core`, in `crates/solidgrad-kernel`. Clean crossings, flush
-faces, touching faces and a first freeform surface work. Meshing and Python are
-next. It has no dependency on the current B-rep, Boolean or gradient crates,
-and nothing in production calls it.
+faces, touching faces, a first freeform surface, sketches, extrusions and meshes
+work, and Python programs can run on it. It has no dependency on the current
+B-rep, Boolean or gradient crates. The current core stays the default.
 
 ## Success criteria, set before implementation
 
@@ -113,6 +113,25 @@ reported as undefined. It is never reported wrongly as defined.
 **Tolerance.** Points within 1e-9 of the model size coincide, and points further
 apart than 1e-7 do not. Anything between is refused.
 
+## Mesh
+
+- Edge points sit at equal fractions of an edge's length. Points inside a face are
+  midpoints in the surface's own coordinates. Both rules are smooth, so every mesh
+  point has a rate, and the rates are those of building the mesh again.
+- The rates are stored as one list of linear steps. Read forwards it gives the
+  motion for one parameter, and backwards it gives all gradients at once.
+- Two meshes with the same connections can be compared point by point. Where two
+  ways to divide a face are equally good, the choice depends only on the order of
+  its points, so it does not flicker as a dimension changes.
+- An existing mesh can be placed on a solid with other dimensions and the same faces.
+
+## Python
+
+`SOLIDGRAD_CORE=new` selects this core for programs compiled afterwards. Programs
+do not change. An operation that is not covered yet raises an error that names it,
+and asking for a gradient that does not exist raises an error that names the
+parameter. The bridge is `crates/solidgrad-core/src/next.rs`.
+
 ## Not covered yet
 
 - Results that are not solid, such as two parts joined only at a point or along a
@@ -120,9 +139,27 @@ apart than 1e-7 do not. Anything between is refused.
 - Freeform surfaces beyond single B-spline patches: weights, closed or pinched
   patches, neighbouring patches that join smoothly, and two features that share
   one freeform face.
-- Fillets, shells, sketches, meshing and the Python API.
+- Fillets, chamfers, shells, revolves, lofts, sweeps, uneven scaling, and arcs
+  extruded at a slant.
 - Warnings before a topology change. The trace already measures how close two
   surfaces are to tangency, which is one of the needed signals.
+
+## Results: mesh and Python
+
+- **IDR programs.** `validation/idr/compatibility.py` passes without edits on both
+  cores. It checks a stable mesh layout, normals, mesh and solid gradients against
+  fresh builds, the exported STEP files, and the refusal of a changed shape.
+- **Mesh rates.** On 18 parts, positions and normals move as rebuilt meshes do to
+  1e-7, and the backward pass is the transpose of the forward one. Doubling the
+  segments divides the error by about four. A mesh of 96 segments takes 40 to 145 ms.
+- **Reference parts.** Sketches add three parts of the evaluation: a pocket with
+  round corners, an open box with round corners and a bracket with a gusset. The
+  gate now has 20 of 26 evaluation parts correct, with 6 waiting for fillets, tori
+  and lofts, and all 14 held-out, 8 freeform and 6 extra parts correct.
+- **STEP.** Straight and circular edges are now written as exact lines and circles.
+  The gate caught one fault in this change: a reader rebuilds a circle on a sphere
+  with an error of 5e-6 unless it goes around the sphere's axis. The export now
+  turns the sphere to fit, or writes a spline.
 
 ## Results: freeform trial
 
@@ -253,4 +290,5 @@ cargo test --release -p solidgrad-kernel
 cargo build --release -p solidgrad-kernel --example calc
 python validation/occt/gate.py target/review/gate
 python validation/occt/gate.py target/review/gate --sweep 50 9000
+SOLIDGRAD_CORE=new python -I validation/idr/compatibility.py
 ```

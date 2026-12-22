@@ -350,10 +350,7 @@ impl Solid {
 
     /// Divide spans where the edge crosses a line on which `s` is less smooth.
     fn split_at_breaks(&self, e: &Edge, s: &Surface, spans: Vec<f64>) -> Result<Vec<f64>> {
-        let lines = [0, 1].map(|k| {
-            let all = s.breaks(k);
-            all[all.len().min(1)..all.len().max(1) - 1].to_vec()
-        });
+        let lines = [0, 1].map(|k| s.kinks(k));
         if lines.iter().all(Vec::is_empty) {
             return Ok(spans);
         }
@@ -1041,21 +1038,30 @@ impl Solid {
 
     /// Number of design parameters.
     pub fn parameters(&self) -> usize {
-        let count = |s: &SurfaceRecord| s.source.params().iter().map(|p| p.d.len()).max();
+        let count = |s: &SurfaceRecord| {
+            (0..s.source.size())
+                .map(|i| s.source.param(i).d.len())
+                .max()
+        };
         self.surfaces.iter().filter_map(count).max().unwrap_or(0)
     }
 
     /// The normal of a surface beside `p`, and how fast the surface moves along
     /// it with each design parameter.
     pub(crate) fn normal_rate(&self, s: usize, p: &P) -> (P, Vec<f64>) {
+        self.normal_rate_in(s, p, self.parameters())
+    }
+
+    /// The same for this many parameters.
+    pub(crate) fn normal_rate_in(&self, s: usize, p: &P, count: usize) -> (P, Vec<f64>) {
         let rec = &self.surfaces[s];
         let q = rec.shape.project(p);
         let m = rec.shape.motion(q.u, q.v);
-        let mut out = vec![0.0; self.parameters()];
-        let params = rec.source.params();
+        let mut out = vec![0.0; count];
         for r in &m.rates {
             let w = dot(&q.normal, &r.p);
-            params[r.param]
+            rec.source
+                .param(r.param)
                 .d
                 .iter()
                 .zip(&mut out)

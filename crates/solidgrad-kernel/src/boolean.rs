@@ -1470,7 +1470,7 @@ fn sweep(out: &Solid, s: &Surface, l: &[Coedge]) -> Result<(f64, f64, Vec<f64>)>
 }
 
 /// Drop surfaces that no face, edge or vertex uses.
-fn compact(s: &mut Solid) {
+pub(crate) fn compact(s: &mut Solid) {
     let mut used = vec![false; s.surfaces.len()];
     s.faces.iter().for_each(|f| used[f.surface] = true);
     s.edges

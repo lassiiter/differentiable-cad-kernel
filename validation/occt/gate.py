@@ -10,7 +10,12 @@ random variants of every part, numbered from SEED. `--only WORD`, given first,
 keeps the parts with WORD in their name, and `--group NAME` keeps one group.
 
 A part is `correct`, `refused` (a clear error), `unsupported` (needs an
-operation the core does not have yet) or `wrong`.
+operation the core does not have yet) or `wrong`. It is `alone` if Open CASCADE
+could not build it, and only the core's own rebuilds confirm its gradient.
+Open CASCADE fits curved fillets to five or six digits however small a tolerance
+it is given. Such a part is `close` if it differs by less than 1e-5 and its
+gradient agrees with the core's own rebuilds. `rolling_ball.py` integrates one
+of them independently, and agrees with the core to twelve digits.
 """
 import concurrent.futures
 import json
@@ -18,36 +23,41 @@ import math
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 
 from OCP.BRep import BRep_Tool
-from OCP.BRepAdaptor import BRepAdaptor_Surface
+from OCP.BRepAdaptor import BRepAdaptor_Curve2d, BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepBuilderAPI import (BRepBuilderAPI_GTransform, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon,
-                                BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform)
+from OCP.BRepBuilderAPI import (BRepBuilderAPI_GTransform, BRepBuilderAPI_MakeVertex, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon,
+                                BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform)
 from OCP.BRepCheck import BRepCheck_Analyzer
-from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_ThruSections
-from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+from OCP.BRepOffset import BRepOffset_Skin
+from OCP.BRepOffsetAPI import (BRepOffsetAPI_MakeOffsetShape, BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_MakeThickSolid,
+                               BRepOffsetAPI_ThruSections)
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer, BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepLib import BRepLib
+from OCP.BRepLProp import BRepLProp_SLProps
 from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
                              BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism,
                              BRepPrimAPI_MakeRevol, BRepPrimAPI_MakeSphere,
                              BRepPrimAPI_MakeTorus)
 from OCP.Geom import Geom_BSplineSurface, Geom_CylindricalSurface
 from OCP.Geom2d import Geom2d_Line
-from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Torus
+from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Intersection, GeomAbs_Torus
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_GTrsf, gp_Mat, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideArea, ShapeUpgrade_UnifySameDomain
 from OCP.STEPControl import STEPControl_Reader
 from OCP.TColgp import TColgp_Array2OfPnt
 from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal
-from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopoDS import TopoDS
-from OCP.TopTools import TopTools_IndexedMapOfShape
+from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape, TopTools_IndexedMapOfShape, TopTools_ListOfShape
 
 CALC = Path(os.environ.get("SOLIDGRAD_CALC", Path(__file__).resolve().parents[2] / "target/release/examples/calc"))
 
@@ -71,6 +81,10 @@ class Value:
     def __rmul__(self, o): return self._join(o, "*", lambda a, b: a * b, True)
     def __truediv__(self, o): return self._join(o, "/", lambda a, b: a / b)
     def __neg__(self): return 0. - self
+
+
+class Setback(Value):
+    """The size of a chamfer, where a plain value is the radius of a fillet."""
 
 
 def wrap(v):
@@ -117,9 +131,89 @@ class Part:
     def _with(self, other, word, op):
         return Part(f"{self.text} {other.text} {word}", op(self.shape, other.shape).Shape())
 
+    def round(self, r, *at): return blend(self, r, at)
+
+    def shell(self, t, *at, inner=None): return hollow(self, t, at, inner)
+
     def __or__(self, o): return self._with(o, "union", BRepAlgoAPI_Fuse)
     def __sub__(self, o): return self._with(o, "cut", BRepAlgoAPI_Cut)
     def __and__(self, o): return self._with(o, "common", BRepAlgoAPI_Common)
+
+
+def sharp_edges(shape):
+    """Edges between two faces that meet at an angle."""
+    owners = TopTools_IndexedDataMapOfShapeListOfShape()
+    TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, owners)
+    out = []
+    for i in range(1, owners.Extent() + 1):
+        edge, faces = TopoDS.Edge_s(owners.FindKey(i)), list(owners.FindFromIndex(i))
+        if len(faces) != 2 or BRep_Tool.Degenerated_s(edge) or faces[0].IsSame(faces[1]):
+            continue
+        normals = []
+        for f in faces:
+            curve = BRepAdaptor_Curve2d(edge, TopoDS.Face_s(f))
+            uv = curve.Value((curve.FirstParameter() + curve.LastParameter()) / 2)
+            normals.append(BRepLProp_SLProps(BRepAdaptor_Surface(TopoDS.Face_s(f)), uv.X(), uv.Y(), 1, 1e-9).Normal())
+        if not normals[0].IsParallel(normals[1], 1e-3):
+            out.append(edge)
+    return out
+
+
+def blend(part, size, at):
+    """Round or bevel every sharp edge, or only those nearest to some points."""
+    shape = part.shape
+    merge = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
+    merge.Build()
+    shape = merge.Shape()
+    size, flat = wrap(size), isinstance(size, Setback)
+    edges, text = sharp_edges(shape), part.text
+    word = "bevel" if flat else "round"
+    if not at:
+        text += f" {size.text} {word}"
+    chosen = [] if at else edges
+    for p in at:
+        chosen.append(nearest(edges, p))
+        text += " " + " ".join(wrap(c).text for c in p) + f" {size.text} {word}at"
+    make = BRepFilletAPI_MakeChamfer(shape) if flat else BRepFilletAPI_MakeFillet(shape)
+    if not flat:
+        make.SetParams(1e-6, 1e-9, 1e-8, 1e-8, 1e-9, 1e-4)
+    for edge in chosen:
+        make.Add(size.number, edge)
+    make.Build()
+    return Part(text, make.Shape() if make.IsDone() else None)
+
+
+def nearest(shapes, p):
+    spot = BRepBuilderAPI_MakeVertex(gp_Pnt(*(wrap(c).number for c in p))).Vertex()
+    return min(shapes, key=lambda s: BRepExtrema_DistShapeShape(s, spot).Value())
+
+
+def hollow(part, t, at, inner):
+    """Walls of thickness t inside the faces, without the faces at some points.
+    `inner` is the hollow, where Open CASCADE cannot find it itself."""
+    t = wrap(t)
+    merge = ShapeUpgrade_UnifySameDomain(part.shape, True, True, False)
+    merge.Build()
+    shape, faces = merge.Shape(), count(merge.Shape(), TopAbs_FACE)
+    faces = [faces.FindKey(i) for i in range(1, faces.Extent() + 1)]
+    points = " ".join(wrap(c).text for p in at for c in p)
+    text = f"{part.text} {points} {len(at)} {t.text} shell"
+    if inner:
+        return Part(text, BRepAlgoAPI_Cut(shape, inner.shape).Shape())
+    if at:
+        opened = TopTools_ListOfShape()
+        for p in at:
+            opened.Append(nearest(faces, p))
+        make = BRepOffsetAPI_MakeThickSolid()
+        make.MakeThickSolidByJoin(shape, opened, -t.number, 1e-7, BRepOffset_Skin, False, False, GeomAbs_Intersection)
+        return Part(text, make.Shape() if make.IsDone() else None)
+    make = BRepOffsetAPI_MakeOffsetShape()
+    make.PerformByJoin(shape, -t.number, 1e-7, BRepOffset_Skin, False, False, GeomAbs_Intersection)
+    if not make.IsDone():
+        return Part(text, None)
+    inner = TopExp_Explorer(make.Shape(), TopAbs_SOLID)
+    inner = inner.Current() if inner.More() else BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(TopExp_Explorer(make.Shape(), TopAbs_SHELL).Current())).Shape()
+    return Part(text, BRepAlgoAPI_Cut(shape, inner).Shape())
 
 
 def primitive(word, make):
@@ -278,13 +372,13 @@ def ell(a, t, degrees=0.):
 EVALUATION = {
     "plate, 1 hole": ([3], lambda r: box(40, 30, 8) - cyl(r, 20).at(15, 12, -5)),
     "plate, 4 holes and bore": ([3, 6], lambda r, q: corners(box(60, 40, 8) - cyl(q, 20).at(30, 20, -5), r)),
-    "box, all-edge fillet": None,
+    "box, all-edge fillet": ([2], lambda r: box(30, 20, 10).round(r)),
     "L-bracket": ([5], bracket),
-    "L-bracket, inner fillet": None,
+    "L-bracket, inner fillet": ([5, 3], lambda t, r: bracket(t).round(r, (t, 10, t))),
     "L-bracket, holes in both legs": ([5, 3], lambda t, r: bracket(t) - cyl(r, 20).at(25, 10, -5)
                                       - bar(r, 20).at(-5, 10, 20)),
     "boss on plate": ([8], lambda r: box(40, 40, 6) | cyl(r, 20).at(20, 20, 0)),
-    "boss on plate, base fillet": None,
+    "boss on plate, base fillet": ([8, 2], lambda R, r: (box(40, 40, 6) | cyl(R, 20).at(20, 20, 0)).round(r, (20 + R, 20, 6))),
     "cross-drilled shaft": ([8, 2], lambda R, r: cyl(R, 40) - bar(r, 30).at(-15, 0, 20)),
     "pipe tee": ([8, 5], lambda R, r: cyl(R, 40) | bar(r, 25).at(0, 0, 20)),
     "pipe tee, 45 degrees": ([8, 5], lambda R, r: cyl(R, 60) | cyl(r, 35).turn("y", 45).at(0, 0, 25)),
@@ -368,6 +462,54 @@ HELICES = {
     "handle on a plate": ([1, 5], lambda r, a: box(14, 6, 2).at(-7, -3, -2) | (helix(r, a, 0, .5).turn("x", 90))),
     "coil through a bar": ([1, 6, 1.5], lambda r, a, q: cyl(q, 24).at(6, 0, -2) | helix(r, a, 20, 2)),
 }
+FILLETS = {
+    "box, one edge": ([1, 10], lambda r, h: box(30, 20, h).round(r, (15, 0, 0))),
+    "box, two edges": ([1, 10], lambda r, h: box(30, 20, h).round(r, (15, 0, 0)).round(r, (15, 20, 0))),
+    "cylinder": ([1, 5], lambda r, R: cyl(R, 10).round(r)),
+    "cylinder, wide": ([3, 5], lambda r, R: cyl(R, 10).round(r)),
+    "cone": ([1, 6], lambda r, R: cone(R, 3, 10).round(r)),
+    "washer": ([1, 5], lambda r, R: (box(40, 30, 5) - cyl(R, 10).at(20, 15, -1)).round(r)),
+    "boss": ([1, 5], lambda r, R: (box(40, 30, 5) | cyl(R, 10).at(20, 15, 0)).round(r)),
+    "bored ball": ([.7, 4], lambda r, R: (ball(8) - cyl(R, 20).at(0, 0, -10)).round(r)),
+    "tee": ([1, 8], lambda r, R: (cyl(R, 40) | bar(5, 20).at(0, 0, 20)).round(r, (R, 0, 25))),
+    "cross-drilled": ([1, 8], lambda r, R: (cyl(R, 40) - bar(5, 40).at(-20, 0, 20)).round(r, (R, 0, 25))),
+    "split shaft": ([1, 8], lambda r, R: (cyl(R, 30) - box(20, 20, 20).at(0, -10, 5)).round(r)),
+    "inner corner": ([2, 5], lambda r, t: (box(20, 20, 20) - box(15, 15, 22).at(t, t, t)).round(r)),
+    "outer corner": ([2, 5], lambda r, t: (box(20, 20, 10) | box(10, 10, 10).at(t, t, 10)).round(r)),
+    "pocket": ([.8, 3], lambda r, t: (box(30, 20, 8) - box(25, 15, 8).at(2, 3, t)).round(r)),
+    "wedge": ([1, 8], lambda r, h: polygon([(0, 0), (20, 0), (5, 15)], h).round(r)),
+    "arrow": ([.8, 8], lambda r, h: polygon([(0, 0), (20, 0), (8, 6), (6, 20)], h).round(r)),
+    "round plate": ([1, 4], lambda r, q: rounded(40, 30, q, 8).round(r)),
+    "round plate, top": ([1, 4], lambda r, q: rounded(40, 30, q, 8).round(r, (20, 0, 8))),
+    "slanted hole, lip": ([1, 3], lambda r, R: (box(40, 30, 8) - slanted(R, 25, 20, 15, 4)).round(r, (20 + 4 * math.tan(math.radians(25)), 18, 8))),
+    "freeform rim": ([2, 3], lambda r, a: terrain(60, 50, 30, a).round(r)),
+    "freeform, one edge": ([2, 3], lambda r, a: terrain(60, 50, 30, a).round(r, (30, 0, 30))),
+    "freeform, bore": ([2, 2], lambda r, a: (terrain(60, 50, 30, a) - cyl(8, 60).at(30, 25, -5)).round(r, (38, 25, 30))),
+    "freeform, boss": ([2, 2], lambda r, a: (terrain(60, 50, 30, a) | cyl(8, 60).at(30, 25, -5)).round(r, (38, 25, 30))),
+}
+SHELLS = {
+    "box": ([1, 10], lambda t, w: box(w, 20, 30).shell(t)),
+    "box, open top": ([1, 10], lambda t, w: box(w, 20, 30).shell(t, (5, 5, 30))),
+    "box, two open": ([1, 10], lambda t, w: box(w, 20, 30).shell(t, (5, 5, 30), (5, 0, 10))),
+    "can": ([1, 8], lambda t, R: cyl(R, 20).shell(t, (0, 0, 20))),
+    "closed can": ([1, 8], lambda t, R: cyl(R, 20).shell(t)),
+    "hollow ball": ([1, 8], lambda t, R: ball(R).shell(t)),
+    "hollow ring": ([1, 3], lambda t, r: torus(10, r).shell(t)),
+    "cup": ([1, 6], lambda t, R: cone(3, R, 10).shell(t, (0, 0, 10))),
+    "party hat": ([1, 6], lambda t, R: cone(R, 0, 10).shell(t)),
+    "round tray": ([1, 4], lambda t, r: rounded(40, 30, r, 8).shell(t, (20, 15, 8))),
+    "bottle": ([1, 5], lambda t, R: (box(40, 30, 5) | cyl(R, 10).at(20, 15, 0)).shell(t, (20, 15, 10))),
+    "corner piece": ([1, 5], lambda t, a: (box(20, 20, 20) - box(15, 15, 22).at(a, a, a)).shell(
+        t, inner=box(20 - 2 * t, 20 - 2 * t, 20 - 2 * t).at(t, t, t) - box(20, 20, 20).at(a - t, a - t, a - t))),
+    "pipe tee": ([1, 8], lambda t, R: (cyl(R, 30) | bar(5, 20).at(0, 0, 15)).shell(t, (0, 0, 30), (20, 0, 15), (0, 0, 0))),
+    "wedge tray": ([1, 8], lambda t, h: polygon([(0, 0), (20, 0), (5, 15)], h).shell(t, (7, 5, h))),
+    "rounded tray": ([1, 3], lambda t, r: box(30, 20, 10).round(r, (0, 0, 5)).round(r, (30, 0, 5)).round(r, (30, 20, 5))
+                     .round(r, (0, 20, 5)).round(r * .6, (15, 0, 0)).shell(t, (15, 10, 10))),
+    "rounded case": ([1, 3], lambda t, r: box(30, 20, 10).round(r).shell(t)),
+    "freeform cap": ([2, 3], lambda t, a: terrain(60, 50, 30, a).shell(t, (30, 25, 0))),
+    "freeform, open top": ([2, 3], lambda t, a: terrain(60, 50, 30, a).shell(t, (30, 25, 30))),
+}
+CHAMFERS = {k: (v, lambda r, *a, make=m: make(Setback(r.text, r.number), *a)) for k, (v, m) in FILLETS.items()}
 STRETCHED = {
     "oval bar": ([5, 2], lambda r, a: cyl(r, 10).stretch(a, 1, 1.5)),
     "oval bar, cross hole": ([5, 1.5, 2], lambda r, a, q: cyl(r, 20).stretch(a, 1, 1) - bar(q, 40).at(-20, 1, 9)),
@@ -402,6 +544,10 @@ def count(shape, kind):
     return found
 
 
+class NoReference(Exception):
+    """Open CASCADE did not build a shape."""
+
+
 def finely(shape):
     """The same shape in small faces if it has spline surfaces. The reference
     integrates large ones to only five digits."""
@@ -418,6 +564,8 @@ def finely(shape):
 
 
 def measure(shape, precision=1e-11):
+    if shape is None:
+        raise NoReference
     shape = finely(shape)
     volume, area = GProp_GProps(), GProp_GProps()
     BRepGProp.VolumeProperties_s(shape, volume, precision)
@@ -524,10 +672,17 @@ def check(job):
         return {**r, "result": "refused", "why": ("SELF-CHECK " if fault else "") + ours["error"]}
     if "crash" in ours:
         return {**r, "result": "wrong", "why": ours["crash"]}
-    theirs = r["occt"] = describe(made.shape)
     r["step"] = read_step(step)
-    fine, sides = slopes(make, values, 1e-2)
-    coarse, _ = slopes(make, values, 2e-2)
+    try:
+        measure(made.shape)
+        theirs = describe(made.shape)
+        fine, sides = slopes(make, values, 1e-2)
+        coarse, _ = slopes(make, values, 2e-2)
+    except NoReference:
+        fits = abs(r["step"]["volume"] / ours["values"][0] - 1) < 1e-6 and r["step"]["valid"]
+        ok = fits and own_slope_error(made.text, values, ours) < 1e-6
+        return {**r, "result": "alone" if ok else "wrong", "why": "Open CASCADE cannot build it"}
+    r["occt"] = theirs
     r["value_error"] = max(abs(a - b) / abs(b) for a, b in zip(ours["values"][:2], theirs["measure"]))
     worst, undefined = 0, 0
     other = fine
@@ -551,16 +706,21 @@ def check(job):
         # Differences amplify errors in the reference's own values. The core's
         # rebuilt values, which match the reference to 1e-6, settle the matter.
         r["note"], worst = "reference noise, settled by own rebuilds", 0
+    fitted = re.search(r"\b(round|bevel)(at)?\b", made.text)
+    if fitted and 1e-6 < r["value_error"] < 1e-5 and own_slope_error(made.text, values, ours) < 1e-7:
+        r["note"], worst = "reference fits this blend", 0
+        r["close"] = True
     problems = [what for what, bad in {
         "reference invalid": not theirs["valid"],
-        "volume or area": r["value_error"] > 1e-6,
+        "volume or area": r["value_error"] > 1e-6 and "close" not in r,
         "gradient": worst > 1e-6,
         "STEP": not r["step"]["valid"] or r["step"]["solids"] != 1
                 or abs(r["step"]["volume"] / ours["values"][0] - 1) > 1e-6,
         "edges": len(ours["edges"]) > theirs["edges"],
         "faces": ours["faces"] != theirs["faces"],
     }.items() if bad]
-    return {**r, "result": "wrong" if problems else "correct", "why": ", ".join(problems)}
+    good = "close" if "close" in r else "correct"
+    return {**r, "result": "wrong" if problems else good, "why": ", ".join(problems)}
 
 
 def show(r):
@@ -589,18 +749,23 @@ def variant(job):
         return name, "self-check" if "consistency" in ours["error"] else "refused", values, ours["error"]
     if "crash" in ours:
         return name, "wrong", values, ours["crash"]
+    if made.shape is None:
+        return name, "no reference", values, ours["values"][:2]
     theirs = measure(made.shape)[:2]
     if not BRepCheck_Analyzer(made.shape).IsValid() or min(theirs) <= 0:
         return name, "no reference", values, ours["values"][:2]
     error = max(abs(a - b) / b for a, b in zip(ours["values"], theirs))
-    return name, "agrees" if error < 1e-6 else "wrong", values, error
+    blended = re.search(r"\b(round|bevel)(at)?\b", made.text)
+    result = "agrees" if error < 1e-6 else "close" if blended and error < 1e-5 else "wrong"
+    return name, result, values, error
 
 
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA, "turned": TURNED,
-              "lofts": LOFTS, "helices": HELICES, "stretched": STRETCHED}
+              "lofts": LOFTS, "helices": HELICES, "stretched": STRETCHED, "fillets": FILLETS,
+              "chamfers": CHAMFERS, "shells": SHELLS}
     if "--group" in sys.argv:
         word = sys.argv[sys.argv.index("--group") + 1]
         groups = {word: groups[word]}
@@ -618,13 +783,13 @@ def main():
                 print(f"  {part:32}", tally([r for r in rows if r[0] == part]))
             print("total", tally(rows))
             for r in rows:
-                if r[1] not in ("agrees", "refused"):
+                if r[1] not in ("agrees", "close", "refused"):
                     print(r)
             return
         results = {}
         for group, parts in groups.items():
             rows = results[group] = list(pool.map(check, [(k, p, out) for k, p in parts.items()]))
-            kinds = ("correct", "refused", "unsupported", "wrong")
+            kinds = ("correct", "close", "alone", "refused", "unsupported", "wrong")
             print(f"{group}:", ", ".join(f"{sum(r['result'] == k for r in rows)} {k}" for k in kinds), f"of {len(rows)}")
             for r in rows:
                 show(r)

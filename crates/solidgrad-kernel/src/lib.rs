@@ -6,6 +6,7 @@
 
 mod affine;
 mod ball;
+mod blend;
 mod boolean;
 mod chart;
 mod curve;
@@ -14,6 +15,7 @@ mod intersect;
 mod loft;
 mod measure;
 mod mesh;
+mod offset;
 mod patch;
 mod primitive;
 mod revolve;
@@ -28,6 +30,7 @@ mod tape;
 mod vec3;
 
 pub use affine::Affine;
+pub use blend::Shape;
 pub use boolean::{boolean, Op};
 pub use curve::Curve;
 pub use error::{Error, Result};

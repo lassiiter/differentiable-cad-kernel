@@ -1,5 +1,6 @@
 //! Surfaces. Everything outside this file uses only the shared interface.
 
+use crate::error::{Error, Result};
 use crate::scalar::{Jet, Real, Var};
 use crate::spline::{Grid, Tree};
 use crate::vec3::{add, along, cross, dot, norm, scale, sub, Bounds, P, V3};
@@ -155,6 +156,38 @@ impl<T: Real> Surface<T> {
         }
     }
 
+    /// The surface at a signed distance along its normal. That of a freeform
+    /// surface serves only to measure distances.
+    pub fn offset(&self, by: &T) -> Result<Self> {
+        let mut out = self.clone();
+        match self.kind {
+            Kind::Plane => out.origin = add(&self.origin, &scale(&self.z, by)),
+            Kind::Cylinder | Kind::Sphere | Kind::Spline => out.a = self.a.clone() + by.clone(),
+            Kind::Cone => {
+                let (sin, cos) = self.b.clone().sin_cos();
+                if sin.val().abs() < 0.1 {
+                    out.a = self.a.clone() + by.clone() / cos;
+                } else {
+                    // It is the same cone, moved along its axis.
+                    let shift = scale(&self.z, &(by.clone() / sin));
+                    out.origin = sub(&self.origin, &shift);
+                }
+            }
+            Kind::Torus | Kind::Helix => out.b = self.b.clone() + by.clone(),
+        }
+        let radius = match self.kind {
+            Kind::Cylinder | Kind::Sphere => out.a.val(),
+            Kind::Torus | Kind::Helix => out.b.val(),
+            _ => 1.0,
+        };
+        if radius <= 0.0 {
+            return Err(Error::InvalidInput(
+                "an offset or a blend is as large as a radius beside it",
+            ));
+        }
+        Ok(out)
+    }
+
     /// Every number that defines the surface.
     pub fn params(&self) -> Vec<T> {
         match &self.net {
@@ -199,13 +232,29 @@ impl<T: Real> Surface<T> {
     }
 
     fn frame(&self) -> [T; FRAME] {
-        let frame = [&self.origin, &self.x, &self.y, &self.z];
-        std::array::from_fn(|i| match i {
-            12 => self.a.clone(),
-            13 => self.b.clone(),
-            14 => self.c.clone(),
-            _ => frame[i / 3][i % 3].clone(),
-        })
+        std::array::from_fn(|i| self.framed(i).clone())
+    }
+
+    fn framed(&self, i: usize) -> &T {
+        match i {
+            12 => &self.a,
+            13 => &self.b,
+            14 => &self.c,
+            _ => &[&self.origin, &self.x, &self.y, &self.z][i / 3][i % 3],
+        }
+    }
+
+    /// One of the `params`.
+    pub fn param(&self, i: usize) -> &T {
+        match &self.net {
+            Some(n) => &n.poles[i / 3][i % 3],
+            None => self.framed(i),
+        }
+    }
+
+    /// How many `params` there are.
+    pub fn size(&self) -> usize {
+        self.net.as_ref().map_or(FRAME, |n| 3 * n.poles.len())
     }
 
     fn from_frame(kind: Kind, p: [T; FRAME]) -> Self {
@@ -352,7 +401,7 @@ impl Surface<f64> {
             return Projection {
                 u: f.u,
                 v: f.v,
-                distance: f.distance,
+                distance: f.distance - self.a,
                 normal: f.normal,
             };
         }
@@ -660,6 +709,12 @@ impl Surface<f64> {
     /// Parameters where the surface is not smooth to all orders.
     pub fn breaks(&self, k: usize) -> Vec<f64> {
         self.net.as_ref().map_or(vec![], |n| n.grid.breaks(k))
+    }
+
+    /// Of those between the ends, the ones where even low derivatives jump.
+    pub fn kinks(&self, k: usize) -> Vec<f64> {
+        let all = self.net.as_ref().map_or(vec![], |n| n.grid.kinks(k));
+        all.into_iter().map(|x| x.0).collect()
     }
 
     /// A box around the whole surface, if it is freeform.

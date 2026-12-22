@@ -13,6 +13,10 @@
 //! number of corners and the number of sections.
 //! `helix` takes the radii of the bar and of the helix, its height and its turns.
 //! `stretch` takes a factor for each axis, and `shear` the new direction of the z axis.
+//! `round` and `bevel` blend every sharp edge by a size; `roundat` and `bevelat` only the
+//! edge nearest to a point, given before the size.
+//! `shell` takes a point on each face to open, their number and the thickness.
+//! `offset` moves every face outwards by a distance.
 //! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
 //! and `common` combine two solids.
 
@@ -155,6 +159,37 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
             "helix" => {
                 let [tube, radius, height, turns] = st.numbers();
                 helix(&name, tube, radius, height, turns)?
+            }
+            "round" | "bevel" | "roundat" | "bevelat" => {
+                let size = st.number();
+                let shape = if word.starts_with("round") {
+                    Shape::Round(size)
+                } else {
+                    Shape::Flat(size)
+                };
+                let at = word.ends_with("at").then(|| st.numbers::<3>().map(|v| v.v));
+                let solid = st.solid();
+                let edges = match at {
+                    Some(p) => vec![solid.edge_near(&p)?],
+                    None => solid.sharp_edges()?,
+                };
+                solid.blended(&name, &edges, &shape)?
+            }
+            "shell" => {
+                let [n, t] = st.numbers();
+                let open: Vec<[Var; 3]> = (0..n.v as usize).map(|_| st.numbers()).collect();
+                let solid = st.solid();
+                let open = open
+                    .iter()
+                    .map(|p| solid.face_near(&p.clone().map(|v| v.v)))
+                    .collect::<Result<Vec<_>>>()?;
+                solid.shelled(&name, &t, &open)?
+            }
+            "offset" => {
+                let by = st.number();
+                let solid = st.solid();
+                let by = vec![by; solid.faces.len()];
+                solid.offset(&name, &by)?
             }
             "sphere" => sphere(&name, st.number())?,
             "shift" => {

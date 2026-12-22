@@ -138,7 +138,7 @@ impl Solid {
             adjoint: self
                 .surfaces
                 .iter()
-                .map(|s| vec![[0.0; OUTPUTS]; s.shape.params().len()])
+                .map(|s| vec![[0.0; OUTPUTS]; s.shape.size()])
                 .collect(),
         };
         let along_edge = gauss(8);
@@ -146,7 +146,7 @@ impl Solid {
             let s = &self.surfaces[f.surface].shape;
             let rule = gauss(s.v_order());
             let (base, top) = s.v_range();
-            let breaks = s.breaks(1);
+            let breaks = s.kinks(1);
             let mut turns = 0.0;
             for c in f.loops.iter().flatten() {
                 let e = &self.edges[c.edge];
@@ -260,7 +260,8 @@ impl Solid {
         let count = self.parameters();
         let mut grad = vec![[0.0; OUTPUTS]; count];
         for (s, adjoint) in self.surfaces.iter().zip(&sums.adjoint) {
-            for (p, row) in s.source.params().iter().zip(adjoint) {
+            for (i, row) in adjoint.iter().enumerate() {
+                let p = s.source.param(i);
                 for (d, g) in p.d.iter().zip(&mut grad) {
                     (0..OUTPUTS).for_each(|o| g[o] += d * row[o]);
                 }

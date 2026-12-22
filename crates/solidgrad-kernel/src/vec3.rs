@@ -73,8 +73,10 @@ impl Bounds {
         }
     }
     pub fn union(mut self, o: &Bounds) -> Self {
-        self.include(&o.lo, 0.0);
-        self.include(&o.hi, 0.0);
+        for i in 0..3 {
+            self.lo[i] = self.lo[i].min(o.lo[i]);
+            self.hi[i] = self.hi[i].max(o.hi[i]);
+        }
         self
     }
     /// The overlap of both boxes grown by `pad`, if there is any.

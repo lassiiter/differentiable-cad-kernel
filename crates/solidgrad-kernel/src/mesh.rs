@@ -257,7 +257,8 @@ impl Solid {
         let count = self.parameters();
         let mut inputs = vec![vec![0.0; b.live.len()]; count];
         for (s, base) in self.surfaces.iter().zip(&b.base) {
-            for (i, p) in s.source.params().iter().enumerate() {
+            for i in 0..s.source.size() {
+                let p = s.source.param(i);
                 for (d, row) in p.d.iter().zip(&mut inputs) {
                     row[base + i] = *d;
                 }

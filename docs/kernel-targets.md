@@ -3,7 +3,7 @@
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
 cleared the two example families for A6. Apply the
-[operation contract](../KERNEL_GOAL.md#target-architecture) when extending coverage.
+[operation contract](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#target-architecture) when extending coverage.
 
 Use this working matrix with [KERNEL_GOAL.md](../KERNEL_GOAL.md) and the
 [continuation record](architecture/kernel-continuation.md). These are proposed

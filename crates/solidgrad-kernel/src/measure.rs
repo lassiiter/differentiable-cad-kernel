@@ -16,8 +16,9 @@ type Row = [f64; OUTPUTS];
 #[derive(Clone, Debug, PartialEq)]
 pub struct Quantity {
     pub value: f64,
-    /// Derivative for each design parameter.
-    pub gradient: Vec<f64>,
+    /// Derivative for each design parameter. `None` where it does not exist,
+    /// because growing and shrinking the parameter give different rates.
+    pub gradient: Vec<Option<f64>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -175,13 +176,7 @@ impl Solid {
     }
 
     fn finish(&self, sums: Sums) -> Measure {
-        let count = self
-            .surfaces
-            .iter()
-            .flat_map(|s| s.source.params())
-            .map(|p| p.d.len())
-            .max()
-            .unwrap_or(0);
+        let count = self.parameters();
         let mut grad = vec![[0.0; OUTPUTS]; count];
         for (s, adjoint) in self.surfaces.iter().zip(&sums.adjoint) {
             for (p, row) in s.source.params().iter().zip(adjoint) {
@@ -190,24 +185,24 @@ impl Solid {
                 }
             }
         }
-        let take = |o: usize| Quantity {
-            value: sums.value[o],
-            gradient: grad.iter().map(|g| g[o]).collect(),
+        let kinked = |i: usize, area: bool| {
+            let hits = |k: &crate::solid::Kink| k.parameter == i && (k.volume || area);
+            self.kinks.iter().any(hits)
         };
-        let volume = take(0);
-        let centroid = [2, 3, 4].map(|o| {
-            let m = take(o);
-            let value = m.value / volume.value;
-            let rates = m.gradient.iter().zip(&volume.gradient);
-            Quantity {
-                value,
-                gradient: rates.map(|(m, v)| (m - value * v) / volume.value).collect(),
-            }
-        });
+        let quantity = |value: f64, area: bool, rate: &dyn Fn(&Row) -> f64| Quantity {
+            value,
+            gradient: (0..count)
+                .map(|i| (!kinked(i, area)).then(|| rate(&grad[i])))
+                .collect(),
+        };
+        let volume = sums.value[0];
         Measure {
-            volume,
-            area: take(1),
-            centroid,
+            volume: quantity(volume, false, &|g| g[0]),
+            area: quantity(sums.value[1], true, &|g| g[1]),
+            centroid: [2, 3, 4].map(|o| {
+                let value = sums.value[o] / volume;
+                quantity(value, false, &|g| (g[o] - value * g[0]) / volume)
+            }),
         }
     }
 }

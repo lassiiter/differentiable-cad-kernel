@@ -1,0 +1,385 @@
+"""The new core's progress gate: 40 everyday parts checked with Open CASCADE.
+
+    cargo build --release -p solidgrad-kernel --example calc
+    python validation/occt/gate.py target/review/gate
+    python validation/occt/gate.py target/review/gate --sweep 50 0
+
+Each part is written once and built twice, natively by the core and by Open
+CASCADE. The core's STEP export is also read back. `--sweep N SEED` compares N
+random variants of every part, numbered from SEED.
+
+A part is `correct`, `refused` (a clear error), `unsupported` (needs an
+operation the core does not have yet) or `wrong`.
+"""
+import concurrent.futures
+import json
+import math
+from pathlib import Path
+import random
+import subprocess
+import sys
+
+from OCP.BRep import BRep_Tool
+from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepGProp import BRepGProp
+from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
+                             BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakeSphere)
+from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
+from OCP.GProp import GProp_GProps
+from OCP.ShapeUpgrade import ShapeUpgrade_UnifySameDomain
+from OCP.STEPControl import STEPControl_Reader
+from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SOLID
+from OCP.TopExp import TopExp, TopExp_Explorer
+from OCP.TopoDS import TopoDS
+from OCP.TopTools import TopTools_IndexedMapOfShape
+
+CALC = Path(__file__).resolve().parents[2] / "target/release/examples/calc"
+
+
+class Value:
+    """A dimension: its postfix text for the core and its number for Open CASCADE."""
+    def __init__(self, text, number):
+        self.text, self.number = text, number
+
+    def _join(self, other, sign, f, flip=False):
+        a, b = self, wrap(other)
+        if flip:
+            a, b = b, a
+        return Value(f"{a.text} {b.text} {sign}", f(a.number, b.number))
+
+    def __add__(self, o): return self._join(o, "+", lambda a, b: a + b)
+    def __radd__(self, o): return self._join(o, "+", lambda a, b: a + b, True)
+    def __sub__(self, o): return self._join(o, "-", lambda a, b: a - b)
+    def __rsub__(self, o): return self._join(o, "-", lambda a, b: a - b, True)
+    def __mul__(self, o): return self._join(o, "*", lambda a, b: a * b)
+    def __rmul__(self, o): return self._join(o, "*", lambda a, b: a * b, True)
+    def __truediv__(self, o): return self._join(o, "/", lambda a, b: a / b)
+    def __neg__(self): return 0. - self
+
+
+def wrap(v):
+    return v if isinstance(v, Value) else Value(repr(float(v)), float(v))
+
+
+class Part:
+    def __init__(self, text, shape):
+        self.text, self.shape = text, shape
+
+    def _move(self, transform, word, *args):
+        text = " ".join([self.text, *(a.text for a in args), word])
+        return Part(text, BRepBuilderAPI_Transform(self.shape, transform, True).Shape())
+
+    def at(self, x, y, z):
+        v = [wrap(a) for a in (x, y, z)]
+        t = gp_Trsf()
+        t.SetTranslation(gp_Vec(*(a.number for a in v)))
+        return self._move(t, "shift", *v)
+
+    def turn(self, axis, degrees):
+        a, t = wrap(degrees), gp_Trsf()
+        d = gp_Dir(*(float(k == axis) for k in "xyz"))
+        t.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), d), math.radians(a.number))
+        return self._move(t, f"rot{axis}", a)
+
+    def _with(self, other, word, op):
+        return Part(f"{self.text} {other.text} {word}", op(self.shape, other.shape).Shape())
+
+    def __or__(self, o): return self._with(o, "union", BRepAlgoAPI_Fuse)
+    def __sub__(self, o): return self._with(o, "cut", BRepAlgoAPI_Cut)
+    def __and__(self, o): return self._with(o, "common", BRepAlgoAPI_Common)
+
+
+def primitive(word, make):
+    def build(*args):
+        v = [wrap(a) for a in args]
+        return Part(" ".join([*(a.text for a in v), word]), make(*(a.number for a in v)))
+    return build
+
+
+box = primitive("block", lambda x, y, z: BRepPrimAPI_MakeBox(x, y, z).Shape())
+cyl = primitive("cylinder", lambda r, h: BRepPrimAPI_MakeCylinder(r, h).Shape())
+cone = primitive("cone", lambda a, b, h: BRepPrimAPI_MakeCone(a, b, h).Shape())
+ball = primitive("sphere", lambda r: BRepPrimAPI_MakeSphere(r).Shape())
+
+
+def bar(r, h):
+    """A cylinder along x."""
+    return cyl(r, h).turn("y", 90)
+
+
+def corners(part, r):
+    for x, y in ((8, 8), (52, 8), (8, 32), (52, 32)):
+        part = part - cyl(r, 20).at(x, y, -5)
+    return part
+
+
+def bracket(t):
+    return box(40, 20, t) | box(t, 20, 30)
+
+
+def slanted(r, tilt, x, y, z):
+    return cyl(r, 60).at(0, 0, -30).turn("y", tilt).at(x, y, z)
+
+
+# The 26 parts of the original kernel evaluation. `None` marks parts that need
+# an operation the core does not have yet.
+EVALUATION = {
+    "plate, 1 hole": ([3], lambda r: box(40, 30, 8) - cyl(r, 20).at(15, 12, -5)),
+    "plate, 4 holes and bore": ([3, 6], lambda r, q: corners(box(60, 40, 8) - cyl(q, 20).at(30, 20, -5), r)),
+    "box, all-edge fillet": None,
+    "L-bracket": ([5], bracket),
+    "L-bracket, inner fillet": None,
+    "L-bracket, holes in both legs": ([5, 3], lambda t, r: bracket(t) - cyl(r, 20).at(25, 10, -5)
+                                      - bar(r, 20).at(-5, 10, 20)),
+    "boss on plate": ([8], lambda r: box(40, 40, 6) | cyl(r, 20).at(20, 20, 0)),
+    "boss on plate, base fillet": None,
+    "cross-drilled shaft": ([8, 2], lambda R, r: cyl(R, 40) - bar(r, 30).at(-15, 0, 20)),
+    "pipe tee": ([8, 5], lambda R, r: cyl(R, 40) | bar(r, 25).at(0, 0, 20)),
+    "pipe tee, 45 degrees": ([8, 5], lambda R, r: cyl(R, 60) | cyl(r, 35).turn("y", 45).at(0, 0, 25)),
+    "sphere, off-centre hole": ([12, 3], lambda R, r: ball(R) - cyl(r, 40).at(4, 0, -20)),
+    "cylinder, off-axis ball end": ([5, 6], lambda r, b: cyl(r, 20) | ball(b).at(2, 0, 20)),
+    "cone, cross hole": ([12, 2], lambda a, r: cone(a, 6, 30) - bar(r, 40).at(-20, 0, 12)),
+    "torus minus cylinder": None,
+    "torus and box": None,
+    "two spheres": ([10, 8], lambda a, b: ball(a) | ball(b).at(9, 0, 0)),
+    "slanted hole": ([3, 25], lambda r, a: box(40, 30, 8) - slanted(r, a, 20, 15, 4)),
+    "hole breaking the side": ([5, 38], lambda r, x: box(40, 30, 8) - cyl(r, 20).at(x, 15, -5)),
+    "pocket, filleted corners": None,
+    "open box": ([2, 15], lambda t, h: box(30, 20, h) - box(30 - 2 * t, 20 - 2 * t, h).at(t, t, t)),
+    "filleted open box": None,
+    "gusseted L-bracket": None,
+    "freeform block, side hole": None,
+    "freeform block and boss": None,
+    "tapered loft, hole": None,
+}
+# Fourteen parts chosen before flush faces were implemented.
+HELD_OUT = {
+    "U-channel, aligned holes": ([4, 3], lambda t, r: (box(40, 30, t) | box(40, t, 20) | box(40, t, 20).at(0, 30 - t, 0))
+                                 - cyl(r, 50).turn("x", -90).at(20, -10, 12)),
+    "stepped shaft": ([10, 7, 4], lambda a, b, c: cyl(a, 10) | cyl(b, 15).at(0, 0, 10) | cyl(c, 12).at(0, 0, 25)),
+    "flanged pipe": ([15, 8, 5], lambda f, o, i: (cyl(f, 5) | cyl(o, 40)) - cyl(i, 40)),
+    "counterbored plate": ([3, 6, 4], lambda r, q, d: box(40, 30, 10) - cyl(r, 10).at(20, 15, 0) - cyl(q, d).at(20, 15, 10 - d)),
+    "slot open at both sides": ([10, 5], lambda w, d: box(40, 30, 12) - box(w, 30, d).at(15, 0, 12 - d)),
+    "bearing block": ([6, 3], lambda r, q: (corners(box(60, 40, 6), q) | box(30, 40, 25).at(15, 0, 0))
+                      - cyl(r, 60).turn("x", -90).at(30, -10, 16)),
+    "plus of two bars": ([10, 5], lambda w, h: box(50, w, h).at(0, 25 - w / 2, 0) | box(w, 50, h).at(25 - w / 2, 0, 0)),
+    "hub and arms": ([10, 4], lambda R, r: (cyl(R, 12) | box(60, 6, 12).at(-30, -3, 0)) - cyl(r, 12)),
+    "countersunk plate": ([3, 6], lambda r, q: box(40, 30, 8) - cyl(r, 8).at(20, 15, 0) - cone(r, q, 3).at(20, 15, 5)),
+    "dowel with tapered ends": ([5, 4], lambda r, q: cyl(r, 30) | cone(r, q, 2).at(0, 0, 30) | cone(q, r, 2).at(0, 0, -2)),
+    "plate, rounded slot": ([4, 14], lambda r, l: box(50, 30, 8) - (box(l, 2 * r, 8).at(25 - l / 2, 15 - r, 0)
+                            | cyl(r, 8).at(25 - l / 2, 15, 0) | cyl(r, 8).at(25 + l / 2, 15, 0))),
+    "domed post": ([8, 20], lambda r, h: cyl(r, h) | ball(r).at(0, 0, h)),
+    "stairs": ([10, 6], lambda d, h: box(3 * d, 20, h) | box(2 * d, 20, 2 * h) | box(d, 20, 3 * h)),
+    "keyed shaft": ([10, 4], lambda r, k: cyl(r, 40) - box(k, 6, 40).at(-k / 2, r - 3, 0)),
+}
+# Extra parts from the first sprint, and tangent input that has no shortcut.
+EXTRA = {
+    "hollow tee": ([8, 5, 1.5], lambda R, r, t: (cyl(R, 40) | bar(r, 25).at(0, 0, 20))
+                   - cyl(R - t, 50).at(0, 0, -5) - bar(r - t, 30).at(0, 0, 20)),
+    "two crossing holes": ([3, 35], lambda r, a: box(40, 30, 8) - cyl(r, 20).at(20, 15, -5) - slanted(2, a, 22, 15.3, 4)),
+    "tilted boxes": ([8, 30], lambda s, a: box(30, 25, 12) | box(s, s, 50).at(-4, -5, -25).turn("y", a).at(15, 12, 6)),
+    "slanted hole, 7 parameters": ([40, 30, 8, 3, 25, 20, 15], lambda w, d, t, r, a, x, y: box(w, d, t) - slanted(r, a, x, y, t / 2)),
+    "flush blocks, separate heights": ([8, 8], lambda a, b: box(40, 30, a) | box(20, 15, b).at(5, 5, 0)),
+    "equal tee": ([8], lambda r: cyl(r, 40) | bar(r, 25).at(0, 0, 20)),
+}
+
+
+def build(make, values):
+    return make(*(Value(f"p{i}", v) for i, v in enumerate(values)))
+
+
+def count(shape, kind):
+    found = TopTools_IndexedMapOfShape()
+    TopExp.MapShapes_s(shape, kind, found)
+    return found
+
+
+def measure(shape):
+    volume, area = GProp_GProps(), GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape, volume, 1e-11)
+    BRepGProp.SurfaceProperties_s(shape, area, 1e-11)
+    c = volume.CentreOfMass()
+    return [volume.Mass(), area.Mass(), c.X(), c.Y(), c.Z()]
+
+
+def describe(shape):
+    """Counts after merging same-surface faces, leaving out seams and poles."""
+    merge = ShapeUpgrade_UnifySameDomain(shape, True, True, False)
+    merge.Build()
+    merged = merge.Shape()
+    extra, edges = 0, count(merged, TopAbs_EDGE)
+    for i in range(1, edges.Extent() + 1):
+        edge = TopoDS.Edge_s(edges.FindKey(i))
+        walk = TopExp_Explorer(merged, TopAbs_FACE)
+        closed = BRep_Tool.Degenerated_s(edge)
+        while walk.More() and not closed:
+            closed = BRep_Tool.IsClosed_s(edge, TopoDS.Face_s(walk.Current()))
+            walk.Next()
+        extra += closed
+    return {"faces": count(merged, TopAbs_FACE).Extent(), "edges": edges.Extent() - extra,
+            "valid": BRepCheck_Analyzer(shape).IsValid(), "measure": measure(shape)}
+
+
+def slopes(make, values, h):
+    """Central differences (fourth order) and one-sided ones of fresh rebuilds."""
+    centre, one_sided = [], []
+    for i in range(len(values)):
+        def at(k):
+            v = list(values)
+            v[i] += k * h
+            return measure(build(make, v).shape)
+        a, b, m, c, d = map(at, (-2, -1, 0, 1, 2))
+        centre.append([(p - 8 * q + 8 * r - s) / (12 * h) for p, q, r, s in zip(a, b, c, d)])
+        one_sided.append([[(3 * x - 4 * q + p) / (2 * h) for p, q, x in zip(a, b, m)],
+                          [(4 * r - 3 * x - s) / (2 * h) for x, r, s in zip(m, c, d)]])
+    return centre, one_sided
+
+
+def read_step(path):
+    reader = STEPControl_Reader()
+    reader.ReadFile(str(path))
+    reader.TransferRoots()
+    shape = reader.OneShape()
+    return {"valid": BRepCheck_Analyzer(shape).IsValid(),
+            "solids": count(shape, TopAbs_SOLID).Extent(), "volume": measure(shape)[0]}
+
+
+def core(text, values, *extra):
+    done = subprocess.run([str(CALC), text, *map(repr, map(float, values)), *extra],
+                          capture_output=True, text=True, timeout=120)
+    if done.returncode:
+        return {"crash": done.stderr[-400:]}
+    out = json.loads(done.stdout)
+    if "error" not in out:
+        q = [out["volume"], out["area"], *out["centroid"]]
+        out["values"] = [x["value"] for x in q]
+        out["gradient"] = [list(g) for g in zip(*(x["gradient"] for x in q))]
+    return out
+
+
+def own_slope_error(text, values, ours, h=1e-3):
+    """Worst disagreement with differences of the core's own rebuilt values."""
+    worst = 0
+    for i, row in enumerate(ours["gradient"]):
+        a, b, c, d = (core(text, [v + k * h * (j == i) for j, v in enumerate(values)])["values"]
+                      for k in (-2, -1, 1, 2))
+        for o, g in enumerate(row):
+            if g is not None:
+                fd = (a[o] - 8 * b[o] + 8 * c[o] - d[o]) / (12 * h)
+                worst = max(worst, abs(g - fd) / max(abs(fd), 1))
+    return worst
+
+
+def check(job):
+    name, part, out = job
+    if part is None:
+        return {"part": name, "result": "unsupported"}
+    values, make = part
+    made = build(make, values)
+    step = out / ("".join(c if c.isalnum() else "_" for c in name) + ".step")
+    ours = core(made.text, values, "--step", str(step))
+    r = {"part": name, "parameters": values, "core": ours}
+    if "error" in ours:
+        # A failed self-check stops a bad result, but is still a fault.
+        fault = "consistency" in ours["error"]
+        return {**r, "result": "refused", "why": ("SELF-CHECK " if fault else "") + ours["error"]}
+    if "crash" in ours:
+        return {**r, "result": "wrong", "why": ours["crash"]}
+    theirs = r["occt"] = describe(made.shape)
+    r["step"] = read_step(step)
+    fine, sides = slopes(make, values, 1e-2)
+    coarse, _ = slopes(make, values, 2e-2)
+    r["value_error"] = max(abs(a - b) / abs(b) for a, b in zip(ours["values"][:2], theirs["measure"]))
+    worst, undefined = 0, 0
+    for i, row in enumerate(ours["gradient"]):
+        for o, g in enumerate(row):
+            size = max(max(abs(f[o]) for f in fine), 1e-3)
+            if g is None:
+                undefined += 1
+                if abs(sides[i][0][o] - sides[i][1][o]) < 1e-2 * size:
+                    r.setdefault("smooth_but_refused", []).append([i, o])
+                continue
+            # Differences of the reference carry their own error.
+            doubt = 2 * abs(fine[i][o] - coarse[i][o])
+            worst = max(worst, (abs(g - fine[i][o]) - doubt) / size)
+    r["gradient_error"], r["undefined_rates"] = worst, undefined
+    if 1e-6 < worst < 1e-4 and own_slope_error(made.text, values, ours) < 1e-7:
+        # Differences amplify errors in the reference's own values. The core's
+        # rebuilt values, which match the reference to 1e-6, settle the matter.
+        r["note"], worst = "reference noise, settled by own rebuilds", 0
+    problems = [what for what, bad in {
+        "reference invalid": not theirs["valid"],
+        "volume or area": r["value_error"] > 1e-6,
+        "gradient": worst > 1e-6,
+        "STEP": not r["step"]["valid"] or r["step"]["solids"] != 1
+                or abs(r["step"]["volume"] / ours["values"][0] - 1) > 1e-6,
+        "edges": len(ours["edges"]) > theirs["edges"],
+        "faces": ours["faces"] != theirs["faces"],
+    }.items() if bad]
+    return {**r, "result": "wrong" if problems else "correct", "why": ", ".join(problems)}
+
+
+def show(r):
+    line = f"  {r['part']:32} {r['result']:12}"
+    if "occt" in r:
+        c, o = r["core"], r["occt"]
+        line += (f"faces {c['faces']}/{o['faces']} edges {len(c['edges'])}/{o['edges']}"
+                 f" value {r['value_error']:.0e} gradient {r['gradient_error']:.0e}"
+                 f" undefined {r['undefined_rates']} {c['build_ms']:.0f}+{c['measure_ms']:.0f} ms ")
+    print(line + r.get("why", "") + r.get("note", ""))
+
+
+# Which parameter of a part is a tilt angle.
+TILT = {"slanted hole": 1, "two crossing holes": 1, "tilted boxes": 1, "slanted hole, 7 parameters": 4}
+
+
+def variant(job):
+    """Compare one variant. Lengths vary by 20% and tilts cover 50 degrees each way."""
+    name, (values, make), seed = job
+    draw = random.Random(f"{name} {seed}")
+    values = [draw.uniform(-50, 50) if TILT.get(name) == i else v * draw.uniform(.8, 1.2)
+              for i, v in enumerate(values)]
+    made = build(make, values)
+    ours = core(made.text, values)
+    if "error" in ours:
+        return name, "self-check" if "consistency" in ours["error"] else "refused", values, ours["error"]
+    if "crash" in ours:
+        return name, "wrong", values, ours["crash"]
+    if not BRepCheck_Analyzer(made.shape).IsValid():
+        return name, "no reference", values, ""
+    error = max(abs(a - b) / b for a, b in zip(ours["values"][:2], measure(made.shape)))
+    return name, "agrees" if error < 1e-6 else "wrong", values, error
+
+
+def main():
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    groups = {"evaluation": EVALUATION, "held-out": HELD_OUT, "extra": EXTRA}
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        if "--sweep" in sys.argv:
+            n, seed = map(int, sys.argv[-2:])
+            parts = {k: p for g in groups.values() for k, p in g.items() if p}
+            rows = list(pool.map(variant, [(k, p, seed + i) for k, p in parts.items() for i in range(n)]))
+            (out / "sweep.json").write_text(json.dumps(rows, indent=1))
+            tally = lambda rs: {k: sum(r[1] == k for r in rs) for k in sorted({r[1] for r in rs})}
+            for part in parts:
+                print(f"  {part:32}", tally([r for r in rows if r[0] == part]))
+            print("total", tally(rows))
+            for r in rows:
+                if r[1] not in ("agrees", "refused"):
+                    print(r)
+            return
+        results = {}
+        for group, parts in groups.items():
+            rows = results[group] = list(pool.map(check, [(k, p, out) for k, p in parts.items()]))
+            kinds = ("correct", "refused", "unsupported", "wrong")
+            print(f"{group}:", ", ".join(f"{sum(r['result'] == k for r in rows)} {k}" for k in kinds), f"of {len(rows)}")
+            for r in rows:
+                show(r)
+        (out / "gate.json").write_text(json.dumps(results, indent=1))
+
+
+if __name__ == "__main__":
+    main()

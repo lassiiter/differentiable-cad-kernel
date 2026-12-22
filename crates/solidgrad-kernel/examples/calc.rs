@@ -1,0 +1,181 @@
+//! Build a part from a postfix program and print its measurements as JSON:
+//!
+//! ```text
+//! calc "p0 30 8 block  p1 20 cylinder 15 12 -5 shift  cut" 40 3 [--step file]
+//! ```
+//!
+//! Numbers and `p0, p1, ...` push values. `+ - * /` combine two values.
+//! `block`, `cylinder`, `cone` and `sphere` make solids from their dimensions.
+//! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
+//! and `common` combine two solids.
+
+use solidgrad_kernel::*;
+use std::time::Instant;
+
+enum Item {
+    Number(Var),
+    Solid(Box<Solid>),
+}
+
+struct Stack(Vec<Item>);
+
+impl Stack {
+    fn number(&mut self) -> Var {
+        match self.0.pop() {
+            Some(Item::Number(v)) => v,
+            _ => panic!("expected a number"),
+        }
+    }
+    fn numbers<const N: usize>(&mut self) -> [Var; N] {
+        let mut out: [Var; N] = std::array::from_fn(|_| self.number());
+        out.reverse();
+        out
+    }
+    fn solid(&mut self) -> Solid {
+        match self.0.pop() {
+            Some(Item::Solid(s)) => *s,
+            _ => panic!("expected a solid"),
+        }
+    }
+}
+
+fn run(program: &str, params: &[Var]) -> Result<Solid> {
+    let mut st = Stack(Vec::new());
+    for (i, word) in program.split_whitespace().enumerate() {
+        let name = format!("{word}{i}");
+        let solid = match word {
+            "+" | "-" | "*" | "/" => {
+                let [a, b] = st.numbers();
+                st.0.push(Item::Number(match word {
+                    "+" => a + b,
+                    "-" => a - b,
+                    "*" => a * b,
+                    _ => a / b,
+                }));
+                continue;
+            }
+            "block" => block(&name, st.numbers())?,
+            "cylinder" => {
+                let [r, h] = st.numbers();
+                cylinder(&name, r, h)?
+            }
+            "cone" => {
+                let [a, b, h] = st.numbers();
+                cone(&name, a, b, h)?
+            }
+            "sphere" => sphere(&name, st.number())?,
+            "shift" => {
+                let by = st.numbers();
+                st.solid().moved([1.0, 0.0, 0.0], 0.0.into(), by)
+            }
+            "rotx" | "roty" | "rotz" => {
+                let angle = st.number() * Var::from(std::f64::consts::PI / 180.0);
+                let k = word.as_bytes()[3] - b'x';
+                let axis = std::array::from_fn(|i| (i == k as usize) as u8 as f64);
+                st.solid().moved(axis, angle, [0.0; 3].map(Var::from))
+            }
+            "union" | "cut" | "common" => {
+                let (b, a) = (st.solid(), st.solid());
+                let op = match word {
+                    "union" => Op::Union,
+                    "cut" => Op::Difference,
+                    _ => Op::Intersection,
+                };
+                boolean(&a, &b, op)?
+            }
+            _ => {
+                let value = match word.strip_prefix('p') {
+                    Some(k) => params[k.parse::<usize>().expect("parameter")].clone(),
+                    None => word.parse::<f64>().expect("number").into(),
+                };
+                st.0.push(Item::Number(value));
+                continue;
+            }
+        };
+        st.0.push(Item::Solid(Box::new(solid)));
+    }
+    Ok(st.solid())
+}
+
+fn nullable<T: std::fmt::Debug>(v: &[Option<T>]) -> String {
+    let each = v
+        .iter()
+        .map(|x| x.as_ref().map_or("null".into(), |x| format!("{x:?}")));
+    format!("[{}]", each.collect::<Vec<_>>().join(", "))
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let cut = args
+        .iter()
+        .position(|a| a == "--step")
+        .unwrap_or(args.len());
+    let values: Vec<f64> = args[1..cut]
+        .iter()
+        .map(|a| a.parse().expect("number"))
+        .collect();
+    let vars = Var::parameters(&values);
+    let start = Instant::now();
+    let solid = match run(&args[0], &vars) {
+        Ok(s) => s,
+        Err(e) => {
+            println!("{{\"error\": \"{e}\"}}");
+            return;
+        }
+    };
+    let built = start.elapsed().as_secs_f64() * 1e3;
+    let start = Instant::now();
+    let m = solid.measure().expect("measure");
+    let measured = start.elapsed().as_secs_f64() * 1e3;
+    if let Some(path) = args.get(cut + 1) {
+        std::fs::write(path, solid.to_step().expect("step")).expect("write");
+    }
+    let q = |q: &Quantity| {
+        format!(
+            "{{\"value\": {:?}, \"gradient\": {}}}",
+            q.value,
+            nullable(&q.gradient)
+        )
+    };
+    let names: Vec<String> = (0..solid.edges.len()).map(|i| solid.edge_name(i)).collect();
+    let spans = solid
+        .edges
+        .iter()
+        .map(|e| Solid::spans(e).len() - 1)
+        .max()
+        .unwrap_or(0);
+    let gap = solid
+        .edges
+        .iter()
+        .map(|e| e.curve.tolerance)
+        .fold(0.0, f64::max);
+    let sine = solid
+        .edges
+        .iter()
+        .map(|e| e.curve.min_sine)
+        .fold(1.0, f64::min);
+    let rates: Vec<_> = (0..solid.vertices.len())
+        .map(|i| {
+            (
+                solid.vertices[i].p,
+                solid.vertex_rate(i).expect("vertex rate"),
+            )
+        })
+        .collect();
+    let points: Vec<_> = rates.iter().map(|r| r.0).collect();
+    let speeds: Vec<_> = rates.iter().map(|r| nullable(&r.1)).collect();
+    println!(
+        "{{\"faces\": {}, \"edges\": {names:?}, \"vertices\": {points:?}, \"vertex_rates\": [{}], \
+         \"euler\": {}, \"max_spans\": {spans}, \"curve_gap\": {gap:?}, \"min_sine\": {sine:?}, \
+         \"volume\": {}, \"area\": {}, \"centroid\": [{}, {}, {}], \
+         \"build_ms\": {built:.3}, \"measure_ms\": {measured:.3}}}",
+        solid.faces.len(),
+        speeds.join(", "),
+        solid.euler(),
+        q(&m.volume),
+        q(&m.area),
+        q(&m.centroid[0]),
+        q(&m.centroid[1]),
+        q(&m.centroid[2]),
+    );
+}

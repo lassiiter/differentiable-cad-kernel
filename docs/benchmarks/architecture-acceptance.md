@@ -1,6 +1,6 @@
 # Architecture acceptance for through-cuts and fillets
 
-**Decision.** All four [A5 checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
+**Decision.** All four [A5 checks](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#when-to-resume-feature-expansion)
 pass for two recorded Rust examples. Resume feature work at A6.
 The scope is fixed-axis through-cuts in a rectangular plate (positions,
 volume and first moments) and an all-edge rectangular box fillet

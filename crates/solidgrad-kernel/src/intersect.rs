@@ -6,7 +6,7 @@
 use crate::curve::{crosses_cleanly, tangent_change, Curve, Sample};
 use crate::error::{Error, Result};
 use crate::surface::Surface;
-use crate::vec3::{add, along, dist, dot, norm, scale, sub, Bounds, P};
+use crate::vec3::{add, along, dist, dot, norm, scale, Bounds, P};
 
 /// Smallest box or interval examined, relative to the model size.
 const FLOOR: f64 = 1e-5;
@@ -46,6 +46,18 @@ pub fn intersect(
     size: f64,
     tol: f64,
 ) -> Result<Vec<Curve>> {
+    intersect_where(a, b, bounds, size, tol, |_, _| Ok(true))
+}
+
+/// `intersect`, but tangency is ignored inside balls that do not `matter`.
+pub fn intersect_where(
+    a: &Surface,
+    b: &Surface,
+    bounds: &Bounds,
+    size: f64,
+    tol: f64,
+    matters: impl Fn(&P, f64) -> Result<bool>,
+) -> Result<Vec<Curve>> {
     let mut found: Vec<Curve> = Vec::new();
     let mut stack = vec![*bounds];
     while let Some(cell) = stack.pop() {
@@ -63,7 +75,7 @@ pub fn intersect(
             if bounds.contains(&q) {
                 let mut known = false;
                 for curve in &found {
-                    known |= curve.locate(a, b, &q, 1e-9 * size)?.is_some();
+                    known |= curve.nearest(a, b, &q, 1e-9 * size)?.is_some();
                 }
                 if !known {
                     found.push(Curve::trace(a, b, q, bounds, tol)?);
@@ -73,6 +85,8 @@ pub fn intersect(
             if r < FLOOR * size {
                 continue;
             }
+        } else if r < 0.002 * size && !matters(&c, r)? {
+            continue;
         } else if r < FLOOR * size {
             return Err(Error::Tangent { at: c });
         }
@@ -208,34 +222,4 @@ pub fn crossings(
     }
     hits.sort_by(|a, b| a.t.total_cmp(&b.t));
     Ok(hits)
-}
-
-/// Distance from `p` to the stretch `t0..t1` of a curve, if below `within`.
-pub fn is_near(path: &Bound, (t0, t1): (f64, f64), p: &P, within: f64) -> Result<bool> {
-    let mut ts = vec![t0];
-    ts.extend(path.curve.breaks(t0, t1));
-    ts.push(t1);
-    for w in ts.windows(2) {
-        let (a, b) = (path.at(w[0])?.p, path.at(w[1])?.p);
-        let chord = sub(&b, &a);
-        let len = norm(&chord);
-        let s = (dot(&sub(p, &a), &chord) / (len * len)).clamp(0.0, 1.0);
-        if dist(p, &along(&a, s, &chord)) > 0.3 * len + within {
-            continue;
-        }
-        let mut t = w[0] + s * (w[1] - w[0]);
-        let mut x = path.at(t)?;
-        for _ in 0..8 {
-            let step = dot(&sub(p, &x.p), &x.tangent) / x.speed;
-            t = (t + step).clamp(w[0], w[1]);
-            x = path.at(t)?;
-            if step.abs() < 1e-3 * within {
-                break;
-            }
-        }
-        if dist(&x.p, p) <= within {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }

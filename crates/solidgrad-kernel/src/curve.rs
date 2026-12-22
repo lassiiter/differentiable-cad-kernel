@@ -264,32 +264,81 @@ impl Curve {
         out
     }
 
-    /// The parameter of a point that lies on this curve within `tol`.
-    pub fn locate(&self, a: &Surface, b: &Surface, p: &P, tol: f64) -> Result<Option<f64>> {
+    /// The parameter and distance of the curve point beside `p`, when it is
+    /// closer than `within`. Distances are accurate near zero.
+    pub fn nearest(
+        &self,
+        a: &Surface,
+        b: &Surface,
+        p: &P,
+        within: f64,
+    ) -> Result<Option<(f64, f64)>> {
+        let mut best: Option<(f64, f64)> = None;
         for w in self.nodes.windows(2) {
             let chord = sub(&w[1].p, &w[0].p);
             let len = norm(&chord);
-            let s = dot(&sub(p, &w[0].p), &chord) / (len * len);
-            if !(-1e-6..=1.0 + 1e-6).contains(&s)
-                || dist(p, &along(&w[0].p, s, &chord)) > 0.3 * len + tol
-            {
+            let s = (dot(&sub(p, &w[0].p), &chord) / (len * len)).clamp(0.0, 1.0);
+            if dist(p, &along(&w[0].p, s, &chord)) > 0.3 * len + within {
                 continue;
             }
             let dir = scale(&chord, &(1.0 / len));
-            let mut s = s.clamp(0.0, 1.0);
+            let mut s = s;
             for _ in 0..20 {
                 let (x, dx) = hermite(&w[0], &w[1], s);
                 let step = dot(&sub(p, &x), &dir) / (dot(&dx, &dir) * len);
-                s = (s + step).clamp(0.0, 1.0);
-                if step.abs() < 1e-15 {
+                let next = (s + step).clamp(0.0, 1.0);
+                let moved = (next - s).abs();
+                s = next;
+                if moved < 1e-15 {
                     break;
                 }
             }
             let t = w[0].t + s * (w[1].t - w[0].t);
-            if dist(&self.eval(a, b, t)?.p, p) <= tol {
-                return Ok(Some(t));
+            let d = dist(&self.eval(a, b, t)?.p, p);
+            if d <= within && best.is_none_or(|b| d < b.1) {
+                best = Some((t, d));
             }
         }
-        Ok(None)
+        Ok(best)
+    }
+
+    /// The same curve walked the other way.
+    pub fn reversed(&self) -> Curve {
+        let end = self.length();
+        let flip = |n: &Node| Node {
+            t: end - n.t,
+            p: n.p,
+            tangent: n.tangent.map(|x| -x),
+        };
+        Curve {
+            nodes: self.nodes.iter().rev().map(flip).collect(),
+            sign: -self.sign,
+            ..*self
+        }
+    }
+
+    /// A curve through samples of an existing one, straightened if possible.
+    pub fn through(like: &Curve, samples: &[Sample], closed: bool) -> Curve {
+        let first = samples[0].tangent;
+        let straight = samples.iter().all(|s| dist(&s.tangent, &first) < 1e-13);
+        let last = samples.len() - 1;
+        let mut t = 0.0;
+        let mut nodes: Vec<Node> = Vec::new();
+        for (i, s) in samples.iter().enumerate() {
+            if straight && i != 0 && i != last {
+                continue;
+            }
+            t += nodes.last().map_or(0.0, |n| dist(&n.p, &s.p));
+            nodes.push(Node {
+                t,
+                p: s.p,
+                tangent: s.tangent,
+            });
+        }
+        Curve {
+            nodes,
+            closed,
+            ..*like
+        }
     }
 }

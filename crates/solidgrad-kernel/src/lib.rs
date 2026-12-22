@@ -23,6 +23,6 @@ pub use intersect::intersect;
 pub use measure::{Measure, Quantity};
 pub use primitive::{block, cone, cylinder, sphere};
 pub use scalar::{Jet, Real, Var};
-pub use solid::{Coedge, Edge, Face, Solid, SurfaceRecord, Vertex};
+pub use solid::{Coedge, Edge, Face, Kink, Place, Solid, SurfaceRecord, Tolerance, Vertex};
 pub use surface::{Projection, Surface};
 pub use vec3::Bounds;

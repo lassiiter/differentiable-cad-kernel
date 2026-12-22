@@ -1,4 +1,4 @@
-//! The parts used to test the core. Shared by the example and the tests.
+//! The parts used to test the core.
 
 use solidgrad_kernel::*;
 use std::f64::consts::{FRAC_PI_2, PI};

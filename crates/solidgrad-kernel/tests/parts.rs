@@ -1,10 +1,9 @@
 //! Whole-part checks against closed forms, the core's own rebuilds and known
-//! refusals. Open CASCADE comparisons live in `validation/occt/new_core.py`.
+//! refusals. Open CASCADE comparisons live in `validation/occt/gate.py`.
 
-#[path = "../examples/part/parts.rs"]
-mod parts;
+mod common;
 
-use parts::build;
+use common::build;
 use solidgrad_kernel::*;
 use std::f64::consts::PI;
 
@@ -70,7 +69,7 @@ fn slanted_hole_matches_its_closed_form() {
         0.0,
     ];
     for (g, e) in m.volume.gradient.iter().zip(exact) {
-        close(*g, e, 1e-11, "volume rate");
+        close(g.unwrap(), e, 1e-11, "volume rate");
     }
 }
 
@@ -88,18 +87,23 @@ fn tee_matches_an_independent_integral() {
     let slope =
         |f: &dyn Fn(f64) -> f64| (f(-2.0 * h) - 8.0 * f(-h) + 8.0 * f(h) - f(2.0 * h)) / (12.0 * h);
     close(
-        m.volume.gradient[0],
+        m.volume.gradient[0].unwrap(),
         slope(&|e| volume(big + e, r)),
         1e-10,
         "main radius",
     );
     close(
-        m.volume.gradient[2],
+        m.volume.gradient[2].unwrap(),
         slope(&|e| volume(big, r + e)),
         1e-10,
         "branch radius",
     );
-    close(m.volume.gradient[3], PI * r * r, 1e-12, "branch length");
+    close(
+        m.volume.gradient[3].unwrap(),
+        PI * r * r,
+        1e-12,
+        "branch length",
+    );
 }
 
 #[test]
@@ -164,7 +168,7 @@ fn check_gradients(name: &str, values: &[f64]) {
         for (o, q) in outputs(&m).iter().enumerate() {
             let fd = slope(&|s| outputs(&s.1)[o].value);
             matches_slope(
-                q.gradient[i],
+                q.gradient[i].unwrap(),
                 fd,
                 q.value,
                 h,
@@ -175,7 +179,7 @@ fn check_gradients(name: &str, values: &[f64]) {
             let rate = solid.vertex_rate(v).unwrap();
             for k in 0..3 {
                 let fd = slope(&|s| s.0.vertices[v].p[k]);
-                let got = rate.get(i).map_or(0.0, |r| r[k]);
+                let got = rate[i].unwrap()[k];
                 matches_slope(
                     got,
                     fd,
@@ -215,7 +219,7 @@ fn random_slanted_holes_are_right() {
             &format!("case {k}"),
         );
         close(
-            m.volume.gradient[3],
+            m.volume.gradient[3].unwrap(),
             -2.0 * gone / r,
             1e-9,
             &format!("case {k} rate"),
@@ -288,19 +292,96 @@ fn near_tangent_input_is_right_or_refused() {
 }
 
 #[test]
-fn coincident_and_tangent_input_is_refused() {
-    for (name, values) in [
-        ("l_bracket", 5.0),
-        ("boss_on_plate", 8.0),
-        ("equal_tee", 8.0),
-    ] {
-        let e = measured(name, &[values]).unwrap_err();
-        assert!(
-            matches!(e, Error::Tangent { .. } | Error::Touching { .. }),
-            "{name}: {e}"
-        );
-    }
+fn tangent_and_invalid_input_is_refused() {
+    let Err(e) = measured("equal_tee", &[8.0]) else {
+        panic!("equal pipes are tangent");
+    };
+    assert!(
+        matches!(e, Error::Tangent { .. } | Error::Touching { .. }),
+        "{e}"
+    );
     assert!(measured("tee", &[8.0, 40.0, -5.0, 25.0, 20.0, 0.0]).is_err());
+}
+
+#[test]
+fn flush_faces_merge() {
+    let (solid, m) = measured("l_bracket", &[5.0]).unwrap();
+    assert_eq!(
+        (solid.faces.len(), solid.edges.len(), solid.vertices.len()),
+        (8, 18, 12)
+    );
+    close(m.volume.value, 6500.0, 1e-13, "bracket");
+    close(m.volume.gradient[0].unwrap(), 1200.0, 1e-12, "bracket rate");
+    let (solid, m) = measured("boss_on_plate", &[8.0]).unwrap();
+    assert_eq!(
+        (solid.faces.len(), solid.edges.len(), solid.euler()),
+        (8, 14, 2)
+    );
+    close(m.volume.value, 9600.0 + 14.0 * 64.0 * PI, 1e-13, "boss");
+    close(
+        m.volume.gradient[0].unwrap(),
+        28.0 * 8.0 * PI,
+        1e-12,
+        "boss rate",
+    );
+}
+
+/// Raising either of two flush tops changes volume at a different rate than
+/// lowering it, so there is no gradient to return.
+#[test]
+fn rates_that_do_not_exist_are_not_returned() {
+    let p = Var::parameters(&[8.0, 8.0, 40.0]);
+    let zero = || Var::from(0.0);
+    let wide = block("wide", [p[2].clone(), 30.0.into(), p[0].clone()]).unwrap();
+    let small = block("small", [20.0.into(), 15.0.into(), p[1].clone()]).unwrap();
+    let small = small.moved([1.0, 0.0, 0.0], zero(), [5.0, 5.0, 0.0].map(Var::from));
+    let part = boolean(&wide, &small, Op::Union).unwrap();
+    let m = part.measure().unwrap();
+    close(m.volume.value, 9600.0, 1e-13, "volume");
+    assert_eq!(m.volume.gradient[..2], [None, None]);
+    close(
+        m.volume.gradient[2].unwrap(),
+        240.0,
+        1e-12,
+        "width still has a rate",
+    );
+    assert!(part
+        .kinks
+        .iter()
+        .any(|k| k.between == ["wide/z-high", "small/z-high"]));
+}
+
+/// Order of operations must not matter.
+#[test]
+fn construction_order_does_not_matter() {
+    let p = Var::parameters(&[10.0, 6.0]);
+    let step = |k: f64| {
+        let k = Var::from(k);
+        block(
+            "step",
+            [
+                p[0].clone() * k.clone(),
+                20.0.into(),
+                p[1].clone() * (Var::from(4.0) - k),
+            ],
+        )
+        .unwrap()
+    };
+    let join = |a: &Solid, b: &Solid| boolean(a, b, Op::Union).unwrap();
+    let one = join(&join(&step(3.0), &step(2.0)), &step(1.0));
+    let two = join(&step(1.0), &join(&step(3.0), &step(2.0)));
+    let (a, b) = (one.measure().unwrap(), two.measure().unwrap());
+    assert_eq!(
+        (one.faces.len(), one.edges.len()),
+        (two.faces.len(), two.edges.len())
+    );
+    close(a.volume.value, 7200.0, 1e-13, "stairs");
+    for (x, y) in outputs(&a).iter().zip(&outputs(&b)) {
+        close(x.value, y.value, 1e-12, "value");
+        for (g, h) in x.gradient.iter().zip(&y.gradient) {
+            close(g.unwrap(), h.unwrap(), 1e-11, "rate");
+        }
+    }
 }
 
 #[test]
@@ -318,7 +399,7 @@ fn results_scale_and_move_with_the_part() {
             "scaled volume",
         );
         close(
-            m.area.gradient[2] / k / one.area.gradient[2],
+            m.area.gradient[2].unwrap() / k / one.area.gradient[2].unwrap(),
             1.0,
             1e-9,
             "scaled area rate",
@@ -331,7 +412,7 @@ fn results_scale_and_move_with_the_part() {
     let m = far.measure().unwrap();
     close(m.volume.value / one.volume.value, 1.0, 1e-9, "moved volume");
     for (a, b) in m.area.gradient.iter().zip(&one.area.gradient) {
-        close(*a, *b, 1e-7, "moved area rate");
+        close(a.unwrap(), b.unwrap(), 1e-7, "moved area rate");
     }
 }
 

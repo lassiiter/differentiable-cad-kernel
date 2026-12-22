@@ -10,7 +10,7 @@ verify that both remote branches point to the same checkpoint.
 
 ## IDR integration
 
-Adopted the [IDR handoff rules](../../KERNEL_GOAL.md#idr-integration)
+Adopted the [IDR handoff rules](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#idr-integration)
 from `dddf2a25` in `6e4e566d`. IDR runs reconstruction, selects
 the kernel version and scores results. SolidGrad verifies reusable
 CAD programs through the installed Python API and native exports.
@@ -75,8 +75,8 @@ orders when repeating the comparison. The benchmark is optional.
 
 ## Next milestone
 
-Follow the [unified roadmap](../../KERNEL_GOAL.md#architecture-milestone).
-The [hybrid methods](../../KERNEL_GOAL.md#extend-the-existing-hybrid-approach)
+Follow the [unified roadmap](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#architecture-milestone).
+The [hybrid methods](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#extend-the-existing-hybrid-approach)
 apply throughout. Update this table in place with verified evidence.
 
 | Phase | Status | Evidence needed to advance |
@@ -102,7 +102,7 @@ records the hashes, including the rebuilt release extension
   passed via `python validation/occt/void_exchange.py` (seven round trips).
   Two diagnostic tests and the long flywheel canary remain unrun.
 - `python -m pytest -q -rs tests` passed 1,127 with 18 skips for the optional
-  joined-bore build and CUDA/nvdiffrast. The [revolution check](../../KERNEL_GOAL.md#2-start-or-resume-a-session)
+  joined-bore build and CUDA/nvdiffrast. The [revolution check](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#2-start-or-resume-a-session)
   passed 30 solids and 42 derivative rows.
 
 **A1 face ancestry verified.** Revision `a36afe01f` adds [optional history](../decisions/0002-through-cut-history.md)
@@ -377,7 +377,7 @@ keep foreign capture replay separate from agreement across programs.
   `python/solidgrad/_solidgrad.abi3.so` has SHA-256
   `d28d88e3990060e4ca19e34251c48059fcb049a8c4990b836c18a15bfa919cde`.
 
-**A5 acceptance.** All four [architecture checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
+**A5 acceptance.** All four [architecture checks](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#when-to-resume-feature-expansion)
 passed for recorded plate positions and moments and box fillet positions.
 The [report](../benchmarks/architecture-acceptance.md) links each
 implementation, permanent tests, archive and reproducer. The new

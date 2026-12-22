@@ -61,6 +61,7 @@ pub fn block(feature: &str, size: [Var; 3]) -> Result<Solid> {
         edges: vec![],
         faces: vec![],
         bounds,
+        kinks: vec![],
     };
     // Surface 2i is the low side of axis i and 2i + 1 the high side.
     for i in 0..3 {
@@ -79,7 +80,7 @@ pub fn block(feature: &str, size: [Var; 3]) -> Result<Solid> {
     }
     let side = |k: usize, i: usize| 2 * i + (k >> i & 1);
     for (k, p) in bounds.corners().into_iter().enumerate() {
-        let on = [side(k, 0), side(k, 1), side(k, 2)];
+        let on = vec![side(k, 0), side(k, 1), side(k, 2)];
         out.vertices.push(Vertex { p, on });
     }
     for k in 0..8 {
@@ -158,6 +159,7 @@ fn capped(feature: &str, side: Surface<Var>, radii: [f64; 2], height: Var) -> Re
         edges: vec![],
         faces: vec![],
         bounds,
+        kinks: vec![],
     };
     let mut room = bounds;
     room.include(&bounds.lo, 0.1 * bounds.diagonal());
@@ -261,5 +263,6 @@ pub fn sphere(feature: &str, radius: Var) -> Result<Solid> {
         edges: vec![],
         faces: vec![whole],
         bounds,
+        kinks: vec![],
     })
 }

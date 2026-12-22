@@ -2,10 +2,10 @@
 
 use crate::curve::{Curve, Sample};
 use crate::error::{Error, Result};
-use crate::intersect::{crossings, is_near, Bound, Line};
+use crate::intersect::{crossings, Line};
 use crate::scalar::{Real, Var};
 use crate::surface::Surface;
-use crate::vec3::{add, cross, dist, dot, scale, solve3, sub, unit, Bounds, P};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::rc::Rc;
 
 #[derive(Clone, Debug)]
@@ -20,8 +20,8 @@ pub struct SurfaceRecord {
 #[derive(Clone, Debug)]
 pub struct Vertex {
     pub p: P,
-    /// The surfaces that define the point.
-    pub on: [usize; 3],
+    /// The surfaces that meet here. The first three fix the point.
+    pub on: Vec<usize>,
 }
 
 /// A stretch of the curve where two surfaces meet.
@@ -62,6 +62,47 @@ pub struct Solid {
     pub faces: Vec<Face>,
     /// Encloses the solid, not always tightly.
     pub bounds: Bounds,
+    /// Design parameters for which some rate does not exist.
+    pub kinks: Vec<Kink>,
+}
+
+/// A parameter that moves apart surfaces which now coincide, so that growing
+/// and shrinking it give different rates.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Kink {
+    pub parameter: usize,
+    /// Whether volume is affected. Otherwise only area is.
+    pub volume: bool,
+    /// The surfaces that part.
+    pub between: [String; 2],
+}
+
+/// Distances that count as contact and as clear separation. Anything between
+/// is refused.
+#[derive(Clone, Copy, Debug)]
+pub struct Tolerance {
+    pub on: f64,
+    pub clear: f64,
+}
+
+impl Tolerance {
+    pub fn for_size(size: f64) -> Self {
+        Tolerance {
+            on: 1e-9 * size,
+            clear: 1e-7 * size,
+        }
+    }
+}
+
+/// Where a point lies relative to a solid or, without `Inside`, to a face.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    Outside,
+    Inside,
+    /// Within a face, by index.
+    Face(usize),
+    /// On an edge, by index.
+    Edge(usize),
 }
 
 /// A point of a face boundary on a line of constant `u`.
@@ -170,9 +211,26 @@ impl Solid {
         Ok(())
     }
 
-    pub(crate) fn is_near_edge(&self, e: &Edge, p: &P, within: f64) -> Result<bool> {
+    /// The parameter and distance of the edge point beside `p`, when closer
+    /// than `within`.
+    pub(crate) fn nearest_on(&self, e: &Edge, p: &P, within: f64) -> Result<Option<(f64, f64)>> {
         let (c, a, b) = self.bound(e);
-        is_near(&Bound { curve: &c, a, b }, e.range, p, within)
+        if let Some((t, d)) = c.nearest(a, b, p, within)? {
+            let laps: &[f64] = if c.closed { &[0.0, 1.0] } else { &[0.0] };
+            for lap in laps {
+                let t = t + lap * c.length();
+                if t >= e.range.0 && t <= e.range.1 {
+                    return Ok(Some((t, d)));
+                }
+            }
+        }
+        for t in [e.range.0, e.range.1] {
+            let d = dist(&c.eval(a, b, t)?.p, p);
+            if d <= within {
+                return Ok(Some((t, d)));
+            }
+        }
+        Ok(None)
     }
 
     /// Boundary points of a set of coedges on the line `u = u0`.
@@ -187,19 +245,23 @@ impl Solid {
         for (i, c) in coedges.iter().enumerate() {
             let e = &self.edges[c.edge];
             let way = sense * if c.forward { 1.0 } else { -1.0 };
-            // Offset from the line, its rate, and height. Edges that share a
-            // vertex must agree on its side of the line, so use its position.
+            // Edges that share a vertex, and both ends of a closed edge, must
+            // agree on which side of the line it is.
+            let corners = match e.ends {
+                Some(v) => v.map(|i| self.vertices[i].p),
+                None => [self.sample(e, e.range.0)?.p; 2],
+            };
+            // Offset from the line, its rate, and height.
             let look = |t: f64| -> Result<(f64, f64, f64)> {
                 let x = self.sample(e, t)?;
-                let corner = |k: usize| e.ends.map(|v| self.vertices[v[k]].p);
                 let p = if t == e.range.0 {
-                    corner(0)
+                    corners[0]
                 } else if t == e.range.1 {
-                    corner(1)
+                    corners[1]
                 } else {
-                    None
+                    x.p
                 };
-                let q = s.project(&p.unwrap_or(x.p));
+                let q = s.project(&p);
                 let su = s.tangents(q.u, q.v).0;
                 let rate = dot(&su, &x.tangent) / dot(&su, &su);
                 Ok((s.u_delta(q.u, u0), rate, q.v))
@@ -260,16 +322,20 @@ impl Solid {
         Ok(out)
     }
 
-    /// Whether a point of the face's surface lies in the face. Points within
-    /// `tol` of the boundary are an error.
-    pub(crate) fn face_contains(&self, f: &Face, p: &P, tol: f64) -> Result<bool> {
+    /// Where a point of the surface of face `i` lies relative to that face.
+    pub(crate) fn place_on_face(&self, i: usize, p: &P, tol: Tolerance) -> Result<Place> {
+        let f = &self.faces[i];
+        if !f.bounds.touches_ball(p, tol.clear) {
+            return Ok(Place::Outside);
+        }
         let coedges: Vec<Coedge> = f.loops.iter().flatten().copied().collect();
         for c in &coedges {
-            if self.is_near_edge(&self.edges[c.edge], p, tol)? {
-                return Err(Error::Touching {
-                    what: "a point meets an edge",
-                    at: *p,
-                });
+            if let Some((_, d)) = self.nearest_on(&self.edges[c.edge], p, tol.clear)? {
+                if d <= tol.on {
+                    return Ok(Place::Edge(c.edge));
+                }
+                let what = "a point almost meets an edge";
+                return Err(Error::Touching { what, at: *p });
             }
         }
         let s = &self.surfaces[f.surface].shape;
@@ -277,24 +343,51 @@ impl Solid {
         let below = self.rungs(s, f.sense, &coedges, q.u)?;
         let sum: f64 = below.iter().filter(|r| r.v < q.v).map(|r| r.up).sum();
         match sum + f.base as u8 as f64 {
-            0.0 => Ok(false),
-            1.0 => Ok(true),
+            0.0 => Ok(Place::Outside),
+            1.0 => Ok(Place::Face(i)),
             _ => Err(Error::Inconsistent("face boundary does not nest")),
         }
     }
 
-    /// Whether `p` is inside. Points on the boundary are an error.
-    pub fn contains(&self, p: &P, tol: f64) -> Result<bool> {
-        if !self.bounds.touches_ball(p, tol) {
+    /// Whether face `i` might come within `r` of `c`.
+    pub(crate) fn reaches(&self, i: usize, c: &P, r: f64) -> Result<bool> {
+        let f = &self.faces[i];
+        let s = &self.surfaces[f.surface].shape;
+        let q = s.project(c);
+        if q.distance.abs() > r || !f.bounds.touches_ball(c, r) {
             return Ok(false);
         }
-        for f in &self.faces {
-            let near = self.surfaces[f.surface].shape.project(p).distance.abs() <= tol;
-            if near && f.bounds.touches_ball(p, tol) && self.face_contains(f, p, tol)? {
-                return Err(Error::Touching {
-                    what: "a point meets a face",
-                    at: *p,
-                });
+        for co in f.loops.iter().flatten() {
+            if self.nearest_on(&self.edges[co.edge], c, 3.0 * r)?.is_some() {
+                return Ok(true);
+            }
+        }
+        // No edge is close, so the whole neighbourhood is in or out together.
+        let foot = along(c, -q.distance, &q.normal);
+        let exact = Tolerance {
+            on: 0.0,
+            clear: 0.0,
+        };
+        Ok(self.place_on_face(i, &foot, exact)? != Place::Outside)
+    }
+
+    /// Where a point lies relative to the solid.
+    pub fn locate(&self, p: &P, tol: Tolerance) -> Result<Place> {
+        if !self.bounds.touches_ball(p, tol.clear) {
+            return Ok(Place::Outside);
+        }
+        for (i, f) in self.faces.iter().enumerate() {
+            let d = self.surfaces[f.surface].shape.project(p).distance.abs();
+            if d > tol.clear {
+                continue;
+            }
+            let place = self.place_on_face(i, p, tol)?;
+            if place != Place::Outside {
+                if d <= tol.on {
+                    return Ok(place);
+                }
+                let what = "a point almost meets a face";
+                return Err(Error::Touching { what, at: *p });
             }
         }
         let size = self.bounds.diagonal();
@@ -307,27 +400,29 @@ impl Solid {
         };
         for _ in 0..12 {
             let dir = unit(&[next(), next() + 0.013, next() - 0.007]);
-            if let Some(answer) = self.probe(&Line { from: *p, dir }, length, tol)? {
-                return Ok(answer);
+            if let Some(inside) = self.probe(&Line { from: *p, dir }, length, tol)? {
+                return Ok(if inside {
+                    Place::Inside
+                } else {
+                    Place::Outside
+                });
             }
         }
-        Err(Error::Touching {
-            what: "no clean probe direction",
-            at: *p,
-        })
+        let what = "no clean probe direction";
+        Err(Error::Touching { what, at: *p })
     }
 
     /// Count exits along one ray. `None` if the ray is not decisive.
-    fn probe(&self, ray: &Line, length: f64, tol: f64) -> Result<Option<bool>> {
+    fn probe(&self, ray: &Line, length: f64, tol: Tolerance) -> Result<Option<bool>> {
         let mut first: Option<(f64, bool)> = None;
         let mut count = 0;
-        for f in &self.faces {
+        for (i, f) in self.faces.iter().enumerate() {
             let s = &self.surfaces[f.surface].shape;
             for h in crossings(ray, (0.0, length), s, &f.bounds, length)? {
-                match self.face_contains(f, &h.at.p, tol) {
-                    Ok(false) => continue,
-                    Ok(true) if h.clean => {}
-                    Ok(true) | Err(Error::Touching { .. }) => return Ok(None),
+                match self.place_on_face(i, &h.at.p, tol) {
+                    Ok(Place::Outside) => continue,
+                    Ok(Place::Face(_)) if h.clean => {}
+                    Ok(_) | Err(Error::Touching { .. }) => return Ok(None),
                     Err(e) => return Err(e),
                 }
                 count += 1;
@@ -393,36 +488,44 @@ impl Solid {
         out
     }
 
-    /// How a vertex moves with each design parameter.
-    pub fn vertex_rate(&self, i: usize) -> Result<Vec<P>> {
+    /// How a vertex moves with each design parameter. `None` where the vertex
+    /// would split, because more than three surfaces meet there and part.
+    pub fn vertex_rate(&self, i: usize) -> Result<Vec<Option<P>>> {
         let v = &self.vertices[i];
-        let feet = v.on.map(|s| {
-            let shape = &self.surfaces[s].shape;
-            let q = shape.project(&v.p);
-            (q.normal, self.normal_rate(s, q.u, q.v, &q.normal))
-        });
-        let n = feet.iter().map(|f| f.1.len()).max().unwrap();
-        (0..n)
+        let feet: Vec<_> = v.on.iter().map(|&s| self.normal_rate(s, &v.p)).collect();
+        (0..self.parameters())
             .map(|k| {
-                let rhs = std::array::from_fn(|i| feet[i].1.get(k).copied().unwrap_or(0.0));
-                solve3(&[feet[0].0, feet[1].0, feet[2].0], rhs).ok_or(Error::Touching {
-                    what: "surfaces do not fix a vertex",
-                    at: v.p,
-                })
+                let rhs = [feet[0].1[k], feet[1].1[k], feet[2].1[k]];
+                let what = "surfaces do not fix a vertex";
+                let w = solve3(&[feet[0].0, feet[1].0, feet[2].0], rhs)
+                    .ok_or(Error::Touching { what, at: v.p })?;
+                let agree =
+                    |f: &(P, Vec<f64>)| (dot(&f.0, &w) - f.1[k]).abs() <= 1e-9 * (1.0 + norm(&w));
+                Ok((feet.iter().all(agree)
+                    && !self.kinks.iter().any(|q| q.parameter == k && q.volume))
+                .then_some(w))
             })
             .collect()
     }
 
-    fn normal_rate(&self, s: usize, u: f64, v: f64, n: &P) -> Vec<f64> {
+    /// Number of design parameters.
+    pub fn parameters(&self) -> usize {
+        let count = |s: &SurfaceRecord| s.source.params().iter().map(|p| p.d.len()).max();
+        self.surfaces.iter().filter_map(count).max().unwrap_or(0)
+    }
+
+    /// The normal of a surface beside `p`, and how fast the surface moves along
+    /// it with each design parameter.
+    pub(crate) fn normal_rate(&self, s: usize, p: &P) -> (P, Vec<f64>) {
         let rec = &self.surfaces[s];
-        let m = rec.shape.motion(u, v);
-        let mut out = Vec::new();
+        let q = rec.shape.project(p);
+        let m = rec.shape.motion(q.u, q.v);
+        let mut out = vec![0.0; self.parameters()];
         for (p, dp) in rec.source.params().iter().zip(&m.dp) {
-            out.resize(out.len().max(p.d.len()), 0.0);
-            let w = dot(n, dp);
+            let w = dot(&q.normal, dp);
             p.d.iter().zip(&mut out).for_each(|(d, o)| *o += w * d);
         }
-        out
+        (q.normal, out)
     }
 
     /// `V - E + F` corrected for holes in faces: 2 per outer shell, less 2 per

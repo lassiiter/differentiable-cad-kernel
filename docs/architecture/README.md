@@ -14,10 +14,10 @@ moving boundary of a supported solid and has its own validity conditions.
 
 ## Work in progress
 
-The [shared operation contract](../../KERNEL_GOAL.md#target-architecture)
+The [shared operation contract](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#target-architecture)
 is the design target. Start with the [plate and through-cut trace](kernel-continuation.md#next-milestone).
 Feature expansion is paused until the
-[acceptance checks](../../KERNEL_GOAL.md#when-to-resume-feature-expansion)
+[acceptance checks](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#when-to-resume-feature-expansion)
 have recorded evidence. Maintain decisions under [decisions](../decisions/).
 
 The [new geometry core](new-core.md) is a separate prototype that tests a

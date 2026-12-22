@@ -3,7 +3,7 @@
 At [9d742691](https://github.com/lassiiter/solidgrad/commit/9d742691a757be193b09554dec6aab77475bbf7e),
 a single scalar loss on all six centroidal inertia entries can use one
 reverse visit per reached CAD operation. On the centered slot the
-[trace](../../crates/solidgrad-core/tests/trace_plate_inertia.rs)
+[trace](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_plate_inertia.rs)
 visits difference, box, translation, rotation and extrusion once each.
 The [previous path](slot-history.md) visits 13 active node and parameter
 pairs and computes four columns. Both paths remain available.
@@ -41,7 +41,7 @@ numerical or Jacobian fallback runs in this path.
 
 ## From weights to design variables
 
-1. The [section integrator](../../crates/solidgrad-core/src/seed/plate/trimmed/inertia.rs)
+1. The [section integrator](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate/trimmed/inertia.rs)
    reuses the same rails and orientation checks as the value computation.
    For a straight edge, normal speed is linear between endpoints.
    An arc needs center velocity and radius rate. Integrating these
@@ -50,21 +50,21 @@ numerical or Jacobian fallback runs in this path.
    multiplies a vanishing centered first moment. Height contributes
    separately through the axial second moment. A common tilt rotates
    the complete tensor.
-2. The [reverse traversal](../../crates/solidgrad-core/src/program/inertia.rs)
+2. The [reverse traversal](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia.rs)
    contracts those maps with the weights. At a cut, recorded face
    identities separate stock dimensions from tool loads. Reversing a
    line around a hole swaps the endpoint loads. Rotations return
    moments to the angle inputs and rotate the forces back into the
-   preceding frame. The [Euler columns](../../crates/solidgrad-core/src/program/rotation.rs)
+   preceding frame. The [Euler columns](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rotation.rs)
    are shared with the box fillet. Global translation contributes zero.
-3. The [sketch binding](../../crates/solidgrad-core/src/program/inertia/profile.rs)
+3. The [sketch binding](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia/profile.rs)
    checks the native wall order, point identities, cap elevations and
    arc frames. Before applying a loss, two scalar constraint checks per
    arc verify equal radius rates and equal angular rates at its ends.
    They act on all authored input directions, including shared expressions.
    This first-use cost depends on the scalar graph and the number of arcs.
    Later calls reuse the checks. Each loss accumulates all paths through
-   one [scalar transpose](../../crates/solidgrad-core/src/program/linear.rs).
+   one [scalar transpose](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/linear.rs).
 
 ## Development evidence
 
@@ -152,6 +152,6 @@ python results/architecture/a6-reverse-9d742691/audit.py
 ```
 
 The development method is fixed at `9d742691` for the
-[reserved slot evaluation](../kernel-targets.md#continuous-centroidal-inertia).
+[reserved slot evaluation](../history/kernel-targets.md#continuous-centroidal-inertia).
 No reserved placements were generated in this study. The subsequent
 [confirmation](inertia-confirmation.md) passed all 96 programs.

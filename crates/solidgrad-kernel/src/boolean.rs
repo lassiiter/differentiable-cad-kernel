@@ -131,7 +131,7 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
     }
     let mut pieces: Vec<Piece> = Vec::new();
     for c in &mut carriers {
-        mark(&input[0], c, &points, tol)?;
+        mark(&input, c, &points, tol)?;
         for s in stretches(c) {
             examine(&input, op, c, s, &mut out, &mut pieces, tol)?;
         }
@@ -524,7 +524,7 @@ fn contacts(
 }
 
 /// Find the vertices that lie on a carrier.
-fn mark(table: &Solid, c: &mut Carrier, points: &[P], tol: Tolerance) -> Result<()> {
+fn mark(input: &[Solid; 2], c: &mut Carrier, points: &[P], tol: Tolerance) -> Result<()> {
     let edge = Edge {
         on: c.on,
         between: c.on,
@@ -533,9 +533,16 @@ fn mark(table: &Solid, c: &mut Carrier, points: &[P], tol: Tolerance) -> Result<
         ends: None,
     };
     for (i, p) in points.iter().enumerate() {
-        match table.nearest_on(&edge, p, tol.clear)? {
+        match input[0].nearest_on(&edge, p, tol.clear)? {
             Some((t, d)) if d <= tol.on => c.marks.push((t, i)),
             Some(_) => {
+                // A section curve runs on past its faces. No edge comes of it there.
+                if let Some([a, b]) = c.section {
+                    let r = 4.0 * tol.clear;
+                    if !(input[0].reaches(a, p, r)? && input[1].reaches(b, p, r)?) {
+                        continue;
+                    }
+                }
                 let what = "a vertex almost meets an edge";
                 return Err(Error::Touching { what, at: *p });
             }
@@ -1451,6 +1458,8 @@ fn sweep(out: &Solid, s: &Surface, l: &[Coedge]) -> Result<(f64, f64, Vec<f64>)>
     // Skip steps that barely move in `u`: a line there would run along an edge.
     let lo = uv.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min);
     let hi = uv.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max);
+    // A curve traced in very many steps has only short ones.
+    let least = (hi - lo) * (1.0 / uv.len() as f64).min(1e-3);
     let mut us = Vec::new();
     for k in [0, uv.len() / 3, uv.len() / 2, 2 * uv.len() / 3] {
         for back in [false, true] {
@@ -1461,7 +1470,7 @@ fn sweep(out: &Solid, s: &Surface, l: &[Coedge]) -> Result<(f64, f64, Vec<f64>)>
                     low + k + i
                 };
                 let (a, b) = (uv[w % uv.len()][0], uv[(w + 1) % uv.len()][0]);
-                ((b - a).abs() > 1e-3 * (hi - lo)).then_some(a + 0.483 * (b - a))
+                ((b - a).abs() > least).then_some(a + 0.483 * (b - a))
             };
             us.extend((0..uv.len()).find_map(step));
         }

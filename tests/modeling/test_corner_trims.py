@@ -32,14 +32,24 @@ def test_trim_survives_both_drill_directions(tmp_path, flipped, coordinate):
     assert h.export_step_bytes()
 
 
-@pytest.mark.parametrize("gap", [0., -1e-5, -.001])
-def test_contact_never_yields_an_open_capture(tmp_path, gap):
-    p = build(3., 1.+gap, 6.)
-    with pytest.raises(dc.CadBuildError, match="open boundary"):
+def test_contact_is_refused(tmp_path):
+    p = build(3., 1., 6.)
+    with pytest.raises(dc.CadBuildError, match="tangent"):
         p.capture([1.], circle_segments=48)
-    with pytest.raises(dc.CadBuildError, match="open boundary"):
+    with pytest.raises(dc.CadBuildError, match="tangent"):
         p.export_step([1.], tmp_path/"bad.step")
     assert not (tmp_path/"bad.step").exists()
+
+
+@pytest.mark.parametrize("gap", [-1e-5, -.001, .001])
+def test_drill_just_past_the_side(gap):
+    p = build(3., 1.+gap, 6.)
+    t = p.initial_theta(dtype=torch.float64)
+    a = math.acos(1.+gap) if gap < 0. else 0.
+    removed = 10.*(math.pi-a+math.sin(a)*math.cos(a))
+    volume = p.plate_moments(t)[0]
+    assert volume.item() == pytest.approx(10.*(144.-9.*(4.-math.pi))-removed, rel=1e-10)
+    assert torch.autograd.grad(volume, t)[0].item() == pytest.approx(-20.*(math.pi-a), rel=1e-8)
 
 
 @pytest.mark.parametrize("gap", [-.01, -.1, -.25])

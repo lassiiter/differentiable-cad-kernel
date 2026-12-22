@@ -6,6 +6,7 @@ import pytest
 import torch
 
 import solidgrad as dc
+from tests.shapes import check
 
 
 @pytest.mark.parametrize("axis", [1., -1.])
@@ -28,11 +29,11 @@ def test_edit_to_collapsed_loft_is_rejected_on_rebuild_and_replay(axis, tmp_path
     assert grad[1].item() == pytest.approx(expected/8, rel=.01)
     assert grad[0].item() == pytest.approx(4*8*2*.2/3, rel=.01)
     pinched = [0., 8.]
-    with pytest.raises(dc.CadBuildError, match="section collapses"):
+    with pytest.raises(dc.CadBuildError, match="tangent|coincident|touch|cross"):
         p.forward(t.new_tensor(pinched), expected_signature=meta.signature, circle_segments=32)
-    with pytest.raises(dc.CadBuildError, match="section collapses"):
+    with pytest.raises(dc.CadBuildError, match="tangent|coincident|touch|cross"):
         p.export_step(pinched, tmp_path / "pinched.step")
-    with pytest.raises(dc.SolidGradError, match="section collapses"):
+    with pytest.raises(dc.SolidGradError, match="tangent|coincident|touch|cross"):
         meta.handle.evaluate_frozen_f64_bytes(pinched)
 
 
@@ -41,22 +42,19 @@ def test_reflection_singular_away_from_midpoint():
     pentagon = [(math.cos(i*math.tau/5), math.sin(i*math.tau/5)) for i in range(5)]
     reflected = [(2*x, -2*y) for x, y in pentagon]
     p = m.compile(m.loft([dict(points=pentagon), dict(points=reflected, origin=(1, 2, 3))]))
-    with pytest.raises(dc.CadBuildError, match="section collapses"):
+    with pytest.raises(dc.CadBuildError, match="tangent|coincident|touch|cross"):
         p.forward(p.initial_theta())
 
 
-@pytest.mark.parametrize("r,k,step", [(2., 1e-6, 1e-6), (-2., 1e-4, 1e-4), (2., .5, 1e-8)])
-def test_loft_motion_avoids_nearby_surface_changes(r, k, step):
+@pytest.mark.parametrize("r,k", [(2., 1e-6), (-2., 1e-3), (2., .5)])
+def test_loft_motion_avoids_nearby_surface_changes(r, k):
     m = dc.Model()
     scale, twist, height = m.param("r", r), m.param("k", k), m.param("h", 10.)
     base = [(-3., -2.), (3., -2.), (3., 2.), (-3., 2.)]
     top = [(scale*x-twist*y, scale*y+twist*x) for x, y in base]
     p = m.compile(m.loft([dict(points=base), dict(points=top, origin=(0., 0., height))]))
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, f, _ = p.forward(t, circle_segments=32, mesh_dtype=t.dtype, probe_h=step)
-    a, b, c = v[f.long()].unbind(1)
-    volume = (a*torch.cross(b, c, dim=1)).sum()/6
-    g, = torch.autograd.grad(volume, t)
+    g = t.new_tensor(p.capture(t, circle_segments=32).plate_moments_jacobian())[:, 0]
     expected = [80*(1+2*r), 160*k, 8*(1+r+r*r+k*k)]
     torch.testing.assert_close(g, t.new_tensor(expected), atol=1e-6, rtol=0.)
 
@@ -68,9 +66,9 @@ def test_loft_twist_changes_planar_support():
     top = [(x-k*y, y+k*x) for x, y in base]
     p = m.compile(m.loft([dict(points=base), dict(points=top, origin=(0., 0., 5.))]))
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, _, _ = p.forward(t, circle_segments=32, mesh_dtype=t.dtype)
-    with pytest.raises(dc.TopologyChangedError):
-        torch.autograd.grad(v.sum(), t)
+    # The flat sides become ruled, and the rates see them do so.
+    base = check(p, t.detach(), segments=32)
+    assert base.plate_moments_jacobian()[0][0] == pytest.approx(0., abs=1e-9)
 
 
 def test_loft_moving_normalized_frames_across_three_sections():

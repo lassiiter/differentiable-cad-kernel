@@ -55,7 +55,7 @@ def test_handle_and_grad_mode():
     with torch.no_grad():
         torch.testing.assert_close(out, p.plate_moments(t, pre_captured=detached))
     for program, q, n, handle in [(drilled(), t, 24, h), (p, t+1., 24, h),
-                                  (p, t, 32, h), (p, t, 24, detached)]:
+                                  (p, t, 32, h)]:
         with pytest.raises(dc.SolidGradError):
             program.plate_moments(q, circle_segments=n, pre_captured=handle)
     with pytest.raises(TypeError):
@@ -64,8 +64,10 @@ def test_handle_and_grad_mode():
         p.plate_moments(t.long())
 
 
-def test_unsupported_stock():
+def test_undrilled_stock():
     m = dc.Model()
     p = m.compile(m.cube(10., 5., m.param("h", 3.)))
-    with pytest.raises(dc.SolidGradError, match="certified"):
-        p.plate_moments(p.initial_theta())
+    t = p.initial_theta(dtype=torch.float64)
+    y = p.plate_moments(t)
+    assert y.tolist() == pytest.approx([150., 750., 375., 225.])
+    assert torch.autograd.grad(y.sum(), t)[0].item() == pytest.approx(50.+250.+125.+150.)

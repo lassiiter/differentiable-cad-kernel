@@ -156,7 +156,7 @@ def test_narrow_slot_has_no_stock_wall_velocity_constraint(split, angle):
             h.vertices_f32_bytes()
     for dx in (5.e-7, 5.1e-7):
         moved = q.detach()+q.new_tensor([0., dx])
-        with pytest.raises(dc.CadBuildError, match="uncertified"):
+        with pytest.raises(dc.CadBuildError, match="tangent|coincident|almost meet|grazes|touch"):
             p.capture(moved, circle_segments=48)
         with pytest.raises((dc.CadBuildError, dc.TopologyChangedError)):
             h.evaluate_frozen_f64_bytes(moved.tolist())

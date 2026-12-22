@@ -35,12 +35,10 @@ def test_box_fillet_small_radius_slope():
     r = m.param("r", .25)
     p = m.compile(m.cube(12., 10., 8.).fillet(r))
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, f, *_ = p.forward_with_normals(t, mesh_dtype=t.dtype, circle_segments=48)
-    a, b, c = v[f.long()].unbind(1)
-    g, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
+    g, = torch.autograd.grad(p.plate_moments(t)[0], t)
     # dV/dr for an inset core expanded by a ball of radius r.
     expected = 2*(np.pi-4)*30*.25 + (48-14*np.pi)*.25**2
-    assert abs(g.item()/expected-1) < .01
+    assert g.item() == pytest.approx(expected, rel=1e-8)
 
 
 @pytest.mark.parametrize("history", ["after", "scaled"])
@@ -50,15 +48,12 @@ def test_box_corner_motion_at_other_heights(history, rows):
     a = m.param("yaw", 21.)
     stock = m.cube(12., 10., 8.)
     if history == "scaled":
-        # General scaling is outside the rigid-box analytical dispatch.
         part = stock.scale(1.25, 1., 1.).rotate(0., 0., a).fillet(1.)
     else:
         part = stock.fillet(1.).rotate(0., 0., a)
     p = m.compile(part)
     t = p.initial_theta(dtype=torch.float64)
     h = p.capture(t, height_segments=rows)
-    stats = h.analytical_seeding_stats()
-    assert stats["local_probe_steps"] == int(history == "scaled")
     v = np.frombuffer(h.vertices_f64_bytes()).reshape(-1, 3)
     velocity = np.frombuffer(h.forward_velocities_bytes(0)).reshape(-1, 3)
     np.testing.assert_allclose(velocity, np.cross([0., 0., np.pi/180.], v), rtol=0, atol=1e-7)

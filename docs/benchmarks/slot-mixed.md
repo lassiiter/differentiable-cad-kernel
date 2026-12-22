@@ -2,7 +2,7 @@
 
 At [afae0450](https://github.com/lassiiter/solidgrad/commit/afae045057463da71d5a919d6fd829a6cd4343e9)
 all 64 regular programs build, export and return continuous derivatives.
-The [v1.141 screen](../kernel-targets.md#mixed-line-and-arc-side-exits)
+The [v1.141 screen](../history/kernel-targets.md#mixed-line-and-arc-side-exits)
 also includes 32 exact changes of support. Those remain open.
 See the [manifest](https://github.com/lassiiter/solidgrad-benchmarks/blob/fb7d96b0b9d5b522647ac583a88515ddd79b114d/results/architecture/a6-mixed-afae0450/manifest.json), [inputs](https://github.com/lassiiter/solidgrad-benchmarks/blob/fb7d96b0b9d5b522647ac583a88515ddd79b114d/results/architecture/a6-mixed-afae0450/input.jsonl.gz)
 and [summary](https://github.com/lassiiter/solidgrad-benchmarks/blob/fb7d96b0b9d5b522647ac583a88515ddd79b114d/results/architecture/a6-mixed-afae0450/summary.json). The baseline is `e0931bbf`.
@@ -23,10 +23,10 @@ clipper required whole straight segments. The [general Boolean
 trace](https://github.com/lassiiter/solidgrad-benchmarks/blob/fb7d96b0b9d5b522647ac583a88515ddd79b114d/results/architecture/a6-mixed-afae0450/trace.txt.gz) shows 8, 12, 14 or 26 unpaired edges
 after sewing, eight mixed programs per failure count.
 
-The [clipper](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
+The [clipper](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
 now solves a crossing once along the oriented segment and shares
 the point between walls and caps. A fully outside arc also needs
-an extremum check on its sweep. [History](../../crates/solidgrad-booleans/src/history/slot.rs)
+an extremum check on its sweep. [History](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history/slot.rs)
 accounts for every original tool wall, including discarded sources.
 Against independent directed projections, the largest difference
 in retained fractions was 2.03 × 10⁻¹⁵. For a line retained from a

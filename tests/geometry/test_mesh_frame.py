@@ -9,10 +9,12 @@ import solidgrad as dc
 from tests.geometry.test_trimmed_moments import program
 
 
-def plate(gap=2.5e-7):
-    p = program(gap=gap, reverse=False, tilt=0.)
+def plate(gap=1e-5):
+    # A corner of the arc lies nearest the wall, and the wall is at 1012, where
+    # neighbouring float32 numbers are 6e-5 apart.
+    p = program(gap=gap, reverse=False, tilt=0., angle=0.)
     t = p.initial_theta(dtype=torch.float64).detach()
-    t[7] = 0.
+    t[7] = 1000.
     return p, t.requires_grad_()
 
 
@@ -20,7 +22,7 @@ def plate(gap=2.5e-7):
 @pytest.mark.parametrize("retained", [True, False])
 def test_local_outputs_keep_world_capture(normals, retained):
     p, t = plate()
-    frame = dc.MeshFrame(origin=(12., 5., 5.))
+    frame = dc.MeshFrame(origin=(1012., 5., 5.))
     h = p.capture(t, circle_segments=48) if retained else None
     fn = p.forward_with_normals if normals else p
     kw = dict(circle_segments=48, pre_captured=h, retain_handle=True)
@@ -35,8 +37,8 @@ def test_local_outputs_keep_world_capture(normals, retained):
     assert meta.handle.vertices_f64_bytes() == w.detach().numpy().tobytes()
     assert meta.handle.export_step_bytes().startswith(b"ISO-10303")
     assert torch.equal(v, (w-w.new_tensor(frame.origin)).float())
-    assert v[:, 0].topk(5).values[-1].item() == pytest.approx(-2.5e-7, abs=1e-13)
-    torch.testing.assert_close(frame.points_to_world(v), w, rtol=0, atol=6.e-7)
+    assert v[:, 0].topk(5).values[-1].item() == pytest.approx(-1e-5, abs=1e-12)
+    torch.testing.assert_close(frame.points_to_world(v), w, rtol=0, atol=6.1e-5)
     if normals:
         n, attr, ids = other
         assert torch.equal(n, original[0].float())
@@ -69,20 +71,20 @@ def test_rotation_and_cotangents(dtype):
 
 
 def test_replay_checks_the_edit_in_the_selected_frame():
-    p, t = plate(3.e-6)
+    p, t = plate(2.e-4)
     h = p.capture(t, circle_segments=48)
     u = t.detach().clone()
-    u[1] += 2.75e-6
+    u[1] += 1.9e-4
     world = dc.MeshFrame((0., 0., 0.))
     world.evaluate_frozen(h, t.detach(), mesh_dtype=torch.float32)
     with pytest.raises(dc.CadBuildError, match="float32"):
         world.evaluate_frozen(h, u, mesh_dtype=torch.float32)
-    frame = dc.MeshFrame((12., 5., 5.))
+    frame = dc.MeshFrame((1012., 5., 5.))
     v, n = frame.evaluate_frozen(h, u, mesh_dtype=torch.float32)
     q, _, m, *_ = p.forward_with_normals(u, circle_segments=48, mesh_frame=frame)
     torch.testing.assert_close(v, q.float(), atol=1e-7, rtol=0)
     torch.testing.assert_close(n, m.float(), atol=1e-7, rtol=0)
-    u[1] += 5.e-7
+    u[1] += 2.e-5
     with pytest.raises(dc.TopologyChangedError):
         frame.evaluate_frozen(h, u)
 
@@ -91,13 +93,13 @@ def test_reuse_is_validated_and_a_bad_frame_cannot_hide_collapsed_geometry():
     p, t = plate()
     h = p.capture(t, circle_segments=48)
     with pytest.raises(dc.SolidGradError):
-        p(t+0.01, mesh_frame=dc.MeshFrame((12.,5.,5.)), circle_segments=48, pre_captured=h)
+        p(t+0.01, mesh_frame=dc.MeshFrame((1012.,5.,5.)), circle_segments=48, pre_captured=h)
     with pytest.raises(dc.CadBuildError, match="triangle"):
         p(t, mesh_frame=dc.MeshFrame((1.e30, 0., 0.)))
     with pytest.raises(TypeError):
         p(t, mesh_frame=(12., 5., 5.))
     with pytest.raises(TypeError):
-        p(t, mesh_frame=dc.MeshFrame((12., 5., 5.)), mesh_dtype=torch.float16)
+        p(t, mesh_frame=dc.MeshFrame((1012., 5., 5.)), mesh_dtype=torch.float16)
 
 
 def test_frame_is_fixed():

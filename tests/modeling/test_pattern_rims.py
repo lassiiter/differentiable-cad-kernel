@@ -69,8 +69,8 @@ def test_one_finished_and_two_untouched(rounded, reverse):
 
 def test_nearest_competitors():
     p = model(pick=(5.+1.5+(10.-1.5-1.25)/2., 5., 10.))
-    with pytest.raises(dc.CadBuildError, match="ambiguous"):
+    with pytest.raises(dc.CadBuildError, match="equally near"):
         p.capture(p.initial_theta())
     p = model(pick=(6.5, 5., 10.), second_x=8.1)
-    with pytest.raises(dc.CadBuildError, match="reaches"):
+    with pytest.raises(dc.CadBuildError, match="walls of a solid cross|tangent|coincident|almost meet|grazes|touch"):
         p.capture(p.initial_theta())

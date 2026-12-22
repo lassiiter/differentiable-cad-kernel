@@ -8,7 +8,7 @@ solids for these configurations remains open.
 
 ## Reproduction
 
-The [65 original controls](../kernel-targets.md#translated-slot-closure)
+The [65 original controls](../history/kernel-targets.md#translated-slot-closure)
 reproduced byte for byte. In a 20 × 15 × 10 mm block translated by
 100,000 mm along x, place a radius 1 mm, span 6 mm slot at 15°.
 Set the shift from the block midpoint to
@@ -46,13 +46,13 @@ missing native twins. The previous exposed-edge test looked for
 uncovered spans along two stock planes. A failure inside the cut
 can escape that test.
 
-The [exact difference path](../../crates/solidgrad-booleans/src/api.rs)
-now checks [reciprocal edge uses](../../crates/solidgrad-booleans/src/validate.rs)
+The [exact difference path](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/api.rs)
+now checks [reciprocal edge uses](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/validate.rs)
 on analytic results for six-face planar stock and an arc sketch with
 at least two straight rails in addition to its caps. A directed use
 must have a reverse partner referencing the same edge and starting
 at its destination. The check also runs without retained history.
-[Regression cases](../../crates/solidgrad-core/tests/slot_history.rs)
+[Regression cases](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
 include the two open meshes and a clean mesh report at x = 50,000 mm.
 
 The first candidate required this on all arc profiles cut from

@@ -51,15 +51,6 @@ def test_explicit_hole_edges():
     assert gradient.item() == pytest.approx(-12., abs=1e-9)
 
 
-def test_arc_hole_still_uses_probes():
-    m = dc.Model()
-    radius = m.param("radius", 1.)
-    s = m.sketch().move_to(0, 0).line_to(10, 0).line_to(10, 8).line_to(0, 8).close()
-    p = m.compile(s.circle_hole(4, 4, radius).extrude(5.))
-    stats = p.capture([1.]).analytical_seeding_stats()
-    assert stats["local_probe_steps"] == 1 and stats["full_fallback_params"] == 0
-
-
 def test_invalid_extrusion_and_stale_capture():
     p = bracket(1)
     x = p.initial_theta(dtype=torch.float64)

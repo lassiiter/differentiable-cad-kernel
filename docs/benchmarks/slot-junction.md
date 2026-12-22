@@ -18,7 +18,7 @@ on the plane or 0.0000005 mm to either side. Splits 0.000002 mm away
 and all 20 whole arcs built. The screen uses a 1 mm radius, a 6 mm
 span, 0.1 and 0.0001 mm penetration and both placement orders.
 
-At a nearby split, the [profile walk](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
+At a nearby split, the [profile walk](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
 checks that two successive arcs share a center, radius, axis and
 consistent sweep, with both outer endpoints inside the block.
 It clips a single angular interval against the plane, keeping the
@@ -26,13 +26,13 @@ two ends of the opening on the circle. This removes a disappearing
 strip between the sketch split and the intersection. The usual
 endpoint test still applies to distinct circles and straight edges.
 
-The [history](../../crates/solidgrad-booleans/src/history/slot.rs)
+The [history](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history/slot.rs)
 keeps one primary frame per face. One surviving strip can include
 an interval from each parent arc. At exact incidence, floating-point
 roundoff initially produced spurious fractions as small as 2.22 × 10⁻¹⁶.
 The final version resolves coincidence in the history using the
 conditioning of the root. The solved intersection points stay fixed.
-[Both directions of rotation](../../crates/solidgrad-core/tests/slot_history.rs)
+[Both directions of rotation](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
 retain the expected angular measure and number of intervals.
 
 The forward pass compares support motion. The reverse pass checks

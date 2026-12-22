@@ -20,16 +20,16 @@ below the 1e-6 mm fine weld distance still refused history. Above it, all
 tested seam offsets preserved separate seam and grid points. The sweep
 intentionally concentrates on these boundaries.
 
-- The [band parser](../../crates/solidgrad-booleans/src/cyl_band.rs) grouped
+- The [band parser](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/cyl_band.rs) grouped
   a short grid interval with the axial edge. Only one direction of spin
   transferred a lower point to the upper rim. Use the actual axial step
   between level runs while retaining the old direction filter for spikes.
-- [Sewing](../../crates/solidgrad-booleans/src/sew/through_cut.rs) can now
+- [Sewing](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/sew/through_cut.rs) can now
   insert the seam between the same two neighbors on the matching cap.
   Check both ends, the supporting planes and cylinder, and reciprocal
   edge pairing on a trial copy before bypassing coarse welding. This
   preserves intervals shorter than the 0.0015 mm coarse repair radius.
-- The [frozen plan](../../crates/solidgrad-tessellate/src/frozen/bore_seam.rs)
+- The [frozen plan](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/frozen/bore_seam.rs)
   records the wall, cap, chart alignment and ordered seam neighbors.
   Two distinct vertices can lie within the same 0.001 mm matching radius.
   Require the same ownership and a uniquely closest original slot when
@@ -109,7 +109,7 @@ the aligned build. On both rims the seam velocity agreed with
 2(−sin θ, cos θ, 0) to within 1e-8 mm/rad. This checks correspondence
 by rebuilding. The derivative implementation has yet to consume the record.
 
-Run the [through-cut regressions](../../crates/solidgrad-booleans/tests/through_cut_history.rs)
+Run the [through-cut regressions](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/tests/through_cut_history.rs)
 with `cargo test --release --locked -p solidgrad-booleans --test through_cut_history`.
 
 ## Where correspondence fails

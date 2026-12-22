@@ -10,9 +10,8 @@ from typing import Any, Optional, Sequence
 import torch
 
 from . import _solidgrad
-from ._joined import JoinedCapture
 from .autograd import (
-    BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta, _JoinedVolume,
+    BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta,
     _PlateInertia, _PlateIntegral, _SignedDistance, _capture_for_forward,
 )
 from .expr import Expr, ScalarLike, as_expr
@@ -120,19 +119,8 @@ class SolidRef:
         return self._model._add_node({"op": "difference", "a": self._node_id, "b": other._node_id})
 
     def blind_drill(self, other: "SolidRef") -> "SolidRef":
-        """Subtract one transverse cylinder with a fully interior floor.
-
-        Use on an intact cylinder for local depth and offset edits. The
-        entrance grid stays refined independently of those dimensions.
-        Its seam follows the projected drill axis, so spinning the blank
-        about its own axis does not drag the samples around the cut.
-        Small edits also use the initial dimensions to choose which
-        cap vertices connect to the opening. Larger edits may remesh.
-        Thin walls, through cuts and uncertified intersections raise a
-        build error. Check layout before reusing a captured mesh.
-        """
-        self._check_same_model(other)
-        return self._model._add_node({"op": "blind_drill", "a": self._node_id, "b": other._node_id})
+        """Subtract a drill that ends inside this solid. The same as `self - other`."""
+        return self - other
 
     def intersection(self, other: "SolidRef") -> "SolidRef":
         """Exact B-rep Boolean intersection (`self & other`)."""
@@ -1067,10 +1055,7 @@ class Model:
         spec = {
             "num_params": len(self._params),
             "param_names": [p.name for p in self._params],
-            "nodes": [
-                dict(node, reference=[p.init for p in self._params])
-                if node["op"] == "blind_drill" else node for node in self._nodes
-            ],
+            "nodes": self._nodes,
             "output": output.node_id,
         }
         spec_json = json.dumps(spec)
@@ -1150,12 +1135,13 @@ class CompiledProgram:
         mesh_dtype: Optional[torch.dtype] = None,
         mesh_frame: MeshFrame | None = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_solidgrad.CaptureHandle | JoinedCapture] = None,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
         """Evaluate B-rep mesh `(verts, faces)` connected to `theta` via PyTorch autograd.
 
         A fixed mesh_frame expresses positions in local coordinates before
         conversion to mesh_dtype. Captures and exports stay in world space.
+        `probe_h` has no effect, because every rate is analytic.
         """
         meta = CaptureMeta(mesh_frame=mesh_frame)
         retain_for_grad = bool(torch.is_grad_enabled() and theta.requires_grad)
@@ -1164,7 +1150,6 @@ class CompiledProgram:
             self._rust,
             int(circle_segments),
             int(height_segments),
-            float(probe_h),
             expected_signature,
             meta,
             mesh_dtype,
@@ -1238,7 +1223,7 @@ class CompiledProgram:
         mesh_dtype: Optional[torch.dtype] = None,
         mesh_frame: MeshFrame | None = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_solidgrad.CaptureHandle | JoinedCapture] = None,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, CaptureMeta]:
         """Evaluate watertight `(verts, faces)` PLUS differentiable split-corner
         analytical `(normals, attr_faces, face_ids)` for RGB/shading `nvdiffrast`.
@@ -1252,7 +1237,6 @@ class CompiledProgram:
             self._rust,
             int(circle_segments),
             int(height_segments),
-            float(probe_h),
             expected_signature,
             meta,
             mesh_dtype,
@@ -1273,7 +1257,7 @@ class CompiledProgram:
         mesh_dtype: Optional[torch.dtype] = None,
         mesh_frame: MeshFrame | None = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_solidgrad.CaptureHandle | JoinedCapture] = None,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
     ) -> tuple[torch.Tensor, torch.Tensor, CaptureMeta]:
         return self.forward(
             theta,
@@ -1296,7 +1280,8 @@ class CompiledProgram:
         expected_signature: Optional[_solidgrad.TopologySignature] = None,
         retain_for_grad: bool = True,
     ) -> _solidgrad.CaptureHandle:
-        """Build the B-rep at `theta` and capture a frozen tessellation handle directly."""
+        """Build the solid and its mesh at `theta`. Every capture can give
+        gradients, so `retain_for_grad` has no effect."""
         vals = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else [float(x) for x in theta]
         return self._rust.capture(
             vals,
@@ -1304,39 +1289,6 @@ class CompiledProgram:
             int(height_segments),
             expected_signature,
             bool(retain_for_grad),
-        )
-
-    def capture_joined(
-        self,
-        theta: torch.Tensor | Sequence[float],
-        *,
-        circle_segments: int = 24,
-        height_segments: int = 1,
-        expected_signature: Optional[_solidgrad.TopologySignature] = None,
-        retain_for_grad: bool = True,
-    ) -> JoinedCapture:
-        """Capture two overlapping parallel through-bores on box stock.
-
-        Requires the experimental joined-bore-study extension. Use two
-        48-segment cylinders of height h + 2 translated to z = -1. Optional
-        stock rotations about X then Z and a final translation are supported.
-        Use 24 or 48 circle segments and one height segment for the mesh.
-
-        Pass the handle to forward or forward_with_normals as pre_captured
-        with the same settings, or to TrustRegionAdam as initial_capture.
-        Use handle.trial for edits and the accepted handle's export_step_bytes
-        for STEP. A value-only capture cannot differentiate or start trials.
-        """
-        capture = getattr(_solidgrad, "capture_joined", None)
-        if capture is None:
-            raise _solidgrad.CadBuildError(
-                "capture_joined requires the optional solidgrad extension built with "
-                "--features extension-module,joined-bore-study"
-            )
-        values = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else [float(x) for x in theta]
-        return capture(
-            self._rust, values, circle_segments, height_segments,
-            expected_signature, bool(retain_for_grad),
         )
 
     def plate_moments(
@@ -1349,30 +1301,10 @@ class CompiledProgram:
     ) -> torch.Tensor:
         """Continuous [volume, integral x, integral y, integral z] in world coordinates.
 
-        Divide the last three components by volume for the centroid. Supports
-        certified rectangular or vertically rounded plates with independent
-        perpendicular through bores, blind holes or counterbores. The
-        cylindrical walls must be complete between parallel planes.
-        For one through bore, disjoint rim and exterior treatments can
-        coexist on a cap. For multiple through bores, each can have one
-        rim finish.
-
-        For a rectangular block and one circular segment (one chord
-        plus coaxial arcs), selected perpendicular through cuts and
-        intersections are supported. The tool must extend beyond both
-        caps and may cross a side wall. At an isolated endpoint contact
-        certified by the intersection builder, first moments and volume
-        can be differentiable even when vertex motion is undefined.
-        Convex perpendicular extrusions of a single sketch with at
-        least two lines and one circular arc are also supported.
-        Through cuts with tangent joins can have multiple arc centers
-        and radii. A circular end may cross one side of the stock
-        transversely with both straight rails intact. A redundant split
-        between arcs on one circle requires compatible arc motion. Unresolved
-        contact and unsupported geometry raise errors. Use float64 near contact.
-        First derivatives require analytic surface rates, including a
-        fixed included angle for each sketch arc. Sampling controls
-        the capture only.
+        Divide the last three components by volume for the centroid. Works for
+        any part and integrates over the exact surfaces, so the sampling only
+        sets the capture's mesh. A parameter whose rate differs in its two
+        directions raises an error. Use float64 for quantitative work.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
             raise TypeError("plate_moments requires a 1D float32 or float64 tensor")
@@ -1396,26 +1328,10 @@ class CompiledProgram:
         """Continuous centroidal inertia at unit density in world axes.
 
         Returns [xx, yy, zz, xy, xz, yz] in length units to the fifth power,
-        with negative products of inertia off the diagonal. Supports convex
-        perpendicular sketch prisms with lines and circular arcs, certified
-        through cuts in rectangular stock, and certified rectangular or
-        vertically rounded plates with independent perpendicular through bores,
-        blind or stepped cylindrical cavities, bore rim blends and exterior
-        edge/perimeter blends. A circular slot end may cross one side
-        transversely, away from stock corners. At a redundant sketch
-        junction both circular arcs must share the same support and motion.
-        Sampling controls the capture and closure check. Integrals use the B-rep.
-        First derivatives require analytical surface rates. Use float64
-        for quantitative work.
-
-        With shared_reverse=True, backward visits the operation graph once
-        for each weighted loss, independent of parameter count. This supports
-        normal XY extrusions with fixed arc sweeps, certified through slots
-        with in-plane tool rotations in axis-aligned stock, and certified
-        drilled or vertically rounded plates (including blind/stepped cavities,
-        bore rim finishes and exterior/perimeter blends) under 3D Euler or
-        arbitrary-axis poses and distant translations. Unsupported motion
-        raises an error. The default caches the full analytical Jacobian.
+        with negative products of inertia off the diagonal. Works for any part
+        and integrates over the exact surfaces. Use float64 for quantitative
+        work. With shared_reverse=True, backward contracts the rates without
+        keeping the full Jacobian.
         """
         if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
             raise TypeError("plate_inertia requires a 1D float32 or float64 tensor")
@@ -1428,39 +1344,6 @@ class CompiledProgram:
         if shared_reverse:
             return _PlateInertia.apply(theta, handle)
         return _PlateIntegral.apply(theta, handle.plate_inertia, handle.plate_inertia_jacobian)
-
-    def joined_volume(
-        self,
-        theta: torch.Tensor,
-        *,
-        circle_segments: int = 24,
-        height_segments: int = 1,
-        pre_captured: Optional[JoinedCapture] = None,
-    ) -> torch.Tensor:
-        """Continuous volume in mm³ for a supported joined through-opening.
-
-        Use float64 for quantitative work. The result follows theta's dtype
-        and device. Derivatives are first-order and valid only within the
-        accepted transverse topology. Supplying a retained joined capture
-        avoids another construction. The handle's volume property continues
-        to measure its signed triangle mesh.
-        """
-        if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
-            raise TypeError("joined_volume requires a 1D float32 or float64 tensor")
-        retain = torch.is_grad_enabled() and theta.requires_grad
-        if pre_captured is None:
-            handle = self.capture_joined(
-                theta, circle_segments=circle_segments, height_segments=height_segments,
-                retain_for_grad=retain,
-            )
-        else:
-            handle = pre_captured
-            if not isinstance(handle, getattr(_solidgrad, "JoinedCaptureHandle", ())):
-                raise TypeError("joined_volume requires a joined capture")
-            handle.validate_reuse(
-                self._rust, theta.detach().cpu().tolist(), circle_segments, height_segments, retain,
-            )
-        return _JoinedVolume.apply(theta, handle)
 
     def export_step(
         self,

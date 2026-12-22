@@ -9,14 +9,14 @@
 use crate::chart::{lay_out, Chart, Rim};
 use crate::error::{Error, Result};
 use crate::measure::{gauss, slopes};
-use crate::patch::{Corner, Loop, Patch};
+use crate::patch::{way, Corner, Loop, Patch, Way};
 use crate::scalar::Var;
 use crate::solid::{Edge, Face, Solid, SurfaceRecord};
 use crate::surface::{Kind, Surface};
 use crate::tape::{Tape, Terms, Terms3};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::Arc;
 
@@ -50,7 +50,9 @@ pub struct Mesh {
 struct Layout {
     signature: u64,
     /// Parts of each edge.
-    counts: Vec<usize>,
+    shares: Vec<Vec<f64>>,
+    /// Points of each edge.
+    runs: Vec<Vec<usize>>,
     faces: Vec<Piece>,
 }
 
@@ -161,17 +163,25 @@ enum Anchor {
     Middle(P),
 }
 
+/// What the first attempts at a mesh showed.
+struct Plan {
+    /// How many times more points each edge gets.
+    finer: Vec<usize>,
+    /// Pairs of points, lower first, that no side inside a face may join.
+    split: HashSet<[usize; 2]>,
+}
+
 struct Builder<'a> {
     solid: &'a Solid,
     /// Largest turn of a direction across a mesh edge.
     step: f64,
     /// How many times more points each edge gets.
-    finer: &'a [usize],
+    plan: &'a Plan,
     /// The layout to follow, or else one is chosen.
     like: Option<&'a Layout>,
     /// For each surface.
     rulers: Vec<[Ruler; 2]>,
-    counts: Vec<usize>,
+    shares: Vec<Vec<f64>>,
     pieces: Vec<Piece>,
     positions: Vec<P>,
     /// Tape places of position rates.
@@ -198,7 +208,8 @@ fn axis(k: usize) -> P {
 
 /// Counts the smooth pieces of a freeform surface along `u` or `v`. A mesh edge
 /// should not pass over a whole piece, where it could miss a wave. A piece that
-/// turns less than the mesh allows counts for that share only.
+/// turns less than the mesh allows counts for that share only, but never for
+/// nothing: a flat piece still needs points that show how it would bend.
 struct Ruler {
     marks: Vec<(f64, f64)>,
     /// Whether the end is the start of another lap.
@@ -213,6 +224,8 @@ impl Ruler {
             let (su, sv) = s.tangents(q[0], q[1]);
             unit(&cross(&su, &sv))
         };
+        let pieces = along.len().saturating_sub(1) as f64;
+        let least = (TAU / step / 6.0 / pieces).max(0.5);
         let mut count = 0.0;
         let mut marks: Vec<_> = along.first().map(|t| (*t, 0.0)).into_iter().collect();
         for w in along.windows(2) {
@@ -224,7 +237,7 @@ impl Ruler {
                     most = most.max(angle(&a, &m) + angle(&m, &b));
                 }
             }
-            count += (most / step).min(1.0);
+            count += (most / step).min(1.0).max(least);
             marks.push((w[1], count));
         }
         Ruler {
@@ -261,6 +274,36 @@ impl Ruler {
     }
 }
 
+/// Divide an edge into equal parts and halve those that turn too far. `turned`
+/// lists how far the edge has turned at some distances along it. Returns the
+/// ends of the parts as shares of the length.
+fn halved(count: usize, turned: &[(f64, f64)], step: f64) -> Vec<f64> {
+    let length = turned[turned.len() - 1].0;
+    let at = |share: f64| {
+        let x = share * length;
+        let k = turned
+            .partition_point(|t| t.0 < x)
+            .clamp(1, turned.len() - 1);
+        let ((a, from), (b, to)) = (turned[k - 1], turned[k]);
+        let part = if b > a { (x - a) / (b - a) } else { 1.0 };
+        from + (to - from) * part.clamp(0.0, 1.0)
+    };
+    let mut out = vec![0.0];
+    let mut todo: Vec<(f64, f64, usize)> = (0..count)
+        .rev()
+        .map(|k| (k as f64 / count as f64, (k + 1) as f64 / count as f64, 0))
+        .collect();
+    while let Some((a, b, depth)) = todo.pop() {
+        if depth < 30 && at(b) - at(a) > LONGEST * step {
+            let mid = 0.5 * (a + b);
+            todo.extend([(mid, b, depth + 1), (a, mid, depth + 1)]);
+        } else {
+            out.push(b);
+        }
+    }
+    out
+}
+
 impl Solid {
     /// A closed mesh in which a full circle has `segments` sides.
     pub fn mesh(&self, segments: usize) -> Result<Mesh> {
@@ -270,25 +313,43 @@ impl Solid {
         }
         // Edges that nearly meet can need finer points than their own shape.
         // Then only the edges around the face that needs it get them.
-        let mut finer = vec![1; self.edges.len()];
+        let mut plan = Plan {
+            finer: vec![1; self.edges.len()],
+            split: HashSet::new(),
+        };
         loop {
-            let mut failed = None;
-            match self.mesh_at(segments, &finer, None, &mut failed) {
+            let mut failed = Vec::new();
+            match self.mesh_at(segments, &plan, None, &mut failed) {
                 Err(e @ Error::Inconsistent(_)) => last = e,
-                done => return done,
+                Err(e) => return Err(e),
+                Ok(mesh) => {
+                    let (inner, around) = self.shared_sides(&mesh);
+                    if inner.is_empty() && around.is_empty() {
+                        return Ok(mesh);
+                    }
+                    last = Error::Inconsistent("two walls of the mesh share a side");
+                    if around.is_empty() && inner.iter().any(|w| !plan.split.contains(w)) {
+                        plan.split.extend(inner);
+                        continue;
+                    }
+                    failed = around;
+                    if failed.is_empty() {
+                        let ends: HashSet<usize> = inner.into_iter().flatten().collect();
+                        let runs = mesh.layout.runs.iter().enumerate();
+                        let near = runs.filter(|(_, r)| r.iter().any(|p| ends.contains(p)));
+                        failed = near.map(|(i, _)| i).collect();
+                    }
+                }
             }
-            let Some(face) = failed else { break };
-            let around: Vec<usize> = self.faces[face]
-                .loops
-                .iter()
-                .flatten()
-                .map(|c| c.edge)
-                .collect();
+            let around = failed;
+            let finer = &mut plan.finer;
             let most = around.iter().map(|&e| finer[e]).max().unwrap_or(FINEST);
             if most >= FINEST {
                 break;
             }
             around.iter().for_each(|&e| finer[e] = 2 * most);
+            // Points get other numbers.
+            plan.split.clear();
         }
         Err(last)
     }
@@ -301,16 +362,50 @@ impl Solid {
             return Err(Error::InvalidInput("the solids are connected differently"));
         }
         let same = vec![1; self.edges.len()];
-        self.mesh_at(3, &same, Some(&other.layout), &mut None)
+        let plan = Plan {
+            finer: same,
+            split: HashSet::new(),
+        };
+        self.mesh_at(3, &plan, Some(&other.layout), &mut vec![])
     }
 
-    /// `failed` becomes the face that could not be meshed.
+    /// Pairs of points that more than two triangles join. Where a wall is much
+    /// thinner than the mesh is fine, both of its faces can run straight from
+    /// one point to another. Returns pairs that lie inside faces, and edges that
+    /// join the same two points as another edge does.
+    fn shared_sides(&self, m: &Mesh) -> (Vec<[usize; 2]>, Vec<usize>) {
+        let mut uses: HashMap<[usize; 2], usize> = HashMap::new();
+        for t in &m.triangles {
+            for k in 0..3 {
+                let (a, b) = (t[k] as usize, t[(k + 1) % 3] as usize);
+                *uses.entry([a.min(b), a.max(b)]).or_default() += 1;
+            }
+        }
+        uses.retain(|_, n| *n > 2);
+        let mut inner: Vec<_> = uses.into_keys().collect();
+        inner.sort();
+        let mut around = Vec::new();
+        if !inner.is_empty() {
+            let mut first: HashMap<[usize; 2], usize> = HashMap::new();
+            for (i, points) in m.layout.runs.iter().enumerate() {
+                for w in points.windows(2) {
+                    let pair = [w[0].min(w[1]), w[0].max(w[1])];
+                    if let Some(other) = first.insert(pair, i) {
+                        around.extend([other, i]);
+                    }
+                }
+            }
+        }
+        (inner, around)
+    }
+
+    /// `failed` gets the edges around a face that could not be meshed.
     fn mesh_at(
         &self,
         segments: usize,
-        finer: &[usize],
+        plan: &Plan,
         like: Option<&Layout>,
-        failed: &mut Option<usize>,
+        failed: &mut Vec<usize>,
     ) -> Result<Mesh> {
         let mut base = Vec::new();
         let mut live = Vec::new();
@@ -331,9 +426,9 @@ impl Solid {
             solid: self,
             step,
             rulers: self.surfaces.iter().map(ruler).collect(),
-            finer,
+            plan,
             like,
-            counts: vec![],
+            shares: vec![],
             pieces: vec![],
             positions: self.vertices.iter().map(|v| v.p).collect(),
             rates: (0..self.vertices.len())
@@ -354,7 +449,8 @@ impl Solid {
             .map(|e| b.edge(e))
             .collect::<Result<_>>()?;
         for (i, f) in self.faces.iter().enumerate() {
-            b.face(i, f, &runs).inspect_err(|_| *failed = Some(i))?;
+            b.face(i, f, &runs)
+                .inspect_err(|_| failed.extend(f.loops.iter().flatten().map(|c| c.edge)))?;
         }
 
         let count = self.parameters();
@@ -380,7 +476,8 @@ impl Solid {
         Ok(Mesh {
             layout: Arc::new(Layout {
                 signature: self.signature(),
-                counts: b.counts,
+                shares: b.shares,
+                runs: runs.into_iter().map(|r| r.points).collect(),
                 faces: b.pieces,
             }),
             positions: b.positions,
@@ -611,43 +708,58 @@ impl Builder<'_> {
         let rulers = e.between.map(|s| &self.rulers[s]);
         let mut lengths = Vec::new();
         let (mut total, mut fastest): (f64, f64) = (0.0, 0.0);
+        // How far the edge has turned at some distances along it.
+        let mut turned = vec![(0.0, 0.0)];
         let mut last = look(ts[0])?;
         for w in ts.windows(2) {
-            lengths.push(run(w[0], w[1])?);
-            for k in 1..=4 {
-                let next = look(w[0] + 0.25 * k as f64 * (w[1] - w[0]))?;
+            let start: f64 = lengths.iter().sum();
+            let part = run(w[0], w[1])?;
+            lengths.push(part);
+            // Look closer where it turns a lot from one place to the next.
+            let mut todo: Vec<_> = (1..=4).rev().map(|k| (0.25 * k as f64, 0)).collect();
+            let mut from = 0.0;
+            while let Some((to, depth)) = todo.pop() {
+                let next = look(w[0] + to * (w[1] - w[0]))?;
                 let mut turn = (0..3)
                     .map(|i| angle(&last.0[i], &next.0[i]))
                     .fold(0.0, f64::max);
+                if turn > 0.5 && depth < 30 {
+                    todo.extend([(to, depth + 1), (0.5 * (from + to), depth + 1)]);
+                    continue;
+                }
                 for (i, k) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
                     let gap = rulers[i][k].gap(last.1[i][k], next.1[i][k]);
                     turn = turn.max(self.step * gap);
                 }
                 total += turn;
+                turned.push((start + to * part, total));
                 let gone = dist(&last.2, &next.2);
                 if gone > 1e3 * short && turn > 1e-9 {
                     fastest = fastest.max(turn / gone);
                 }
-                last = next;
+                (last, from) = (next, to);
             }
         }
         let length: f64 = lengths.iter().sum();
         let turn = (length * fastest).min(3.0 * total);
         let least = if e.ends.is_none() { 3.0 } else { 1.0 };
-        // An edge that needs exactly a whole number of parts must not get one
-        // more through rounding.
-        let count = match self.like {
-            Some(l) => l.counts[self.counts.len()],
+        let shares = match self.like {
+            Some(l) => l.shares[self.shares.len()].clone(),
             None => {
-                (turn / self.step - 0.1).ceil().max(least) as usize * self.finer[self.counts.len()]
+                let finer = self.plan.finer[self.shares.len()];
+                // An edge that needs exactly a whole number of parts must not
+                // get one more through rounding.
+                let count = (turn / self.step - 0.1).ceil().max(least) as usize * finer;
+                halved(count, &turned, self.step / finer as f64)
             }
         };
-        self.counts.push(count);
+        let count = shares.len() - 1;
+        self.shares.push(shares.clone());
 
         // Find the parameter at each distance.
         let mut marks = vec![e.range.0];
-        for k in 1..count {
-            let mut left = length * k as f64 / count as f64;
+        for share in &shares[1..count] {
+            let mut left = length * share;
             let mut i = 0;
             while i + 1 < lengths.len() && left > lengths[i] {
                 left -= lengths[i];
@@ -755,7 +867,7 @@ impl Builder<'_> {
                 points.push(a);
                 continue;
             }
-            let share = k as f64 / count as f64;
+            let share = shares[k];
             let slid = self.tape.push(&[
                 (from, 1.0 - share),
                 (to, share),
@@ -779,7 +891,7 @@ impl Builder<'_> {
         f.loops
             .iter()
             .flatten()
-            .map(|c| self.finer[c.edge])
+            .map(|c| self.plan.finer[c.edge])
             .max()
             .unwrap_or(1)
     }
@@ -867,7 +979,7 @@ impl Builder<'_> {
                 let step = self.step / self.finest(f) as f64;
                 let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, tip, step)?;
                 let (middles, tris) =
-                    self.divide(&s, &self.rulers[f.surface], &uv, &chart, walks)?;
+                    self.divide(&s, &self.rulers[f.surface], &uv, &points, &chart, walks)?;
                 (chart, middles, tris)
             }
         };
@@ -931,9 +1043,7 @@ impl Builder<'_> {
                 // All nodes on the line of a tip are one point.
                 continue;
             }
-            if self.like.is_some() {
-                self.check_turn(t.map(|i| points[i]), t.map(|i| first + i), f.sense)?;
-            }
+            self.check_turn(t.map(|i| points[i]), t.map(|i| first + i), f.sense)?;
             self.triangle(index, f.sense, t.map(|i| points[i]), t.map(|i| first + i));
         }
         self.pieces.push(Piece::Sheet {
@@ -974,6 +1084,7 @@ impl Builder<'_> {
         s: &Surface,
         rulers: &[Ruler; 2],
         uv: &[[f64; 2]],
+        points: &[usize],
         chart: &Chart,
         walks: Vec<Loop>,
     ) -> Result<Division> {
@@ -989,11 +1100,15 @@ impl Builder<'_> {
                 bend[k] += norm(turn) / n;
             }
         }
-        let curved = [0, 1].map(|k| bend[k] / size[k]);
+        // A bend that no mesh would show must not change the triangles.
+        let wide = |k: usize| {
+            let at = || uv.iter().map(|q| q[k]);
+            size[k] * (at().fold(f64::MIN, f64::max) - at().fold(f64::MAX, f64::min))
+        };
+        let slight = 0.1 * self.step / wide(0).max(wide(1));
+        let curved = [0, 1].map(|k| bend[k] / size[k] + slight);
         let most = curved[0].max(curved[1]);
-        if most > 0.0 {
-            size = [0, 1].map(|k| size[k] * (curved[k] / most).max(0.25));
-        }
+        size = [0, 1].map(|k| size[k] * (curved[k] / most).max(0.25));
         let flat = |q: &[f64; 2]| chart.flat([q[0] * size[0], q[1] * size[1]]);
         let period = if chart.axis == 1 {
             Some(TAU)
@@ -1005,7 +1120,7 @@ impl Builder<'_> {
         let middles = if s.kind == Kind::Plane {
             vec![]
         } else {
-            self.refine(s, rulers, chart, &mut patch, uv.to_vec())?
+            self.refine(s, rulers, chart, &mut patch, uv.to_vec(), points)?
         };
         let tris = patch.tris.iter().map(|t| t.map(|c| c.node)).collect();
         Ok((middles, tris))
@@ -1029,6 +1144,47 @@ impl Builder<'_> {
         })
     }
 
+    /// The longest inner side of each triangle that faces against the surface.
+    fn turned_sides(&self, s: &Surface, patch: &Patch, uv: &[[f64; 2]]) -> Vec<Way> {
+        let look = |q: &[f64; 2]| {
+            let (su, sv) = s.tangents(q[0], q[1]);
+            (s.point(q[0], q[1]), cross(&su, &sv))
+        };
+        let mut nodes: Vec<(P, P)> = uv.iter().map(look).collect();
+        let patch_size = nodes
+            .iter()
+            .map(|x| dist(&x.0, &nodes[0].0))
+            .fold(0.0, f64::max);
+        // At a tip the tangents vanish, but the normal of each side does not.
+        let normal = |q: &[f64; 2]| s.normal_motion(q[0], q[1]).n;
+        let most = nodes.iter().map(|x| norm(&x.1)).fold(0.0, f64::max);
+        let regular = nodes.iter().position(|x| norm(&x.1) > 0.5 * most);
+        let way_up = regular.map_or(1.0, |i| dot(&nodes[i].1, &normal(&uv[i])).signum());
+        for (x, q) in nodes.iter_mut().zip(uv) {
+            if norm(&x.1) < 1e-6 * most {
+                x.1 = scale(&normal(q), &way_up);
+            }
+        }
+        let mut out = Vec::new();
+        for t in &patch.tris {
+            let [a, b, c] = t.map(|c| &nodes[c.node]);
+            let up = cross(&sub(&b.0, &a.0), &sub(&c.0, &a.0));
+            let point = [(a, b), (b, c), (c, a)]
+                .iter()
+                .any(|(a, b)| dist(&a.0, &b.0) < 1e-12 * patch_size);
+            if point || [a, b, c].iter().all(|x| dot(&up, &x.1) > 0.0) {
+                continue;
+            }
+            let sides = [0, 1, 2].map(|k| (t[k], t[(k + 1) % 3]));
+            let long = |w: &(Corner, Corner)| dist(&nodes[w.0.node].0, &nodes[w.1.node].0);
+            let inner = sides.iter().filter(|w| patch.is_inner(way(w.0, w.1)));
+            if let Some(w) = inner.max_by(|a, b| long(a).total_cmp(&long(b))) {
+                out.push(way(w.0, w.1));
+            }
+        }
+        out
+    }
+
     /// Halve inner edges until the surface turns little across each.
     fn refine(
         &self,
@@ -1037,7 +1193,15 @@ impl Builder<'_> {
         chart: &Chart,
         patch: &mut Patch,
         mut uv: Vec<[f64; 2]>,
+        points: &[usize],
     ) -> Result<Vec<[Corner; 2]>> {
+        let barred = |a: Corner, b: Corner| {
+            let ends = [a.node.min(b.node), a.node.max(b.node)].map(|n| points.get(n));
+            let [Some(&p), Some(&q)] = ends else {
+                return false;
+            };
+            self.plan.split.contains(&[p.min(q), p.max(q)])
+        };
         let place = |uv: &[[f64; 2]], c: Corner| chart.lapped(uv[c.node], c.lap);
         // How many times too long an edge is.
         let excess = |a: [f64; 2], b: [f64; 2]| -> f64 {
@@ -1059,23 +1223,49 @@ impl Builder<'_> {
             }
             (a[0] - b[0]).abs() * if s.kind == Kind::Cone { s.b.cos() } else { 1.0 } / self.step
         };
+        // The rims are fixed here. Halving the edges beside a side that is too
+        // long would never end: the new points would jump between one and two
+        // thirds of the way along it.
+        for e in patch.rims() {
+            let [a, b] = [(e.0, 0), (e.1, e.2)].map(|(node, lap)| Corner { node, lap });
+            let [a, b] = [a, b].map(|c| place(&uv, c));
+            let third = |a: [f64; 2], b: [f64; 2]| [0, 1].map(|k| (2.0 * a[k] + b[k]) / 3.0);
+            if excess(a, third(b, a)).max(excess(third(a, b), b)) > LONGEST {
+                return Err(Error::Inconsistent("an edge needs more points"));
+            }
+        }
         let mut made = Vec::new();
         // Longest first. Edges of about equal length keep their order, so that
         // tiny changes to the part seldom change the mesh.
         let class = |x: f64| (x.ln() * 8.0 + 0.3).floor() as i64;
         let mut todo = BinaryHeap::new();
         let mut order = 0u64;
+        let mut rounds = 30;
         while uv.len() < 2_000_000 {
             for e in patch.news() {
                 let [a, b] = [(e.0, 0), (e.1, e.2)].map(|(node, lap)| Corner { node, lap });
-                let long = excess(place(&uv, a), place(&uv, b));
+                let mut long = excess(place(&uv, a), place(&uv, b));
+                if barred(a, b) {
+                    long = long.max(2.0 * LONGEST);
+                }
                 if long > LONGEST {
                     todo.push((class(long), Reverse(order), e));
                     order += 1;
                 }
             }
             let Some((_, _, e)) = todo.pop() else {
-                return Ok(made);
+                // Long thin triangles can turn over on a bent surface, however
+                // little it turns from end to end. Shorter ones do not.
+                let turned = self.turned_sides(s, patch, &uv);
+                if turned.is_empty() || rounds == 0 {
+                    return Ok(made);
+                }
+                rounds -= 1;
+                for e in turned {
+                    todo.push((i64::MAX, Reverse(order), e));
+                    order += 1;
+                }
+                continue;
             };
             if !patch.is_inner(e) {
                 continue;
@@ -1155,9 +1345,7 @@ impl Builder<'_> {
         }
         for t in &tris {
             let (p, n) = (t.map(|i| points[i]), t.map(|i| first + i));
-            if self.like.is_some() {
-                self.check_turn(p, n, f.sense)?;
-            }
+            self.check_turn(p, n, f.sense)?;
             self.triangle(index, f.sense, p, n);
         }
         self.pieces.push(Piece::Ball {

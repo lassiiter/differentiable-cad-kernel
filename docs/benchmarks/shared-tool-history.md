@@ -10,9 +10,9 @@ explains how to follow those loops through the surviving walls.
 
 ## What the tests establish
 
-The [A0 input](../../crates/solidgrad-core/tests/fixtures/shared_tool.json)
+The [A0 input](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fixtures/shared_tool.json)
 uses one cylinder twice at x and 20 − x on a 20 × 10 × 6 mm plate. Python
-checks the serialized program against the benchmark. The [Rust tests](../../crates/solidgrad-core/tests/shared_tool_history.rs)
+checks the serialized program against the benchmark. The [Rust tests](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/shared_tool_history.rs)
 check both cutting orders over five evaluations each, including a repeat
 at identical parameters, an exchange of sides and a return to the start.
 
@@ -55,7 +55,7 @@ the solid and refused correspondence. No case was skipped.
 
 ## Cost of keeping history
 
-Run the [native counter](../../crates/solidgrad-core/examples/architecture_trace.rs)
+Run the [native counter](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/examples/architecture_trace.rs)
 with one Rayon worker. Both builds retain all six intermediate solids.
 Resolution keeps the recorded build live and materializes four rims
 with 348 stations. The three samples after two warm-ups agreed.

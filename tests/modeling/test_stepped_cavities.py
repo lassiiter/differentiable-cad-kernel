@@ -5,6 +5,8 @@ import solidgrad as dc
 import pytest
 import torch
 
+from tests.occt import assert_same
+
 
 @pytest.mark.parametrize("bottom", [False, True])
 @pytest.mark.parametrize("through", [False, True])
@@ -36,7 +38,7 @@ def test_floor_and_shoulder_rates(bottom, through):
 
 
 @pytest.mark.parametrize("kind", ["side", "overlap", "clipped_floor"])
-def test_partial_walls_cannot_supply_full_disk_moments(kind):
+def test_partial_walls(kind, tmp_path):
     m = dc.Model()
     r = m.param("r", 3.)
     part = m.cube(20., 15., 10.)
@@ -45,9 +47,17 @@ def test_partial_walls_cannot_supply_full_disk_moments(kind):
         part = part - m.cylinder(2., 4.).translate(10., 6., 7.)
     elif kind == "clipped_floor":
         part = part - m.cube(2., 2., 12.).translate(5., 5., -1.)
-    p = m.compile(part)
-    with pytest.raises(dc.SolidGradError):
-        p.plate_moments(p.initial_theta())
+
+    def reference(cq):
+        w = cq.Workplane().box(20., 15., 10., centered=False)
+        w = w.cut(cq.Workplane().circle(3.).extrude(4.).translate((1. if kind == "side" else 6., 6., 7.)))
+        if kind == "overlap":
+            w = w.cut(cq.Workplane().circle(2.).extrude(4.).translate((10., 6., 7.)))
+        elif kind == "clipped_floor":
+            w = w.cut(cq.Workplane().box(2., 2., 12., centered=False).translate((5., 5., -1.)))
+        return w
+
+    assert_same(m.compile(part), [3.], reference, tmp_path/"part.step")
 
 
 @pytest.mark.parametrize("rounded", [False, True])

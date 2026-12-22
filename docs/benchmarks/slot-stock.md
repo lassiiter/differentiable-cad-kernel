@@ -12,7 +12,7 @@ match the [parent](https://github.com/lassiiter/solidgrad-benchmarks/blob/b09d36
 ## Which operand moved?
 
 A cutter and a translated box can be built in either order. The
-[reverse graph](../../crates/solidgrad-core/src/program/inertia.rs)
+[reverse graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia.rs)
 used to require a direct box as the stock input. Simply accepting a
 shifted box would assign its translation the cutter's force whenever
 the reverse walk had already visited the Boolean.
@@ -26,8 +26,8 @@ rotation. Each stock shift receives that same force. Sliding either
 operand vertically while the tool remains through contributes zero.
 Changes of stock dimensions still use the stock face loads.
 
-The [permanent test](../../crates/solidgrad-core/tests/slot_history.rs)
-covers both node orders and shared motion. The [trace](../../crates/solidgrad-core/tests/trace_plate_inertia.rs)
+The [permanent test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
+covers both node orders and shared motion. The [trace](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_plate_inertia.rs)
 checks the first and cached calls. Each visits the graph in reverse
 once and accumulates scalar loads without input columns, numerical
 probes or rebuilds. A [separate test](https://github.com/lassiiter/solidgrad-benchmarks/blob/b09d3673ed4c32526f170b8117ff8e2a786058a0/results/architecture/a6-stock-64872309/refusal.jsonl.gz)

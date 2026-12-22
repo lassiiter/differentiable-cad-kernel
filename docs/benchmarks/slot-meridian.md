@@ -24,7 +24,7 @@ used the lower index, surface 10, and the rate for a trim sample.
 This dropped the tool's spin at both ends of the edge. Neighboring
 samples interpolated the wrong endpoint motion.
 
-The [new check](../../crates/solidgrad-diff/src/seam.rs) applies when
+The [new check](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/seam.rs) applies when
 neither chart passes the original test on a split opening. It
 requires marked reversed sketch walls on the same cylinder and
 a reciprocal axial edge. The upward use identifies the chart
@@ -36,9 +36,9 @@ one coordinate cannot mask error along an unrelated axis. The
 ordinary phase threshold and surface incidence rules stay unchanged.
 
 The carry row stores the selected angular rate index and lever arm.
-The forward pass, [transpose](../../crates/solidgrad-diff/src/adjoint.rs)
-and [acceleration assembly](../../crates/solidgrad-diff/src/second_order.rs)
-consume that selection. The [regression](../../crates/solidgrad-core/tests/slot_history.rs)
+The forward pass, [transpose](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/adjoint.rs)
+and [acceleration assembly](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/second_order.rs)
+consume that selection. The [regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
 checks the two cap positions under a signed load. Controls cover
 the wrong orientation, two matching charts and a near miss at one
 endpoint. The new quantitative comparisons cover first derivatives.

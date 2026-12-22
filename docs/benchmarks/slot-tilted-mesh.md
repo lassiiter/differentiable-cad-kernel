@@ -18,9 +18,9 @@ open pairs. The [solid check](https://github.com/lassiiter/solidgrad-benchmarks/
 twins with matching endpoints in both placements. Both cylindrical
 walls retained eight sketch intervals and 18 half-edges.
 
-The [edge sampler](../../crates/solidgrad-tessellate/src/edge_samples.rs)
+The [edge sampler](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/edge_samples.rs)
 already emits a common sequence in opposite directions. The
-[frozen capture](../../crates/solidgrad-tessellate/src/frozen.rs)
+[frozen capture](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/frozen.rs)
 inverts and evaluates the surface coordinates independently on
 the cap and the wall. Rounding after a large translation separates
 those evaluations. It now recognizes an unambiguous original f64
@@ -31,7 +31,7 @@ checks still apply. A larger spatial radius could join distinct
 trims. Rebuilding the cylinder at a different density could change
 the cap stations.
 
-The [permanent regression](../../crates/solidgrad-core/tests/slot_history.rs)
+The [permanent regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
 had 24 single-use edges at 48 segments and an X offset of 70 million
 mm on `fb6bac07`. It now checks both resolutions, a three-axis
 offset, directed uses, Euler characteristic and continuous inertia.

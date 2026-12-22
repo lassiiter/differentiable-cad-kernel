@@ -84,21 +84,27 @@ def test_slot_integrals(cut, split, slope):
         torch.testing.assert_close(p.plate_moments(t, circle_segments=128), m)
 
 
-def test_refuse_concave_sketch():
+def check_extrusion(program, area, slope):
+    t = program.initial_theta(dtype=torch.float64)
+    volume = program.plate_moments(t)[0]
+    assert volume.item() == pytest.approx(area)
+    assert torch.autograd.grad(volume, t)[0].item() == pytest.approx(slope, rel=1e-8)
+
+
+def test_concave_sketch():
     model = dc.Model()
     r = model.param("radius", 1.)
     wire = model.sketch().move_to(-3., 0.).line_to(3., 0.).line_to(3., 4.)
     wire.line_to(r, 4.).arc_to(-r, 4., center=(0., 4.), ccw=False).line_to(-3., 4.).close()
-    p = model.compile(wire.extrude(2.))
-    h = p.capture(p.initial_theta(dtype=torch.float64))
-    with pytest.raises(dc.SolidGradError, match="convex perpendicular"):
-        h.plate_moments()
+    check_extrusion(model.compile(wire.extrude(2.)), 48.-math.pi, -2.*math.pi)
 
 
-def test_refuse_partial_depth():
-    p = profile(.0, True, True, depth=6.)
-    with pytest.raises(dc.SolidGradError):
-        p.plate_moments(p.initial_theta(dtype=torch.float64))
+@pytest.mark.parametrize("split", [False, True])
+def test_partial_depth(split):
+    # The tool starts one below the block, so it reaches five into it.
+    p = profile(.0, split, True, depth=6., tilt=0.)
+    volume = p.plate_moments(p.initial_theta(dtype=torch.float64))[0].item()
+    assert volume == pytest.approx(3000.-5.*(math.pi*1.5**2+2.*1.5*5.))
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -122,28 +128,24 @@ def test_convex_sector_with_corners(reverse, height):
     torch.testing.assert_close(torch.autograd.grad(m.sum(), t)[0], torch.autograd.grad(want.sum(), t)[0])
 
 
-def test_inward_line_turn_rejected():
+def test_inward_line_turn():
     model = dc.Model()
     r = model.param("radius", 1.)
     wire = model.sketch().move_to(0., 0.).line_to(4., 0.).line_to(4., 3.)
     wire.arc_to(4.-r, 3.+r, center=(4.-r, 3.)).line_to(2., 2.).line_to(0., 4.)
-    p = model.compile(wire.close().extrude(3.))
-    h = p.capture(p.initial_theta(dtype=torch.float64))
-    with pytest.raises(dc.SolidGradError, match="convex perpendicular"):
-        h.plate_moments()
+    # Trapezoids under the top, with a quarter disc in place of the corner.
+    def area(r):
+        return 6.+(2.+3.+r)/2.*(2.-r)+3.*r+math.pi*r*r/4.
+    slope = (area(1.+1e-6)-area(1.-1e-6))/2e-6
+    check_extrusion(model.compile(wire.close().extrude(3.)), 3.*area(1.), 3.*slope)
 
 
-def test_reject_numerical_angle_rate():
+def test_moving_sweep_angle():
     model = dc.Model()
     a = model.param("angle", .2)
     path = model.sketch().move_to(0., 0.).line_to(2., 0.)
     path.arc_to(2.*dc.sin(a), 2.*dc.cos(a), center=(0., 0.))
-    p = model.compile(path.close().extrude(3.))
-    t = p.initial_theta(dtype=torch.float64)
-    m = p.plate_moments(t)
-    assert m[0].item() == pytest.approx(6.*(math.pi/2.-.2))
-    with pytest.raises(dc.SolidGradError, match="analytic surface rates"):
-        torch.autograd.grad(m[0], t)
+    check_extrusion(model.compile(path.close().extrude(3.)), 6.*(math.pi/2.-.2), -6.)
 
 
 @pytest.mark.parametrize("cut", [False, True])
@@ -197,14 +199,14 @@ def test_slot_wall_contact_invalidates_enclosed_capture(split, place_sketch, ang
     # The right circular support reaches x=20 at this shift, even if
     # no authored endpoint or mesh station reaches the wall.
     contact = 10. - 1.5 - 2.5 * math.cos(math.radians(angle))
-    p = profile(0., split, True, angle=angle, shift=contact-2e-8,
+    p = profile(0., split, True, angle=angle, shift=contact-1e-4,
                 tilt=0., place_sketch=place_sketch)
     t = p.initial_theta(dtype=torch.float64)
     h = p.capture(t, circle_segments=48)
     for gap in (1e-8, 5e-9, 0., -5e-9, -5e-7):
         moved = t.detach().clone()
         moved[3] = contact-gap
-        with pytest.raises(dc.CadBuildError, match="uncertified"):
+        with pytest.raises(dc.CadBuildError, match="tangent|coincident|almost meet|grazes|touch"):
             p.capture(moved, circle_segments=48)
 
     # A transverse exit also needs a fresh construction, regardless of
@@ -283,7 +285,7 @@ def test_transverse_exit_crosses_redundant_junction(place_sketch, penetration):
         assert h.analytical_seeding_stats()["local_probe_steps"] == 0
 
 
-def test_coincident_arcs_with_different_center_motion_reject_even_zero_load():
+def test_coincident_arcs_with_different_center_motion():
     m = dc.Model()
     v = m.param("offset", 0.)
     # The lower quarter is fixed. The upper center shifts right as
@@ -296,20 +298,24 @@ def test_coincident_arcs_with_different_center_motion_reject_even_zero_load():
     p = m.compile(m.cube(20., 15., 10.) - tool)
     x = p.initial_theta(dtype=torch.float64)
     h = p.capture(x, circle_segments=48)
-    assert h.plate_moments()[0] > 0.
-    for f in [h.plate_moments_jacobian, h.plate_inertia_jacobian, lambda: h.forward_velocities_bytes(0)]:
-        with pytest.raises(dc.SolidGradError, match="different motion"):
-            f()
-    with pytest.raises(dc.SolidGradError, match="analytic surface rates"):
-        h.plate_inertia_pullback([0.] * 6)
-    # Distinct tangent circles cannot inherit the co-circular path.
-    with pytest.raises(dc.CadBuildError):
-        p.capture(x + .01, circle_segments=48)
+
+    def moments(offset):
+        return x.new_tensor(p.capture([offset], circle_segments=48).plate_moments())
+
+    # The arcs share a cylinder at zero only, so they stay two walls.
+    step = 1e-4
+    rate = (moments(step)-moments(-step))/(2.*step)
+    torch.testing.assert_close(x.new_tensor(h.plate_moments_jacobian())[0], rate, atol=1e-5, rtol=1e-7)
+
+    def vectors(data):
+        return torch.frombuffer(bytearray(data), dtype=x.dtype)
+
+    speed = vectors(h.forward_velocities_bytes(0))
+    ends = [vectors(p.capture([k], circle_segments=48).vertices_f64_bytes()) for k in (step, -step)]
+    torch.testing.assert_close((ends[0]-ends[1])/(2.*step), speed, atol=1e-6, rtol=0.)
 
 
-def test_slot_replay_rejects_a_different_angular_grid_with_the_same_indices():
-    # A change in the angular bin redistributes paired chord midpoints,
-    # even when the span count, triangle indices and face keys survive.
+def test_slot_replay_matches_a_new_capture():
     m = dc.Model()
     r = m.param("radius", 0.9511112787280088)
     a = m.param("span", 4.124218626450017) / 2
@@ -329,12 +335,12 @@ def test_slot_replay_rejects_a_different_angular_grid_with_the_same_indices():
     h = p.capture(t, circle_segments=48)
     fresh = p.capture(u, circle_segments=48)
     assert h.same_mesh_layout(fresh)
-    for f in [h.evaluate_frozen_f64_bytes, h.evaluate_frozen_normals_f64_bytes]:
-        with pytest.raises(dc.DiffError, match="recapture the mesh"):
-            f(u.tolist())
+    for old, new in [(h.evaluate_frozen_f64_bytes, fresh.vertices_f64_bytes),
+                     (h.evaluate_frozen_normals_f64_bytes, fresh.corner_normals_f64_bytes)]:
+        a, b = [torch.frombuffer(bytearray(raw), dtype=t.dtype) for raw in (old(u.tolist()), new())]
+        torch.testing.assert_close(a, b, atol=1e-9, rtol=0.)
     with pytest.raises(dc.SolidGradError, match="capture theta differs"):
         p.plate_moments(u, circle_segments=48, pre_captured=h)
-    # The angular grid switch does not invalidate continuous properties.
     assert fresh.plate_moments()[0] == pytest.approx(h.plate_moments()[0], abs=1e-9, rel=0.)
     assert torch.isfinite(u.new_tensor(fresh.plate_inertia_jacobian())).all()
 
@@ -371,21 +377,29 @@ def test_trimmed_slot_lines_transfer_endpoint_loads(split, place_sketch, angle, 
 
 @pytest.mark.parametrize("split,place_sketch", [(False, False), (True, True)])
 @pytest.mark.parametrize("angle,k", [(25., 1.), (-25., -1.)])
-def test_line_arc_event_preserves_flux_but_rejects_mesh_motion(split, place_sketch, angle, k):
+def test_rates_where_a_line_joins_an_arc_on_the_wall(split, place_sketch, angle, k):
     a = math.radians(angle)
     shift = 10. - k * 1.5 * abs(math.sin(a)) - 2.5 * math.cos(a)
-    p = profile(0., split, True, angle=angle, shift=shift, tilt=13., place_sketch=place_sketch)
+    p = profile(0., split, True, angle=angle, shift=shift, tilt=0., place_sketch=place_sketch)
     t = p.initial_theta(dtype=torch.float64)
     h = p.capture(t, circle_segments=48)
-    # Post-cut pose has no effect on the crossing. A full pullback also
-    # depends on the cutter, even when the incoming cotangent vanishes.
-    assert any(h.forward_velocities_bytes(4))
-    with pytest.raises(dc.DiffError, match="slot support change"):
-        h.forward_velocities_bytes(3)
-    v, _, n, _, _, _ = p.forward_with_normals(t, circle_segments=48)
-    for loss in [v.sum() * 0., n.sum() + v.sum() * 0.]:
-        with pytest.raises(dc.DiffError, match="slot support change"):
-            torch.autograd.grad(loss, t, retain_graph=True)
+
+    def vectors(data):
+        return torch.frombuffer(bytearray(data), dtype=t.dtype).reshape(-1, 3)
+
+    # The line and the arc have one tangent, so the corner on the wall has a
+    # rate although the faces differ on either side.
+    v, speed = vectors(h.vertices_f64_bytes()), vectors(h.forward_velocities_bytes(3))
+    mouth = ((v[:, 0]-20.).abs() < 1e-9) & (v[:, 1] > .1) & (v[:, 1] < 14.9)
+    assert mouth.sum() == 4
+    step = 1e-4
+    for d in (step, -step):
+        moved = t.detach().clone()
+        moved[3] += d
+        fresh = p.capture(moved, circle_segments=48)
+        gaps = torch.cdist(v[mouth]+d*speed[mouth], vectors(fresh.vertices_f64_bytes()),
+                           compute_mode="donot_use_mm_for_euclid_dist").min(1).values
+        assert gaps.max() < step**2
 
     # At the two transitions the mouth spans a circular chord or the
     # perpendicular width between the lines projected onto the wall.
@@ -398,32 +412,3 @@ def test_line_arc_event_preserves_flux_but_rejects_mesh_motion(split, place_sket
     shared, = torch.autograd.grad(w @ y, t)
     torch.testing.assert_close(shared, t.new_tensor(h.plate_inertia_jacobian()) @ w,
                                atol=1e-8, rtol=1e-10)
-
-
-def test_slot_event_guard_precedes_loss_and_rolls_back_a_trial():
-    a = math.radians(15.)
-    shift = 10. + 1.5 * math.sin(a) - 2.5 * math.cos(a)
-    p = profile(0., False, True, angle=15., shift=shift, tilt=0.)
-    t = p.initial_theta(dtype=torch.float64)
-    extra = torch.ones(1, dtype=t.dtype, requires_grad=True)
-    bounds = [(v, v) for v in t.tolist()]
-    bounds[3] = (shift, shift + .1)
-    solver = dc.TrustRegionAdam(p, circle_segments=48, lr=.05, max_loss_ratio=None,
-                                bounds=bounds, max_backtracks=1, extra_param_groups=[{"params": [extra]}])
-    with pytest.raises(dc.DiffError, match="slot support change"):
-        solver.optimize(t, lambda *_: pytest.fail("invalid motion reached the loss"), steps=1)
-
-    # The step clamps to the exact junction from the straight-only side.
-    # Even matching connectivity cannot authorize a trial at that event.
-    start = t.detach().clone()
-    start[3] += .0002
-    h = p.capture(start, circle_segments=48)
-    assert h.same_mesh_layout(p.capture(t, circle_segments=48))
-    speed = torch.frombuffer(bytearray(h.forward_velocities_bytes(3)), dtype=t.dtype)
-
-    def loss(v, faces, meta):
-        return v.flatten() @ speed + extra.square().sum() + 10000.
-
-    result = solver.optimize(start, loss, steps=1)
-    assert result.total_backtracks == 1 and not result.history[0].trial_accepted
-    assert torch.equal(result.theta, start) and extra.item() == 1.

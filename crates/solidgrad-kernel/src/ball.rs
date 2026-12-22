@@ -1,7 +1,7 @@
 //! Points on the unit sphere and the triangles between them.
 
 use crate::error::{Error, Result};
-use crate::vec3::{add, cross, dot, scale, sub, unit, P};
+use crate::vec3::{add, along, cross, dot, norm, scale, sub, unit, Bounds, P};
 use std::collections::HashMap;
 
 /// Evenly spread points, at most `step` radians apart.
@@ -42,6 +42,42 @@ pub(crate) fn spread(step: f64) -> Vec<P> {
 /// Angle between neighbouring corners of an icosahedron.
 fn corner_angle() -> f64 {
     (1.0 / 5f64.sqrt()).acos()
+}
+
+/// A box around the part of a ball's surface between three great circles, given
+/// its corners. The part is smaller than a half ball.
+pub(crate) fn cap_bounds(centre: &P, radius: f64, corners: [P; 3]) -> Bounds {
+    let c = corners.map(|p| unit(&sub(&p, centre)));
+    let turn = dot(&cross(&c[0], &c[1]), &c[2]).signum();
+    let walls = [0, 1, 2].map(|k| scale(&cross(&c[k], &c[(k + 1) % 3]), &turn));
+    // How far the part reaches in a direction.
+    let reach = |d: &P| -> f64 {
+        if walls.iter().all(|w| dot(w, d) >= 0.0) {
+            return 1.0;
+        }
+        let mut most = f64::NEG_INFINITY;
+        for (k, w) in walls.iter().enumerate() {
+            let (a, b) = (&c[k], &c[(k + 1) % 3]);
+            most = most.max(dot(a, d));
+            // The farthest point of the whole circle, if the side has it.
+            let w = unit(w);
+            let top = along(d, -dot(d, &w), &w);
+            let side = |p: &P, q: &P| turn * dot(&cross(p, q), &w);
+            if side(a, &top) > 0.0 && side(&top, b) > 0.0 {
+                most = most.max(norm(&top));
+            }
+        }
+        most
+    };
+    let mut out = Bounds::empty();
+    for k in 0..3 {
+        let mut d = [0.0; 3];
+        d[k] = 1.0;
+        let pad = 1e-9 * radius;
+        out.hi[k] = centre[k] + radius * reach(&d) + pad;
+        out.lo[k] = centre[k] - radius * reach(&scale(&d, &-1.0)) - pad;
+    }
+    out
 }
 
 /// Triangles between points of the unit sphere, seen from outside. No point
@@ -181,4 +217,48 @@ pub(crate) fn inside(tris: Vec<[usize; 3]>, sides: &[(usize, usize)]) -> Result<
     }
     let mut keep = keep.into_iter();
     Ok(tris.into_iter().filter(|_| keep.next().unwrap()).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cap_bounds_are_tight() {
+        let mut seed = 7u64;
+        let mut next = || {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) as f64 / (1u64 << 30) as f64 - 1.0
+        };
+        for _ in 0..200 {
+            let centre = [next(), next(), next()];
+            // Corners within a half ball around some direction.
+            let up = unit(&[next(), next(), next()]);
+            let c = [0; 3].map(|_| {
+                let d = unit(&[next(), next(), next()]);
+                unit(&along(&d, dot(&d, &up).abs() - dot(&d, &up) + 0.1, &up))
+            });
+            let b = cap_bounds(&centre, 2.0, c.map(|d| along(&centre, 2.0, &d)));
+            let mut seen = Bounds::empty();
+            for i in 0..=60 {
+                for j in 0..=60 - i {
+                    let w = [i, j, 60 - i - j].map(|n| n as f64);
+                    let d = (0..3).fold([0.0; 3], |sum, k| along(&sum, w[k], &c[k]));
+                    seen.include(&along(&centre, 2.0, &unit(&d)), 0.0);
+                }
+            }
+            for k in 0..3 {
+                assert!(
+                    (0.0..0.05).contains(&(b.hi[k] - seen.hi[k])),
+                    "{b:?} {seen:?}"
+                );
+                assert!(
+                    (0.0..0.05).contains(&(seen.lo[k] - b.lo[k])),
+                    "{b:?} {seen:?}"
+                );
+            }
+        }
+    }
 }

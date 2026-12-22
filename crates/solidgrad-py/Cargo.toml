@@ -12,7 +12,6 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = []
-joined-bore-study = ["solidgrad-core/joined-bore-study"]
 extension-module = ["pyo3/extension-module"]
 
 [dependencies]

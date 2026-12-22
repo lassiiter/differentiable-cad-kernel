@@ -6,13 +6,15 @@ Install the [CPU dependencies](../README.md#cpu-quick-start). From the
 SolidGrad root, run the checks below. These generate their own geometry.
 
 ```bash
+cargo build --release -p solidgrad-kernel --example calc
+python validation/occt/gate.py target/review/gate
+python validation/occt/rolling_ball.py
 python validation/occt/validate_revolved_solids.py target/review/revolved.json
-python validation/occt/void_exchange.py
 ```
 
-The second command generates cavity solids with CadQuery, runs the Rust
-STEP reader and writer tests and checks the exported solids in OCCT.
-It uses temporary files. For gradients and timings, see the
+The first builds 151 parts in the core and in Open CASCADE and compares them. Add
+`--sweep 50 0` for 50 random variants of each. The second integrates three fillets
+without a CAD kernel. For gradients and timings, see the
 [operation audit](../benchmarks/README.md).
 
 For downstream compatibility, run the [two editable IDR programs](idr/README.md)

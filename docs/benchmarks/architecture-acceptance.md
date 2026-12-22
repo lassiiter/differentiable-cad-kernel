@@ -5,7 +5,7 @@ pass for two recorded Rust examples. Resume feature work at A6.
 The scope is fixed-axis through-cuts in a rectangular plate (positions,
 volume and first moments) and an all-edge rectangular box fillet
 (positions). These are development cases. The independent evaluation
-in the [versioned targets](../kernel-targets.md#independent-evaluation)
+in the [versioned targets](../history/kernel-targets.md#independent-evaluation)
 remains open.
 
 [Kernel and tests](https://github.com/lassiiter/solidgrad/tree/7ecee5113f4669ca951866339307e8a3364bdfb6) ·
@@ -14,26 +14,26 @@ remains open.
 
 ## 1. Native construction and shared traversal
 
-[RecordedBuild](../../crates/solidgrad-core/src/program/history.rs) binds
+[RecordedBuild](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/history.rs) binds
 each operation's history to the parameter values and entities of one
-evaluation. The [rim graph](../../crates/solidgrad-core/src/program/rim_motion/graph.rs)
-and [box graph](../../crates/solidgrad-core/src/program/fillet_motion.rs)
+evaluation. The [rim graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/graph.rs)
+and [box graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/fillet_motion.rs)
 supply their own geometry, direction checks and transposes. They share
-[scalar differentiation](../../crates/solidgrad-core/src/program/linear.rs)
-and [node traversal](../../crates/solidgrad-core/src/program/traversal.rs).
+[scalar differentiation](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/linear.rs)
+and [node traversal](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/traversal.rs).
 They use [recorded rim stations](through-cut-rims.md) and
 [generating walls](fillet-history.md) to identify moving geometry.
 
-The [instrumented example](../../crates/solidgrad-core/examples/architecture_trace.rs)
+The [instrumented example](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/examples/architecture_trace.rs)
 checked actual node IDs in reverse order on first and cached position
 passes and the nine joint plate losses. Across three samples of each
 workload, all 87 backward phases had zero local or output probes, rebuilds,
 seed visits and surface comparisons. There were no fillet wall searches.
-The [branching test](../../crates/solidgrad-core/tests/trace_rim_motion.rs)
+The [branching test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_rim_motion.rs)
 checks that two consumers accumulate into their shared cutter before its
-pullback. The [fillet test](../../crates/solidgrad-core/tests/trace_fillet_history.rs)
+pullback. The [fillet test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_fillet_history.rs)
 checks a scalar product reused by two operations. The
-[positive control](../../crates/solidgrad-core/tests/trace_work.rs) still
+[positive control](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_work.rs) still
 detects a prism's local probe pair and two full builds without retention.
 
 The recorded path is opt-in. Ordinary Python autograd continues to use
@@ -43,9 +43,9 @@ timings below do not establish a speedup for rendering or fitting.
 
 ## 2. Independent derivative checks and shared inputs
 
-The [plate tests](../../crates/solidgrad-core/tests/mesh_graph.rs)
+The [plate tests](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/mesh_graph.rs)
 combine a weighted position loss with four continuous outputs. The
-[box tests](../../crates/solidgrad-core/tests/fillet_motion.rs) include
+[box tests](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fillet_motion.rs) include
 ten input axes, repeated expressions, pose and near contact. Fresh
 plus and minus builds use a step of 10⁻⁵ in the selected direction.
 The table gives maximum absolute errors rounded upward.
@@ -57,11 +57,11 @@ The table gives maximum absolute errors rounded upward.
 
 The plate control covered 19,024 position velocities. Independent
 references include the [circular sections](plate-moments.md) and
-[rigid and scaling fields](fillet-motion.md). The [order tests](../../crates/solidgrad-core/tests/construction_order.rs)
+[rigid and scaling fields](fillet-motion.md). The [order tests](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/construction_order.rs)
 reproduced all 132 fillet and 54 plate rows from the [order study](construction-order.md).
 All 45 nonidentity hole permutations changed triangle indices.
 
-The [M13 regression](../../crates/solidgrad-diff/tests/m13_soundness_regressions.rs)
+The [M13 regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/tests/m13_soundness_regressions.rs)
 applies one unit of vertical translation to all 26 supports, then to
 the top plane alone. For meshes of 104, 416 and 1,652 vertices, the
 mean-height loss, its negative and their sum returned +1, −1 and 0
@@ -69,24 +69,24 @@ within 5.34 × 10⁻¹⁵ on the rigid motion. The plane alone broke tangency.
 Forward motion failed on all three grids. Both checked contraction
 and projection rejected all nine invalid requests, including all three
 where the unchecked result was exactly zero. This complements the
-[welded seam cancellation test](../../crates/solidgrad-core/tests/rim_motion.rs)
+[welded seam cancellation test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/rim_motion.rs)
 and the 504 [rank-deficient trim checks](motion-validity.md#rank-loss-at-a-rounded-corner).
 
 ## 3. Output validity, replay and optimization
 
-- The [continuous graph](../../crates/solidgrad-core/src/program/rim_motion/graph/moments.rs)
-  needs no tessellation. The [nine comparisons](../../crates/solidgrad-core/tests/plate_graph.rs)
+- The [continuous graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/graph/moments.rs)
+  needs no tessellation. The [nine comparisons](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/plate_graph.rs)
   with ordinary captures across three resolutions gave identical values
   and rates. The maximum scaled discrepancy against formulas was below
   2.04 × 10⁻¹⁶.
 - All 57 seeded edit pairs passed the continuous derivative check.
-  [Plate replay](../../crates/solidgrad-core/src/program/rim_motion/graph/mesh.rs)
+  [Plate replay](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/graph/mesh.rs)
   accepted 56 pairs. In case 14 at step 10⁻⁴ one edit changed the grid
   from 91 to 92 stations. Replay correctly refused it. A separate
   meridian crossing preserved the topology signature and also failed
   correspondence.
-- [Fillet replay](../../crates/solidgrad-core/src/program/fillet_motion/replay.rs)
-  checked generators, loops and material samples. The [regressions](../../crates/solidgrad-core/tests/fillet_replay.rs)
+- [Fillet replay](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/fillet_motion/replay.rs)
+  checked generators, loops and material samples. The [regressions](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fillet_replay.rs)
   passed 240 edits and 32 near-contact perturbations. Generic replay
   accepted 80 of those 240 edits and refused all 32 near contact.
   The 56 closure checks passed. Radius 5 on a side-10 cube still fails

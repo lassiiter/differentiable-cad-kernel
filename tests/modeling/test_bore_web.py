@@ -1,9 +1,11 @@
 """Through-bores need a positive web to carry independent rim constraints."""
 
-import numpy as np
+import math
+
 import pytest
 
 import solidgrad as dc
+from tests.shapes import check
 
 
 def model(gap, rounded=False, reverse=False):
@@ -19,31 +21,35 @@ def model(gap, rounded=False, reverse=False):
 
 
 @pytest.mark.parametrize("rounded,reverse", [(False, False), (True, True)])
-@pytest.mark.parametrize("gap", [0., -1e-5, -.001, -.01, -.1, -.5])
-def test_unresolved_bore_pair_fails_before_capture_and_step(tmp_path, gap, rounded, reverse):
+def test_touching_bores_are_refused(tmp_path, rounded, reverse):
+    p = model(0., rounded, reverse)
+    x = [10., 1., 5., 7.]
+    with pytest.raises(dc.CadBuildError, match="tangent|touch"):
+        p.capture(x)
+    with pytest.raises(dc.CadBuildError, match="tangent|touch"):
+        p.export_step(x, tmp_path/"unsafe.step")
+
+
+@pytest.mark.parametrize("rounded,reverse", [(False, False), (True, True)])
+@pytest.mark.parametrize("gap", [-1e-5, -.001, -.01, -.1, -.5])
+def test_overlapping_bores_open_into_each_other(gap, rounded, reverse):
     p = model(gap, rounded, reverse)
     x = [10., 1., 5., 7.+gap]
-    with pytest.raises(dc.CadBuildError, match="uncertified.*Cylinder"):
-        p.capture(x)
-    with pytest.raises(dc.CadBuildError, match="uncertified.*Cylinder"):
-        p.export_step(x, tmp_path/"unsafe.step")
+    base = p.capture(x, circle_segments=48)
+    whole = p.capture([10., 1., 5., 8.5]).plate_moments()[0]
+    half = .5*(2.+gap)
+    lens = 2.*(math.acos(half)-half*math.sqrt((1.-half)*(1.+half)))
+    assert base.plate_moments()[0] == pytest.approx(whole+8.*lens, rel=1e-9)
+    # Moving the second bore away closes the lens by the length of its chord.
+    chord = 2.*math.sqrt((1.-half)*(1.+half))
+    assert base.plate_moments_jacobian()[3][0] == pytest.approx(-8.*chord, rel=1e-7, abs=1e-9)
 
 
 @pytest.mark.parametrize("gap", [.5, .001, .0001, .00001])
 def test_clear_bore_web_carries_the_edited_rim(gap):
     p = model(gap)
     x = [10., 1., 5., 7.+gap]
-    base = p.capture(x, circle_segments=48)
-    for i in range(4):
-        ends = []
-        for sign in (1, -1):
-            y = x.copy()
-            y[i] += sign*1e-6
-            fresh = p.capture(y, circle_segments=48)
-            assert base.same_mesh_layout(fresh)
-            ends.append(np.frombuffer(fresh.vertices_f64_bytes()))
-        v = np.frombuffer(base.forward_velocities_bytes(i))
-        np.testing.assert_allclose(v, (ends[0]-ends[1])/2e-6, atol=1e-7, rtol=0)
+    check(p, x, segments=48, step=min(1e-6, .01*gap))
 
 
 def test_unequal_diagonal_bores_keep_triangle_order():

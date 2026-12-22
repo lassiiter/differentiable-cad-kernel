@@ -166,8 +166,8 @@ class TrustRegionAdam:
     ) -> OptimizeResult:
         """Fit a program, optionally using one immutable material plan.
 
-        With an experimental joined capture, supply its exact parameters and
-        settings. Each trial then uses the current accepted parent. This mode
+        With a capture at the exact parameters and settings, each trial keeps
+        the triangles of the current accepted mesh. This mode
         fixes topology and layout, evaluates every valid candidate even when
         the loss-ratio limit is disabled, and returns both retained captures
         and a snapshot of the auxiliary tensors at the best loss.
@@ -204,45 +204,27 @@ class TrustRegionAdam:
         for step in range(steps):
             meta: Optional[CaptureMeta] = None
             loss_val: Optional[float] = None
-            probe_h = self.probe_h
-
-            # Ordinary captures may retry with a shorter numerical probe.
-            # The persistent pullback has no probes and must keep its plan.
             expected = active_sig if persistent or not self.allow_topology_change else None
-            for attempt in range(4):
-                checking_motion = False
-                try:
-                    opt.zero_grad(set_to_none=True)
-                    verts, faces, meta = self.program.forward(
-                        theta,
-                        circle_segments=self.circle_segments,
-                        height_segments=self.height_segments,
-                        probe_h=probe_h,
-                        expected_signature=expected,
-                        mesh_dtype=self.mesh_dtype,
-                        pre_captured=cached_cap,
-                        retain_handle=True,
-                    )
-                    current_cap = meta.handle
-                    if not persistent:
-                        # A smaller probe cannot resolve a construction event.
-                        # Stop before evaluating an indexed loss.
-                        checking_motion = True
-                        current_cap.check_mesh_motion()
-                        checking_motion = False
-                        if not check_layout:
-                            meta.handle = None
-                    loss = loss_fn(verts, faces, meta)
-                    loss_val = float(loss.detach().cpu().item())
-                    if not math.isfinite(loss_val):
-                        raise FloatingPointError("nonfinite loss at the current parameters")
-                    loss.backward()
-                    break
-                except _RECOVERABLE_CAD_ERRORS:
-                    if persistent or checking_motion or attempt == 3:
-                        raise
-                    cached_cap = None
-                    probe_h *= 0.25
+            opt.zero_grad(set_to_none=True)
+            verts, faces, meta = self.program.forward(
+                theta,
+                circle_segments=self.circle_segments,
+                height_segments=self.height_segments,
+                expected_signature=expected,
+                mesh_dtype=self.mesh_dtype,
+                pre_captured=cached_cap,
+                retain_handle=True,
+            )
+            current_cap = meta.handle
+            # Refuse a corner in the shape before evaluating a loss.
+            current_cap.check_mesh_motion()
+            if not persistent and not check_layout:
+                meta.handle = None
+            loss = loss_fn(verts, faces, meta)
+            loss_val = float(loss.detach().cpu().item())
+            if not math.isfinite(loss_val):
+                raise FloatingPointError("nonfinite loss at the current parameters")
+            loss.backward()
 
             cached_cap = None
             assert meta is not None and loss_val is not None

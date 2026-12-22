@@ -1,6 +1,6 @@
 # A6 · Short circular walls at a slot opening
 
-At `0f596bdf`, 320 of 384 [offsets](../kernel-targets.md#short-strips-near-a-junction)
+At `0f596bdf`, 320 of 384 [offsets](../history/kernel-targets.md#short-strips-near-a-junction)
 have a certified trim history and pass both the continuous and mesh
 derivative checks, up from 192 at `82c7a587`. The remaining 64 would
 leave circular edges below the exchange tolerance. See the
@@ -24,7 +24,7 @@ Previously, both signs entered general sewing within 10⁻⁶ mm.
 | Positive, 10⁻⁸ and 10⁻¹⁰ mm | 64 | 32 → 64 | 0 → 64 |
 | Negative, 10⁻⁸ and 10⁻¹⁰ mm | 64 | 32 → 32 | 0 → 0 |
 
-The [clipper](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
+The [clipper](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
 still tests exact incidence against the analytic root. Inside the
 clearance band an ordinary crossing must clear a separate roundoff
 bound of 64 machine epsilons times the sum of 1, the radius and
@@ -73,7 +73,7 @@ The [edit study](https://github.com/lassiiter/solidgrad-benchmarks/blob/8a4c92ae
 parameter changes, one larger outward shift and one move across the
 junction at both resolutions. With short chords, 88 small edits changed
 cap triangulation even though the distance test allowed replay.
-[Edited short walls](../../crates/solidgrad-core/src/diff/slot_replay.rs)
+[Edited short walls](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff/slot_replay.rs)
 now use a fresh plan to veto a layout change after ordinary evaluation.
 The derivative itself needs no new plan. The existing wider replay
 check still handles distance failures.

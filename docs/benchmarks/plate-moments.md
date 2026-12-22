@@ -9,9 +9,9 @@ include the same 57 edit pairs as the [rim study](shared-rim-pass.md).
 
 ## What each output requires
 
-[RecordedBuild::plate_graph](../../crates/solidgrad-core/src/program/rim_motion/graph/moments.rs)
+[RecordedBuild::plate_graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/graph/moments.rs)
 reads the four values from the final solid using the
-[plate integrator](../../crates/solidgrad-core/src/seed/plate.rs). It checks
+[plate integrator](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate.rs). It checks
 the two recorded splitting circles at each cut against its placed cylinder
 and stock caps. It also checks each integrated component against the sum
 over the original stock and removed cylinders, within 1e-10 times one
@@ -42,7 +42,7 @@ for trimmed plates, are unchanged.
 
 ## Numerical evidence
 
-The [plate controls](../../crates/solidgrad-core/tests/plate_graph.rs)
+The [plate controls](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/plate_graph.rs)
 use one single-hole plate and two paired placements. Each uses circle
 and height settings (16, 1), (32, 2) and (128, 4). All nine Capture values
 and Jacobians agreed exactly with the continuous graph across 208 to 1,748
@@ -56,7 +56,7 @@ nine coordinate differences at step 1e-5. Its largest scaled component
 error was 4.55e-8 and its largest absolute adjoint error was 1.43e-14.
 Scaled errors divide by the larger of one and the reference magnitude.
 
-The [seeded controls](../../crates/solidgrad-core/tests/rim_motion.rs)
+The [seeded controls](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/rim_motion.rs)
 use 19 directions and three steps. The first two rows below compare
 derivatives at the base point, repeated for each step. The remaining
 rows compare fresh centered differences of weighted losses.
@@ -75,7 +75,7 @@ passed for both losses.
 
 ## Work and cost
 
-The [trace test](../../crates/solidgrad-core/tests/trace_rim_motion.rs)
+The [trace test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_rim_motion.rs)
 checked the linear and squared branching graphs. Each visited nodes 0
 through 5 once forward and once in reverse, with one or three scalar
 steps per direction respectively. Continuous evaluation used zero rim

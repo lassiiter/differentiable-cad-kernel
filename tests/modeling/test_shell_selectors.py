@@ -32,7 +32,7 @@ def test_rotated_open_face_references_and_layout():
 
 @pytest.mark.parametrize("selector,reason", [
     ({"normal": [0., 0., 0.]}, "finite and nonzero"),
-    ({"normal": [0., 1., 1.]}, "no planar face"),
+    ({"normal": [0., 1., 1.]}, "no flat face"),
     ({"name": "cube:top", "normal": [0., 0., 1.]}, "cube:top"),
 ])
 def test_invalid_reference(selector, reason):
@@ -41,16 +41,6 @@ def test_invalid_reference(selector, reason):
     p = m.compile(box.shell_open(m.param("depth", 1.5), [selector]))
     with pytest.raises(dc.CadBuildError, match=reason):
         p.capture([1.5])
-
-
-def test_capture_seeding_counts():
-    m = dc.Model()
-    p = m.compile(m.cube(30., 24., m.param("height", 12.)))
-    stats = p.capture([12.]).analytical_seeding_stats()
-    assert stats == dict(analytical_steps=1, boolean_provenance_steps=0,
-                         local_probe_steps=0, full_fallback_params=0)
-    with pytest.raises(dc.SolidGradError, match="retain_for_grad"):
-        p.capture([12.], retain_for_grad=False).analytical_seeding_stats()
 
 
 @pytest.mark.parametrize("openings", [
@@ -80,10 +70,13 @@ def test_moving_plane_derivatives(openings):
         torch.testing.assert_close(velocity, (plus-minus)/2e-5, atol=1e-8, rtol=0.)
 
 
-def test_shell_probes_curves_and_moving_selectors():
+def test_shell_of_a_cylinder_and_a_moving_selector():
     m = dc.Model()
     t = m.param("thickness", 1.5)
-    tube = m.cylinder(10., 18.).shell_open(t, [{"normal": [0., 0., 1.]}])
-    assert m.compile(tube).capture([1.5]).analytical_seeding_stats()["local_probe_steps"] == 1
-    box = m.cube(30., 24., 12.).shell_open(t, [{"normal": [0., 0., t]}])
-    assert m.compile(box).capture([1.5]).analytical_seeding_stats()["local_probe_steps"] == 1
+    tube = m.compile(m.cylinder(10., 18.).shell_open(t, [{"normal": [0., 0., 1.]}])).capture([1.5])
+    assert tube.plate_moments()[0] == pytest.approx(math.pi*(100.*18.-8.5**2*16.5))
+    assert tube.plate_moments_jacobian()[0][0] == pytest.approx(math.pi*(2.*8.5*16.5+8.5**2))
+    # The length of the normal does not matter, so neither does its rate.
+    box = m.compile(m.cube(30., 24., 12.).shell_open(t, [{"normal": [0., 0., t]}])).capture([1.5])
+    assert box.plate_moments()[0] == pytest.approx(30.*24.*12.-27.*21.*10.5)
+    assert box.plate_moments_jacobian()[0][0] == pytest.approx(2.*21.*10.5+2.*27.*10.5+27.*21.)

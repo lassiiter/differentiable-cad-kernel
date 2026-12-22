@@ -8,9 +8,7 @@ from ._solidgrad import (
     Program,
     TopologyChangedError,
     TopologySignature,
-    UnsupportedSurfaceError,
 )
-from ._joined import JoinedCapture
 from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
 from .cad import CompiledProgram, Frame, Model, ParamSpec, Sketch2D, SolidRef, Workplane
 from .export import export_stl
@@ -66,7 +64,6 @@ __all__ = [
     "Expr",
     "Frame",
     "InertialSI",
-    "JoinedCapture",
     "Joint",
     "Link",
     "MeshFrame",
@@ -80,7 +77,6 @@ __all__ = [
     "TopologyChangedError",
     "TopologySignature",
     "TrustRegionAdam",
-    "UnsupportedSurfaceError",
     "Workplane",
     "acos",
     "apply_prismatic_joint",

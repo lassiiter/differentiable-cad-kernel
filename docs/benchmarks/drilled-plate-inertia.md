@@ -23,7 +23,7 @@ plates, zero local probes, zero full fallbacks, and **0 B** A5 Rust heap delta.
 
 ## What changed
 
-- Added [drilled_inertia.rs](../../crates/solidgrad-core/src/seed/plate/drilled_inertia.rs)
+- Added [drilled_inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate/drilled_inertia.rs)
   implementing exact closed-form `Dual<f64>` continuous centroidal second-moment
   integration for all six certified drilled-plate families:
   1. Rectangular stock box (`W × D × H`) with exact rotating orthonormal triad
@@ -46,11 +46,11 @@ plates, zero local probes, zero full fallbacks, and **0 B** A5 Rust heap delta.
     parallel-axis shift to the plate centroid in the local frame, rotates
     `Q_world = R Q_loc Rᵀ` with dual frame axes, and converts to
     `[Q_yy + Q_zz, Q_xx + Q_zz, Q_xx + Q_yy, −Q_xy, −Q_xz, −Q_yz]`.
-- Updated [plate.rs](../../crates/solidgrad-core/src/seed/plate.rs) to export
+- Updated [plate.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate.rs) to export
   `is_certified_drilled` and dispatch `trimmed == None` in `plate::inertia` to
   `drilled_inertia::integrate`.
-- Extended [inertia_frame.rs](../../crates/solidgrad-core/src/diff/inertia_frame.rs)
-  and [diff.rs](../../crates/solidgrad-core/src/diff.rs) so `InertiaFrame`
+- Extended [inertia_frame.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff/inertia_frame.rs)
+  and [diff.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff.rs) so `InertiaFrame`
   handles certified drilled plates (`kind == None`):
   - Scans rigid chain length before allocating `post_ops`, keeping near-origin
     captures zero-allocation.
@@ -65,7 +65,7 @@ plates, zero local probes, zero full fallbacks, and **0 B** A5 Rust heap delta.
     `v1.163`) and refuses uncertified plain `Cube` or non-differentiable
     `Abs(0)` inputs.
 - Added permanent Rust integration regressions in
-  [drilled_plate_inertia.rs](../../crates/solidgrad-core/tests/drilled_plate_inertia.rs)
+  [drilled_plate_inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/drilled_plate_inertia.rs)
   and seven Python tests in
   [test_plate_inertia.py](../../tests/geometry/test_plate_inertia.py), and
   updated the `plate_inertia` docstring in
@@ -98,7 +98,7 @@ Raw local outputs are retained under ignored `target/review/v1.162/`
   heap checks passed with **0-byte delta** (`[0, 0] B`, `residual_bad = 0`,
   `mesh/moment_diff = 0`). Rust passed **1,324** default tests with 5 ignored
   (+1 integration test in
-  [drilled_plate_inertia.rs](../../crates/solidgrad-core/tests/drilled_plate_inertia.rs)),
+  [drilled_plate_inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/drilled_plate_inertia.rs)),
   5/5 `architecture-trace` tests and 2/2 void STEP tests (7 round trips).
   Python `pytest` passed **1,260** with 18 skips (+7 tests in
   [test_plate_inertia.py](../../tests/geometry/test_plate_inertia.py)). OCCT

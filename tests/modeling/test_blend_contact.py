@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import solidgrad as dc
+from tests.occt import assert_same
 
 
 def program(width):
@@ -14,13 +15,19 @@ def program(width):
 
 
 @pytest.mark.parametrize("penetration", [0., .0001, .001, .01])
-def test_cut_into_quarter_cylinder_cannot_silently_return_a_chord(tmp_path, penetration):
+def test_cut_into_a_round(tmp_path, penetration):
     p = program(16.)
     x = [2.5, 1., 3.5-penetration]
-    with pytest.raises(dc.CadBuildError, match="uncertified.*Cylinder"):
-        p.capture(x, circle_segments=48)
-    with pytest.raises(dc.CadBuildError, match="uncertified.*Cylinder"):
-        p.export_step(x, tmp_path/"invalid.step")
+    if penetration == 0.:
+        with pytest.raises(dc.CadBuildError, match="tangent|grazes|almost meet"):
+            p.capture(x, circle_segments=48)
+        return
+
+    def reference(cq):
+        w = cq.Workplane().box(12., 16., 8., centered=False).edges().fillet(2.5)
+        return w.cut(cq.Workplane().circle(1.).extrude(10.).translate((x[2], 8., -1.)))
+
+    assert_same(p, x, reference, tmp_path/"part.step")
 
 
 @pytest.mark.parametrize("width", [10., 16.])

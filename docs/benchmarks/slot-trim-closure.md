@@ -38,7 +38,7 @@ check the answer analytically.
 | OpenCASCADE physical inverse misses | 15 | 15 |
 
 Lengths use design scale and area uses its square. The property
-limit remains 10⁻⁸ per [normalized component](../kernel-targets.md#translated-slot-inertia).
+limit remains 10⁻⁸ per [normalized component](../history/kernel-targets.md#translated-slot-inertia).
 The independent 16 and 32 point rules agreed within 5.24 × 10⁻¹².
 Joining consecutive endpoints in each parameter plane for integration
 reduced starting point sensitivity to 5.70 × 10⁻¹² or less on both

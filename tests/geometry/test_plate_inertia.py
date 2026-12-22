@@ -100,25 +100,19 @@ def test_sector_axis_and_height_rate(height, shared):
 
 
 @pytest.mark.parametrize("shared", [False, True])
-def test_inertia_requires_valid_capture_and_analytic_motion(shared):
+def test_inertia_needs_its_own_capture_and_follows_a_sweep_angle(shared):
     p = profile(.0, True, True)
     t = p.initial_theta(dtype=torch.float64)
     with pytest.raises(sg.SolidGradError):
         p.plate_inertia(t+0.01, pre_captured=p.capture(t), shared_reverse=shared)
-    with pytest.raises(sg.SolidGradError):
-        p.plate_inertia(t, pre_captured=p.capture(t, retain_for_grad=False), shared_reverse=shared)
-    with pytest.raises(sg.SolidGradError):
-        profile(.0, True, True, depth=6.).plate_inertia(t)
     model = sg.Model()
     a = model.param("angle", .2)
     wire = model.sketch().move_to(0., 0.).line_to(2., 0.)
     wire.arc_to(2.*sg.sin(a), 2.*sg.cos(a), center=(0., 0.))
     sector = model.compile(wire.close().extrude(3.))
     u = sector.initial_theta(dtype=torch.float64)
-    y = sector.plate_inertia(u, shared_reverse=shared)
-    assert torch.isfinite(y).all()
-    with pytest.raises(sg.SolidGradError, match="analytic surface rates"):
-        torch.autograd.grad(y.sum()*0., u)
+    assert torch.autograd.gradcheck(lambda x: sector.plate_inertia(x, shared_reverse=shared), u,
+                                    eps=1e-5, atol=1e-6, rtol=1e-6)
 
 
 def test_shared_inertia_nested_pose_and_coupled_dimensions():
@@ -153,7 +147,7 @@ def test_shared_inertia_nested_pose_and_coupled_dimensions():
         cap.plate_inertia_pullback([float("nan")] * 6)
 
 
-def test_shared_inertia_independent_sweep_changes_cannot_cancel():
+def test_both_ends_of_a_sweep_move():
     m = sg.Model()
     a = m.param("start", 0.)
     b = m.param("end", 0.)
@@ -161,12 +155,8 @@ def test_shared_inertia_independent_sweep_changes_cannot_cancel():
     wire.arc_to(-sg.sin(b), sg.cos(b), center=(0., 0.))
     p = m.compile(wire.close().extrude(3.))
     t = p.initial_theta(dtype=torch.float64)
-    cap = p.capture(t)
-    y = p.plate_inertia(t, pre_captured=cap, shared_reverse=True)
-    with pytest.raises(sg.SolidGradError, match="analytic surface rates"):
-        torch.autograd.grad((y-y).sum(), t)
-    with pytest.raises(sg.SolidGradError):
-        cap.plate_inertia_pullback([1.]*6)
+    assert torch.autograd.gradcheck(lambda x: p.plate_inertia(x, shared_reverse=True), t,
+                                    eps=1e-5, atol=1e-6, rtol=1e-6)
 
 
 def test_notch_reverse_includes_both_fragments_of_moving_stock():
@@ -270,16 +260,15 @@ def test_drilled_plate_stepped_and_perimeter_chain_inertia(shared):
             rtol=1e-5,
         )
 
-    # 3. Plain undrilled cube and invalid drill tilt at zero load remain refused.
+    # 3. A plain cube and a drill that tilts.
     mc = sg.Model()
     pc = mc.compile(mc.cube(10., 5., mc.param("h", 3.)))
-    with pytest.raises(sg.SolidGradError):
-        pc.plate_inertia(pc.initial_theta(dtype=torch.float64), shared_reverse=shared)
+    yc = pc.plate_inertia(pc.initial_theta(dtype=torch.float64), shared_reverse=shared)
+    assert sorted(yc.tolist())[-3:] == pytest.approx([150.*(25.+9.)/12., 150.*(100.+9.)/12., 150.*125./12.])
 
     mt = sg.Model()
     w3, tilt = mt.param("w", 22.), mt.param("tilt", 0.)
     pt = mt.compile(mt.cube(w3, 16., 10.) - mt.cylinder(2., 16.).rotate(tilt, 0., 0.).translate(8., 7., -3.))
     ut = pt.initial_theta(dtype=torch.float64).requires_grad_()
-    yt = pt.plate_inertia(ut, shared_reverse=shared)
-    with pytest.raises(sg.SolidGradError):
-        torch.autograd.grad((yt - yt).sum(), ut)
+    assert torch.autograd.gradcheck(lambda x: pt.plate_inertia(x, shared_reverse=shared), ut,
+                                    eps=1e-4, atol=1e-4, rtol=1e-5)

@@ -1,6 +1,6 @@
 # Kernel validation
 
-See the [development targets](../kernel-targets.md) and [latest checkpoint](../architecture/kernel-continuation.md).
+See the [development targets](../history/kernel-targets.md) and [latest checkpoint](../history/kernel-continuation.md).
 
 ## Current assessment
 
@@ -8,7 +8,7 @@ The best evidence so far is for editable mechanical parts with
 holes, planar faces and selected curved features. The kernel can
 differentiate a dimension, refit it from measurements and export
 the edited solid in these tested families. The [independent
-evaluation](../kernel-targets.md#independent-evaluation) still
+evaluation](../history/kernel-targets.md#independent-evaluation) still
 lacks a broad comparison with production kernels.
 
 The [architecture review](architecture-acceptance.md) verified recorded
@@ -98,7 +98,7 @@ families, `48` unseen `seed 164`) with `0` open/bad-winding edges, `≤ 7.52 ×
 pullback error, `0` probes/fallbacks, and `0 B` A5 heap delta. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
-[IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)
+[IDR compatibility checks](../history/kernel-continuation.md#idr-integration)
 for the two new synthetic downstream cases.
 
 | Area | Demonstrated | Main gap |

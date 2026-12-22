@@ -89,13 +89,15 @@ impl Builder {
         across: impl FnOnce(&mut Self) -> Result<usize>,
     ) -> Result<()> {
         let [p, q] = ends.map(|v| self.out.vertices[v].p);
-        let mut least = 1.0_f64;
+        // The walls can also pass through tangency somewhere along the edge.
+        let (mut least, mut most) = (f64::INFINITY, f64::NEG_INFINITY);
         for k in 0..=8 {
             let at = along(&p, k as f64 / 8.0, &sub(&q, &p));
             let [m, n] = between.map(|s| self.out.surfaces[s].shape.project(&at).normal);
-            least = least.min(norm(&cross(&m, &n)));
+            let sine = dot(&cross(&m, &n), &unit(&sub(&q, &p)));
+            (least, most) = (least.min(sine), most.max(sine));
         }
-        let on = if least < SMOOTH {
+        let on = if least < SMOOTH && most > -SMOOTH {
             [between[0], across(self)?]
         } else {
             between

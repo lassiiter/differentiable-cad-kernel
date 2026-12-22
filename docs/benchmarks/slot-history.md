@@ -7,7 +7,7 @@ the derivative no longer searches either operand for matching
 surfaces. It still computes one column per active parameter.
 
 [Measurements](https://github.com/lassiiter/solidgrad-benchmarks/blob/6b48e643f5ebf33846e5d9335e2df2afb14909dc/results/architecture/a6-slot-81008313/summary.json) · [Commands and hashes](https://github.com/lassiiter/solidgrad-benchmarks/blob/6b48e643f5ebf33846e5d9335e2df2afb14909dc/results/architecture/a6-slot-81008313/manifest.json)
-· [Regression tests](../../crates/solidgrad-core/tests/slot_history.rs)
+· [Regression tests](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
 
 ## Which face moved?
 
@@ -18,13 +18,13 @@ velocity is copied with the original sign. A split circular end has
 two walls on the same cylinder. An axis and a radius alone cannot
 tell them apart.
 
-The [profile walk](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
+The [profile walk](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent.rs)
 records the generating tool face each time it appends a surface.
 Stock surfaces keep their original indices. Recording commits only
 after the complete contour has been assembled. This avoids carrying
 a failed candidate into another construction path.
 
-The [history verifier](../../crates/solidgrad-booleans/src/history/slot.rs)
+The [history verifier](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history/slot.rs)
 uses those indices to bind each output face to exactly one source.
 It checks each copied frame once, checks the orientation and arc
 subdivision, and walks the lower and upper rails. The lower rail
@@ -34,14 +34,14 @@ point. The opposite half-edges must belong to the correct cap loops.
 Neither end cap of the cutter supplies an output face.
 
 Use `Program::build_with_history` and
-[RecordedBuild::slot](../../crates/solidgrad-core/src/program/history.rs)
+[RecordedBuild::slot](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/history.rs)
 to inspect a cut. Resolve each source with `input` on that build.
 Tests exercise tilted operands, shared stock and tool parameters,
 edits, stale keys, disjoint operands and near tangency. A slot
 does not qualify as a two-rim cylindrical bore.
 
 Retained captures request history for candidate slots. Value-only
-captures can omit it. The [inertia Jacobian](../../crates/solidgrad-core/src/diff.rs)
+captures can omit it. The [inertia Jacobian](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff.rs)
 rejects a failed record for a candidate and validates motions
 independently of the downstream loss. The mesh and four-component
 moment derivatives still use their existing paths.
@@ -119,7 +119,7 @@ or GPU cases. OCCT passed 30 revolved solids and 42 derivative checks.
 The workspace check and Clippy on the affected libraries and two
 integration tests completed with warnings. Running Clippy on all
 tests of those crates also reached the existing approximate constant
-in [the sphere test](../../crates/solidgrad-booleans/src/trim.rs)
+in [the sphere test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/trim.rs)
 and failed there.
 
 The [next checkpoint](inertia-reverse.md) sends all six inertia

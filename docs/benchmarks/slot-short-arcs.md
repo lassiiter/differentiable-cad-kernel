@@ -21,10 +21,10 @@ showed a four-edge wall with one recorded sketch interval. Each
 cap shares an edge with the wall. The edge has no intermediate
 station to fit and its length is below the general fitting tolerance.
 
-The [writer](../../crates/solidgrad-step/src/writer.rs) now checks
+The [writer](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-step/src/writer.rs) now checks
 the two supporting surfaces when the ordinary single-edge fit fails.
 This applies to the marked one-step wall of a split opening with
-paired, nonperiodic trims. The [short arc check](../../crates/solidgrad-step/src/writer/short_rim.rs)
+paired, nonperiodic trims. The [short arc check](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-step/src/writer/short_rim.rs)
 requires a transverse plane, both endpoints on the same support
 circle within roundoff and an unambiguous traversal. It bounds the
 coordinate error by eight machine epsilons times the largest relevant

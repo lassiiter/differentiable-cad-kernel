@@ -1,9 +1,10 @@
-# New geometry core
+# Geometry core
 
-Status: on `claude/new-core`, in `crates/solidgrad-kernel`. Booleans, sketches,
-extrusions, revolves, lofts, sweeps, uneven scaling, fillets, chamfers, shells and
-meshes work, and Python programs can run on it. It has no dependency on the current
-B-rep, Boolean or gradient crates. The current core stays the default.
+Status: `crates/solidgrad-kernel` is the only geometry core on `claude/new-core`. It
+does Booleans, sketches, extrusions, revolves, lofts, sweeps, uneven scaling, fillets,
+chamfers, shells, meshes, exact properties and STEP export, and every Python program
+runs on it. It has no dependencies. The core that came from vcad is deleted there, and
+`main` still has it until the branch is merged. Below, "current kernel" means that old core.
 
 ## Success criteria, set before implementation
 
@@ -156,13 +157,26 @@ a gradient rule.
   ways to divide a face are equally good, the choice depends only on the order of
   its points, so it does not flicker as a dimension changes.
 - An existing mesh can be placed on a solid with other dimensions and the same faces.
+- Where a face bends much more in one place, the edge there gets more points, by halving
+  equal parts, so the shares stay fixed as a dimension changes. A flat freeform face
+  still gets inner points, because an optimizer needs to see how it would bend.
+- Every triangle must face the way its normals do. If one does not, as in a very thin
+  curved web, the edges around that face get more points.
+- With a fixed number of points the mesh cuts across curves. The rates of its points are
+  exact, but the volume that it encloses has a rate that is off by about 1% at 48
+  segments for a fillet, and by much more where a cut grazes a wall. Losses on volume,
+  centroid or inertia should use the solid's own measurements.
 
 ## Python
 
-`SOLIDGRAD_CORE=new` selects this core for programs compiled afterwards. Programs
-do not change. An operation that is not covered yet raises an error that names it,
-and asking for a gradient that does not exist raises an error that names the
-parameter. The bridge is `crates/solidgrad-core/src/next.rs`.
+Programs did not change. `crates/solidgrad-core` evaluates them. A part carries its place
+separately from its shape, so a part far from the origin is as accurate as one near it.
+Every capture can give gradients. Asking for a gradient that does not exist raises an error
+that names the parameter and the two sides that part.
+
+A capture can be tried at other dimensions with the same triangles. If the part is then
+connected differently, or a triangle would turn over, that is an error and the optimizer
+takes a shorter step.
 
 ## Not covered yet
 
@@ -177,8 +191,43 @@ parameter. The bridge is `crates/solidgrad-core/src/next.rs`.
   corners are all chamfered.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
+- Reading STEP files. The old core had a reader that only Rust programs could use.
 - Warnings before a topology change. The trace already measures how close two
   surfaces are to tangency, which is one of the needed signals.
+
+## Results: retiring the old core
+
+The 17 old Rust packages are gone. Python runs on `solidgrad-kernel` alone, through
+`solidgrad-core` and `solidgrad-py`. Rust went from 205,000 lines to 18,000.
+
+Checked on the finished code:
+
+- The 151 gate parts: 137 correct, 5 close, 8 alone, 1 refused, none wrong. The table in
+  the next section still holds.
+- 1,374 random variants of the gate's blends, shells, lofts, helices, turned, stretched and
+  freeform parts: 1,258 agree with Open CASCADE, 19 are close, 78 have no reference,
+  19 are refused and none is wrong.
+- 1,047 Python tests pass. Five need a GPU and were skipped. All Rust tests, the IDR
+  programs, the rolling-ball check and the revolved STEP check pass.
+
+The old tests were brought over by these rules. Tests of error wording, sampling counts and
+seams, and probe statistics changed or went. Shapes the old core refused, and the new one
+builds, are now checked for value. Rates of the mesh volume became rates of the solid's own
+volume, which has no chord error.
+
+They found faults in the new core that the gate had not: a failure on thin slices of a ring
+and on lofts that twist back, slow cuts through steep freeform tops, slow fillets that
+nearly touch, and bad triangles on paper-thin walls and pinched lofts. All are fixed.
+
+Two behaviours differ:
+
+- Spinning a round tool about its own axis moves the mesh points along the rim. The part's
+  shape, volume and volume rates do not change. The old core kept those points still.
+- Beside a very thin web, a tiny edit can change the number of mesh points as well as the
+  triangles. `require_same_mesh_layout` still catches it.
+
+Lost with the old core: reading STEP files and the other functions that only Rust programs
+could call. Python never had them.
 
 ## Results: construction, fillets and shells
 
@@ -218,7 +267,7 @@ confirm the gradient. `close` means that Open CASCADE's fitted fillet differs by
 
 ## Results: mesh and Python
 
-- **IDR programs.** `validation/idr/compatibility.py` passes without edits on both
+- **IDR programs.** `validation/idr/compatibility.py` passed without edits on both
   cores. It checks a stable mesh layout, normals, mesh and solid gradients against
   fresh builds, the exported STEP files, and the refusal of a changed shape.
 - **Mesh rates.** On 18 parts, positions and normals move as rebuilt meshes do to
@@ -363,5 +412,6 @@ cargo build --release -p solidgrad-kernel --example calc
 python validation/occt/gate.py target/review/gate
 python validation/occt/gate.py target/review/gate --sweep 50 9000
 python validation/occt/rolling_ball.py
-SOLIDGRAD_CORE=new python -I validation/idr/compatibility.py
+python -m pytest -q tests
+python -I validation/idr/compatibility.py
 ```

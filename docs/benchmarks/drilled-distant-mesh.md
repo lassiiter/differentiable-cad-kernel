@@ -42,19 +42,19 @@ distant captures total plus a `0.024 mm` tight-ligament control):
 ## What changed
 
 - **Binary64 ULP-aware local geometric predicates (near-origin identical):**
-  - [solidgrad-primitives/src/lib.rs](../../crates/solidgrad-primitives/src/lib.rs)
+  - [solidgrad-primitives/src/lib.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-primitives/src/lib.rs)
     (`drilled_quarter`) and
-    [edge_samples.rs](../../crates/solidgrad-tessellate/src/edge_samples.rs)
+    [edge_samples.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/edge_samples.rs)
     (`bore_corner`, `edge_interior_samples`): scale `1e-8` / `1e-9` quarter-arc
     orthogonality checks by `16 ε · |center|` (tightly capped at `1e-5`),
     preventing `drilled_chain` corner arcs from collapsing to chords at `10⁸ mm`.
-  - [frozen.rs](../../crates/solidgrad-tessellate/src/frozen.rs)
+  - [frozen.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/frozen.rs)
     (`split_torus_frames`, `BandFrame::ray`, `band_limits`,
     `FaceFrame::joint_axis`) and
-    [rim.rs](../../crates/solidgrad-tessellate/src/rim.rs): scale `1e-8` /
+    [rim.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/rim.rs): scale `1e-8` /
     `1e-7` world-coordinate checks by `16 ε · |center|` (capped at `1e-5`).
 - **Distant-safe tessellation, binary64 winding, and exact boundary pinning:**
-  - [solidgrad-tessellate/src/lib.rs](../../crates/solidgrad-tessellate/src/lib.rs):
+  - [solidgrad-tessellate/src/lib.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/lib.rs):
     - `torus_grid_indices` and `align_winding_to_normals_precise`: evaluate
       triangle winding from binary64 positions instead of `f32` `mesh.vertices`
       (which quantizes to `8–16 mm` at `10⁸ mm`), eliminating all `127`
@@ -75,7 +75,7 @@ distant captures total plus a `0.024 mm` tight-ligament control):
       paired-station check by binary64 ULP, fixing the `n = 128` torus `n_v`
       jump.
 - **Generalized topological twin-station matching (zero weld loosening):**
-  - [frozen.rs](../../crates/solidgrad-tessellate/src/frozen.rs)
+  - [frozen.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/frozen.rs)
     (`capture_plan_inner`): activate half-edge twin station matching
     (`stations` / `pending_rim`) before `invert_uv` + `surface.evaluate(uv)`
     whenever `exact_grid && 64 ε · face_world ≥ vertex_tol` (zero bytes
@@ -83,17 +83,17 @@ distant captures total plus a `0.024 mm` tight-ligament control):
     `capture_rim_samples` so distant rounded corners retain exact `RimSample`
     recipes without relaxing `vertex_tol` (`1e-8` / `1e-10`).
 - **Distant differentiation conditioning:**
-  - [normals.rs](../../crates/solidgrad-diff/src/normals.rs): compute torus
+  - [normals.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/normals.rs): compute torus
     tube offset in the local frame `dsub(d, dscale(tube_dir, big_r))` instead
     of adding `tube_dir * R` onto a `10⁸ mm` world center before subtracting `x`.
-  - [seam.rs](../../crates/solidgrad-diff/src/seam.rs) (`carry_rows`): for a
+  - [seam.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/seam.rs) (`carry_rows`): for a
     cylindrical carrier meeting only perpendicular planes or parallel-axis
     cylinders/cones/tori, use the exact circumferential tangent
     `axis × (x - center)` so `direction · axis = 0` to machine precision,
     eliminating the `O(scale² · ε)` axial gauge-velocity leak on coaxial
     `Cylinder ∩ Cone` bore chamfers.
 - **Permanent regressions:**
-  - [distant_drilled_mesh.rs](../../crates/solidgrad-core/tests/distant_drilled_mesh.rs)
+  - [distant_drilled_mesh.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/distant_drilled_mesh.rs)
     (3 Rust tests covering 7 distant families × 2 poses, `n = 128` bore fillet,
     post-origin Euler & `RotateAxis` bore chamfer rigid motion, genuinely open
     5-face box control, and `10⁸ mm` topology-change replay refusal).
@@ -123,7 +123,7 @@ Raw local outputs are retained under ignored `target/review/v1.164/`
   heap checks (**159** live + **126** peak metrics) passed with **0-byte
   delta** (`[0, 0] B`, `work_diff = 0`). `test_architecture.py` passed 5/5.
   Rust passed **1,328** default tests with 5 ignored (+3 regressions in
-  [distant_drilled_mesh.rs](../../crates/solidgrad-core/tests/distant_drilled_mesh.rs)),
+  [distant_drilled_mesh.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/distant_drilled_mesh.rs)),
   **6 / 6** `architecture-trace` tests across all 5 trace targets, and 2/2 void
   STEP tests (7 round trips). Python `pytest` passed **1,285** with 18 skips
   (+18 regressions in

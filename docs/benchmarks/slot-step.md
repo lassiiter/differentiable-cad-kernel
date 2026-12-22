@@ -18,7 +18,7 @@ OpenCASCADE reported a self-intersecting wire. At another it
 accepted a wall with 3.16% too little area. Moving the seam or
 lowering the declared uncertainty did not reliably fix both.
 
-The [writer](../../crates/solidgrad-step/src/writer/sketch.rs)
+The [writer](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-step/src/writer/sketch.rs)
 uses a rational quadratic circle segment extruded along the cylinder
 axis. A symmetric segment of half-angle α has end weights 1 and
 middle weight cos α. The middle pole lies at the intersection of
@@ -85,7 +85,7 @@ reading cleared three. Rebuilding at the local origin brought
 26 within tolerance. Program 46 failed the local Boolean. These
 experiments leave the original export scores unchanged. Separate
 the effects of construction, serialization and reader integration
-in the [next study](../kernel-targets.md#translated-slot-inertia).
+in the [next study](../history/kernel-targets.md#translated-slot-inertia).
 
 ## Cost and reproduction
 

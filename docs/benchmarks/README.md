@@ -1,5 +1,8 @@
 # Benchmark summaries
 
+These studies measured the core that `solidgrad-kernel` replaced in December 2026. Current
+results are in the [design record](../architecture/new-core.md).
+
 - [Coverage and limitations](kernel-status.md)
 - [Architecture acceptance and A6 scope](architecture-acceptance.md)
 - [A0 architecture baseline](architecture.md)

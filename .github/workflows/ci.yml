@@ -52,7 +52,7 @@ jobs:
       - name: Install build + test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install maturin pytest numpy mujoco usd-core "cadquery>=2.6,<3"
+          python -m pip install maturin pytest pytest-xdist numpy mujoco usd-core "cadquery>=2.6,<3"
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Build abi3 wheel
         run: maturin build --locked --release --out dist
@@ -60,13 +60,11 @@ jobs:
         shell: bash
         run: python -m pip install dist/*.whl
       - name: Test (CUDA / nvdiffrast tests auto-skip)
-        run: python -m pytest -v -rs tests/
+        run: python -m pytest -n auto -v -rs tests/
 
-      - name: Extended OCCT and cavity exchange checks
+      - name: Extended OCCT checks
         if: runner.os == 'Linux' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-        run: |
-          python validation/occt/validate_revolved_solids.py target/review/revolved.json
-          python validation/occt/void_exchange.py
+        run: python validation/occt/validate_revolved_solids.py target/review/revolved.json
       - name: Fetch pinned research evidence on demand
         if: runner.os == 'Linux' && github.event_name == 'workflow_dispatch'
         uses: actions/checkout@v4

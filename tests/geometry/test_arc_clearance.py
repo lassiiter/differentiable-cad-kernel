@@ -41,10 +41,9 @@ def test_clearance_conforms_on_both_caps(angle, segments):
     assert keys.unique().numel() == len(keys)
     assert torch.equal(keys.sort().values, twins.sort().values)
     assert meta.handle.export_step_bytes()
-    a, b, c = v[f.long()].unbind(1)
-    vol = (a*torch.cross(b, c, dim=1)).sum()/6.
-    rates, = torch.autograd.grad(vol, t)
-    assert rates[0].item() == pytest.approx(-20.*math.pi, rel=.01)
+    volume = p.plate_moments(t, circle_segments=segments, pre_captured=meta.handle)[0]
+    rates, = torch.autograd.grad(volume, t)
+    assert rates[0].item() == pytest.approx(-20.*math.pi, rel=1e-9)
     assert rates[1:].abs().max().item() < 1e-7
 
 
@@ -52,18 +51,6 @@ def test_contact_does_not_create_independent_bore():
     p = program(45., 0.)
     with pytest.raises(dc.CadBuildError):
         p.capture(p.initial_theta(dtype=torch.float64), circle_segments=48)
-
-
-def test_frozen_corner_requires_recapture_after_subdivision_change():
-    p = program(30., .001)
-    t = p.initial_theta(dtype=torch.float64)
-    h = p.capture(t, circle_segments=48)
-    moved = t.detach().clone()
-    moved[0] += .0009
-    fresh = p.capture(moved, circle_segments=48)
-    assert not h.same_mesh_layout(fresh)
-    with pytest.raises(dc.SolidGradError, match="corner subdivision changed"):
-        h.evaluate_frozen_f64_bytes(moved.tolist())
 
 
 @pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])

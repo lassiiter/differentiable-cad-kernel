@@ -24,10 +24,10 @@ scalar reverse steps.
 
 ## What changed
 
-- Added [drilled.rs](../../crates/solidgrad-core/src/program/inertia/drilled.rs)
+- Added [drilled.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia/drilled.rs)
   implementing `DrilledGraph::bind` and `DrilledGraph::reverse`:
   - Factors the six closed-form `Dual<f64>` local moment pieces in
-    [drilled_inertia.rs](../../crates/solidgrad-core/src/seed/plate/drilled_inertia.rs)
+    [drilled_inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate/drilled_inertia.rs)
     (`piece_box`, `piece_corners`, `piece_drilled_chain`,
     `piece_exterior_blend`, `piece_bore`, `piece_bore_rim`) so forward columns
     and reverse bind share one single formula source.
@@ -47,21 +47,21 @@ scalar reverse steps.
     rigid-body `same_stock_omega` fast path.
   - Reuses `InertiaFrame::Centered` snapshots on post-origin `Translate(10⁸) ->
     Rotate / RotateAxis` placements.
-- Extended [linear.rs](../../crates/solidgrad-core/src/program/linear.rs)
+- Extended [linear.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/linear.rs)
   (`Linearization::expr`) with smooth elementary operations (`Tan`, `Asin`,
   `Acos`, `Atan`, `Atan2`, `Exp`, `Log`, `Sqrt`, `Pow`) with strict domain
   guards while preserving rejection of piecewise `Abs`, `Min`, `Max`, `Clamp`.
 - Exposed `rodrigues_frame`, `surface_ref_point`, `surfaces_identical` in
-  [seed.rs](../../crates/solidgrad-core/src/seed.rs) and `chamfer::{rigid_box,
-  stable}` in [chamfer.rs](../../crates/solidgrad-core/src/seed/chamfer.rs).
+  [seed.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed.rs) and `chamfer::{rigid_box,
+  stable}` in [chamfer.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/chamfer.rs).
 - Wrapped `Graph` cleanly in
-  [inertia.rs](../../crates/solidgrad-core/src/program/inertia.rs) (`Trimmed`
+  [inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia.rs) (`Trimmed`
   and `Drilled` variants behind existing `OnceLock<Option<Box<Graph>>>` in
-  [diff.rs](../../crates/solidgrad-core/src/diff.rs), keeping `Capture` size
+  [diff.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff.rs), keeping `Capture` size
   and unchanged A5 heap at **0 B** delta).
 - Added permanent regressions in
-  [drilled_plate_inertia.rs](../../crates/solidgrad-core/tests/drilled_plate_inertia.rs),
-  [trace_plate_inertia.rs](../../crates/solidgrad-core/tests/trace_plate_inertia.rs)
+  [drilled_plate_inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/drilled_plate_inertia.rs),
+  [trace_plate_inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_plate_inertia.rs)
   (including `P = 8, 32, 128` work traces), and
   [test_plate_inertia.py](../../tests/geometry/test_plate_inertia.py), and
   updated the docstring in [cad.py](../../python/solidgrad/cad.py).
@@ -100,9 +100,9 @@ dimension/pose channels (15 timed fresh trials for first pullback & Jacobian,
   phases passed (`worst ratio to limit = 0.871`) and all **84 / 84** native
   Rust live+peak heap checks passed with **0-byte delta** (`[0, 0] B`,
   `work_diff = 0`). Rust passed **1,325** default tests with 5 ignored (+1
-  regression in [drilled_plate_inertia.rs](../../crates/solidgrad-core/tests/drilled_plate_inertia.rs)),
+  regression in [drilled_plate_inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/drilled_plate_inertia.rs)),
   **6 / 6** `architecture-trace` tests across all 5 trace targets (+1 scaling
-  test in [trace_plate_inertia.rs](../../crates/solidgrad-core/tests/trace_plate_inertia.rs)),
+  test in [trace_plate_inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_plate_inertia.rs)),
   and 2/2 void STEP tests (7 round trips). Python `pytest` passed **1,267**
   with 18 skips (+7 parametrized `shared_reverse=True` tests in
   [test_plate_inertia.py](../../tests/geometry/test_plate_inertia.py)). OCCT

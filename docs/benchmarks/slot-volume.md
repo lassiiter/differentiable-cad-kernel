@@ -44,7 +44,7 @@ shells, missing twins, a skipped interior cut and disjoint operands.
 
 ## Repair before sewing
 
-The [profile recognizer](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
+The [profile recognizer](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent.rs)
 estimated an angular step from the first chord. Multiplying that
 estimate by the station count amplified subtraction error. Case 65
 missed a full turn by 2.61 × 10⁻⁸ radians and its end normal by
@@ -102,7 +102,7 @@ within 2.40 × 10⁻¹⁰. Matching forward and reverse implementations
 alone cannot detect this. The [subsequent correction](slot-meridian.md)
 restores the missing rotation at the shared edge.
 
-The [weighted inertia graph](../../crates/solidgrad-core/src/program/inertia.rs)
+The [weighted inertia graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia.rs)
 requires a direct cube as the left input to a difference. It
 refused all 16 retained calls on the recovered cuts. Of [192
 placement controls](https://github.com/lassiiter/solidgrad-benchmarks/blob/68666d6205af4fbdd117c623937a8c6782a407f6/results/architecture/a6-volume-fa2556c5/reverse.jsonl.gz), 20 failed construction,

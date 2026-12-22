@@ -15,7 +15,7 @@ triangle and 180 had more than two. The corrected plan has the same
 416 positions, 828 triangles and 1,242 edges, each traversed twice in
 opposite directions.
 
-In the [frozen tessellator](../../crates/solidgrad-tessellate/src/frozen.rs),
+In the [frozen tessellator](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/frozen.rs),
 spherical corners already used a tight comparison. Some adjacent
 planes and strips welded distinct samples inside the ordinary 0.001
 tolerance. Precise samples on the 26 faces of an intact rounded box
@@ -36,13 +36,13 @@ self-intersections, the display mesh or other fillets.
 | 4.9998, 4.9999 and 4.99995 | 24/24 | 0/24 |
 | Total | 31/56 | 0/56 |
 
-Each radius used two poses and four grids. The [regression](../../crates/solidgrad-core/tests/fillet_replay.rs)
+Each radius used two poses and four grids. The [regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fillet_replay.rs)
 counts edge uses independently of the production guard. Separate tests
 remove, duplicate and reverse triangles.
 
 ## Material correspondence
 
-[Recorded replay](../../crates/solidgrad-core/src/program/fillet_motion/replay.rs)
+[Recorded replay](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/fillet_motion/replay.rs)
 takes a newly constructed graph for the edited parameters. It requires
 the same program object, output, tessellation settings, topology and
 indexed layout. For each face it compares the ordered generating walls
@@ -52,7 +52,7 @@ fractions on the trial. Surface coordinates must agree to 10⁻⁹, allowing
 a full turn on the periodic coordinate. Replayed positions must match
 the fresh ones to 10⁻⁹. Derivatives remain local to each graph.
 
-The [20 boxes](../../crates/solidgrad-core/tests/common/rounded_box.rs)
+The [20 boxes](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/common/rounded_box.rs)
 include four controls and 16 seeded cases. Each used grids (12, 1),
 (24, 2), (24, 3) and (48, 4). The table counts accepted edits. Generic
 replay retains its original ambiguity check.

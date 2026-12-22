@@ -9,7 +9,7 @@ local face key when following a construction record.
 
 ## Dependency direction
 
-[solidgrad-brep](../../crates/solidgrad-brep/src/lib.rs) owns the
+[solidgrad-brep](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-brep/src/lib.rs) owns the
 `BRepSolid` definition. It depends directly on geometry and topology,
 both of which depend on math. Primitives re-export the identical type.
 The three fields remain public. Importing a STEP file or evaluating a
@@ -25,8 +25,8 @@ quarter circles. The previous import path continues to work for them.
 
 | Question | Evidence |
 | --- | --- |
-| Which face in this operation? | A [scoped face reference](../../crates/solidgrad-brep/src/identity.rs) combines an opaque build ID, producer-defined arena and local face key. |
-| Which operation produced that operand? | The [evaluated graph](../../crates/solidgrad-core/src/program/history.rs) binds a verified source to an input node of this build. |
+| Which face in this operation? | A [scoped face reference](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-brep/src/identity.rs) combines an opaque build ID, producer-defined arena and local face key. |
+| Which operation produced that operand? | The [evaluated graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/history.rs) binds a verified source to an input node of this build. |
 | Which face did the user select across edits? | A persistent name or an explicit geometric hint resolved on the new solid. |
 | Did construction preserve the representation? | The Boolean report and the solid's inherited degradation records. |
 | Is a requested derivative valid? | Check the branch, motion and conditioning for that observation. Construction identity alone cannot answer this. |
@@ -36,18 +36,18 @@ holds the scope. References can be copied after it goes away. The process
 counter refuses exhaustion and the IDs are never serialized with a program.
 Use a copyable enum for the arena. Each producer can define its own enum.
 The original Boolean `FaceRef` is a type alias specialized to `Space`.
-The [Boolean crate](../../crates/solidgrad-booleans/src/history.rs)
+The [Boolean crate](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history.rs)
 keeps fragment selection, split order, circle constraints, sewing maps,
 and grid and seam witnesses. They describe this feature's construction.
 
-A [recorded build](../../crates/solidgrad-core/src/program/history.rs)
+A [recorded build](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/history.rs)
 retains the solids and a separate table of optional difference histories.
 `into_solids()` drops the records and moves the existing values out.
 A successful value can still have an explicit history refusal.
 
 ## Topology fields still in use
 
-The [topology](../../crates/solidgrad-topo/src/lib.rs) still carries 21
+The [topology](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-topo/src/lib.rs) still carries 21
 feature fields beyond its seven entity arenas. Retain all of them in A2.
 The following groups identify migration dependencies, including indirect
 reads through `drill_pairs`, `crossing_drills`, `bore_finishes` and

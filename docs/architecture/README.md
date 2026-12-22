@@ -2,23 +2,16 @@
 
 The [Python API](../../python/solidgrad/) builds parametric programs.
 [PyO3](../../crates/solidgrad-py/) connects them to the
-[Rust feature graph](../../crates/solidgrad-core/src/program.rs). Construction
-uses the [B-rep kernel](../../crates/solidgrad/) and its modeling crates.
+[program evaluator](../../crates/solidgrad-core/src/evaluate.rs), which calls the
+[geometry core](../../crates/solidgrad-kernel/) for every operation. A
+[capture](../../crates/solidgrad-core/src/capture.rs) keeps the solid, its mesh and the
+rates of both.
 
-For derivatives, follow [surface seeding](../../crates/solidgrad-core/src/seed.rs)
-into the [differentiation crate](../../crates/solidgrad-diff/) and
-[reverse pass](../../crates/solidgrad-core/src/diff.rs). A frozen mesh
-derivative depends on the captured correspondence. A continuous
-[plate moment](../../crates/solidgrad-core/src/seed/plate.rs) uses the
-moving boundary of a supported solid and has its own validity conditions.
+A derivative of the mesh holds for the captured triangles. A
+[measurement](../../crates/solidgrad-kernel/src/measure.rs) is integrated over the moving
+faces of the solid and does not depend on the mesh.
 
-## Work in progress
-
-The [shared operation contract](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#target-architecture)
-is the design target. Start with the [plate and through-cut trace](kernel-continuation.md#next-milestone).
-Feature expansion is paused until the
-[acceptance checks](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md#when-to-resume-feature-expansion)
-have recorded evidence. Maintain decisions under [decisions](../decisions/).
-
-The [new geometry core](new-core.md) is a separate prototype that tests a
-different foundation for edges and intersections.
+The [design record](new-core.md) explains the representation, how decisions are bounded,
+where the gradients come from and what has been checked. Maintain decisions under
+[decisions](../decisions/). The [previous core's record](../history/kernel-continuation.md)
+is history.

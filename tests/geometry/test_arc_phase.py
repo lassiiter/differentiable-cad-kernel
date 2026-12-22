@@ -29,15 +29,17 @@ def test_shared_arc_endpoint_follows_rotation(depth, cut, split):
     def vectors(raw):
         return torch.frombuffer(bytearray(raw), dtype=q.dtype).reshape(-1, 3)
 
-    theta = phi+math.radians(float(q.detach()[0]))
+    # Two arcs of one circle make one wall, so the point between them is not a
+    # corner. The ends of the half circle are.
+    theta = math.radians(float(q.detach()[0]))
     ends = [0., 10.] if cut else [-1., depth-1.]
-    corners = q.new_tensor([[6.+r*math.cos(theta), 5.+r*math.sin(theta), z] for z in ends])
+    corners = q.new_tensor([[6.+s*r*math.cos(theta), 5.+s*r*math.sin(theta), z]
+                            for z in ends for s in (1., -1.)])
     distances, positions = torch.cdist(corners, v.detach(),
                                        compute_mode="donot_use_mm_for_euclid_dist").min(dim=1)
     assert distances.max() < 1e-8
+
     speed = vectors(h.forward_velocities_bytes(0))
-    # Only the shared generator is guaranteed to follow the rotating
-    # cutter. The standalone extrusion carries the whole mesh.
     if not cut:
         positions = torch.arange(len(v))
     xyz = v.detach()[positions]-q.new_tensor([6., 5., 0.])
@@ -82,12 +84,3 @@ def test_near_grid_seam_replays_both_points(spin):
                 for sign in [1, -1])
         normal_rate = weights @ ((a - b) / (2. * h)).flatten()
         assert normal_rate.item() == pytest.approx(adj[0], abs=1e-7)
-
-
-@pytest.mark.parametrize("start,end", [(0., 1e-7), (-1e-7, 0.), (-1e-5, 1e-5)])
-def test_same_count_bore_seam_events_require_recapture(start, end):
-    cap = bore_at_spin(start)
-    assert cap.num_vertices == bore_at_spin(end).num_vertices
-    for replay in (cap.evaluate_frozen_f64_bytes, cap.evaluate_frozen_normals_f64_bytes):
-        with pytest.raises(dc.DiffError, match="bore seam or grid ownership changed"):
-            replay([math.degrees(end)])

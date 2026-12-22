@@ -32,7 +32,7 @@ The first missing evidence partitions the 82 placed failures.
 | 22 | Reconstructing a sketch station from rounded endpoints missed the 10⁻⁸ mm check |
 | 8 | Sketch stations survived, but the projection lost one or more added samples |
 
-[Frozen capture](../../crates/solidgrad-tessellate/src/frozen.rs)
+[Frozen capture](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/frozen.rs)
 uses the twin half-edges of explicitly marked walls to recognize
 two runs on distinct perpendicular caps with a generator between
 them on each side. For added samples it retains the wall's original
@@ -43,7 +43,7 @@ A separate roundoff check applies only with that independent
 evidence. The gap must fit four times machine epsilon times the
 coordinate norm and stay below one quarter of the station spacing.
 The nearest-point search, weld and replay thresholds are unchanged.
-The [permanent test](../../crates/solidgrad-core/tests/slot_history.rs)
+The [permanent test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
 failed on the parent even for the uncut prism at 48 segments.
 
 ## Independent derivatives
@@ -91,7 +91,7 @@ stencils, 69 retained layouts with peak errors of 0.000135 and
 0.000159 respectively. [The other 123](https://github.com/lassiiter/solidgrad-benchmarks/blob/0a75842fbfde197da1376c508df42c4b87619731/results/architecture/a6-tilted-spin-eb510ad4/layout.jsonl.gz)
 changed layout on both builds despite unchanged B-rep signatures.
 Six changed triangle counts. The other 117 changed at fixed counts.
-These are the [next target](../kernel-targets.md#tilted-slot-layout-stability).
+These are the [next target](../history/kernel-targets.md#tilted-slot-layout-stability).
 
 ## Cost and checks
 

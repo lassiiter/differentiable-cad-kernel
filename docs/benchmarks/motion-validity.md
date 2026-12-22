@@ -33,10 +33,10 @@ spin now fail explicitly in that mode. Recreate the capture with
 columns still work. The moments Jacobian already required retained
 solids.
 
-[Ordinary capture](../../crates/solidgrad-core/src/program/rim_motion/capture.rs)
+[Ordinary capture](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/capture.rs)
 requests construction history during the original build for a
 potentially moving axial tool. It keeps the affected parameter
-indices and the reason for refusal. The [gradient checks](../../crates/solidgrad-core/src/diff.rs)
+indices and the reason for refusal. The [gradient checks](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff.rs)
 run before the zero-weight shortcut. They leave independent columns,
 continuous observations and value-only use available. A repeated
 scalar subexpression subtracted from itself can establish constant
@@ -45,7 +45,7 @@ API. The check covers axial XYZ rotations of cylindrical cutters
 through translations, subsequent cuts and rigid output placements.
 It does not certify arbitrary tool tilts or other Boolean families.
 
-The [two-hole regression](../../crates/solidgrad-core/tests/rim_motion.rs)
+The [two-hole regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/rim_motion.rs)
 compares ordinary capture with the recorded graph at two resolutions.
 Both refused the four incompatible spin columns and corresponding full
 gradients. The other 36 columns agreed to within 8.35 × 10⁻¹⁶. All
@@ -84,7 +84,7 @@ normals. Those four equations constrain just one velocity component.
 The minimum-norm solution for a unit radius increase is effectively
 zero. The actual trim moves inward along both adjacent walls.
 
-The [rank regression](../../crates/solidgrad-core/tests/fillet_motion.rs)
+The [rank regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fillet_motion.rs)
 checks all 24 trims on 20 fixed or seeded boxes and a side-10 cube
 at radius 4.9999. Four additional tangency equations supply two
 independent in-plane directions. For each trim, subtract the original
@@ -95,7 +95,7 @@ weights gives a radius gradient of 48 per box.
 - All 504 completed solves and graph velocities agreed with this
   reference to within 6.01 × 10⁻¹⁵. Maximum reverse error was
   1.07 × 10⁻¹³. All 504 deliberately inconsistent systems failed.
-- The [rim unit test](../../crates/solidgrad-core/src/program/rim_motion.rs)
+- The [rim unit test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion.rs)
   also rejects injected parallel and nearly parallel cap and wall
   normals even for zero motion and zero loads. Those are synthetic
   support faults. The fillet rank deficiency occurs on valid geometry.

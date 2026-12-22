@@ -40,8 +40,7 @@ and independent kernel validation. Share reproducers and verified fixes between 
   rebuilds and an independent analytic or OpenCASCADE reference where feasible.
   Record probe sizes, scale, topology changes and unsupported probes. Check pose
   and normals separately. Agreement on a frozen mesh alone can hide a wrong solid
-  derivative. Some operations use numerical probes. Avoid blanket exactness or
-  constant-time backward claims.
+  derivative. Avoid blanket exactness or constant-time backward claims.
 - **Topology.** Reuse captures only for the originating program, parameters and
   compatible evaluation settings. Reject invalid reuse. On topology changes,
   expose the failure so the solver can reject the step or rebuild. In exact mode,
@@ -78,10 +77,9 @@ changes and record which binary the tests loaded.
 
 ## Kernel development loop
 
-- Follow the [order of work](KERNEL_GOAL.md#3-order-of-work). Resume the first
-  unfinished step in the [new core record](docs/architecture/new-core.md).
-- Work on `claude/new-core`. Do not merge to `main` without Tristan's approval.
-- Fix wrong answers in the old core, but add no features to it.
+- Follow the [order of work](KERNEL_GOAL.md#3-order-of-work) and the
+  [core's record](docs/architecture/new-core.md).
+- Work on a branch. Do not merge to `main` without Tristan's approval.
 - Write pass criteria before implementing. Run the
   [gate](validation/occt/gate.py) and report correct, refused and wrong counts.
 - Never let the count of wrong parts rise. Record the evidence and next action.

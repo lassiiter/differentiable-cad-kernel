@@ -80,16 +80,16 @@ def test_order_independent_mass(rounded, z):
 
 
 @pytest.mark.parametrize("first", [False, True])
-def test_tight_corner_replay(first):
+def test_tight_corner(first):
     p = plate(True, False, first, 10., tight=True)
     h = p.capture([0., 0., .5], circle_segments=48)
+    # The chamfers of the rim and of the corner meet at .501.
     for lip in (.501, .511):
         with pytest.raises(dc.CadBuildError):
             p.capture([0., 0., lip], circle_segments=48)
-    edit = [0., 0., .50099]
-    finer = p.capture(edit, circle_segments=48)
-    assert not h.same_mesh_layout(finer)
-    for evaluate in (h.evaluate_frozen_f64_bytes, h.evaluate_frozen_normals_f64_bytes):
-        evaluate([0., 0., .500001])
-        with pytest.raises(dc.DiffError, match="plate corner subdivision"):
-            evaluate(edit)
+    for lip in (.500001, .5009):
+        edit = [0., 0., lip]
+        fresh = p.capture(edit, circle_segments=48)
+        if h.num_vertices == fresh.num_vertices:
+            torch.testing.assert_close(vectors(h.evaluate_frozen_f64_bytes(edit)),
+                                       vectors(fresh.vertices_f64_bytes()), atol=1e-9, rtol=0.)

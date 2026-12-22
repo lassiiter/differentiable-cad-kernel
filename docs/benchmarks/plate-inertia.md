@@ -37,20 +37,20 @@ The six entries are xx, yy, zz, xy, xz, yz about the solid centroid
 in world axes. Off-diagonal terms are negative integrated coordinate
 products. Multiply by uniform density in consistent units. At unit
 density the entries have dimensions of length to the fifth power.
-The [capture](../../crates/solidgrad-core/src/diff.rs) exposes
+The [capture](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff.rs) exposes
 `plate_inertia_jacobian()` with one row per input. The Python function
 supports first derivatives. The four `plate_moments` outputs and the
 simulation mesh measurements retain their original definitions.
 
 ## Calculation
 
-The [section integrator](../../crates/solidgrad-core/src/seed/plate/trimmed.rs)
+The [section integrator](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate/trimmed.rs)
 checks caps, oriented rails, edge joins and motion compatibility in a
 moving midplane. An existing mesh closure guard still applies. Section
 values use the actual lines and circular sweeps of the B-rep. For local
 position q, the planar divergence of qᵢ qⱼ q is 4 qᵢ qⱼ. Divide the
 corresponding boundary flux by four to recover the raw section product.
-The [second moments](../../crates/solidgrad-core/src/seed/plate/trimmed/inertia.rs)
+The [second moments](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate/trimmed/inertia.rs)
 integrate cubic products along a line and use endpoint identities for
 the first three angular moments of a circular arc.
 
@@ -115,7 +115,7 @@ observations. They do not establish identifiability from a photograph.
 
 ## Execution and limits
 
-The [native trace](../../crates/solidgrad-core/tests/trace_plate_inertia.rs)
+The [native trace](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_plate_inertia.rs)
 shows four analytical columns, nine seed visits on the free prism and
 13 on the cut. Neither used numerical probes or rebuilds. The changing
 arc sweep control returned a value and refused derivatives before a

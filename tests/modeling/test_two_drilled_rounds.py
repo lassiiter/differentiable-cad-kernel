@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import solidgrad as dc
+from tests.occt import assert_same
 
 
 def drilled(all_edges, r=1.25):
@@ -43,15 +44,20 @@ def test_two_tool_layout(all_edges, n):
                                        np.frombuffer(fresh.vertices_f64_bytes()), atol=1e-9, rtol=0)
 
 
-@pytest.mark.parametrize("overlap", [0., 1e-5, 1e-4, 1e-3])
-def test_drill_reaching_side_blend_is_not_a_clear_cut(overlap, tmp_path):
-    # The old octant-only filter allowed two tiny overlaps to export
-    # incorrect trims. A successful import alone cannot prove clearance.
+@pytest.mark.parametrize("overlap", [0., 1e-5, 1e-4, 1e-3, .1])
+def test_drill_reaching_a_round(overlap, tmp_path):
+    # The drill's rim runs into the round next to the flat top.
     m = dc.Model()
     stock = m.cube(12., 10., 8.).fillet(2.5)
     tool = m.cylinder(m.param("b", 1.), 10., segments=48).translate(3.5-overlap, 5., -1.)
     p = m.compile(stock.difference(tool))
-    with pytest.raises(dc.CadBuildError, match="uncertified|degraded"):
-        p.capture([1.], circle_segments=48)
-    with pytest.raises(dc.CadBuildError, match="uncertified|degraded"):
-        p.export_step([1.], tmp_path/"overlap.step")
+    if overlap == 0.:
+        with pytest.raises(dc.CadBuildError, match="tangent|grazes|almost meet"):
+            p.capture([1.], circle_segments=48)
+        return
+
+    def reference(cq):
+        w = cq.Workplane().box(12., 10., 8., centered=False).edges().fillet(2.5)
+        return w.cut(cq.Workplane().circle(1.).extrude(10.).translate((3.5-overlap, 5., -1.)))
+
+    assert_same(p, [1.], reference, tmp_path/"overlap.step")

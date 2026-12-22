@@ -4,36 +4,10 @@ version.workspace = true
 edition.workspace = true
 license = "Apache-2.0"
 repository.workspace = true
-description = "Parametric CAD DAG evaluator and frozen-topology reverse-mode VJP bridge over solidgrad-diff"
+description = "Parametric CAD programs with exact derivatives, evaluated by solidgrad-kernel"
 
 [dependencies]
-solidgrad-brep = { workspace = true }
-rayon = "1.10"
 serde = { workspace = true }
 serde_json = { workspace = true }
-tang = { workspace = true }
-thiserror = { workspace = true }
-solidgrad = { workspace = true }
-solidgrad-diff = { workspace = true }
-solidgrad-fillet = { workspace = true }
-solidgrad-geom = { workspace = true }
 solidgrad-kernel = { path = "../solidgrad-kernel" }
-solidgrad-math = { workspace = true }
-solidgrad-nurbs = { workspace = true }
-solidgrad-primitives = { workspace = true }
-solidgrad-sketch = { workspace = true }
-solidgrad-sweep = { workspace = true }
-solidgrad-tessellate = { workspace = true }
-solidgrad-topo = { workspace = true }
-
-[features]
-architecture-trace = ["solidgrad-diff/architecture-trace"]
-joined-bore-study = ["solidgrad/joined-bore-study"]
-
-[[example]]
-name = "joined_program"
-required-features = ["joined-bore-study"]
-
-[[example]]
-name = "architecture_trace"
-required-features = ["architecture-trace"]
+thiserror = { workspace = true }

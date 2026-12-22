@@ -1,4 +1,4 @@
-"""PyTorch autograd.Function bridge to solidgrad-diff reverse-mode B-rep VJP."""
+"""PyTorch autograd.Function bridge to the reverse pass of a capture."""
 
 from __future__ import annotations
 
@@ -10,12 +10,11 @@ import torch
 from torch.autograd.function import once_differentiable
 
 from . import _solidgrad
-from ._joined import JoinedCapture
 from .mesh_frame import MeshFrame
 
 
 def _mesh_positions(
-    cap: _solidgrad.CaptureHandle | JoinedCapture, dtype: torch.dtype, faces: bytes, frame: MeshFrame | None,
+    cap: _solidgrad.CaptureHandle, dtype: torch.dtype, faces: bytes, frame: MeshFrame | None,
 ) -> torch.Tensor:
     # Validate before transferring to the output device. Keep the double
     # capture for derivatives, STEP and a caller's higher precision retry.
@@ -61,9 +60,9 @@ def _capture_for_forward(
     circle_segments: int,
     height_segments: int,
     expected_signature: Optional[_solidgrad.TopologySignature],
-    pre_captured: Optional[_solidgrad.CaptureHandle | JoinedCapture],
+    pre_captured: Optional[_solidgrad.CaptureHandle],
     retain_for_grad: bool,
-) -> _solidgrad.CaptureHandle | JoinedCapture:
+) -> _solidgrad.CaptureHandle:
     theta_list = theta.detach().to(device="cpu", dtype=torch.float64).tolist()
     # Callers sample grad mode outside Function.apply.
     keep_solids = bool(retain_for_grad and theta.requires_grad)
@@ -97,7 +96,7 @@ class _PlateIntegral(torch.autograd.Function):
 
 
 class _PlateInertia(torch.autograd.Function):
-    """One weighted traversal of the capture's recorded inertia graph."""
+    """Inertia, contracted with the incoming gradient in one pass."""
 
     @staticmethod
     def forward(ctx, theta, handle):
@@ -112,37 +111,16 @@ class _PlateInertia(torch.autograd.Function):
         return theta.new_tensor(ctx.handle.plate_inertia_pullback(grad.tolist())), None
 
 
-class _JoinedVolume(torch.autograd.Function):
-    """First-order scalar pullback on a validated immutable capture."""
-
-    @staticmethod
-    def forward(ctx, theta, handle):
-        ctx.handle = handle
-        ctx.save_for_backward(theta)
-        return theta.new_tensor(handle.solid_volume)
-
-    @staticmethod
-    @once_differentiable
-    def backward(ctx, grad):
-        (theta,) = ctx.saved_tensors
-        rates = ctx.handle.solid_volume_pullback(grad.item())
-        return theta.new_tensor(rates), None
-
-
 class BRepDiffFunction(torch.autograd.Function):
-    """Differentiable B-rep CAD forward/backward op backed by solidgrad-diff.
+    """Differentiable CAD op backed by the geometry core.
 
-    Forward:
-        Builds the exact B-rep solid at `theta` (or reuses a pre-captured
-        `CaptureHandle`), captures a frozen tessellation plan, and returns
-        `(verts, faces)` on `theta.device` in `mesh_dtype` (defaults to
-        `theta.dtype`; pass `torch.float32` to keep `theta` in `float64` while
-        feeding `float32` vertices to `nvdiffrast`).
+    Forward builds the solid at `theta` (or reuses a `CaptureHandle`) and
+    returns `(verts, faces)` on `theta.device` in `mesh_dtype`, which defaults
+    to `theta.dtype`. Pass `torch.float32` to keep `theta` in `float64` while
+    feeding `float32` vertices to `nvdiffrast`.
 
-    Backward:
-        Marked `@once_differentiable`. Receives per-vertex gradients `dL/dV`,
-        runs a single reverse-mode seam pullback in Rust, synthesizes/reuses
-        surface seedings, and returns exact `dL/dtheta` in `theta.dtype`.
+    Backward is `@once_differentiable`. It turns per-vertex gradients `dL/dV`
+    into the exact `dL/dtheta` of the mesh in one reverse pass.
     """
 
     @staticmethod
@@ -152,12 +130,11 @@ class BRepDiffFunction(torch.autograd.Function):
         rust_program: _solidgrad.Program,
         circle_segments: int,
         height_segments: int,
-        probe_h: float,
         expected_signature: Optional[_solidgrad.TopologySignature],
         meta: CaptureMeta,
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_solidgrad.CaptureHandle | JoinedCapture] = None,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
         retain_for_grad: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         if theta.ndim != 1:
@@ -200,7 +177,6 @@ class BRepDiffFunction(torch.autograd.Function):
         meta.handle = cap if retain_handle else None
 
         ctx.cap = cap
-        ctx.probe_h = float(probe_h)
         ctx.theta_device = theta.device
         ctx.theta_dtype = theta.dtype
         ctx.meta = meta
@@ -214,12 +190,12 @@ class BRepDiffFunction(torch.autograd.Function):
         ctx: Any,
         grad_verts: Optional[torch.Tensor],
         grad_faces: Optional[torch.Tensor],
-    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None, None]:
+    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None]:
         if grad_verts is None:
-            return None, None, None, None, None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None, None
 
         grad = _world_gradient(grad_verts, ctx.mesh_frame)
-        grad_theta_list, timing = ctx.cap.backward_bytes(grad, ctx.probe_h)
+        grad_theta_list, timing = ctx.cap.backward_bytes(grad)
         ctx.meta.backward_timing_ms = {
             "pullback_ms": timing[0],
             "synthesis_ms": timing[1],
@@ -231,7 +207,7 @@ class BRepDiffFunction(torch.autograd.Function):
             device=ctx.theta_device,
             dtype=ctx.theta_dtype,
         )
-        return grad_theta, None, None, None, None, None, None, None, None, None, None
+        return grad_theta, None, None, None, None, None, None, None, None, None
 
 
 class _SignedDistance(torch.autograd.Function):
@@ -273,7 +249,7 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
     `nvdiffrast` rendering (`dr.rasterize` + `dr.interpolate`).
 
     Both `verts` (`(N, 3)`) and `normals` (`(C, 3)`) carry exact gradients back
-    to `theta` in one unified reverse-mode seam pass.
+    to `theta` in one reverse pass.
     """
 
     @staticmethod
@@ -283,12 +259,11 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
         rust_program: _solidgrad.Program,
         circle_segments: int,
         height_segments: int,
-        probe_h: float,
         expected_signature: Optional[_solidgrad.TopologySignature],
         meta: CaptureMeta,
         mesh_dtype: Optional[torch.dtype] = None,
         retain_handle: bool = False,
-        pre_captured: Optional[_solidgrad.CaptureHandle | JoinedCapture] = None,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
         retain_for_grad: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         if theta.ndim != 1:
@@ -340,7 +315,6 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
         meta.handle = cap if retain_handle else None
 
         ctx.cap = cap
-        ctx.probe_h = float(probe_h)
         ctx.theta_device = theta.device
         ctx.theta_dtype = theta.dtype
         ctx.num_verts = verts.shape[0]
@@ -358,16 +332,16 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
         grad_normals: Optional[torch.Tensor],
         grad_attr_faces: Optional[torch.Tensor],
         grad_face_ids: Optional[torch.Tensor],
-    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None, None]:
+    ) -> tuple[Optional[torch.Tensor], None, None, None, None, None, None, None, None, None]:
         if grad_verts is None and grad_normals is None:
-            return None, None, None, None, None, None, None, None, None, None, None
+            return None, None, None, None, None, None, None, None, None, None
 
         v_bytes = (bytes(ctx.num_verts * 3 * 8) if grad_verts is None else
                    _world_gradient(grad_verts, ctx.mesh_frame))
         n_bytes = None if grad_normals is None else _world_gradient(grad_normals, ctx.mesh_frame)
 
         grad_theta_list, timing = ctx.cap.backward_with_normals_bytes(
-            v_bytes, n_bytes, ctx.probe_h
+            v_bytes, n_bytes
         )
         ctx.meta.backward_timing_ms = {
             "pullback_ms": timing[0],
@@ -380,4 +354,4 @@ class BRepDiffNormalsFunction(torch.autograd.Function):
             device=ctx.theta_device,
             dtype=ctx.theta_dtype,
         )
-        return grad_theta, None, None, None, None, None, None, None, None, None, None
+        return grad_theta, None, None, None, None, None, None, None, None, None

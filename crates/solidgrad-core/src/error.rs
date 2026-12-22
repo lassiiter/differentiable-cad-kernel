@@ -1,9 +1,6 @@
 use thiserror::Error;
-use solidgrad_diff::DiffError;
-use solidgrad_geom::SurfaceKind;
-use solidgrad_tessellate::frozen::{FrozenError, TopologySignature};
 
-/// Serializable copy of `solidgrad_tessellate::frozen::TopologySignature`.
+/// How a solid is connected. It does not change when faces only move.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub struct TopoSig {
     pub vertices: usize,
@@ -11,18 +8,6 @@ pub struct TopoSig {
     pub faces: usize,
     pub loops: usize,
     pub connectivity_hash: u64,
-}
-
-impl From<TopologySignature> for TopoSig {
-    fn from(s: TopologySignature) -> Self {
-        Self {
-            vertices: s.vertices,
-            edges: s.edges,
-            faces: s.faces,
-            loops: s.loops,
-            connectivity_hash: s.connectivity_hash,
-        }
-    }
 }
 
 /// Errors produced by `solidgrad-core`.
@@ -43,9 +28,6 @@ pub enum CoreError {
     #[error("CAD build failed: {0}")]
     CadBuild(String),
 
-    #[error("solid degraded out of exact B-rep representation: {0}")]
-    DegradedToMesh(String),
-
     #[error("kernel panic caught while building B-rep: {0}")]
     KernelPanic(String),
 
@@ -56,9 +38,6 @@ pub enum CoreError {
         context: String,
     },
 
-    #[error("surface kind {kind:?} is not supported by solidgrad-diff: {context}")]
-    UnsupportedSurface { kind: SurfaceKind, context: String },
-
     #[error("gradient length mismatch: expected {expected} vertices, got {got}")]
     GradientLengthMismatch { expected: usize, got: usize },
 
@@ -67,28 +46,4 @@ pub enum CoreError {
 
     #[error("STEP export failed: {0}")]
     StepExport(String),
-}
-
-impl CoreError {
-    pub fn from_diff(err: DiffError, context: impl Into<String>) -> Self {
-        let context = context.into();
-        match err {
-            DiffError::Frozen(FrozenError::TopologyChanged { expected, actual }) => {
-                CoreError::TopologyChanged {
-                    expected: expected.into(),
-                    actual: actual.into(),
-                    context,
-                }
-            }
-            DiffError::Frozen(FrozenError::UnsupportedSurface { kind })
-            | DiffError::UnsupportedSynthesis(kind)
-            | DiffError::UnsupportedConstraint(kind) => {
-                CoreError::UnsupportedSurface { kind, context }
-            }
-            DiffError::GradientLengthMismatch { expected, got } => {
-                CoreError::GradientLengthMismatch { expected, got }
-            }
-            other => CoreError::Diff(format!("{context}: {other}")),
-        }
-    }
 }

@@ -1,6 +1,6 @@
 # A6 · A slot endpoint changes support
 
-At `9281ad39` all 32 [exact line and arc junctions](../kernel-targets.md#exact-line-and-arc-junctions)
+At `9281ad39` all 32 [exact line and arc junctions](../history/kernel-targets.md#exact-line-and-arc-junctions)
 build and return continuous derivatives. The mesh cannot carry the
 same moving samples through the event. Before the fix, 16 failed
 construction and the other 16 gave local mesh velocities without
@@ -10,7 +10,7 @@ and [manifest](https://github.com/lassiiter/solidgrad-benchmarks/blob/809069c41f
 
 ## When the opening ends at a vertex
 
-The [profile clipper](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
+The [profile clipper](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
 already verifies tangent normals and a convex traversal. It now checks
 a candidate vertex against the stock plane and the corresponding
 analytic circle root. Both the straight edge's projected advance and
@@ -24,7 +24,7 @@ from the circle's interior so wrapping an angle cannot generate a
 tiny extra face. [Native records](https://github.com/lassiiter/solidgrad-benchmarks/blob/809069c41feb8e1f64af7a2b721af706de2f3616/results/architecture/a6-support-f9581d7a/native.jsonl.gz) account
 for all retained and discarded walls. Directed fraction errors were
 at most 2.34 × 10⁻¹⁵ over the 96 programs including regular controls.
-The [two-endpoint regression](../../crates/solidgrad/tests/tangent_opening.rs)
+The [two-endpoint regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad/tests/tangent_opening.rs)
 also covers a rounded rectangle. Its through-cut now has two verified
 roots at y = 5.5 and 9.5 mm and three discarded walls. The earlier
 test assumed that this construction was excluded. The blind-pocket
@@ -56,7 +56,7 @@ with new dimensions, both placements and both partitions passed
 continuous, STEP and refusal checks. The 64 regular controls on
 both grids and 48 prior crossings reproduced the previous results.
 
-The [motion guard](../../crates/solidgrad-core/src/diff.rs) checks
+The [motion guard](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff.rs) checks
 inputs to the affected cut before a mesh derivative, including
 normal and zero loads. A separate post-cut pose can still supply a
 directional derivative. The guard conservatively rejects every

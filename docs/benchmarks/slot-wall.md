@@ -13,16 +13,16 @@ The [subsequent repair](slot-notch.md) passes these 48 exits with the validity c
 
 ## Two cuts that distinguish the failures
 
-Use the [slot fixture](../../crates/solidgrad-core/tests/fixtures/slot_inertia.json)
+Use the [slot fixture](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fixtures/slot_inertia.json)
 with radius 1 mm, span 6 mm, angle 0° and x shift 6.1 mm
 (`wall-13`). The tool extends from z = −1 to 11 through a 20 × 15 × 10 mm
 box. Its right semicircle is centered at (19.1, 7.5) in the section.
 On x = 20 the opening runs from y = 7.0641101 to 7.9358899 mm.
 
-1. The [enclosed builder](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs)
+1. The [enclosed builder](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent.rs)
    measures −0.1 mm clearance and declines the profile. The single-chord
    builder requires one straight edge. This slot has two.
-2. The [general splitter](../../crates/solidgrad-booleans/src/pipeline.rs)
+2. The [general splitter](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/pipeline.rs)
    finds both vertical intersections. It also sends the lines y = 6.5
    and 8.5 across the full cap width. The actual straight rails run
    only from x = 13.1 to 19.1. The selected cap pieces leave the entire
@@ -31,7 +31,7 @@ On x = 20 the opening runs from y = 7.0641101 to 7.9358899 mm.
    of boundary. Sewing preserves that discrepancy.
 3. Change only the shift to 6.0001 mm (`wall-12`). The side retains
    even the strip between y = 7.4858582 and 7.5141418. Two wall pieces
-   and a cylinder now share each generator. The [validity checks](../../crates/solidgrad-booleans/src/validate.rs)
+   and a cylinder now share each generator. The [validity checks](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/validate.rs)
    reject this nonmanifold edge. The earlier case fails on exposed stock.
 
 ## Denominators

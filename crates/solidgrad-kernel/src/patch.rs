@@ -530,6 +530,13 @@ impl Patch {
         std::mem::take(&mut self.fresh)
     }
 
+    /// Edges with a triangle on one side only.
+    pub fn rims(&self) -> Vec<Way> {
+        let mut out = self.edges();
+        out.retain(|e| !self.is_inner(*e));
+        out
+    }
+
     /// Whether this edge still has a triangle on both sides.
     pub fn is_inner(&self, edge: Way) -> bool {
         self.left.contains_key(&edge) && self.left.contains_key(&back(edge))

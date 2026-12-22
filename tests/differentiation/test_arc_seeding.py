@@ -35,16 +35,3 @@ def test_semicircle_on_edge(depth, reverse, notch):
     assert float(volume.detach()) == pytest.approx(area*abs(depth), rel=.01)
     assert gradient.tolist() == pytest.approx(
         [sign*math.pi*1.4*abs(depth), 0., math.copysign(area, depth)], rel=.01, abs=1e-9)
-
-
-@pytest.mark.parametrize("vary_angle", [True, False])
-def test_unverified_wall_keeps_probes(vary_angle):
-    m = dc.Model()
-    x = m.param("x", .2)
-    angle = x if vary_angle else 0.
-    path = m.sketch().move_to(0., 0.).line_to(2., 0.)
-    path.arc_to(2.*dc.sin(angle), 2.*dc.cos(angle), center=(0., 0.))
-    direction = 3. if vary_angle else (x, 0., 3.)
-    p = m.compile(path.close().extrude(direction))
-    stats = p.capture([.2]).analytical_seeding_stats()
-    assert stats["local_probe_steps"] == 1 and not stats["full_fallback_params"]

@@ -22,7 +22,7 @@ offset. On `junction-30` at 48 segments and −0.000020 mm offset, node
 0.004479 mm. The whole-arc control failed at node 80 with the same
 distance. All 40 distance failures began at boundary nodes.
 
-The [replay check](../../crates/solidgrad-core/src/diff/slot_replay.rs)
+The [replay check](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff/slot_replay.rs)
 runs only on a distance refusal for a retained transverse cut. It
 keeps the global 0.001 mm guard. It resolves native keys inside each
 build and compares the ordered stock planes, ends of retained stock
@@ -45,7 +45,7 @@ without retained history still refuse the larger moves.
 The eight connectivity switches occurred on the 128 grid. The 16
 B-rep changes added a short arc face. Reverse edits gave the same
 decisions. All 192 endpoint self-checks passed after replay attempts.
-The [Rust regression](../../crates/solidgrad-core/tests/slot_history.rs)
+The [Rust regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
 also exercises captures without history.
 
 An additional [64 posed edits](https://github.com/lassiiter/solidgrad-benchmarks/blob/0bfec9e3ff5f450cc5e68bfaaba5dfbfdd1092b5/results/architecture/a6-replay-dacdaf15/poses.jsonl)

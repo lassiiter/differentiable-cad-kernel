@@ -65,7 +65,7 @@ differentiation was required.
 ## Accuracy and tradeoffs
 
 The [paired audit](https://github.com/lassiiter/solidgrad-benchmarks/blob/7518ea2eef4f48042def6c09defe9c9fde28b2a7/results/architecture/a6-stations-d25265e2/summary.json) uses all ten properties
-and the [original normalization](../kernel-targets.md#translated-slot-inertia).
+and the [original normalization](../history/kernel-targets.md#translated-slot-inertia).
 Each row reports failures per built program. Poses and rotations
 are synthetic development probes on the same 20 hard cuts.
 

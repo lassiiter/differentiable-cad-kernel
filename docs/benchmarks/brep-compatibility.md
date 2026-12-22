@@ -9,7 +9,7 @@ and the [archive manifest](https://github.com/lassiiter/solidgrad-benchmarks/blo
 
 ## Compatibility checks
 
-The [Rust checks](../../crates/solidgrad-core/tests/brep_compatibility.rs)
+The [Rust checks](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/brep_compatibility.rs)
 use both import paths for one object, including struct literals.
 They load the serialized A0 shared-tool program, save and load it again,
 then build at (radius, x) = (1.5, 4) and (1.2, 5.5) mm. After discarding
@@ -38,7 +38,7 @@ The table shows topology counts and the first 12 digits of each STEP SHA-256.
 
 ## Construction identity and replay
 
-The [identity test](../../crates/solidgrad-brep/src/identity.rs) reused a
+The [identity test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-brep/src/identity.rs) reused a
 single face key across two arenas and 256 additional operations on four
 threads. All parallel operation IDs were distinct. Existing stale-reference
 and coincident-motion checks also passed.

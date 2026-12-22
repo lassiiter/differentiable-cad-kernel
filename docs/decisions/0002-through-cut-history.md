@@ -8,7 +8,7 @@ establishes how a face was constructed.
 
 ## Decision
 
-Offer [an opt-in exact difference](../../crates/solidgrad-booleans/src/history.rs)
+Offer [an opt-in exact difference](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history.rs)
 in the Boolean crate. Run the existing operation once. Keep a separate map
 for each operand. On a split replace the parent with its children, carrying
 the original input face through subsequent splits. At sewing, consume the
@@ -30,7 +30,7 @@ candidate parents.
 
 ## Follow the rim through construction
 
-The [rim record](../../crates/solidgrad-booleans/src/history/rim.rs)
+The [rim record](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history/rim.rs)
 uses the actual plane–cylinder circle passed to the cap splitter. Check that
 the cutter splitter received the same center and radius on the selected
 wall. Order the two circles by axial parameter and keep the tool limits,
@@ -58,7 +58,7 @@ count.
 [Program::build_with_history](../../crates/solidgrad-core/src/program.rs)
 uses the ordinary graph walk. Each reached difference records its history
 inside the same reported operation that propagates naming and degradation.
-The [build](../../crates/solidgrad-core/src/program/history.rs) owns the
+The [build](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/history.rs) owns the
 solids and the operation records and borrows the authored program.
 A query must first prove that a source belongs to this operation. Only
 then can the DAG operand establish which solid owns its key. Rotation and
@@ -68,7 +68,7 @@ a scoped output reference. Never substitute another node with the same
 center, surface or persistent name.
 
 The second cut can replace both caps and rebuild their loops. The
-[existing bore walls](../../crates/solidgrad-booleans/src/history/wall.rs)
+[existing bore walls](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history/wall.rs)
 survive intact. Track their half-edges through the stock copy map. Verify
 positions, ownership, traversal on both sides, reciprocal mates and
 the two seam edges after repair. Follow the new twins back to each
@@ -79,13 +79,13 @@ Keep old and new references separate even if the arena reuses a slot.
 
 This prototype represents a retained or discarded fragment with one input
 face. General merges, generated surfaces, persistent naming and derivative
-validity require additional information. The [composition tests](../../crates/solidgrad-core/tests/shared_tool_history.rs)
+validity require additional information. The [composition tests](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/shared_tool_history.rs)
 exercise independent bores on a plate. A rigid placement of the stock
 between cuts requires a rule for transforming earlier circles and points.
 Rim composition refuses that case. The gradient paths still use the
 existing implementation. See the [measurements](../benchmarks/shared-tool-history.md).
 
-Run the [history regressions](../../crates/solidgrad-booleans/tests/through_cut_history.rs)
+Run the [history regressions](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/tests/through_cut_history.rs)
 with `cargo test --release --locked -p solidgrad-booleans --test through_cut_history`.
 Compare against the ordinary operation, exercise edits and repeated cuts,
 and check both the disjoint shortcut and an exact-mode refusal.

@@ -54,8 +54,10 @@ pub fn helix(feature: &str, tube: Var, radius: Var, height: Var, turns: Var) -> 
     let one = || Var::from(1.0);
     if turns.v == 0.0 {
         // A straight bar. Which way it starts to bend depends on the sign.
-        let mut out = cylinder(feature, tube, height)?;
-        out = out.moved([0.0, 0.0, 1.0], zero(), [radius, zero(), zero()]);
+        let down = height.v < 0.0;
+        let foot = if down { height.clone() } else { zero() };
+        let mut out = cylinder(feature, tube, if down { -height } else { height })?;
+        out = out.moved([0.0, 0.0, 1.0], zero(), [radius, zero(), foot]);
         let bends = turns.d.iter().enumerate().filter(|(_, d)| **d != 0.0);
         let names = [0, 1].map(|s| out.surfaces[s].name.clone());
         out.kinks.extend(bends.map(|(parameter, _)| Kink {

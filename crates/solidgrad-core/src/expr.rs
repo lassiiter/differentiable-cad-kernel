@@ -1,36 +1,102 @@
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
-use tang::{Dual, Scalar};
 
 use crate::error::CoreError;
+
+/// A value and its derivative in one parameter.
+#[derive(Clone, Copy, Debug)]
+pub struct Dual {
+    pub real: f64,
+    pub dual: f64,
+}
+
+impl Dual {
+    fn new(real: f64, dual: f64) -> Self {
+        Self { real, dual }
+    }
+}
 
 /// Scalar expression tree evaluated natively in Rust for zero-GIL probe builds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Expr {
-    Const { value: f64 },
-    Param { index: usize },
-    Neg { a: Box<Expr> },
-    Add { a: Box<Expr>, b: Box<Expr> },
-    Sub { a: Box<Expr>, b: Box<Expr> },
-    Mul { a: Box<Expr>, b: Box<Expr> },
-    Div { a: Box<Expr>, b: Box<Expr> },
-    Pow { a: Box<Expr>, b: Box<Expr> },
-    Sin { a: Box<Expr> },
-    Cos { a: Box<Expr> },
-    Tan { a: Box<Expr> },
-    Asin { a: Box<Expr> },
-    Acos { a: Box<Expr> },
-    Atan { a: Box<Expr> },
-    Atan2 { y: Box<Expr>, x: Box<Expr> },
-    Exp { a: Box<Expr> },
-    Log { a: Box<Expr> },
-    Sqrt { a: Box<Expr> },
-    Abs { a: Box<Expr> },
-    Min { a: Box<Expr>, b: Box<Expr> },
-    Max { a: Box<Expr>, b: Box<Expr> },
-    Clamp { a: Box<Expr>, lo: Box<Expr>, hi: Box<Expr> },
+    Const {
+        value: f64,
+    },
+    Param {
+        index: usize,
+    },
+    Neg {
+        a: Box<Expr>,
+    },
+    Add {
+        a: Box<Expr>,
+        b: Box<Expr>,
+    },
+    Sub {
+        a: Box<Expr>,
+        b: Box<Expr>,
+    },
+    Mul {
+        a: Box<Expr>,
+        b: Box<Expr>,
+    },
+    Div {
+        a: Box<Expr>,
+        b: Box<Expr>,
+    },
+    Pow {
+        a: Box<Expr>,
+        b: Box<Expr>,
+    },
+    Sin {
+        a: Box<Expr>,
+    },
+    Cos {
+        a: Box<Expr>,
+    },
+    Tan {
+        a: Box<Expr>,
+    },
+    Asin {
+        a: Box<Expr>,
+    },
+    Acos {
+        a: Box<Expr>,
+    },
+    Atan {
+        a: Box<Expr>,
+    },
+    Atan2 {
+        y: Box<Expr>,
+        x: Box<Expr>,
+    },
+    Exp {
+        a: Box<Expr>,
+    },
+    Log {
+        a: Box<Expr>,
+    },
+    Sqrt {
+        a: Box<Expr>,
+    },
+    Abs {
+        a: Box<Expr>,
+    },
+    Min {
+        a: Box<Expr>,
+        b: Box<Expr>,
+    },
+    Max {
+        a: Box<Expr>,
+        b: Box<Expr>,
+    },
+    Clamp {
+        a: Box<Expr>,
+        lo: Box<Expr>,
+        hi: Box<Expr>,
+    },
 }
 
 impl Expr {
@@ -46,12 +112,10 @@ impl Expr {
         let val = match self {
             Expr::Const { value } => *value,
             Expr::Param { index } => {
-                *theta
-                    .get(*index)
-                    .ok_or(CoreError::ParamIndexOutOfBounds {
-                        index: *index,
-                        len: theta.len(),
-                    })?
+                *theta.get(*index).ok_or(CoreError::ParamIndexOutOfBounds {
+                    index: *index,
+                    len: theta.len(),
+                })?
             }
             Expr::Neg { a } => -a.eval(theta)?,
             Expr::Add { a, b } => a.eval(theta)? + b.eval(theta)?,
@@ -115,7 +179,7 @@ impl Expr {
     /// Returns `Ok(None)` at non-differentiable kinks (e.g. exact `Min`/`Max`/`Clamp`
     /// tie with differing branch slopes, `Abs(0)` with nonzero slope, `Sqrt(0)` with
     /// nonzero slope, or `Pow(0, p)` with `p < 1`) so callers can cleanly fall back.
-    pub fn eval_dual(&self, theta: &[f64], param_idx: usize) -> Result<Option<Dual<f64>>, CoreError> {
+    pub fn eval_dual(&self, theta: &[f64], param_idx: usize) -> Result<Option<Dual>, CoreError> {
         let res = match self {
             Expr::Const { value } => Dual::new(*value, 0.0),
             Expr::Param { index } => {
@@ -138,7 +202,7 @@ impl Expr {
                 ) else {
                     return Ok(None);
                 };
-                da + db
+                Dual::new(da.real + db.real, da.dual + db.dual)
             }
             Expr::Sub { a, b } => {
                 let (Some(da), Some(db)) = (
@@ -147,7 +211,7 @@ impl Expr {
                 ) else {
                     return Ok(None);
                 };
-                da - db
+                Dual::new(da.real - db.real, da.dual - db.dual)
             }
             Expr::Mul { a, b } => {
                 let (Some(da), Some(db)) = (
@@ -156,7 +220,7 @@ impl Expr {
                 ) else {
                     return Ok(None);
                 };
-                da * db
+                Dual::new(da.real * db.real, da.dual * db.real + da.real * db.dual)
             }
             Expr::Div { a, b } => {
                 let (Some(da), Some(db)) = (
@@ -168,7 +232,8 @@ impl Expr {
                 if db.real == 0.0 {
                     return Err(CoreError::NonFiniteValue("division by zero".into()));
                 }
-                da / db
+                let q = da.real / db.real;
+                Dual::new(q, (da.dual - q * db.dual) / db.real)
             }
             Expr::Pow { a, b } => {
                 let (Some(da), Some(db)) = (
@@ -201,13 +266,13 @@ impl Expr {
                 let Some(da) = a.eval_dual(theta, param_idx)? else {
                     return Ok(None);
                 };
-                da.sin()
+                Dual::new(da.real.sin(), da.dual * da.real.cos())
             }
             Expr::Cos { a } => {
                 let Some(da) = a.eval_dual(theta, param_idx)? else {
                     return Ok(None);
                 };
-                da.cos()
+                Dual::new(da.real.cos(), -da.dual * da.real.sin())
             }
             Expr::Tan { a } => {
                 let Some(da) = a.eval_dual(theta, param_idx)? else {
@@ -444,29 +509,6 @@ impl Expr {
             }
         }
     }
-}
-
-pub fn eval_vec3(exprs: &[Expr; 3], theta: &[f64]) -> Result<[f64; 3], CoreError> {
-    Ok([
-        exprs[0].eval(theta)?,
-        exprs[1].eval(theta)?,
-        exprs[2].eval(theta)?,
-    ])
-}
-
-pub fn eval_vec3_dual(
-    exprs: &[Expr; 3],
-    theta: &[f64],
-    param_idx: usize,
-) -> Result<Option<[Dual<f64>; 3]>, CoreError> {
-    let (Some(x), Some(y), Some(z)) = (
-        exprs[0].eval_dual(theta, param_idx)?,
-        exprs[1].eval_dual(theta, param_idx)?,
-        exprs[2].eval_dual(theta, param_idx)?,
-    ) else {
-        return Ok(None);
-    };
-    Ok(Some([x, y, z]))
 }
 
 pub fn collect_vec3(exprs: &[Expr; 3], used: &mut BTreeSet<usize>) {

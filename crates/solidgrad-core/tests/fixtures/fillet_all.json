@@ -1,1 +1,0 @@
-{"num_params": 2, "param_names": ["sx", "r"], "nodes": [{"op": "cube", "sx": {"op": "param", "index": 0}, "sy": {"op": "const", "value": 10.0}, "sz": {"op": "const", "value": 10.0}}, {"op": "fillet", "target": 0, "radius": {"op": "param", "index": 1}}], "output": 1}

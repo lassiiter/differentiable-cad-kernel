@@ -8,7 +8,7 @@ paths are unchanged.
 
 ## What the adapter differentiates
 
-[RecordedBuild::bind_rim](../../crates/solidgrad-core/src/program/rim_motion/parameters.rs)
+[RecordedBuild::bind_rim](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/parameters.rs)
 checks the original wall and cap identities, then uses a private copy
 of the parameters that actually produced them. It rejects a rim from a
 different evaluation even at identical input values. When a second hole
@@ -22,7 +22,7 @@ first. The plate normal and tool axis remain fixed, both tool ends
 must clear the plate and the grid and meridian must retain their roles.
 The rule covers rim positions. Other observations have their own domains.
 
-[Scalar linearization](../../crates/solidgrad-core/src/program/linear.rs)
+[Scalar linearization](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/linear.rs)
 records local partials for constants, parameters, negation, arithmetic
 and sine and cosine. Unary functions use dual numbers. A forward sweep
 propagates the requested rates. A reverse sweep sums the weighted
@@ -32,7 +32,7 @@ literal zero X and Y rotations. Variable tilt at zero is still unsupported.
 
 ## A cancellation failure
 
-The [regression](../../crates/solidgrad-core/tests/rim_parameters.rs)
+The [regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/rim_parameters.rs)
 sets the seam angle to `3a − b` degrees at `a = b = 0`. When the seam
 and grid meet, their witnesses require zero spin. The first implementation
 transposed this constraint into parameter coefficients. Distributing
@@ -53,7 +53,7 @@ general correlations may require a checked direction.
 
 ## Accuracy and work
 
-The [shared-tool controls](../../crates/solidgrad-core/tests/rim_motion.rs)
+The [shared-tool controls](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/rim_motion.rs)
 again compared 1,312 station velocities and four weighted contractions
 against the checked parameter loop. The results were byte-identical to
 the [local measurements](rim-motion.md#measurements). Each parameter
@@ -77,7 +77,7 @@ It checked position, spin, radius, plate height and a shared parameter
 with a central step of 1e-5. Velocity errors are Euclidean distances.
 Scalar errors are absolute. The CSV files include every sweep row.
 
-All [seven translation chains](../../crates/solidgrad-core/tests/trace_rim_motion.rs)
+All [seven translation chains](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_rim_motion.rs)
 used 200 implicit solves and 200 transposes, with zero derivative
 rebuilds, probes, seed visits or surface comparisons. At depths 1, 8,
 32 and 64 the scalar work was 2, 16, 64 and 128 steps **per direction**.

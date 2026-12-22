@@ -76,7 +76,7 @@ The focused run passed 64 Python and four instrumented Rust tests.
 The ordinary through-cut, shared tool and fillet checks matched A5.
 The [full regressions and cost checks](inertia-reverse.md) apply to
 the same code and were not rerun. No adOCCT or GPU comparison ran.
-This internal confirmation leaves the [independent evaluation](../kernel-targets.md#independent-evaluation)
+This internal confirmation leaves the [independent evaluation](../history/kernel-targets.md#independent-evaluation)
 open.
 
 From the benchmark repository at `27b75c6`, check the stored results

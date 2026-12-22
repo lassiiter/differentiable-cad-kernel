@@ -18,13 +18,13 @@ as rounding last. The largest vertex displacement was 1.31 × 10⁻¹³ or less.
 All 132 failed to bind a derivative. The output was a placement and the
 construction record belonged to the earlier fillet.
 
-The [recorded graph](../../crates/solidgrad-core/src/program/fillet_motion.rs)
+The [recorded graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/fillet_motion.rs)
 now follows rigid placements back to the owner. The original walls keep
 their signed identities. Later rotations carry the generating normals
 into the final frame, where the graph evaluates the rolling contact.
 A scale still stops binding. Replay across programs remains forbidden.
 
-The [order tests](../../crates/solidgrad-core/tests/construction_order.rs)
+The [order tests](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/construction_order.rs)
 use four fixed boxes, 16 seeded boxes and two poses of a side-10 cube
 with radius 4.9999. For each input, compare rounding before rotation
 or before translation against rounding last on three grids. All 132
@@ -39,7 +39,7 @@ comparisons passed. The table gives absolute maxima rounded upward.
 
 A separate test interleaves translation and two rotations that reuse
 angles, checking ten individual parameter directions. The
-[instrumented backward](../../crates/solidgrad-core/tests/trace_fillet_history.rs)
+[instrumented backward](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_fillet_history.rs)
 on a placed box checked 120 constraint rows and visited all four nodes
 in reverse order with zero probes, rebuilds or surface comparisons.
 
@@ -63,7 +63,7 @@ per-vertex weights across different programs.
 ## Slot placement before extrusion
 
 Placing the sketch first moved the arc directions. The previous
-[extrusion rule](../../crates/solidgrad-core/src/seed/extrude/arc.rs)
+[extrusion rule](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/extrude/arc.rs)
 used a numerical probe, preventing analytical moment gradients.
 For a fixed axis and a unit radial vector, projecting its rate onto
 the tangent gives the signed spin. Use it when both endpoints agree

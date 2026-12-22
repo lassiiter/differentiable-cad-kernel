@@ -13,11 +13,11 @@ construction failures, detailed below.
 ## How the cap stays paired
 
 The [old splitter](slot-wall.md) cut different lengths out of the cap
-and the side. The [profile builder](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
+and the side. The [profile builder](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs)
 now solves the circle and plane intersections once, checks each root
 against the directed arc, and uses the retained perimeter on both caps
 and all walls. The opening splits a stock face into two strips. One
-tool arc can also contribute two strips. [Construction history](../../crates/solidgrad-booleans/src/history/slot.rs)
+tool arc can also contribute two strips. [Construction history](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history/slot.rs)
 keeps a source face, output face and directed interval per strip.
 Reverse accumulation adds the contributions sharing a support.
 
@@ -49,7 +49,7 @@ were 4.55 × 10⁻¹² for values and 4.46 × 10⁻¹² for the four columns of
 the Jacobian. Inertia reverse rows and a signed loss agreed within
 4.46 × 10⁻¹² and 1.25 × 10⁻¹³. Aperture velocity and the position
 adjoint identity agreed within 4.55 × 10⁻¹² and 1.31 × 10⁻¹⁴.
-The [native trace](../../crates/solidgrad-core/tests/trace_slot_wall.rs)
+The [native trace](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_slot_wall.rs)
 and full replay recorded no derivative rebuilds, numerical probes
 or surface searches. The shared inertia pass visited each graph node
 once without forming moment columns.
@@ -111,4 +111,4 @@ shift derivative checks agree within 4.55 × 10⁻¹³ mm³ and
 1.36 × 10⁻¹² mm². The [follow-up study](slot-junction.md) resolves the 12 failures.
 These cases are distinct from physical tangency.
 Straight rail clipping, corner exits and multiple sides remain outside
-the [tested domain](../kernel-targets.md#slots-through-one-side-wall).
+the [tested domain](../history/kernel-targets.md#slots-through-one-side-wall).

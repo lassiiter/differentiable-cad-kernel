@@ -69,8 +69,14 @@ def test_trimmed_moments(reverse, gap, chord):
     torch.testing.assert_close(value, measured, rtol=1e-11, atol=1e-8)
 
 
-@pytest.mark.parametrize("depth,gap", [(6., .2), (12., 0.)])
-def test_refuse_incomplete_or_tangent_arc(depth, gap):
-    p = program(gap, False, depth=depth, tilt=0.)
+def test_blind_cut():
+    p = program(.2, False, depth=6., tilt=0.)
+    volume = p.plate_moments(p.initial_theta(dtype=torch.float64))[0].item()
+    # The tool starts one below the block, so it reaches five into it.
+    assert volume == pytest.approx(1200.-5.*math.pi*1.7**2/2.)
+
+
+def test_refuse_tangent_arc():
+    p = program(0., False, tilt=0.)
     with pytest.raises(dc.SolidGradError):
         p.plate_moments(p.initial_theta(dtype=torch.float64))

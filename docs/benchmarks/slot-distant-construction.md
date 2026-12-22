@@ -20,7 +20,7 @@ five distinct fixed-`EPS` world-coordinate checks (plus one tilted split-arc
 generator bug exposed by the unseen `seed 160` cohort):
 
 1. **Missing step-count factor in `resolved_step` trigger.** In
-   [tangent.rs](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs),
+   [tangent.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent.rs),
    `resolved_step` was only invoked when `ε · ‖c.center‖ > 10⁻⁹ · r`. On
    split-arc cuts at `x = 10⁶ mm` (`r = 1 mm`, `n = 8`, four arcs), single-chord
    roundoff (`2.22 × 10⁻¹⁰`) stayed below `10⁻⁹` so `resolved_step` skipped,
@@ -33,13 +33,13 @@ generator bug exposed by the unseen `seed 160` cohort):
    `10⁸`), generator lifts, `roof::block_bounds` (`10⁻⁸ mm` on tilted cubes),
    and notch root-on-plane residuals.
 3. **Unrefined arc step in slot trim history verification.** In
-   [slot.rs](../../crates/solidgrad-booleans/src/history/slot.rs),
+   [slot.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history/slot.rs),
    `SlotDraft::trim_points` computed `x = point(0) - c.center` and an
    unrefined first-chord `step`, amplifying quantization by `n` past the
    `10⁻⁸ mm` endpoint check and refusing mesh motion (`uncertified slot
    trim correspondence`) on recovered `10⁸ mm` cuts.
 4. **False exact-incidence risk at `10⁸ mm`.** In
-   [notch.rs](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs),
+   [notch.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs),
    when `1 ULP` (`1.49 × 10⁻⁸ mm`) exceeds `EPS = 10⁻⁹ mm`, cases `59`
    (`δ = −10⁻¹⁰`), `60` (`δ = 0`) and `61` (`δ = +10⁻¹⁰`) all quantize to
    `gap == 0.0` with `‖p − root‖ = 3.93 × 10⁻¹⁰ <= 10⁻⁹`, which would have
@@ -47,9 +47,9 @@ generator bug exposed by the unseen `seed 160` cohort):
    projection-roundoff guard.
 5. **Tilted distant section and split-arc generator checks.** On 3D-tilted
    operand-first cuts at `10⁶–10⁸ mm`, fixed `DIST = 10⁻⁸` and `ANG = 10⁻¹⁰`
-   in [trimmed.rs](../../crates/solidgrad-core/src/seed/plate/trimmed.rs)
+   in [trimmed.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate/trimmed.rs)
    rejected 19 of 32 tilted sections, and `d.cross(axis).norm() < 1e-9` in
-   [seam.rs](../../crates/solidgrad-diff/src/seam.rs) rejected the shared
+   [seam.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/seam.rs) rejected the shared
    vertical generator on three tilted split-arc cuts, dropping the tool's
    spin (`1.97 × 10⁻² mm/deg` angle velocity error).
 
@@ -57,13 +57,13 @@ generator bug exposed by the unseen `seed 160` cohort):
 
 - Added componentwise binary64 quantization helpers `projected_roundoff(a, b, dir)`
   and `coord_excess(err, a, b, extra)` in
-  [arc_opening.rs](../../crates/solidgrad-booleans/src/arc_opening.rs) and
+  [arc_opening.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening.rs) and
   applied them across
-  [tangent.rs](../../crates/solidgrad-booleans/src/arc_opening/tangent.rs),
-  [notch.rs](../../crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs),
-  [slot.rs](../../crates/solidgrad-booleans/src/history/slot.rs),
-  [roof.rs](../../crates/solidgrad-booleans/src/roof.rs) and
-  [trimmed.rs](../../crates/solidgrad-core/src/seed/plate/trimmed.rs).
+  [tangent.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent.rs),
+  [notch.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening/tangent/notch.rs),
+  [slot.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/history/slot.rs),
+  [roof.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/roof.rs) and
+  [trimmed.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate/trimmed.rs).
   Because bounds scale strictly per coordinate by `|dir_k| · max(|a_k|, |b_k|)`,
   near-origin geometry and untranslated axes retain the exact `10⁻⁹`/`10⁻⁸`
   floors with zero loosening. Stock, tool and solved intersections remain in
@@ -75,7 +75,7 @@ generator bug exposed by the unseen `seed 160` cohort):
   certified when `projected_roundoff(origin, p, normal) > EPS`, preserving
   refusals on `59, 60, 61` while leaving `x ≤ 10⁵ mm` exact junctions unchanged.
 - Propagated componentwise endpoint roundoff through `d × axis` in
-  `shared_meridian` ([seam.rs](../../crates/solidgrad-diff/src/seam.rs)),
+  `shared_meridian` ([seam.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/seam.rs)),
   restoring split-arc angular velocity on tilted distant cuts (`1.97 × 10⁻²`
   → `3.58 × 10⁻⁸` relative).
 
@@ -125,9 +125,9 @@ Raw local outputs are retained under ignored `target/review/v1.160/`
   checks passed (`worst ratio to limit = 0.859`) and all **30 / 30** A5 Rust
   heap checks passed with **0-byte delta** (`[0, 0] B`, `residual_bad = 0`,
   `mesh/moment_diff = 0`). Rust passed **1,321** default tests with 5 ignored
-  (+3 permanent regressions in [arc_opening.rs](../../crates/solidgrad-booleans/src/arc_opening.rs),
-  [seam.rs](../../crates/solidgrad-diff/src/seam.rs) and
-  [slot_history.rs](../../crates/solidgrad-core/tests/slot_history.rs)),
+  (+3 permanent regressions in [arc_opening.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/arc_opening.rs),
+  [seam.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/seam.rs) and
+  [slot_history.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)),
   5/5 `architecture-trace` tests and 2/2 void STEP tests (7 round trips).
   Python `pytest` passed **1,253** with 18 skips. OCCT revolved solids passed
   30/30 solids and 42/42 rates. `audit_ops.py` passed 19/19 operations.

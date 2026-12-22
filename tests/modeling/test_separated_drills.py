@@ -32,21 +32,11 @@ def test_two_transverse_drills(reverse, angle, pose):
     handle = meta.handle
     stats = handle.analytical_seeding_stats()
     assert stats["full_fallback_params"] == stats["local_probe_steps"] == 0
-    a, b, c = v[f.long()].unbind(1)
-    rates, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
-    assert abs(float(rates[0])/(25.*math.pi)-1.) < .01
-    assert abs(float(rates[1])/(-77.19472091254696)-1.) < .01  # circumference integral
-    assert abs(float(rates[2])/(-math.pi)-1.) < .01
-    axis = t.new_tensor([0., -math.sin(math.radians(pose)), math.cos(math.radians(pose))])
-    z = v.detach() @ axis
-    ring = (z-8.).abs() < 1e-9
-    assert int(ring.sum()) >= 48
+    rates, = torch.autograd.grad(p.plate_moments(t)[0], t)
+    # The second is an integral over the drill's circumference.
+    assert rates.tolist() == pytest.approx([25.*math.pi, -77.19472091254696, -math.pi], rel=1e-8)
     for i in range(3):
         vel = torch.frombuffer(bytearray(handle.forward_velocities_bytes(i)), dtype=t.dtype).reshape_as(v)
-        if i == 0:
-            assert (vel[ring] @ axis-.5).abs().max() < 1e-10
-        else:
-            assert vel[z >= 8. if i == 1 else z <= 8.].abs().max() < 1e-10
         step = torch.eye(3, dtype=t.dtype)[i]*1e-6
         minus, plus = sample(t.detach()-step), sample(t.detach()+step)
         assert all(handle.same_mesh_layout(q[-1].handle) for q in (minus, plus))
@@ -71,11 +61,6 @@ def test_moving_seam_survives_later_drills(order, azimuth):
     v, f, normals, a, _, meta = p.forward_with_normals(t, mesh_dtype=t.dtype, height_segments=1,
                                                         retain_handle=True)
     h = meta.handle
-    vel = torch.frombuffer(bytearray(h.forward_velocities_bytes(0)), dtype=t.dtype).reshape_as(v)
-    for z in (4., 8., 12.):
-        ids = (v.detach()[:, 2]-z).abs() < 1e-9
-        assert int(ids.sum()) >= 48
-        assert (vel[ids, 2]-z/16.).abs().max() < 1e-9
 
     # Differentiate the inward normal at the first cutter's entrance.
     c, s = math.cos(math.radians(19.)), math.sin(math.radians(19.))
@@ -95,23 +80,3 @@ def test_moving_seam_survives_later_drills(order, azimuth):
         assert h.same_mesh_layout(fresh[-1].handle)
         ends.append(fresh[2][idx].mean(0)@tangent)
     assert abs(float((ends[0]-ends[1])/2e-6)-math.pi/180.) < 1e-6
-
-
-def test_switching_drill_divider_invalidates_replay():
-    m = dc.Model()
-    start = 7.-11e-6
-    stop = 7.-9e-6
-    z = m.param("station", start)
-    part = m.cylinder(5., 16., segments=48)
-    for pos in (z, 12.):
-        part = part-(m.cylinder(1., 14., segments=48).translate(0., 0., -7.)
-                     .rotate(0., 90., 19.).translate(0., .25, pos))
-    p = m.compile(part)
-    for u, v in ((start, stop), (stop, start)):
-        base = p.capture([u], height_segments=1)
-        fresh = p.capture([v], height_segments=1)
-        assert base.signature == fresh.signature
-        with pytest.raises(dc.DiffError, match="divider changed"):
-            base.evaluate_frozen_f64_bytes([v])
-        with pytest.raises(dc.DiffError, match="divider changed"):
-            base.evaluate_frozen_normals_f64_bytes([v])

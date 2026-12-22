@@ -9,15 +9,14 @@ Rebuild the extension after native changes and restart Python.
 ```bash
 cargo test --release --locked --no-fail-fast
 maturin develop --release --locked --uv
-python -m pytest -q -rs tests
+python -m pytest -n auto -q -rs tests
 python scripts/check_repository.py
 ```
 
 For a fast iteration, run the owning crate or Python test directory first.
-For example, use `cargo test --release --locked -p solidgrad-diff --test rational`
+For example, use `cargo test --release --locked -p solidgrad-kernel --test parts`
 and `python -m pytest -q tests/differentiation`. Install CadQuery for the
-full Python suite. The optional solver tests need a separate build with
-`--features extension-module,joined-bore-study`. Live rendering needs CUDA
+full Python suite. Live rendering needs CUDA
 and nvdiffrast. Report skips and explain their scope.
 
 ## Where changes belong
@@ -42,7 +41,6 @@ requires an explicit policy review. Keep run archives in
 ## Test tiers
 
 Pull requests and main pushes run the core Rust and installed-wheel suites
-on Linux and Windows. Scheduled Linux validation also checks revolved solids
-and cavity STEP exchange. A manual dispatch adds pinned benchmark verification
-and adOCCT report replay. Regenerating the independent adOCCT measurements
+on Linux and Windows. Scheduled Linux validation also checks revolved solids.
+A manual dispatch adds pinned benchmark verification and adOCCT report replay. Regenerating the independent adOCCT measurements
 requires the [optional native build](validation/adocct/README.md).

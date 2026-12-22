@@ -11,7 +11,7 @@ from solidgrad import _solidgrad as _dcad
 __all__ = [*_exports, "DcadError"]
 _sys.modules[__name__ + "._dcad"] = _dcad
 for _name in ("cad", "expr", "autograd", "export", "optim", "sim", "transforms",
-              "mesh_frame", "_extrusion", "_joined"):
+              "mesh_frame", "_extrusion"):
     _module = _import_module("solidgrad." + _name)
     globals()[_name] = _module
     _sys.modules[__name__ + "." + _name] = _module

@@ -8,14 +8,14 @@ A4 checkpoint. The full mesh and continuous moments remain separate.
 
 ## Traversal and validity
 
-[RecordedBuild::rim_graph](../../crates/solidgrad-core/src/program/rim_motion/graph.rs)
+[RecordedBuild::rim_graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/graph.rs)
 uses the reached program nodes in construction order. Each cut owns the two
 rims created there, including their final station indices after later cuts.
 The reverse pass handles the later cut first. Its cap weights flow back
 through the earlier plate. The two cutter placements contribute separately
 to one cylinder before the radius is differentiated.
 
-The [scalar program](../../crates/solidgrad-core/src/program/linear.rs)
+The [scalar program](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/linear.rs)
 shares repeated expressions by operator and ordered inputs within a build.
 Parameter identity matters even when the current values agree. Direct
 parameter reads use existing slots. The expression lookup table is
@@ -32,7 +32,7 @@ correctly admitted a direction that became incompatible at the second.
 
 ## Work and numerical checks
 
-The [trace](../../crates/solidgrad-core/tests/trace_rim_motion.rs)
+The [trace](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_rim_motion.rs)
 visited graph nodes 0 through 5 once in order and once in reverse.
 The four local adapters previously bound cylinder 0 four times, with
 two bindings each through placements 1 and 2. Both paths still solve
@@ -53,7 +53,7 @@ placements plus the initial translation, cylinder, cube and cut, unchanged
 for 1, 8, 32 and 64 parameters. The per-rim path traverses both chains of
 64 offset additions. These counts exclude parameter vector allocation.
 
-The [shared-tool sweep](../../crates/solidgrad-core/tests/rim_motion.rs)
+The [shared-tool sweep](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/rim_motion.rs)
 retained all 19 configurations and three perturbation sizes. All 18,642
 station velocities matched the local path exactly. The weighted errors
 below are absolute differences for one scalar loss across four rims.
@@ -67,7 +67,7 @@ below are absolute differences for one scalar loss across four rims.
 The [grid change](rim-motion.md#measurements) at case 14 and step 1e-4
 still prevents a pointwise central comparison. The analytic and adjoint
 checks ran there. The checked mesh reference reproduced all 1,312 station
-comparisons and four contractions from A3. The [rotating offset cutter](../../crates/solidgrad-core/tests/rim_parameters.rs)
+comparisons and four contractions from A3. The [rotating offset cutter](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/rim_parameters.rs)
 also matched the five fresh weighted derivatives within 2.65e-9.
 
 ## Paired measurements

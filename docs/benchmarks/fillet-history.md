@@ -8,10 +8,10 @@ fillet derivative to the shared reverse pass remains open.
 
 ## What survives construction
 
-The [planar builder](../../crates/solidgrad-fillet/src/fillet_planar.rs)
-and [corner builder](../../crates/solidgrad-fillet/src/trim.rs) record
+The [planar builder](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-fillet/src/fillet_planar.rs)
+and [corner builder](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-fillet/src/trim.rs) record
 origins at face creation. Each key belongs to one operation and arena.
-The [verifier](../../crates/solidgrad-fillet/src/history.rs) checks the
+The [verifier](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-fillet/src/history.rs) checks the
 final shell after pairing half-edges.
 
 | Generated geometry | Recorded inputs and checks |
@@ -21,7 +21,7 @@ final shell after pairing half-edges.
 | 8 spheres | Corner and three walls in trim order, offset center, pole and meridian |
 | 24 welded vertices | Original wall and corner, final vertex shared by a plane, two strips and a sphere |
 
-The [program](../../crates/solidgrad-core/src/program/history.rs) returns a
+The [program](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/history.rs) returns a
 record only for a verified box fillet. A successful cylinder blend retains
 its solid and reports unsupported history. A failed construction returns
 the build error. Keys from another evaluation fail lookup even when the
@@ -30,7 +30,7 @@ and a displaced trim.
 
 ## Geometry controls
 
-The [regression](../../crates/solidgrad-core/tests/fillet_history.rs)
+The [regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fillet_history.rs)
 uses four fixed and 16 seeded boxes with translation, rotation and size
 changes. All 20 matched the ordinary topology signature, 416 frozen
 positions, 828 triangles, corner data, attribute indices and face IDs.
@@ -46,16 +46,16 @@ needs separate validity tests.
 
 ## What backward still does
 
-The [A0 fixture](../../crates/solidgrad-core/tests/fixtures/fillet_all.json)
+The [A0 fixture](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fixtures/fillet_all.json)
 has width 10 and radius 1.5. At 24 circle and two height segments it has
 24 topological vertices and 392 surface UV samples. The existing
-[seed rule](../../crates/solidgrad-core/src/seed/fillet.rs) checks all six
+[seed rule](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/fillet.rs) checks all six
 walls for each of 26 output surfaces and each of two inputs. This bypasses
 the general surface comparison counter. The new counter measures 312
 wall tests on first backward and zero on cached backward. Each pass
 performs two contractions and 240 dependent constraint checks.
 
-The [low-level test](../../crates/solidgrad-core/tests/trace_fillet_history.rs)
+The [low-level test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_fillet_history.rs)
 changes one sphere radius at a time with zero loss weights. Unchecked
 contraction returns zero in every case. Checked contraction rejects all
 eight incompatible directions. This exercises the checked primitive

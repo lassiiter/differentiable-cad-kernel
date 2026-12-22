@@ -91,7 +91,7 @@ at 31° with translations of (x, −2x, 3x) before rotation and x
 equal to 10⁸ or 10⁹ mm. OpenCASCADE accepted all 40 as valid.
 The scoped change retains all earlier measurements, including an
 existing inversion at 73° and x equal to 10⁸ mm. Resolve this
-[orientation failure](../kernel-targets.md#tilted-cylinder-orientation)
+[orientation failure](../history/kernel-targets.md#tilted-cylinder-orientation)
 before broadening the precision change.
 
 ## Regression checks and cost

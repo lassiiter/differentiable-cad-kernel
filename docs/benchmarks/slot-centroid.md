@@ -32,13 +32,13 @@ of 1.13722 × 10⁻⁷ in radius units. Across 24 comparisons the maximum
 absolute residual was 3.40 × 10⁻¹⁴.
 
 Transposing the rounded velocity would preserve the inaccurate
-placed tensor. Instead the [capture](../../crates/solidgrad-core/src/diff.rs)
+placed tensor. Instead the [capture](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff.rs)
 walks back through final translations and keeps rotations and both
-operands in their evaluated frames. The [forward derivative](../../crates/solidgrad-core/src/seed.rs)
+operands in their evaluated frames. The [forward derivative](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed.rs)
 validates the full program and reads the surface motion at that earlier
-node. The [reverse graph](../../crates/solidgrad-core/src/program/inertia.rs)
+node. The [reverse graph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia.rs)
 binds to the same section and still visits the final shift nodes.
-[Shared parameters](../../crates/solidgrad-core/tests/slot_history.rs)
+[Shared parameters](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)
 retain their shape contributions. Inference stores just the six
 values before releasing the intermediate solid. The placed mesh
 must still pass closure. The mesh, first moments and exports retain

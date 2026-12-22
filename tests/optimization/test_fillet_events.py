@@ -38,10 +38,12 @@ def test_contact_restores_state_then_accepts_a_shorter_step(ratio):
     base = p.capture(t)
     extra = torch.ones(1, dtype=t.dtype, requires_grad=True)
     calls = []
+    x = torch.frombuffer(bytearray(base.vertices_f64_bytes()), dtype=t.dtype).reshape(-1, 3)[:, 0]
+    rim = int((x - 4.9999).abs().argmin())
 
     def loss(v, faces, meta):
-        calls.append(v[0, 0].item())
-        return (v[0, 0] - 6.).square() + extra.square().sum()
+        calls.append(v[rim, 0].item())
+        return (v[rim, 0] - 6.).square() + extra.square().sum()
 
     solver = sg.TrustRegionAdam(
         p, lr=0.001, max_backtracks=2, max_loss_ratio=ratio,

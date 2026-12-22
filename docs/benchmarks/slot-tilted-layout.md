@@ -12,7 +12,7 @@ across three resolutions (`seed 159`, 144 cases) also passed **144/144**.
 ## Why fresh layouts switched
 
 Inspecting the 192 baseline stencils and 48 oblique cases isolated two
-independent causes in [solidgrad-tessellate](../../crates/solidgrad-tessellate/src/lib.rs):
+independent causes in [solidgrad-tessellate](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/lib.rs):
 
 1. **Cylindrical wall row loss and zipper diagonal flips.** On tilted
    walls translated by `10⁷–10⁸ mm`, world-coordinate rounding creates
@@ -95,8 +95,8 @@ Raw local outputs are retained under ignored `target/review/v1.159/`
   **30/30** A5 Rust heap checks passed with **0-byte delta** across all
   ten workloads (`delta range = [0, 0] B`, `residual_bad = 0`).
   Rust passed **1,318** default tests with 5 ignored (+3 permanent
-  regressions in [lib.rs](../../crates/solidgrad-tessellate/src/lib.rs)
-  and [slot_history.rs](../../crates/solidgrad-core/tests/slot_history.rs)),
+  regressions in [lib.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/lib.rs)
+  and [slot_history.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)),
   5/5 `architecture-trace` tests and 2/2 void STEP tests (7 round trips).
   Python `pytest` passed **1,253** with 18 skips (5 CUDA/nvdiffrast, 13
   optional `joined-bore-study`). OCCT revolved solids passed 30/30 solids

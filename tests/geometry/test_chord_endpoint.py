@@ -5,7 +5,7 @@ import math
 import pytest
 import torch
 
-from tests.geometry.test_rim_clearance import cut
+from tests.geometry.test_half_disc_cuts import cut
 
 
 @pytest.fixture(params=[(k, w) for k in (.5, 1., 3.) for w in (False, True)])
@@ -56,7 +56,7 @@ def test_step_orientation(endpoint, tmp_path):
 
 @pytest.mark.parametrize("reverse", [False, True])
 def test_close_subdivision_keeps_chord_on_both_caps(reverse):
-    from tests.geometry.test_rim_clearance import vectors
+    from tests.geometry.test_half_disc_cuts import vectors
 
     k = .5
     angle = math.radians(21.)
@@ -89,7 +89,7 @@ def test_close_subdivision_keeps_chord_on_both_caps(reverse):
 @pytest.mark.parametrize("offset,j,step", [(.0005, 0, .00015), (1e-5, 1, -2.5e-7)])
 def test_chord_replay_tracks_the_active_wall_crossing(reverse, offset, j, step):
     import solidgrad as dc
-    from tests.geometry.test_rim_clearance import vectors
+    from tests.geometry.test_half_disc_cuts import vectors
 
     k = .5
     gap = -k*(1.7*(1.-math.cos(math.radians(21.)))+offset)
@@ -117,7 +117,7 @@ def test_chord_replay_tracks_the_active_wall_crossing(reverse, offset, j, step):
 @pytest.mark.parametrize("reverse", [False, True])
 @pytest.mark.parametrize("scale,shift", [(.75, .5936987215491305), (1.1, -.4834328897860892)])
 def test_three_planes_exclude_nearby_circle(scale, shift, reverse):
-    from tests.geometry.test_rim_clearance import vectors
+    from tests.geometry.test_half_disc_cuts import vectors
 
     angle = math.radians(16.)
     advance = .0003*math.sin(angle)*math.cos(angle)
@@ -151,7 +151,7 @@ def test_three_planes_exclude_nearby_circle(scale, shift, reverse):
     (.45, 24., -.23333480494684433, .00008005919089585),
 ])
 def test_weld_keeps_both_planar_corners(scale, angle, shift, advance):
-    from tests.geometry.test_rim_clearance import vectors
+    from tests.geometry.test_half_disc_cuts import vectors
 
     a = math.radians(angle)
     gap = -(1.7*scale*(1.-math.cos(a))+advance)
@@ -183,7 +183,7 @@ def test_weld_keeps_both_planar_corners(scale, angle, shift, advance):
 @pytest.mark.parametrize("reverse", [False, True])
 def test_distinct_lower_arc_ends(scale, reverse):
     import solidgrad as dc
-    from tests.geometry.test_rim_clearance import vectors
+    from tests.geometry.test_half_disc_cuts import vectors
 
     a = math.radians(21.)
     c, s = math.cos(a), math.sin(a)
@@ -221,16 +221,6 @@ def test_distinct_lower_arc_ends(scale, reverse):
         h.evaluate_frozen_f64_bytes([r, x+2e-5*scale])
 
 
-def test_inconsistent_wall_corner_stays_unsupported(endpoint):
-    import solidgrad as dc
-
-    # Only exact contact places both planes and the cylinder at one vertex.
-    p, t, *_ = endpoint
-    with pytest.raises(dc.DiffError, match="implicit vertex system inconsistent"):
-        p.capture(t, circle_segments=48).forward_velocities_bytes(0)
-
-
-
 @pytest.mark.parametrize("reverse", [False, True])
 @pytest.mark.parametrize("scale,shift,gap", [
     (.6, -.4557721150877371, -.1645811808127058),
@@ -239,7 +229,7 @@ def test_inconsistent_wall_corner_stays_unsupported(endpoint):
     (1.4, -.6497511023953371, -.3840730754637236),
 ])
 def test_short_cap_edge_keeps_the_trim_and_replays(scale, shift, gap, reverse):
-    from tests.geometry.test_rim_clearance import vectors
+    from tests.geometry.test_half_disc_cuts import vectors
 
     p = cut(gap, reverse, scale=scale, shift=shift, angle=-33.)
     t = p.initial_theta(dtype=torch.float64)
@@ -267,7 +257,7 @@ def test_short_cap_edge_keeps_the_trim_and_replays(scale, shift, gap, reverse):
 def test_off_center_chord_interpolation_and_replay(mirror, reverse):
     """A chord away from the diameter moves with both radius and center."""
     import solidgrad as dc
-    from tests.geometry.test_rim_clearance import vectors
+    from tests.geometry.test_half_disc_cuts import vectors
 
     sign = -1. if mirror else 1.
     a, mid, b = (sign*math.radians(q) for q in (-21., 50., 125.))

@@ -22,10 +22,10 @@ The peak occurred while matching and evaluating the points.
    and any merged arc indices. Keep the output solid and release
    the rest of the edited build. Live heap before matching fell to
    23,384 bytes. A distance refusal still requires [checking both
-   traversals and the original stations](../../crates/solidgrad-core/src/diff/slot_replay.rs).
+   traversals and the original stations](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff/slot_replay.rs).
    Ordinary calls without history now borrow the output B-rep and
    avoid cloning it.
-2. After resolving all faces, [release the temporary anchor lists](../../crates/solidgrad-tessellate/src/frozen.rs)
+2. After resolving all faces, [release the temporary anchor lists](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-tessellate/src/frozen.rs)
    before allocating the vertex grid and output mesh. This helps
    the denser ordinary meshes. The recovered edits peak during
    the fresh tessellation, after the first evaluation has returned.
@@ -46,7 +46,7 @@ with the original tessellator.
 | 16 changed B-reps | 96,183 | 91,927 | 91,927 | 91,927 |
 
 Both ordinary outputs are below the earlier 96,011-byte baseline.
-All eight [heap limits](../kernel-targets.md#slot-replay-cost) passed.
+All eight [heap limits](../history/kernel-targets.md#slot-replay-cost) passed.
 
 Each time in µs is the median across cases of 11 warmed calls per
 case. Runs alternated which revision went first in each block of six
@@ -65,7 +65,7 @@ shared CPU.
 ## Safety and coverage
 
 - Each position or normal call built one edited solid. The
-  [trace test](../../crates/solidgrad-core/tests/trace_slot_wall.rs)
+  [trace test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_slot_wall.rs)
   checks both outputs and rollback. The 40 ordinary successes and
   16 topology refusals did no fresh tessellation. Each of the other
   40 required one. The 64 additional poses retained 55 successes,

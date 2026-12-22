@@ -3,15 +3,15 @@
 [Kernel ec5df08a](https://github.com/lassiiter/solidgrad/tree/ec5df08a9a444e6f22c42101f0cf156a94c47733)
 uses [construction history](fillet-history.md) for the frozen position
 derivative of a box rounded on every edge. The opt-in Rust graph shares
-[program traversal](../../crates/solidgrad-core/src/program/traversal.rs)
-and [scalar differentiation](../../crates/solidgrad-core/src/program/linear.rs)
+[program traversal](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/traversal.rs)
+and [scalar differentiation](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/linear.rs)
 with the plate examples. The ordinary Python capture still uses the checked
 parameter loop. The [evidence archive](https://github.com/lassiiter/solidgrad-benchmarks/tree/4c9e49c4dbc9ff76f69a422cfe6ebcd5ad2e6315/results/architecture/a5-motion-ec5df08a)
 includes the failures that motivated a fix to both paths.
 
 ## Motion and validity
 
-The [fillet rule](../../crates/solidgrad-core/src/program/fillet_motion.rs)
+The [fillet rule](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/fillet_motion.rs)
 follows recorded face keys back through rigid placements to the cube.
 It propagates three length rates, center velocity, angular velocity and
 radius rate. The six planes determine the directions of size changes.
@@ -24,14 +24,14 @@ the center. Their midpoint retains the full rigid motion. A spherical
 corner follows all three tangent walls. Planes have no radius offset.
 Their frozen projection removes in-plane slide and normal spin.
 
-The [solver](../../crates/solidgrad-diff/src/adjoint.rs) transposes
+The [solver](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/adjoint.rs) transposes
 each dependent constraint into the ten local coordinates. The sum of
 absolute coefficients bounds the residual for all component rates in
 [−1, 1]. Reject a nonfinite bound or one above 10⁻⁶ before using the
 objective. This checks every row once over the whole local space, even
 if scalar parameters are shared or the loss is zero.
 
-The [instrumented regression](../../crates/solidgrad-core/tests/trace_fillet_history.rs)
+The [instrumented regression](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_fillet_history.rs)
 compares the two paths on the same side-10 cube of radius 1.5.
 
 | Backward work | Ordinary first | Ordinary cached | Recorded first and repeat |
@@ -49,7 +49,7 @@ axis of any one of eight corner rules triggered a refusal at zero load.
 ## Near contact
 
 For radii 4.99, 4.999 and 4.9999 on a 10-unit cube, the original
-[incidence test](../../crates/solidgrad-diff/src/seam.rs) rejected both
+[incidence test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-diff/src/seam.rs) rejected both
 width and radius derivatives. At radius 4.99 a vertex on the x = 0
 face is 0.02 from the next trim but only about 0.00004008 from an
 extension of the neighboring cylinder. That falls inside the 0.0001
@@ -73,7 +73,7 @@ mesh and corrected the weld. Use that study for closure and reuse.
 
 ## Accuracy
 
-The [tests](../../crates/solidgrad-core/tests/fillet_motion.rs) cover
+The [tests](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/fillet_motion.rs) cover
 four fixed boxes, 16 seeded cases, a shared expression with two rotations
 at three resolutions, and three near-contact controls including a rotated
 one. All 244 parameter directions passed. All 488 edited B-reps replayed

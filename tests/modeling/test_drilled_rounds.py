@@ -42,11 +42,9 @@ def test_moving_bore_keeps_cap_indices(n):
 def test_drilled_round_slope():
     p = box("all", .25, 5., 0.)
     t = p.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, f, *_ = p.forward_with_normals(t, mesh_dtype=t.dtype, circle_segments=48)
-    a, b, c = v[f.long()].unbind(1)
-    g, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
+    g, = torch.autograd.grad(p.plate_moments(t)[0], t)
     ref = 2*(np.pi-4)*30*.25+(48-14*np.pi)*.25**2
-    assert abs(g[0].item()/ref-1) < .01
+    assert g[0].item() == pytest.approx(ref, rel=1e-8)
 
 
 def test_drilled_edge_midpoints_follow_dimension_edits():

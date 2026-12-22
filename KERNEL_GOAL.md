@@ -17,12 +17,12 @@ gradients, edit a feature, rebuild reliably and export the result.
   refusals, hold parts back for testing, and never loosen a tolerance or drop a
   case to improve a score.
 - **Add no special-case fields.** No type or field may be named after a feature or
-  surface pair, such as `second_drill`. The 21 existing ones must go.
+  surface pair, such as `second_drill`.
 
 ## 2. Architecture
 
-The [new core](docs/architecture/new-core.md) is the foundation. It replaces the
-current geometry core one operation at a time.
+The [geometry core](docs/architecture/new-core.md) is the foundation. It replaced the
+core that came from vcad.
 
 1. **Shapes are defined by equations.** An edge is where two surfaces meet. Its
    stored curve is an approximation with a measured tolerance. Geometry and
@@ -50,17 +50,14 @@ Each step finishes before the next begins, apart from fixes to wrong answers.
 | 1. Clean crossings | Planes, cylinders, cones, spheres | Done in the prototype |
 | 2. Coincident and tangent faces | Flush, shared and touching faces | Done. L-bracket, boss on plate and equal tee pass, and a rate that does not exist is reported as undefined |
 | 3. Freeform trial | Time-boxed: closest points and intersection for B-spline surfaces | Done. A freeform block with a side hole and with a boss match references, and so do 400 random variants |
-| 4. Meshing and Python | Mesh, names and gradients through the existing API | Done. The IDR programs pass on the new core without edits, with `SOLIDGRAD_CORE=new` |
+| 4. Meshing and Python | Mesh, names and gradients through the existing API | Done. The IDR programs pass on the new core without edits |
 | 5. Construction | Sketch, extrude, revolve, sweep, loft, full freeform coverage | Done. All carry derivatives with no rule per operation, and 33 further parts and their random variants match references |
 | 6. Fillets, shells, offsets | Blends as surfaces with their own equations | Done. Curved-edge fillets match an independent integral to 1e-11, and no blend or shell in the gate is wrong |
-| 7. Retire the old core | Move remaining callers | Special-case fields deleted |
+| 7. Retire the old core | Move remaining callers | Done on `claude/new-core`. The 17 old crates and their 21 special-case fields are deleted, and the Python tests pass. Waiting for Tristan to approve the merge |
 
 Step 2 comes first because flush faces occur in most real parts. Step 3 is the
 largest risk, so it is tried early. It passed, so there is no need to
 ask Tristan about using an existing kernel.
-
-Until step 7, fix wrong answers in the old core but add no features to it, and do
-not convert its builders to automatic derivatives.
 
 ## 4. Progress gate
 
@@ -73,8 +70,7 @@ chosen before work begins. For every part, report one of:
 - **Refused.** A clear error and no result.
 - **Wrong.** Anything else.
 
-A step may not increase **wrong**. The new core replaces the old one for an
-operation once it has at least as many correct parts and no wrong ones.
+A step may not increase **wrong**.
 
 | Check | Target |
 | --- | --- |
@@ -82,16 +78,14 @@ operation once it has at least as many correct parts and no wrong ones.
 | Gradients, every parameter | 1e-6 relative to independent rebuilds |
 | Edges | One per real curve, after discounting seams |
 | Random variants | At least 50 per part, no wrong results |
-| Speed | Reported against the old core and Open CASCADE |
+| Speed | Reported against Open CASCADE |
 
 When a reference disagrees, find the cause with a second method. Record which one
 was wrong.
 
 ## 5. Branches
 
-- Build the new core on its own branch. Merge to `main` when Tristan approves,
-  after the gate passes for the operation being replaced.
-- Push verified fixes for the old core as before.
+- Work on a branch. Merge to `main` when Tristan approves, after the gate passes.
 - Never force-push. Keep NVlabs/USDCraft PR branches untouched.
 
 ## 6. Working with IDR
@@ -108,8 +102,8 @@ permanent regression tests, and record the tested revision at each handoff.
 3. Implement the most general fix that is justified, with a permanent test.
 4. Run the gate, nearby variants and the regression suites.
 5. Record results, failures and the next action in the
-   [checkpoint](docs/architecture/kernel-continuation.md).
+   [design record](docs/architecture/new-core.md).
 
 Earlier milestones A0 to A6 and the detailed benchmark matrix are in the
 [previous version of this file](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md),
-the checkpoint and the [target matrix](docs/kernel-targets.md).
+the [old checkpoint](docs/history/kernel-continuation.md) and the [target matrix](docs/history/kernel-targets.md).

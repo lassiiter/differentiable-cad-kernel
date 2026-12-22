@@ -9,7 +9,7 @@ and native work and allocation records.
 
 ## Binding and replay
 
-[MeshGraph](../../crates/solidgrad-core/src/program/rim_motion/graph/mesh.rs)
+[MeshGraph](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/graph/mesh.rs)
 captures its own plan on the recorded B-rep. The default shared-tool
 control has 530 positions. Increasing circle and height segments to
 128 and 4 adds circular edge samples and more interior rows.
@@ -21,7 +21,7 @@ control has 530 positions. Increasing circle and height segments to
 | Circular edge samples | 0 | 348 | Signed angle between moving endpoints relative to the moving axis |
 | Wall interiors | 174 | 1,044 | Interpolation between primary nodes |
 
-The [binding](../../crates/solidgrad-core/src/program/rim_motion/graph/mesh/binding.rs)
+The [binding](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/rim_motion/graph/mesh/binding.rs)
 follows the retained faces through each Boolean and placement. An original
 cube corner has one incident plane from each pair of opposing sides.
 Every original rim station must have a unique slot in the final plan.
@@ -46,7 +46,7 @@ It cannot certify every intermediate state along a finite edit.
 
 ## Evidence
 
-The [mesh controls](../../crates/solidgrad-core/tests/mesh_graph.rs)
+The [mesh controls](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/mesh_graph.rs)
 use one single-hole and two paired placements, each at four resolutions
 and in two parameter directions. The 24 comparisons cover 19,024 position
 rates, including 1,712 circular subdivisions and 10,272 ruling samples.
@@ -63,10 +63,10 @@ parameter loop and its own replay correspondence.
 | Velocity vs centered difference | 3.24e-10 | 1e-7 |
 | Joint loss derivative vs centered difference | 5.67e-9 | 1e-6 |
 
-The [moving plate](../../crates/solidgrad-core/tests/plate_graph.rs)
+The [moving plate](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/plate_graph.rs)
 exercises nine independent directions on 883 positions, including stock
 rotation and an orbiting cutter. Maximum velocity and weighted errors
-were 9.74e-11 and 6.90e-10. The [seeded sweep](../../crates/solidgrad-core/tests/rim_motion.rs)
+were 9.74e-11 and 6.90e-10. The [seeded sweep](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/rim_motion.rs)
 checked 19 directions at three step sizes. All 57 joint adjoint comparisons
 passed with maximum error 4.80e-14. Of 57 edit pairs, 56 retained the
 grid. Across those 91,533 positions the median of per-pair maximum
@@ -79,7 +79,7 @@ A separate seam crossing from −0.02° to +0.02° kept the signature and
 was also refused. An edit to −0.019° passed. A welded spin with zero
 position weights still prevented a full joint gradient.
 
-The [isolated trace](../../crates/solidgrad-core/tests/trace_rim_motion.rs)
+The [isolated trace](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_rim_motion.rs)
 checked both the linear and squared branching programs on 1,748 positions
 and four moments. Each direction visited all six construction nodes once,
 with one or three scalar steps respectively. Both ran 348 station solves

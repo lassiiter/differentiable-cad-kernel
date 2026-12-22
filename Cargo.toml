@@ -1,55 +1,16 @@
 [workspace]
 resolver = "2"
 members = [
-    # Exact B-rep kernel.
-    "crates/solidgrad-math",
-    "crates/solidgrad-topo",
-    "crates/solidgrad-geom",
-    "crates/solidgrad-nurbs",
-    "crates/solidgrad-brep",
-    "crates/solidgrad-primitives",
-    "crates/solidgrad-naming",
-    "crates/solidgrad-tessellate",
-    "crates/solidgrad-booleans",
-    "crates/solidgrad-fillet",
-    "crates/solidgrad-sketch",
-    "crates/solidgrad-sweep",
-    "crates/solidgrad-shell",
-    "crates/solidgrad-step",
-    "crates/solidgrad-step-parser",
-    "crates/solidgrad",
-    # Differentiable seam (frozen-topology parameter gradients).
-    "crates/solidgrad-diff",
-    # New geometry core (docs/architecture/new-core.md).
+    # Geometry core (docs/architecture/new-core.md).
     "crates/solidgrad-kernel",
-    # Python front door: CAD DAG + reverse-mode VJP bridge, and its PyO3 module.
+    # Parametric programs over it, and their Python module.
     "crates/solidgrad-core",
     "crates/solidgrad-py",
 ]
 # `cargo build` / `cargo test` at the root skip the PyO3 module, which needs a
 # Python interpreter at build time (build it with maturin, or set PYO3_PYTHON
 # and pass --workspace).
-default-members = [
-    "crates/solidgrad-math",
-    "crates/solidgrad-topo",
-    "crates/solidgrad-geom",
-    "crates/solidgrad-nurbs",
-    "crates/solidgrad-brep",
-    "crates/solidgrad-primitives",
-    "crates/solidgrad-naming",
-    "crates/solidgrad-tessellate",
-    "crates/solidgrad-booleans",
-    "crates/solidgrad-fillet",
-    "crates/solidgrad-sketch",
-    "crates/solidgrad-sweep",
-    "crates/solidgrad-shell",
-    "crates/solidgrad-step",
-    "crates/solidgrad-step-parser",
-    "crates/solidgrad",
-    "crates/solidgrad-diff",
-    "crates/solidgrad-kernel",
-    "crates/solidgrad-core",
-]
+default-members = ["crates/solidgrad-kernel", "crates/solidgrad-core"]
 
 [workspace.package]
 version = "0.11.0"
@@ -64,30 +25,6 @@ serde = { version = "1", features = ["derive"] }
 # float_roundtrip: exact f64 parsing, so save -> load never perturbs geometry.
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
-slotmap = "1"
-# tang: dual numbers, small linear algebra, and L-BFGS from Municipal Robotics
-# (MIT OR Apache-2.0). Pinned from crates.io; we use 4 of its 31 crates.
-tang = { version = "0.2.1" }
-tang-optim = { version = "0.2.0" }
-
-# Intra-workspace crates.
-solidgrad = { path = "crates/solidgrad", version = "0.11.0" }
-solidgrad-math = { path = "crates/solidgrad-math", version = "0.11.0" }
-solidgrad-topo = { path = "crates/solidgrad-topo", version = "0.11.0" }
-solidgrad-geom = { path = "crates/solidgrad-geom", version = "0.11.0" }
-solidgrad-nurbs = { path = "crates/solidgrad-nurbs", version = "0.11.0" }
-solidgrad-brep = { path = "crates/solidgrad-brep", version = "0.11.0" }
-solidgrad-primitives = { path = "crates/solidgrad-primitives", version = "0.11.0" }
-solidgrad-naming = { path = "crates/solidgrad-naming", version = "0.11.0" }
-solidgrad-tessellate = { path = "crates/solidgrad-tessellate", version = "0.11.0" }
-solidgrad-booleans = { path = "crates/solidgrad-booleans", version = "0.11.0" }
-solidgrad-fillet = { path = "crates/solidgrad-fillet", version = "0.11.0" }
-solidgrad-sketch = { path = "crates/solidgrad-sketch", version = "0.11.0" }
-solidgrad-sweep = { path = "crates/solidgrad-sweep", version = "0.11.0" }
-solidgrad-shell = { path = "crates/solidgrad-shell", version = "0.11.0" }
-solidgrad-step = { path = "crates/solidgrad-step", version = "0.11.0" }
-solidgrad-diff = { path = "crates/solidgrad-diff", version = "0.11.0" }
-solidgrad-step-parser = { path = "crates/solidgrad-step-parser", version = "0.1" }
 
 # Unwinding panics let callers catch a kernel assertion and turn it into an
 # error instead of aborting the process (the Python bindings rely on this).

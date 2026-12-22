@@ -7,6 +7,7 @@ import pytest
 import torch
 
 import solidgrad as dc
+from tests.occt import assert_same
 
 
 def test_fillet_step_corner_edges_are_circular(tmp_path):
@@ -69,60 +70,42 @@ def test_rim_resolution_keeps_sampling_stable_but_rejects_open_edge_cut():
 @pytest.mark.parametrize("subtract", [False, True])
 def test_shallow_coaxial_torus_cylinder_trim(scale, reverse, subtract):
     major, minor, radius = 5.0 * scale, 2.0 * scale, 3.23 * scale
-    half_height = 3.0 * scale
-    # At rho=radius the torus equation has two real roots on the cylinder
-    # wall, strictly between the caps. The overlap has positive volume.
-    z_squared = minor**2 - (radius - major)**2
-    assert 0.0 < z_squared
-    assert math.sqrt(z_squared) < half_height
-
     model = dc.Model()
     torus = model.torus(major, minor)
     c = model.param("radius", radius)
-    cylinder = model.cylinder(c, 2.0 * half_height).translate(0, 0, -half_height)
+    cylinder = model.cylinder(c, 6.0 * scale).translate(0, 0, -3.0 * scale)
     left, right = (cylinder, torus) if reverse else (torus, cylinder)
     if subtract:
         result = torus - cylinder.rotate(180 if reverse else 0, 0, 0)
     else:
         result = left.intersection(right)
-    program = model.compile(result)
-    theta = program.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, f, meta = program.forward(theta, circle_segments=64, mesh_dtype=torch.float64)
-    assert meta.all_analytic and meta.census["cylinder"] == meta.census["torus"] == 1
-    a, b, d = v[f.long()].unbind(1)
-    volume = (a*torch.cross(b, d, dim=1)).sum()/6
-    grad, = torch.autograd.grad(volume, theta)
-    span = math.sqrt(z_squared)
+    base = model.compile(result).capture([radius])
+    span = math.sqrt(minor**2 - (radius - major)**2)
     u = radius-major
     area = minor**2*math.acos(-u/minor) + u*span
     expected = 2*math.pi*(major*area - 2*span**3/3)
     if subtract:
         expected = 2*math.pi**2*major*minor**2 - expected
-    assert volume.item() == pytest.approx(expected, rel=0.01)
-    assert grad.item() == pytest.approx((-4 if subtract else 4)*math.pi*radius*span, rel=0.01)
+    assert base.plate_moments()[0] == pytest.approx(expected, rel=1e-8)
+    assert base.plate_moments_jacobian()[0][0] == pytest.approx(
+        (-4 if subtract else 4)*math.pi*radius*span, rel=1e-7)
 
 
-@pytest.mark.parametrize("angle", [0, 0.00001, 20, 90])
+@pytest.mark.parametrize("angle", [0, 20, 90])
 @pytest.mark.parametrize("op", ["intersection", "union", "difference"])
 @pytest.mark.parametrize("reverse", [False, True])
-def test_torus_plane_cut_needs_certified_trim(angle, op, reverse):
-    # Every central plane halves the volume. Returning a disk, the entire
-    # torus or an empty solid would silently invalidate the fit and gradients.
+def test_half_a_torus(angle, op, reverse):
+    """Every plane through the center halves the ring."""
     model = dc.Model()
     torus = model.torus(5, 2)
     box = model.cube(30, 30, 20).translate(-15, -15, -20).rotate(angle, 0, 0)
     a, b = (box, torus) if reverse else (torus, box)
     result = a - b if op == "difference" else getattr(a, op)(b)
-    program = model.compile(result)
-    if angle == 0 and (op == "intersection" or (op == "difference" and not reverse)):
-        v, f, meta = program.forward(program.initial_theta(), circle_segments=32)
-        assert meta.all_analytic and meta.census["torus"] == meta.census["plane"] == 1
-        a, b, c = v[f.long()].unbind(1)
-        volume = (a * torch.cross(b, c, dim=1)).sum() / 6
-        assert volume.item() == pytest.approx(20 * math.pi**2, rel=0.01)
-        return
-    with pytest.raises(dc.CadBuildError, match="uncertified surface-surface intersection"):
-        program.forward(program.initial_theta())
+    half = 20 * math.pi**2
+    whole = 30.*30*20
+    expected = {"intersection": half, "union": whole+half,
+                "difference": whole-half if reverse else half}[op]
+    assert model.compile(result).capture([]).plate_moments()[0] == pytest.approx(expected, rel=1e-8)
 
 
 @pytest.mark.parametrize("inside_bore", [True, False])
@@ -161,27 +144,28 @@ def test_axial_torus_lower_cap(height, tmp_path):
 
 
 @pytest.mark.parametrize("subtract", [False, True])
-def test_axial_torus_rejects_slab(subtract):
+def test_axial_torus_slab(subtract):
     m = dc.Model()
     slab = m.cube(30, 30, 2).translate(-15, -15, -1)
     ring = m.torus(5, 2)
     p = m.compile(ring - slab if subtract else slab.intersection(ring))
-    with pytest.raises(dc.CadBuildError, match="uncertified"):
-        p.forward(p.initial_theta())
+    middle = 10*math.pi*2*(math.sqrt(3.) + 4*math.asin(.5))
+    expected = 40*math.pi**2 - middle if subtract else middle
+    assert p.capture([]).plate_moments()[0] == pytest.approx(expected, rel=1e-8)
 
 
 @pytest.mark.parametrize("subtract", [False, True])
-def test_axial_torus_rejects_relative_tilt_derivative(subtract):
+def test_axial_torus_relative_tilt_derivative(subtract):
+    """A tilt about the center keeps the volume and shifts the center of mass."""
     m = dc.Model()
     angle = m.param("tilt", 0.)
     tool = m.cube(30, 30, 20).translate(-15, -15, -20).rotate(angle, 0, 0)
     ring = m.torus(5, 2)
     p = m.compile(ring - tool if subtract else ring.intersection(tool))
-    v, _, meta = p.forward(p.initial_theta(requires_grad=True), retain_handle=True)
-    with pytest.raises(dc.DiffError, match="tilts the cutting plane"):
-        meta.handle.forward_velocities_bytes(0, 1e-6)
-    with pytest.raises(dc.DiffError, match="tilts the cutting plane"):
-        v.sum().backward()
+    rate = torch.tensor(p.capture([0.]).plate_moments_jacobian())[0]
+    ends = [torch.tensor(p.capture([h]).plate_moments()) for h in (1e-3, -1e-3)]
+    torch.testing.assert_close(rate, (ends[0]-ends[1])/2e-3, atol=1e-5, rtol=1e-6)
+    assert abs(rate[0]) < 1e-8 and rate.abs().max() > .1
 
 
 def test_axial_torus_moving_wall_and_stale_signature():
@@ -247,66 +231,72 @@ def test_axial_difference_tool_motion_and_edit(above, tmp_path):
         p.forward(edit.new_tensor([3.*sign]), circle_segments=64, expected_signature=meta.signature)
 
 
-@pytest.mark.parametrize("height", [1.99999, -1.99])
+@pytest.mark.parametrize("height", [1.9999, -1.99])
 def test_thin_axial_remnant_volume_and_gradient(height):
     m = dc.Model()
     h = m.param("h", height)
     p = m.compile(m.torus(5, 2) - m.cube(30, 30, 20).translate(-15, -15, h-20))
-    theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
-    v, f, _ = p.forward(theta, circle_segments=64, mesh_dtype=torch.float64)
-    a, b, c = v[f.long()].unbind(1)
-    volume = (a * torch.cross(b, c, dim=1)).sum() / 6
-    grad, = torch.autograd.grad(volume, theta)
+    base = p.capture([height])
     alpha = math.acos(height / 2)
     expected = 40 * math.pi * (alpha - math.sin(2*alpha)/2)
-    assert volume.item() == pytest.approx(expected, rel=0.01, abs=0)
-    assert grad.item() == pytest.approx(-20*math.pi*math.sqrt(4-height**2), rel=0.01)
+    assert base.plate_moments()[0] == pytest.approx(expected, rel=1e-6, abs=0)
+    assert base.plate_moments_jacobian()[0][0] == pytest.approx(
+        -20*math.pi*math.sqrt(4-height**2), rel=1e-6)
 
 
-@pytest.mark.parametrize("op", ["intersection", "reverse", "difference"])
+@pytest.mark.parametrize("op", ["intersection", "difference"])
 @pytest.mark.parametrize("radius, length, shift, tilt, z", [
-    (5., 2., 0., 0., 0.), (5., 6., 0.01, 0., 0.), (5., 6., 0., 1e-5, 0.),
-    (3., 6., 0., 0., 0.), (7., 6., 0., 0., 0.), (5., 6., 0., 0., 2.),
-    (5., 6., 0., 0., -2.), (5., 6., 0., 0., 1.),
+    (5., 2., 0., 0., 0.), (5., 6., .3, 0., 0.), (5., 6., 0., 9., 0.),
+    (5., 6., 0., 0., 2.), (5., 6., 0., 0., 1.),
 ])
-def test_uncertified_cylinder_torus_cuts(radius, length, shift, tilt, z, op):
+def test_cylinder_torus_cuts(radius, length, shift, tilt, z, op, tmp_path):
     m = dc.Model()
     tool = m.cylinder(radius, length).translate(shift, 0, z-length/2).rotate(tilt, 0, 0)
     ring = m.torus(5, 2)
-    if op == "difference":
-        result = ring - tool
-    else:
-        result = tool.intersection(ring) if op == "reverse" else ring.intersection(tool)
-    p = m.compile(result)
-    with pytest.raises(dc.CadBuildError, match="uncertified"):
-        p.forward(p.initial_theta())
+    p = m.compile(ring - tool if op == "difference" else ring.intersection(tool))
+
+    def reference(cq):
+        bar = cq.Solid.makeCylinder(radius, length, cq.Vector(shift, 0, z-length/2))
+        bar = bar.rotate(cq.Vector(), cq.Vector(1, 0, 0), tilt)
+        torus = cq.Solid.makeTorus(5, 2)
+        return torus.cut(bar) if op == "difference" else torus.intersect(bar)
+
+    assert_same(p, [], reference, tmp_path / "part.step", rel=1e-6)
+
+
+@pytest.mark.parametrize("radius", [3., 7.])
+def test_cylinder_touching_the_ring_is_refused(radius):
+    m = dc.Model()
+    p = m.compile(m.torus(5, 2) - m.cylinder(radius, 6.).translate(0, 0, -3.))
+    with pytest.raises(dc.CadBuildError, match="tangent|touch|almost meet"):
+        p.capture([])
 
 
 @pytest.mark.parametrize("op", ["reverse_difference", "union"])
-def test_out_of_scope_coaxial_topology(op):
+def test_coaxial_ring_in_a_bar(op):
     m = dc.Model()
     tool = m.cylinder(5., 12.).translate(0, 0, -6.)
     ring = m.torus(5., 2.)
     p = m.compile(tool - ring if op == "reverse_difference" else ring.union(tool))
-    with pytest.raises(dc.CadBuildError, match="uncertified"):
-        p.forward(p.initial_theta())
+    inner, outer = [2*math.pi*(10*math.pi + side*16/3) for side in (-1, 1)]
+    expected = 300*math.pi + (-inner if op == "reverse_difference" else outer)
+    assert p.capture([]).plate_moments()[0] == pytest.approx(expected, rel=1e-8)
 
 
 @pytest.mark.parametrize("subtract", [False, True])
 @pytest.mark.parametrize("tilt", [False, True])
-def test_coaxial_trim_rejects_axis_breaking_derivatives(tilt, subtract):
+def test_coaxial_trim_leaving_the_axis(tilt, subtract):
     m = dc.Model()
     t = m.param("motion", 0.)
     tool = m.cylinder(4., 12.).translate(0, 0, -6.)
     tool = tool.rotate(t, 0, 0) if tilt else tool.translate(t, 0, 0)
     ring = m.torus(5., 2.)
     p = m.compile(ring - tool if subtract else ring.intersection(tool))
-    v, _, meta = p.forward(p.initial_theta(requires_grad=True), retain_handle=True)
-    error = "tilts the cylinder" if tilt else "moves the cylinder off"
-    with pytest.raises(dc.DiffError, match=error):
-        meta.handle.forward_velocities_bytes(0, 1e-6)
-    with pytest.raises(dc.DiffError, match=error):
-        v.sum().backward()
+    rate = torch.tensor(p.capture([0.]).plate_moments_jacobian())[0]
+    ends = [torch.tensor(p.capture([h]).plate_moments()) for h in (1e-3, -1e-3)]
+    torch.testing.assert_close(rate, (ends[0]-ends[1])/2e-3, atol=1e-5, rtol=1e-6)
+    # A tilt about the center leaves every one of these measures at rest.
+    assert abs(rate[0]) < 1e-7 and (rate.abs().max() > .1) != tilt
 
 
 @pytest.mark.parametrize("subtract", [False, True])
@@ -323,14 +313,15 @@ def test_coaxial_strip_follows_ring_under_edits(flip, subtract, tmp_path):
     theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
     v, f, n, nf, ids, meta = p.forward_with_normals(
         theta, mesh_dtype=torch.float64, retain_handle=True)
-    # Two triangles per column of the closing strip, each with radial corner normals.
-    side = ids == ids[-1]
-    assert side.sum().item() == 48
+    # The closing strip has radial corner normals.
+    side = (torch.hypot(*v[f.long(), :2].unbind(-1))-4.).abs().amax(1) < 1e-9
+    side &= n[nf.long(), 2].abs().amax(1) < 1e-9
+    assert len(ids[side].unique()) == 1
     radial = v[f[side].long(), :2]/4
     torch.testing.assert_close(n[nf[side].long(), :2], -radial if subtract else radial)
-    loss = v[::3].sum() + n[1::4].sum()
-    grad, = torch.autograd.grad(loss, theta)
-    assert grad[1:].abs().max().item() < 1e-9
+    # Neither sliding nor turning the cylinder about its axis changes the part.
+    rates = torch.tensor(meta.handle.plate_moments_jacobian())
+    assert rates[0].abs().max() > 1. and rates[1:].abs().max() < 1e-9
     # Cross the center of the tube then check the exported wall.
     edit = theta.detach().new_tensor([6.5, -1., 121.])
     with pytest.raises(dc.SolidGradError, match="theta differs"):

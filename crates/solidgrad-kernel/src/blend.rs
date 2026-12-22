@@ -6,6 +6,7 @@
 //! cylinder. Any other is a freeform surface through sampled sections, whose
 //! poles carry the exact derivatives of the samples.
 
+use crate::ball;
 use crate::curve::{meet, settle, Curve, Sample};
 use crate::error::{Error, Result};
 use crate::intersect::intersect_where;
@@ -899,6 +900,21 @@ impl Rail<'_> {
                     framed(Kind::Plane, middle.ends[0].clone(), x, z, 0.0.into())
                 }
             };
+            // An arc lies in the triangle of its ends and the point where
+            // their tangents meet.
+            let mut tight = Bounds::empty();
+            for s in [lo, hi] {
+                let x = self.section(s)?;
+                let ends = [0, 1].map(|i| plain(&x.ends[i]));
+                ends.iter().for_each(|p| tight.include(p, 1e-6 * size));
+                if let (Shape::Round(_), Some(c)) = (self.shape, &x.centre) {
+                    let arms = [0, 1].map(|i| sub(&ends[i], &plain(c)));
+                    let share = 1.0 / (1.0 + dot(&unit(&arms[0]), &unit(&arms[1])));
+                    let tip = along(&plain(c), share, &add(&arms[0], &arms[1]));
+                    tight.include(&tip, 1e-6 * size);
+                }
+            }
+            bounds = tight;
             (blend, fences)
         } else {
             self.freeform(lo, hi, size)?
@@ -1704,9 +1720,8 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                 let loops = vec![ring];
                 let bounds = match round {
                     Some(r) => {
-                        let mut b = Bounds::empty();
-                        b.include(&centre, r.v);
-                        b
+                        let at = [0, 1, 2].map(|k| start(&out, &loops[0][k]));
+                        ball::cap_bounds(&centre, r.v, at.map(|v| out.vertices[v].p))
                     }
                     None => out.edge_bounds(&loops),
                 };

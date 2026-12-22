@@ -33,15 +33,14 @@ def test_finish_drilled_rim(tmp_path, rounded, method, near):
         t, circle_segments=48, mesh_dtype=t.dtype, retain_handle=True)
     stats = meta.handle.analytical_seeding_stats()
     assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
-    a, b, d = v[f.long()].unbind(1)
-    volume = (a*torch.cross(b, d, dim=1)).sum()/6
+    volume = part.plate_moments(t, circle_segments=48, pre_captured=meta.handle)[0]
     rates, = torch.autograd.grad(volume, t)
     chamfer = method == "chamfer_edges"
     alpha, beta = (1., 1./3.) if chamfer else (2.-math.pi/2., 5./3.-math.pi/2.)
     loss = math.pi*(alpha*r*c*c + beta*c**3)
     base = 3000. - math.pi*r*r*10. - (4.-math.pi)*1.5**2*10.*rounded
     assert rates.tolist() == pytest.approx(
-        [-math.pi*(20*r+alpha*c*c), -math.pi*(2*alpha*r*c+3*beta*c*c)], rel=.01)
+        [-math.pi*(20*r+alpha*c*c), -math.pi*(2*alpha*r*c+3*beta*c*c)], rel=1e-8)
     path = tmp_path/"finish.step"
     for retained in (False, True):
         if retained:
@@ -51,12 +50,14 @@ def test_finish_drilled_rim(tmp_path, rounded, method, near):
         solid = cq.importers.importStep(str(path)).val()
         assert solid.isValid() and len(solid.Solids()) == 1
         assert solid.Volume(1e-10) == pytest.approx(base-loss, rel=1e-6)
-        band, = [face for face in solid.Faces()
+        # A reader may cut the ring in two.
+        bands = [face for face in solid.Faces()
                  if face.geomType() == ("CONE" if chamfer else "TORUS")]
-        lower, = [e for e in band.Edges() if e.geomType() == "CIRCLE"
-                  and abs(e.radius()-r) < 1e-8]
-        assert lower.Length() == pytest.approx(math.tau*r, abs=1e-8)
-        assert lower.Center().z == pytest.approx(10.-c if near[2] > 5. else c, abs=1e-8)
+        height = 10.-c if near[2] > 5. else c
+        lower = {round(e.Center().x, 6): e for band in bands for e in band.Edges()
+                 if e.geomType() == "CIRCLE" and abs(e.radius()-r) < 1e-8
+                 and abs(e.BoundingBox().zmin-height) < 1e-6 and abs(e.BoundingBox().zmax-height) < 1e-6}
+        assert sum(e.Length() for e in lower.values()) == pytest.approx(math.tau*r, abs=1e-7)
 
 
 @pytest.mark.parametrize("rounded", [False, True])

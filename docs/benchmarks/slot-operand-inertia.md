@@ -24,12 +24,12 @@ translated slot inertia controls isolated three distinct effects:
 
 1. **Forward-vs-reverse lever-arm transpose error (`7.59 × 10⁻⁸` signed,
    `1.88 × 10⁻⁸` componentwise on `ang`).** In forward mode
-   ([seed.rs](../../crates/solidgrad-core/src/seed.rs)), `Rotate` evaluated
+   ([seed.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed.rs)), `Rotate` evaluated
    `d.vel` on the unshifted cutter, `Translate(+10⁸)` rounded `p.origin`, and
-   `Frame::relative` ([trimmed.rs](../../crates/solidgrad-core/src/seed/plate/trimmed.rs))
+   `Frame::relative` ([trimmed.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate/trimmed.rs))
    evaluated `d.vel + d.omega × (pt_world − p.origin_world)` on rounded
    `10⁸ mm` coordinates, whereas reverse mode
-   ([program/inertia.rs](../../crates/solidgrad-core/src/program/inertia.rs))
+   ([program/inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia.rs))
    summed `tool_torque` on the unrounded pre-translation cutter.
 2. **World-frame coordinate quantization in both modes (`1.10 × 10⁻⁷` signed,
    `3.95 × 10⁻⁸` componentwise; `1.52 × 10⁻⁷` on clean separate-`Translate`
@@ -48,7 +48,7 @@ translated slot inertia controls isolated three distinct effects:
 
 ## What changed
 
-- Added [inertia_frame.rs](../../crates/solidgrad-core/src/diff/inertia_frame.rs)
+- Added [inertia_frame.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff/inertia_frame.rs)
   implementing `InertiaFrame::Centered(Box<CenteredSection>)` (keeping
   `Capture` size unchanged at 16 bytes for `InertiaFrame`).
 - On certified `Trim::Cut` (with `split_arc_opening`) and `Trim::Prism`
@@ -69,15 +69,15 @@ translated slot inertia controls isolated three distinct effects:
     `RotateAxis`) for any post-origin rigid chain.
   - On `retain_for_grad = false` captures, integrates `plate_inertia` on the
     transient centered section and drops it immediately (`Inference`), while
-    [history.rs](../../crates/solidgrad-core/src/program/history.rs) defers
+    [history.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/history.rs) defers
     filtering `build.slot` until after `InertiaFrame::select` so inference
     captures match retained captures bit for bit with zero extra retained heap.
-- Updated [seed.rs](../../crates/solidgrad-core/src/seed.rs) (`Observation::Centroidal`)
+- Updated [seed.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed.rs) (`Observation::Centroidal`)
   to subtract `dT_a` uniformly at a centered `Difference` (cancelling shared
   stock+tool translation parameters to exact `0.0`), zero post-origin
   `Translate` velocity while still validating `eval_dual`, and use centered
   `p_out` reference points on post-origin `Rotate` / `RotateAxis` steps.
-- Updated [program/inertia.rs](../../crates/solidgrad-core/src/program/inertia.rs)
+- Updated [program/inertia.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/program/inertia.rs)
   (`Graph::bind` / `Cut::bind`) to bind against the centered cut B-rep and
   centered `SlotHistory` while preserving all refusal guards (e.g. stock
   rotation before cut).
@@ -123,8 +123,8 @@ Raw local outputs are retained under ignored `target/review/v1.161/`
   checks passed (`worst ratio to limit = 0.847`) and all **30 / 30** A5 Rust
   heap checks passed with **0-byte delta** (`[0, 0] B`, `residual_bad = 0`,
   `mesh/moment_diff = 0`). Rust passed **1,323** default tests with 5 ignored
-  (+2 permanent tests in [inertia_frame.rs](../../crates/solidgrad-core/src/diff/inertia_frame.rs)
-  and [slot_history.rs](../../crates/solidgrad-core/tests/slot_history.rs)),
+  (+2 permanent tests in [inertia_frame.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff/inertia_frame.rs)
+  and [slot_history.rs](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/slot_history.rs)),
   5/5 `architecture-trace` tests and 2/2 void STEP tests (7 round trips).
   Python `pytest` passed **1,253** with 18 skips. OCCT revolved solids passed
   30/30 solids and 42/42 rates; `audit_ops.py` passed 19/19; local IDR

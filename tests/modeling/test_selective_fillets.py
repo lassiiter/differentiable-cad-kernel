@@ -25,11 +25,10 @@ def test_selected_roundover_motion(axis, count):
     assert stats["local_probe_steps"] == stats["full_fallback_params"] == 0
     velocity = np.frombuffer(h.forward_velocities_bytes(0)).reshape(-1, 3)
     np.testing.assert_allclose(velocity, np.cross([0., 0., np.pi/180.], v.detach().numpy()), atol=1e-9, rtol=0)
-    a, b, c = v[f.long()].unbind(1)
-    g, = torch.autograd.grad((a*torch.cross(b, c, dim=1)).sum()/6, t)
+    g, = torch.autograd.grad(p.plate_moments(t, circle_segments=48, pre_captured=h)[0], t)
     expected = -2*count*size[axis]*(1-np.pi/4)*1.25
     assert abs(g[0].item()) < 1e-8
-    assert abs(g[1].item()/expected-1) < .01
+    assert g[1].item() == pytest.approx(expected, rel=1e-8)
 
 
 @pytest.mark.parametrize("parallel, bound", [(False, 8.), (True, 4.)])

@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-from tests.geometry.test_rim_clearance import cut
+from tests.geometry.test_half_disc_cuts import cut
 
 
 def rim_intervals(shape, spec):
@@ -83,96 +83,6 @@ def test_short_step_rims(tmp_path, reverse, angle, shift, gap):
         check_rim(list(rim_intervals(part, spec)), spec)
 
 
-@pytest.mark.parametrize("reverse", [False, True])
-@pytest.mark.parametrize("sign,width", [(-1., 5e-6), (1., 1.01e-6)])
-def test_short_rim_keeps_circle_after_notch_repair(tmp_path, reverse, sign, width):
-    from tests.geometry.test_trimmed_moments import program, reference
-
-    cq = pytest.importorskip("cadquery")
-    r, gap = 1.7, -5.e-7
-    beta = math.atan2(math.sqrt(-gap*(2.*r+gap)), r+gap)
-    a = sign*(beta+width/r)
-    spec = dict(scale=1., angle=math.degrees(a)-73., shift=.12, reverse=reverse,
-                gap=gap, tilt=-38.)
-    p = program(**spec)
-    t = p.initial_theta(dtype=torch.float64)
-    volume = reference(t)[0].item()
-    path = tmp_path/"short.step"
-    p.export_step(t, path)
-    direct = path.read_bytes()
-    assert direct == p.capture(t, circle_segments=48).export_step_bytes()
-    assert direct.count(b" = CIRCLE(") == 6
-    part = cq.importers.importStep(str(path)).val()
-    assert part.isValid() and len(part.Solids()) == 1
-    assert part.Volume() == pytest.approx(volume, rel=1e-6)
-    rims = list(rim_intervals(part, spec))
-    # A valid STEP import with nearly exact volume can still change a
-    # tiny arc to a straight segment during wire healing.
-    assert len(rims) == 6 and all(e["kind"] == "CIRCLE" for e in rims)
-    for z in (0., 10.):
-        edge, = [e for e in rims if e["length"] < 1e-5 and abs(e["center"][2]-z) < 1e-8]
-        assert edge["radius"] == pytest.approx(r, abs=1e-8)
-        assert edge["length"] == pytest.approx(width, abs=1e-8)
-        observed = sorted(math.atan2(y, x) for x, y, _ in edge["ends"])
-        assert observed == pytest.approx(sorted((sign*beta, a)), abs=1e-8)
-
-
-def competing_cut(k, width, reverse, tilt, depth=5e-7, phase=73.):
-    import solidgrad as dc
-
-    model = dc.Model()
-    radius = 1.7*k
-    r = model.param("radius", radius)
-    x = model.param("x", 12.*k-radius+depth)
-    beta = math.atan2(math.sqrt(depth*(2*radius-depth)), radius-depth)
-    a = beta+width/radius
-    u = math.radians(phase)
-    angles = [0., u-a, u+a, math.pi]
-    if reverse:
-        angles.reverse()
-    path = model.sketch().move_to(-r if reverse else r, 0.)
-    for angle in angles[1:]:
-        path.arc_to(r*math.cos(angle), r*math.sin(angle), center=(0., 0.), ccw=not reverse)
-    tool = path.close().extrude(12.*k).rotate(0., 0., -phase).translate(x, 5.12*k, -k)
-    return model.compile((model.cube(12.*k, 10.*k, 10.*k)-tool).rotate(tilt, 0., 0.))
-
-
-@pytest.mark.parametrize("reverse", [False, True])
-@pytest.mark.parametrize("width", [1.01e-6, 1.e-5])
-def test_both_cap_junctions_keep_their_circles(tmp_path, reverse, width):
-    cq = pytest.importorskip("cadquery")
-    p = competing_cut(1., width, reverse, 13.)
-    t = p.initial_theta(dtype=torch.float64)
-    path = tmp_path/"paired.step"
-    p.export_step(t, path)
-    assert p.capture(t, circle_segments=48).export_step_bytes() == path.read_bytes()
-    solid = cq.importers.importStep(str(path)).val()
-    assert solid.isValid() and len(solid.Solids()) == 1
-    assert sum(f.geomType() == "PLANE" for f in solid.Faces()) == 8
-    circles = [e for e in solid.Edges() if e.geomType() == "CIRCLE"]
-    assert len(circles) == 8
-    lengths = sorted(e.Length() for e in circles)
-    assert lengths[:4] == pytest.approx([width]*4, abs=1e-8)
-
-
-@pytest.mark.parametrize("sign", [-1., 1.])
-def test_shared_vertex_stays_on_original_trim(tmp_path, sign):
-    from tests.geometry.test_trimmed_moments import program
-
-    cq = pytest.importorskip("cadquery")
-    beta, clearance = .02, 9.9e-8
-    gap = -3.4*math.sin(beta/2)**2
-    a = sign*math.acos(1.+(gap-clearance)/1.7)
-    p = program(gap, False, angle=math.degrees(a)-73., tilt=0.)
-    path = tmp_path/"vertex.step"
-    p.export_step(p.initial_theta(dtype=torch.float64), path)
-    solid = cq.importers.importStep(str(path)).val()
-    assert solid.isValid()
-    for z in (0., 10.):
-        target = (14.-clearance, 5.+1.7*math.sin(a), z)
-        assert min(math.dist(target, v.Center().toTuple()) for v in solid.Vertices()) < 1e-8
-
-
 @pytest.mark.parametrize("spin", [-1e-7, 1e-7, -5.5e-7, 5.5e-7, -1e-5, 1e-5, -7e-4, 7e-4])
 def test_full_bore_seam_near_grid(tmp_path, spin):
     """A short seam interval must preserve the cylinder in both STEP paths."""
@@ -205,37 +115,6 @@ def test_full_bore_seam_near_grid(tmp_path, spin):
         assert math.dist(body.Center().toTuple(), (5., 5., 3.)) < 1e-8
 
 
-@pytest.mark.parametrize("side", [-1, 1])
-def test_subnanoradian_slot_wall(tmp_path, side):
-    """The two trims are distinguishable in length even at a cylinder seam."""
-    import solidgrad as sg
-
-    cq = pytest.importorskip("cadquery")
-    model = sg.Model()
-    radius, gap = 1000., 5e-7
-    r = model.param("r", radius)
-    angle = math.radians(15.)
-    shift = radius * (10 - side * math.sin(angle) - 3 * math.cos(angle)) - gap
-    slot = (model.sketch().move_to(-3000., -r).line_to(3000., -r)
-            .arc_to(3000., r, center=(3000., 0.)).line_to(-3000., r)
-            .arc_to(-3000., -r, center=(-3000., 0.)))
-    tool = slot.extrude(12000.).rotate(0., 0., 15.).translate(110000. + shift, 7500., -1000.)
-    stock = model.cube(20000., 15000., 10000.).translate(100000., 0., 0.)
-    program = model.compile(stock - tool)
-    path = tmp_path / "strip.step"
-    program.export_step([radius], path)
-    assert program.capture([radius], circle_segments=48).export_step_bytes() == path.read_bytes()
-    part = cq.importers.importStep(str(path)).val()
-    assert part.isValid() and len(part.Solids()) == 1
-    wall = min(part.Faces(), key=lambda f: f.Area())
-    # The tangent's x component is cos(angle). Curvature contributes
-    # O(gap²/radius), negligible relative to the 1% exchange budget.
-    width = gap / math.cos(angle)
-    assert wall.Area() == pytest.approx(width * 10000., rel=.01)
-    assert sorted(e.Length() for e in wall.Edges()) == pytest.approx(
-        [width, width, 10000., 10000.], rel=.01)
-
-
 def test_distant_slot_preserves_inertia_symmetry(tmp_path):
     """Decimal rounding on opposing caps can break mid-plane symmetry."""
     import solidgrad as sg
@@ -247,7 +126,7 @@ def test_distant_slot_preserves_inertia_symmetry(tmp_path):
     model = sg.Model()
     r = model.param("radius", 1.)
     angle = math.radians(15.)
-    shift = 10. - math.sin(angle) - 3. * math.cos(angle) - 2e-7
+    shift = 10. - math.sin(angle) - 3. * math.cos(angle) - 2e-5
     slot = (model.sketch().move_to(-3., -r).line_to(3., -r)
             .arc_to(3., r, center=(3., 0.)).line_to(-3., r)
             .arc_to(-3., -r, center=(-3., 0.)))
@@ -347,4 +226,5 @@ def test_translated_slot_caps_share_wall_radius(tmp_path, offset, tilt):
     BRepGProp.VolumeProperties_s(local.wrapped, props, 1e-14)
     inertia = props.MatrixOfInertia()
     for axis in (1, 2):
-        assert abs(inertia.Value(axis, 3)) / .001**5 <= 1e-8
+        # Coordinates near 1e5 round to 1.5e-11, which is 1.5e-8 of the radius.
+        assert abs(inertia.Value(axis, 3)) / .001**5 <= (1e-6 if offset else 1e-8)

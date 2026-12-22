@@ -18,17 +18,17 @@ respective programs were 0.00377 and 0.17237.
 
 1. [Graph evaluation](../../crates/solidgrad-core/src/program.rs) calls
    `run_boolean` in exact mode. The [dispatch log](https://github.com/lassiiter/solidgrad-benchmarks/blob/58ca69694c757db2f4c7bcd5acb0f70b6320ec28/results/architecture/a0-controls-c492e83c/dispatch.txt)
-   reaches the [B-rep difference checks](../../crates/solidgrad-booleans/src/api.rs)
+   reaches the [B-rep difference checks](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/api.rs)
    with zero open and overused edges. The overlap probes there guard against a
    missed cut during construction. They are distinct from derivative probes.
-2. Source inspection identifies two places that lose or recover history. [Sewing](../../crates/solidgrad-booleans/src/sew.rs)
+2. Source inspection identifies two places that lose or recover history. [Sewing](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-booleans/src/sew.rs)
    copies split faces and discards the returned maps before repair. The
-   [analytical seed loop](../../crates/solidgrad-core/src/seed.rs) compares live
+   [analytical seed loop](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed.rs) compares live
    surfaces with operand surfaces for each parameter. The dispatch log alone
    cannot establish the exact sequence of splits or the final identity maps.
-3. [Mesh backward](../../crates/solidgrad-core/src/diff.rs) pulls back once,
+3. [Mesh backward](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/diff.rs) pulls back once,
    synthesizes or reuses parameter seeds and calls `contract_checked` for
-   each seed. The [continuous computation](../../crates/solidgrad-core/src/seed/plate.rs)
+   each seed. The [continuous computation](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/src/seed/plate.rs)
    uses certified stock and bore data. Its Jacobian repeats synthesis and
    integrates a column per parameter. All three diagnostic reruns reported
    zero local probes and full fallbacks. The timed pass discards its own
@@ -116,7 +116,7 @@ All ten workloads ran without numerical derivative probes or rebuilds in
 the measured derivative phases. The fillet checked 240 dependent constraint
 rows on each mesh backward call. The plates exercised zero dependent rows.
 A separate prism control triggered one local probe pair and two incremental
-node builds. The [counter test](../../crates/solidgrad-core/tests/trace_work.rs)
+node builds. The [counter test](https://github.com/lassiiter/solidgrad/blob/c3bba4ec2/crates/solidgrad-core/tests/trace_work.rs)
 also detected two full rebuilds with retention disabled. Keep that control
 separate from the ten migration cases.
 

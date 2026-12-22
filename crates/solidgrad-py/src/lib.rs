@@ -283,33 +283,6 @@ impl PyCapture {
         u32_bytes(py, self.inner.mesh().triangles.as_flattened())
     }
 
-    /// Signed mesh distance, vertex indices, weights and active point gradient.
-    fn distance_samples(
-        &self,
-        py: Python<'_>,
-        points: Vec<[f64; 3]>,
-    ) -> PyResult<Vec<(f64, [u32; 3], [f64; 3], Option<[f64; 3]>)>> {
-        py.allow_threads(|| {
-            let query = self.inner.distance_query().ok_or_else(|| {
-                CadBuildError::new_err(
-                    "distance query requires a nonempty finite mesh with nondegenerate triangles",
-                )
-            })?;
-            points
-                .into_iter()
-                .enumerate()
-                .map(|(i, p)| {
-                    let hit = query.sample(p).ok_or_else(|| {
-                        pyo3::exceptions::PyValueError::new_err(format!(
-                            "no finite projection for point {i}"
-                        ))
-                    })?;
-                    Ok((hit.distance, hit.vertices, hit.weights, hit.gradient))
-                })
-                .collect()
-        })
-    }
-
     #[getter]
     fn num_corners(&self) -> usize {
         self.inner.mesh().normals.len()

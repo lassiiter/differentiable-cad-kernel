@@ -210,39 +210,6 @@ class BRepDiffFunction(torch.autograd.Function):
         return grad_theta, None, None, None, None, None, None, None, None, None
 
 
-class _SignedDistance(torch.autograd.Function):
-    """Contract active closest-point derivatives into a captured mesh."""
-
-    @staticmethod
-    def forward(ctx, vertices, points, handle):
-        samples = handle.distance_samples(points.detach().reshape(-1, 3).to("cpu", torch.float64).tolist())
-        n = len(samples)
-        distances = vertices.new_tensor([s[0] for s in samples])
-        indices = vertices.new_tensor([s[1] for s in samples], dtype=torch.long).reshape(n, 3)
-        weights = vertices.new_tensor([s[2] for s in samples]).reshape(n, 3)
-        gradients = vertices.new_tensor([s[3] or (0., 0., 0.) for s in samples]).reshape(n, 3)
-        ctx.save_for_backward(indices, weights, gradients, distances == 0)
-        ctx.count = vertices.shape[0]
-        ctx.points_shape = points.shape
-        ctx.points_dtype = points.dtype
-        return distances.reshape(points.shape[:-1])
-
-    @staticmethod
-    @once_differentiable
-    def backward(ctx, grad_distances):
-        indices, weights, gradients, contact = ctx.saved_tensors
-        upstream = grad_distances.reshape(-1)
-        if torch.any(contact & (upstream != 0)):
-            raise _solidgrad.DiffError("signed distance has no active direction at exact contact")
-        point_grad = upstream[:, None] * gradients
-        mesh_grad = None
-        if ctx.needs_input_grad[0]:
-            mesh_grad = point_grad.new_zeros((ctx.count, 3))
-            contributions = -weights[:, :, None] * point_grad[:, None, :]
-            mesh_grad.index_add_(0, indices.flatten(), contributions.reshape(-1, 3))
-        return mesh_grad, point_grad.reshape(ctx.points_shape).to(ctx.points_dtype), None
-
-
 class BRepDiffNormalsFunction(torch.autograd.Function):
     """Differentiable B-rep op returning watertight `(verts, faces)` PLUS
     split-corner analytical `(normals, attr_faces, face_ids)` for RGB/shading

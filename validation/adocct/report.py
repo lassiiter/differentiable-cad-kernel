@@ -88,7 +88,13 @@ def report(raw, fresh, cones, after=None):
                 assert not a["passed"]
                 continue
             b = score(c, dict(a))
-            assert b["passed"] == a["passed"] and b["errors"] == a["errors"]
+            # Matrix products round differently on different processors.
+            assert b["passed"] == a["passed"], (r["id"], name)
+            assert b["errors"].keys() == a["errors"].keys(), (r["id"], name)
+            for k, e in b["errors"].items():
+                old = a["errors"][k]
+                same = e == old or None not in (e, old) and abs(e - old) < 1e-13
+                assert same, (r["id"], name, k, e, old)
             if "stats" in a:
                 assert (
                     a["stats"]["local_probe_steps"]

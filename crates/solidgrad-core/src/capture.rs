@@ -10,7 +10,6 @@ use crate::error::{CoreError, TopoSig};
 use crate::evaluate::{build, Built, Part};
 use crate::mass::{mass_properties, MassProperties};
 use crate::program::Program;
-use crate::query::MeshQuery;
 
 /// How many faces lie on each kind of surface.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -212,11 +211,6 @@ impl Capture {
             }
         }
         c
-    }
-
-    /// `None` if a triangle has no area.
-    pub fn distance_query(&self) -> Option<MeshQuery> {
-        MeshQuery::new(&self.mesh.positions, &self.mesh.triangles)
     }
 
     /// Mass properties of the mesh.

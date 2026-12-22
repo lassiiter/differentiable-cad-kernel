@@ -8,7 +8,6 @@ pub mod expr;
 pub mod mass;
 pub mod precision;
 pub mod program;
-pub mod query;
 
 pub use capture::{export_step_bytes, Capture, SurfaceCensus};
 pub use error::{CoreError, TopoSig};
@@ -16,4 +15,3 @@ pub use expr::Expr;
 pub use mass::MassProperties;
 pub use precision::{checked_f32_positions, MeshPrecisionError};
 pub use program::{NodeOp, Program, ProgramSpec};
-pub use query::MeshQuery;

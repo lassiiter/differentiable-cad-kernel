@@ -205,6 +205,5 @@ these raise `solidgrad.CadBuildError` with a reason and, where there is one, a p
 
 The repository uses Apache-2.0. SolidGrad began as a fork of
 [`muni-works/vcad`](https://github.com/muni-works/vcad) at `c0bf32b5`, © 2026
-Municipal Robotics Corporation. Its kernel crates are no longer in the tree. One file,
-the mesh distance search, is still adapted from them and keeps its MIT label. See
+Municipal Robotics Corporation. Its kernel crates are no longer in the tree. See
 [NOTICE](NOTICE) for attribution.

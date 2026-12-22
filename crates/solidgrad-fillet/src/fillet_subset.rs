@@ -43,7 +43,7 @@ use solidgrad_primitives::BRepSolid;
 use solidgrad_topo::{EdgeId, FaceId, HalfEdgeId, Orientation, ShellType, Topology, VertexId};
 
 use crate::scalar::{value, value_vec, Blend, BlendSurface, Stock};
-use crate::topology::{extract_edges, extract_faces, extract_faces_of, pair_twin_half_edges, quantize};
+use crate::topology::{extract_edges, extract_faces, extract_faces_of, pair_twin_half_edges, quantize, FaceInfo};
 use crate::FilletResult;
 
 /// Number of segments each 90°-ish blend arc is sampled with. Chosen
@@ -73,6 +73,8 @@ struct BlendGeom<S> {
     center_end: tang::Point3<S>,
     /// Unit edge direction, `v_start` → `v_end`.
     axis: tang::Vec3<S>,
+    /// Signed offset from the axis to the tangencies along the wall
+    /// normals. Negative on a concave edge, whose axis lies in the void.
     radius: S,
 }
 
@@ -116,6 +118,14 @@ pub fn is_plane_plane_chain_set(brep: &BRepSolid, edge_ids: &[EdgeId], radius: f
     if selected.len() != edge_ids.len() {
         return false;
     }
+    // Every wall is rebuilt as a plane through its corners. An earlier
+    // round would silently become a flat chamfer.
+    let planar = |f: &solidgrad_topo::Face| {
+        brep.geometry.surfaces[f.surface_index].surface_type() == SurfaceKind::Plane
+    };
+    if !brep.topology.faces.values().all(planar) {
+        return false;
+    }
     let edges = extract_edges(brep);
     let faces = extract_faces(brep);
     let face_normal: HashMap<FaceId, Vec3> = faces.iter().map(|f| (f.face_id, f.normal)).collect();
@@ -135,11 +145,6 @@ pub fn is_plane_plane_chain_set(brep: &BRepSolid, edge_ids: &[EdgeId], radius: f
             continue;
         }
         matched += 1;
-        let sa = brep.geometry.surfaces[brep.topology.faces[e.face_a].surface_index].surface_type();
-        let sb = brep.geometry.surfaces[brep.topology.faces[e.face_b].surface_index].surface_type();
-        if sa != SurfaceKind::Plane || sb != SurfaceKind::Plane {
-            return false;
-        }
         at_vertex.entry(e.v_start).or_default().push(e);
         at_vertex.entry(e.v_end).or_default().push(e);
     }
@@ -149,7 +154,11 @@ pub fn is_plane_plane_chain_set(brep: &BRepSolid, edge_ids: &[EdgeId], radius: f
 
     for (&v, touching) in &at_vertex {
         match touching.len() {
-            1 => {}
+            1 => {
+                if !cap_end_supported(&faces, &face_normal, &at_vertex, touching[0], v, radius) {
+                    return false;
+                }
+            }
             2 => {
                 let (e1, e2) = (touching[0], touching[1]);
                 // Exactly one shared face.
@@ -173,6 +182,14 @@ pub fn is_plane_plane_chain_set(brep: &BRepSolid, edge_ids: &[EdgeId], radius: f
                             && fs.contains(&a)
                             && fs.contains(&c) => {}
                     _ => return false,
+                }
+                // One strip would add material where the other removes it.
+                let [c1, c2] = [e1, e2].map(|e| {
+                    let axis = edge_dir_away(brep, e, e.v_start);
+                    is_concave(face_normal[&e.face_a], face_normal[&e.face_b], axis)
+                });
+                if c1 != c2 {
+                    return false;
                 }
                 // Mirror symmetry: equal dihedral angles against S.
                 let (ns, na, nc) = (face_normal[&s], face_normal[&a], face_normal[&c]);
@@ -202,6 +219,83 @@ pub fn is_plane_plane_chain_set(brep: &BRepSolid, edge_ids: &[EdgeId], radius: f
         }
     }
     true
+}
+
+/// Face A's loop runs along `axis`, counter-clockwise about its outward
+/// normal, so the walls of a convex edge turn right-handed about it.
+fn is_concave<S: Scalar>(n_a: tang::Vec3<S>, n_b: tang::Vec3<S>, axis: tang::Vec3<S>) -> bool {
+    n_a.cross(n_b).dot(axis) < S::ZERO
+}
+
+/// The neighbor of `v` around `face`, other than `skip`.
+fn loop_neighbor<S>(face: &FaceInfo<S>, v: VertexId, skip: VertexId) -> Option<VertexId> {
+    let n = face.vertex_ids.len();
+    let i = face.vertex_ids.iter().position(|&u| u == v)?;
+    [(i + n - 1) % n, (i + 1) % n]
+        .into_iter()
+        .map(|j| face.vertex_ids[j])
+        .find(|&u| u != skip)
+}
+
+/// The corners next to `v` on the two walls of `e`. Each tangency slides
+/// along the wall edge that runs from `v` to its corner.
+fn end_neighbors<S>(faces: &[FaceInfo<S>], e: [FaceId; 2], ends: [VertexId; 2]) -> Option<[VertexId; 2]> {
+    let wall = |id| faces.iter().find(|f| f.face_id == id);
+    let [v, other] = ends;
+    Some([
+        loop_neighbor(wall(e[0])?, v, other)?,
+        loop_neighbor(wall(e[1])?, v, other)?,
+    ])
+}
+
+/// Whether a strip can end at `v` with its arc in the cap plane.
+///
+/// The cap must be perpendicular to the edge and the tangencies must stay
+/// on the wall edges. A convex round trims a single cap. A concave round
+/// extends the caps, which a union may leave as several coplanar pieces.
+fn cap_end_supported(
+    faces: &[FaceInfo],
+    face_normal: &HashMap<FaceId, Vec3>,
+    at_vertex: &HashMap<VertexId, Vec<&crate::topology::EdgeInfo>>,
+    e: &crate::topology::EdgeInfo,
+    v: VertexId,
+    radius: f64,
+) -> bool {
+    let end = if v == e.v_start { e.v_end } else { e.v_start };
+    let position = |u: VertexId| {
+        faces.iter().find_map(|f| {
+            let i = f.vertex_ids.iter().position(|&w| w == u)?;
+            Some(f.positions[i])
+        })
+    };
+    let (Some(p), Some(q)) = (position(v), position(end)) else {
+        return false;
+    };
+    let away = (q - p).normalize();
+    let axis = if v == e.v_start { away } else { -away };
+    let (n_a, n_b) = (face_normal[&e.face_a], face_normal[&e.face_b]);
+    let caps: Vec<_> = faces
+        .iter()
+        .filter(|f| f.face_id != e.face_a && f.face_id != e.face_b && f.vertex_ids.contains(&v))
+        .collect();
+    if caps.is_empty()
+        || (caps.len() > 1 && !is_concave(n_a, n_b, axis))
+        || caps.iter().any(|f| (f.normal + away).norm() > 1e-7)
+    {
+        return false;
+    }
+    let Some(neighbors) = end_neighbors(faces, [e.face_a, e.face_b], [v, end]) else {
+        return false;
+    };
+    let setback = |e: &crate::topology::EdgeInfo| {
+        let dot = face_normal[&e.face_a].dot(face_normal[&e.face_b]).clamp(-1., 1.);
+        radius * (dot.acos() * 0.5).tan()
+    };
+    neighbors.into_iter().all(|u| {
+        // Another round can consume the same wall edge from its far end.
+        let far = at_vertex.get(&u).and_then(|es| es.first()).map_or(0., |e| setback(e));
+        position(u).is_some_and(|w| (w - p).norm() > setback(e) + far)
+    })
 }
 
 /// Unit direction of edge `e` pointing away from its endpoint `v`.
@@ -236,7 +330,7 @@ fn sample_miter_ring<S: Scalar>(
     m: tang::Vec3<S>,
 ) -> Vec<tang::Point3<S>> {
     let center = b.center_at(v);
-    let r = b.radius;
+    let r = b.radius.abs();
     let (from, to) = if b.face_a == shared {
         (b.tan_b_at(v), b.tan_a_at(v))
     } else {
@@ -285,7 +379,6 @@ pub fn fillet_plane_chain_edges_of<S: Scalar>(
 ) -> (Blend<S>, Vec<FilletResult>) {
     let faces = extract_faces_of(brep, stock);
     let edges = extract_edges(brep);
-    let topo = &brep.topology;
     let selected: HashSet<EdgeId> = edge_ids.iter().copied().collect();
 
     let face_normal: HashMap<FaceId, _> = faces.iter().map(|f| (f.face_id, f.normal)).collect();
@@ -314,6 +407,7 @@ pub fn fillet_plane_chain_edges_of<S: Scalar>(
             continue;
         }
         let axis = edge_vec / edge_len;
+        let radius = if is_concave(n_a, n_b, axis) { -radius } else { radius };
         let offset = (n_a + n_b) * -radius / (S::TWO * sin2_half);
         blends.insert(
             e.edge_id,
@@ -375,6 +469,15 @@ pub fn fillet_plane_chain_edges_of<S: Scalar>(
     let mut vertex_cache: HashMap<[i64; 3], VertexId> = HashMap::new();
     let mut all_faces: Vec<FaceId> = Vec::new();
 
+    let mut cap_count: HashMap<VertexId, usize> = HashMap::new();
+    for (&v, eids) in &edges_at_vertex {
+        let b = &blends[&eids[0]];
+        let caps = faces.iter().filter(|f| {
+            f.face_id != b.face_a && f.face_id != b.face_b && f.vertex_ids.contains(&v)
+        });
+        cap_count.insert(v, caps.count());
+    }
+
     // 1. Rebuild every original face with the correct local modification.
     for face in &faces {
         let n = face.vertex_ids.len();
@@ -403,10 +506,35 @@ pub fn fillet_plane_chain_edges_of<S: Scalar>(
 
             // Cap end: exactly one selected edge at this vertex.
             let b = &blends[&eids[0]];
+            let caps = cap_count[&v];
             if face.face_id == b.face_a {
                 loop_positions.push(b.tan_a_at(v)); // side face inset
             } else if face.face_id == b.face_b {
                 loop_positions.push(b.tan_b_at(v)); // side face inset
+            } else if caps > 1 {
+                // Coplanar pieces keep the sharp corner. The piece along
+                // wall A takes the sector between that corner and the arc.
+                // The piece along wall B gains only the shared tangency.
+                let end = if v == b.v_start { b.v_end } else { b.v_start };
+                let near = end_neighbors(&faces, [b.face_a, b.face_b], [v, end]);
+                let [along_a, along_b] = near.map_or([None; 2], |u| u.map(Some));
+                let (before, after) = (
+                    Some(face.vertex_ids[(i + n - 1) % n]),
+                    Some(face.vertex_ids[(i + 1) % n]),
+                );
+                let (ta, tb) = (b.tan_a_at(v), b.tan_b_at(v));
+                let arc = |from, to| sample_arc(b.center_at(v), from, to, b.axis, ARC_SEGMENTS);
+                if before == along_a {
+                    loop_positions.extend(arc(ta, tb));
+                } else if before == along_b {
+                    loop_positions.push(tb);
+                }
+                loop_positions.push(pos);
+                if after == along_a {
+                    loop_positions.extend(arc(tb, ta));
+                } else if after == along_b {
+                    loop_positions.push(tb);
+                }
             } else {
                 // Cap face: round this corner with the blend arc.
                 let prev = face.positions[(i + n - 1) % n];
@@ -425,12 +553,13 @@ pub fn fillet_plane_chain_edges_of<S: Scalar>(
 
         let surf_idx = surfaces.len();
         surfaces.push(BlendSurface::Plane(Plane::from_normal(loop_positions[0], face.normal)));
-        let orientation = topo.faces[face.face_id].orientation;
         let loop_positions: Vec<_> = loop_positions.into_iter().map(value).collect();
         add_face(
             &loop_positions,
             surf_idx,
-            orientation,
+            // The plane above takes the outward normal of the loop, even
+            // when the stock stored a reversed one.
+            Orientation::Forward,
             &mut vertex_cache,
             &mut new_topo,
             &mut all_faces,
@@ -482,14 +611,14 @@ pub fn fillet_plane_chain_edges_of<S: Scalar>(
             center: b.center_start,
             axis: tang::Dir3::new_normalize(b.axis),
             ref_dir: tang::Dir3::new_normalize(ref_dir),
-            radius: b.radius,
+            radius: b.radius.abs(),
         };
 
         // Determine orientation so the tessellated normal (radially
         // outward for a `Forward` cylinder) faces out of the solid. The
-        // solid lies on the axis side, so outward == radial-out ==
-        // `Forward`; but if the loop happens to wind the other way we
-        // flip via `Reversed`.
+        // solid lies on the axis side of a convex blend, so outward ==
+        // radial-out == `Forward`. The loop of a concave blend winds the
+        // other way about its axis and gives `Reversed`.
         let orientation =
             cylinder_orientation(&loop_positions, &value_vec(b.axis), &value(b.center_start));
         let surf_idx = surfaces.len();
@@ -535,12 +664,14 @@ pub(crate) fn orient_cap_tangents<S: Scalar>(
     ta: tang::Point3<S>,
     tb: tang::Point3<S>,
 ) -> (tang::Point3<S>, tang::Point3<S>) {
+    // One tangency lies on each neighboring edge. At an acute corner both
+    // lean toward `prev`, so compare the edges instead of testing a sign.
     let dir_prev = (prev - pos).normalize();
+    let dir_next = (next - pos).normalize();
     let to_ta = (ta - pos).normalize();
-    if to_ta.dot(dir_prev) > S::ZERO {
+    if to_ta.dot(dir_prev) > to_ta.dot(dir_next) {
         (ta, tb)
     } else {
-        let _ = next;
         (tb, ta)
     }
 }
@@ -577,7 +708,7 @@ pub(crate) fn sample_arc<S: Scalar>(
 }
 
 /// Pick the face orientation whose tessellated (radially outward) normal
-/// points out of the solid for a convex blend cylinder.
+/// points out of the solid. A concave blend is reversed.
 fn cylinder_orientation(loop_positions: &[Point3], axis: &Vec3, center: &Point3) -> Orientation {
     // Newell normal of the polygon loop.
     let n = loop_positions.len();

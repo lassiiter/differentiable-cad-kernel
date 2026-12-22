@@ -249,6 +249,10 @@ pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
             continue;
         }
         let axis = *a.axis.as_ref();
+        let world = a.center.coords().norm();
+        let tol = (16.0 * f64::EPSILON * world)
+            .min(1e-5 * a.minor_radius.max(1e-6))
+            .max(1e-8);
         // A concave pocket floor uses only the outer quarter of the
         // generating circle. Its seam stays regular even when the
         // untrimmed torus becomes a horn or spindle. Keep the frame
@@ -257,7 +261,7 @@ pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
             && (face.orientation != Orientation::Reversed
                 || !t.loop_half_edges(face.outer_loop).all(|he| {
                     let p = t.vertices[t.half_edges[he].origin].point - a.center;
-                    p.cross(axis).norm() >= a.major_radius - 1e-8
+                    p.cross(axis).norm() >= a.major_radius - tol
                 }))
         {
             continue;
@@ -270,7 +274,7 @@ pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
                 .and_then(|e| t.half_edges[e].loop_id)
                 .and_then(|l| t.loops[l].face) else { continue };
             let Some(c) = surface(other) else { continue };
-            if (a.center - c.center).norm() > 1e-8
+            if (a.center - c.center).norm() > tol
                 || (a.major_radius - c.major_radius).abs() > 1e-8
                 || (a.minor_radius - c.minor_radius).abs() > 1e-8
                 || (axis - *c.axis.as_ref()).norm() > 1e-9
@@ -284,10 +288,10 @@ pub fn split_torus_frames(b: &BRepSolid) -> HashMap<usize, Vec3> {
             let sign = p.dot(x).signum();
             let center = x * (sign * a.major_radius);
             let (u, v) = (p-center, q-center);
-            if p.dot(axis.cross(x)).abs() <= 1e-8 && q.dot(axis.cross(x)).abs() <= 1e-8
-                && (u.norm() - a.minor_radius).abs() <= 1e-8
-                && (v.norm() - a.minor_radius).abs() <= 1e-8
-                && u.dot(v).abs() <= 1e-8 * a.minor_radius
+            if p.dot(axis.cross(x)).abs() <= tol && q.dot(axis.cross(x)).abs() <= tol
+                && (u.norm() - a.minor_radius).abs() <= tol
+                && (v.norm() - a.minor_radius).abs() <= tol
+                && u.dot(v).abs() <= tol * a.minor_radius
             {
                 ends[usize::from(sign > 0.)] += 1;
             }
@@ -364,11 +368,15 @@ impl BandFrame {
         }
         let b = Self::from_surface(s)?;
         let delta = b.center - self.center;
+        let world = self.center.coords().norm().max(b.center.coords().norm());
+        let tol = (16.0 * f64::EPSILON * world)
+            .min(1e-5 * self.minor.max(1e-6))
+            .max(1e-8);
         if delta.norm() < 1e-8
             || (self.minor - b.minor).abs() > 1e-8
             || self.axis.cross(b.axis).norm() > 1e-9
-            || delta.dot(self.axis).abs() > 1e-8
-            || (delta.norm() - self.major - b.major).abs() > 1e-8
+            || delta.dot(self.axis).abs() > tol
+            || (delta.norm() - self.major - b.major).abs() > tol
         {
             return None;
         }
@@ -385,6 +393,11 @@ fn band_limits(brep: &BRepSolid, ci: &CanonicalIndex, face: usize) -> Option<([u
     let support = |id: FaceId| brep.geometry.surfaces[topo.faces[id].surface_index].as_ref();
     let id = ci.faces[face];
     let a = BandFrame::from_surface(support(id))?;
+    let world = a.center.coords().norm();
+    let tol = (16.0 * f64::EPSILON * world)
+        .min(1e-5 * a.minor.max(1e-6))
+        .max(1e-8);
+    let dot_tol = 1e-8_f64.max(tol * a.minor);
     let mut limits = Vec::new();
     let mut curved = false;
     for he in topo.loop_half_edges(topo.faces[id].outer_loop) {
@@ -397,15 +410,15 @@ fn band_limits(brep: &BRepSolid, ci: &CanonicalIndex, face: usize) -> Option<([u
         let center = a.center + d * a.major;
         let p = topo.vertices[topo.half_edges[he].origin].point - center;
         let q = topo.vertices[topo.half_edge_dest(he)].point - center;
-        if (p.norm() - a.minor).abs() > 1e-8
-            || (q.norm() - a.minor).abs() > 1e-8
-            || p.dot(q).abs() > 1e-8
-            || p.dot(a.axis.cross(d)).abs() > 1e-8
-            || q.dot(a.axis.cross(d)).abs() > 1e-8
+        if (p.norm() - a.minor).abs() > tol
+            || (q.norm() - a.minor).abs() > tol
+            || p.dot(q).abs() > dot_tol
+            || p.dot(a.axis.cross(d)).abs() > tol
+            || q.dot(a.axis.cross(d)).abs() > tol
         {
             continue;
         }
-        if a.major == 0. && p.dot(d).max(q.dot(d)) < a.minor - 1e-8 {
+        if a.major == 0. && p.dot(d).max(q.dot(d)) < a.minor - tol {
             return None;
         }
         if b.surface_type() != SurfaceKind::Cylinder {
@@ -747,7 +760,9 @@ impl FaceFrame {
         }
         let (o, d) = self.axis_line()?;
         let (p, a) = other.axis_line()?;
-        (d.cross(a).norm() < 1e-10 && (p - o).cross(d).norm() < 1e-8).then_some((o, d))
+        let world = o.coords_norm().max(p.coords_norm());
+        let tol = (16.0 * f64::EPSILON * world).min(1e-5).max(1e-8);
+        (d.cross(a).norm() < 1e-10 && (p - o).cross(d).norm() < tol).then_some((o, d))
     }
 
     /// A cylinder or cone meeting a perpendicular plane has a circular
@@ -2980,58 +2995,6 @@ fn capture_plan_inner(
             continue;
         }
 
-        // Topology vertices bounding this face, with canonical indices.
-        let mut loop_verts: Vec<(u32, Point3)> = Vec::new();
-        let mut stations = HashMap::new();
-        let point_key = |p: Point3| [p.x.to_bits(), p.y.to_bits(), p.z.to_bits()];
-        let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
-        for loop_id in loops {
-            for he in topo.loop_half_edges(loop_id) {
-                if topo.split_arc_opening && !precise.is_empty() {
-                    if let Some(twin) = topo.half_edges[he].twin {
-                        let samples = crate::edge_samples::edge_interior_samples(
-                            topo, &brep.geometry, he, params,
-                        );
-                        for (i, &p) in samples.iter().enumerate() {
-                            let opposite = (twin, samples.len() - 1 - i);
-                            stations.entry(point_key(p))
-                                .and_modify(|entry| *entry = None)
-                                .or_insert(Some(((he, i), opposite)));
-                        }
-                    }
-                }
-                let vid = topo.half_edges[he].origin;
-                if rim_seams.contains(&vid) {
-                    continue;
-                }
-                let idx = ci
-                    .vertex_position(vid)
-                    .expect("loop vertex visited by canonical walk");
-                loop_verts.push((idx, topo.vertices[vid].point));
-            }
-        }
-
-        if kind == SurfaceKind::Sphere && crate::is_sphere_seam(topo, face_id) {
-            loop_verts.clear();
-        }
-        // A full torus has one artificial seam vertex. Freezing that vertex
-        // in the rebuilt frame while transporting all other samples in the
-        // captured frame introduces a spurious twist at just one node.
-        if kind == SurfaceKind::Torus
-            && face.inner_loops.is_empty()
-            && loop_verts.len() == 4
-            && loop_verts.iter().all(|v| v.0 == loop_verts[0].0)
-        {
-            loop_verts.clear();
-        }
-
-        // Only classify vertices actually referenced by triangles.
-        let mut used = vec![false; mesh.num_vertices()];
-        for &i in &mesh.indices {
-            used[i as usize] = true;
-        }
-
-        let mut local_map: Vec<u32> = vec![u32::MAX; mesh.num_vertices()];
         // A rolling corner's f64 latitude grid is dense near the pole.
         // The first row can have distinct azimuths closer than the f32
         // weld tolerance. Its shared meridians are analytic, so require
@@ -3064,6 +3027,70 @@ fn capture_plan_inner(
         } else {
             VERTEX_MATCH_TOL
         };
+
+        // Topology vertices bounding this face, with canonical indices.
+        let mut loop_verts: Vec<(u32, Point3)> = Vec::new();
+        let mut face_world = 0.0_f64;
+        let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
+        for loop_id in loops {
+            for he in topo.loop_half_edges(loop_id) {
+                let vid = topo.half_edges[he].origin;
+                let pt = topo.vertices[vid].point;
+                face_world = face_world.max(pt.coords_norm());
+                if rim_seams.contains(&vid) {
+                    continue;
+                }
+                let idx = ci
+                    .vertex_position(vid)
+                    .expect("loop vertex visited by canonical walk");
+                loop_verts.push((idx, pt));
+            }
+        }
+        let mut stations = HashMap::new();
+        let point_key = |p: Point3| [p.x.to_bits(), p.y.to_bits(), p.z.to_bits()];
+        let use_stations = !precise.is_empty()
+            && (topo.split_arc_opening
+                || (exact_grid && 64.0 * f64::EPSILON * face_world >= vertex_tol));
+        if use_stations {
+            let loops = std::iter::once(face.outer_loop).chain(face.inner_loops.iter().copied());
+            for loop_id in loops {
+                for he in topo.loop_half_edges(loop_id) {
+                    if let Some(twin) = topo.half_edges[he].twin {
+                        let samples = crate::edge_samples::edge_interior_samples(
+                            topo, &brep.geometry, he, params,
+                        );
+                        for (i, &p) in samples.iter().enumerate() {
+                            let opposite = (twin, samples.len() - 1 - i);
+                            stations.entry(point_key(p))
+                                .and_modify(|entry| *entry = None)
+                                .or_insert(Some(((he, i), opposite)));
+                        }
+                    }
+                }
+            }
+        }
+
+        if kind == SurfaceKind::Sphere && crate::is_sphere_seam(topo, face_id) {
+            loop_verts.clear();
+        }
+        // A full torus has one artificial seam vertex. Freezing that vertex
+        // in the rebuilt frame while transporting all other samples in the
+        // captured frame introduces a spurious twist at just one node.
+        if kind == SurfaceKind::Torus
+            && face.inner_loops.is_empty()
+            && loop_verts.len() == 4
+            && loop_verts.iter().all(|v| v.0 == loop_verts[0].0)
+        {
+            loop_verts.clear();
+        }
+
+        // Only classify vertices actually referenced by triangles.
+        let mut used = vec![false; mesh.num_vertices()];
+        for &i in &mesh.indices {
+            used[i as usize] = true;
+        }
+
+        let mut local_map: Vec<u32> = vec![u32::MAX; mesh.num_vertices()];
         for (v, mapped) in local_map.iter_mut().enumerate() {
             if !used[v] {
                 continue;
@@ -3286,7 +3313,7 @@ fn capture_plan_inner(
             if let (None, Some((key, _))) = (twin, station) {
                 pending_rim.insert(key, idx);
             }
-            if face.sketch_arc_steps.is_some() && !precise.is_empty()
+            if (face.sketch_arc_steps.is_some() || station.is_some()) && !precise.is_empty()
                 && matches!(recipe, NodeRecipe::SurfaceUv { .. })
             {
                 sketch_points.insert(idx as usize, p);

@@ -3,7 +3,7 @@
 Resume on `codex/kernel-development`. Check both remote branches, the
 local diff and installed extension before editing. Read
 [KERNEL_GOAL.md](../../KERNEL_GOAL.md), [AGENTS.md](../../AGENTS.md),
-the [v1.164 matrix](../kernel-targets.md) and the latest results. The owner
+the [v1.165 matrix](../kernel-targets.md) and the latest results. The owner
 has authorized pushing each verified checkpoint to both
 `codex/kernel-development` and `main`. Preserve intervening commits and
 verify that both remote branches point to the same checkpoint.
@@ -87,7 +87,7 @@ apply throughout. Update this table in place with verified evidence.
 | A3 | Verified for fixed-axis rim positions | [Local rim motion](../benchmarks/rim-motion.md), [primitive, placement and scalar rules](../benchmarks/rim-parameters.md) |
 | A4 | Verified for fixed-axis plate positions and moments | [Shared rim traversal](../benchmarks/shared-rim-pass.md) and [plate moments](../benchmarks/plate-moments.md) verified together with [full mesh, replay and joint gradients](../benchmarks/frozen-plate.md). |
 | A5 | Verified for both examples | [Box fillet history](../benchmarks/fillet-history.md), [motion](../benchmarks/fillet-motion.md) and [mesh closure, edit replay and rollback](../benchmarks/fillet-replay.md) verified. [Seam validity and tangency rank](../benchmarks/motion-validity.md) verified for these controls. [Equivalent orders](../benchmarks/construction-order.md) verified within scope. [Acceptance review](../benchmarks/architecture-acceptance.md) passed. |
-| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. [28 unpaired translated cuts](../benchmarks/slot-closure.md) now refuse. [438 STEP imports](../benchmarks/slot-step.md) now pass. [Translated inertia](../benchmarks/slot-frame.md) improved from 27 to 20 misses. [Tilted cylinders](../benchmarks/cylinder-orientation.md) now retain positive volume across 436 imports. [Shared cap circles](../benchmarks/slot-stations.md) match all 76 affected rims. [Standalone placements](../benchmarks/slot-placement.md) match OCCT for 78 translations and 80 rotations. [Matching cap directions](../benchmarks/slot-cap-frames.md) recovered five more programs. [Explicit wall curves](../benchmarks/slot-trim-closure.md) left the same 15 misses. [Short transverse arcs](../benchmarks/slot-short-arcs.md) now follow their cylinders. [Sweep recovery](../benchmarks/slot-volume.md) retained eight more cuts. [Split arc motion](../benchmarks/slot-meridian.md) passed 240 checks. [Stock translations](../benchmarks/slot-stock.md) now return all 60 pullbacks. [Centroidal inertia](../benchmarks/slot-centroid.md) passed 164 transpose checks. [Tilted mesh closure](../benchmarks/slot-tilted-mesh.md) passed 384 captures and restored eight inertia cases. [Angular motion](../benchmarks/slot-tilted-spin.md) passed 192 placed and 48 oblique checks. [Fresh layout stability](../benchmarks/slot-tilted-layout.md) passed 192 placed, 192 local, 48 oblique and 144 unseen `seed 159` checks with 192/192 local-to-placed parity. [Distant operand-first construction](../benchmarks/slot-distant-construction.md) recovered all 20 prior build failures in the 192 inertia controls (192/192), recovered `10⁸ mm` cases 52 and 64 (156/337) and passed 48/48 unseen `seed 160` distant cuts (32 tilted). [Operand-first and pre-rotation distant centroidal inertia](../benchmarks/slot-operand-inertia.md) passed all 192/192 transpose (`5.43 × 10⁻¹⁴`), exact-program (`2.23 × 10⁻¹³`) and quadrature (`4.54 × 10⁻¹³`) checks, 192/192 separate-`Translate` controls (`4.15 × 10⁻¹³`), 48/48 unseen `common = ±10⁷, ±10⁸` 15-parameter tilted variants (`9.15 × 10⁻¹³`), 48/48 `seed 160` cuts (`0.0` parity) and 24/24 unseen `seed 161` `Translate -> Rotate/RotateAxis` cuts and prisms (`8.03 × 10⁻¹²`). [Certified drilled-plate inertia](../benchmarks/drilled-plate-inertia.md) passed all 18/18 feature-matrix cases across all six families (`≤ 6.40 × 10⁻¹²` OCCT, `0.00` resolution/inference parity, 18/18 `gradcheck`), 18/18 distant `10⁸ mm` cases (`8.64 × 10⁻¹⁶` val / `4.55 × 10⁻¹³` Jac) and 48/48 unseen `seed 162` 3D-posed multi-feature plates (`≤ 8.19 × 10⁻¹²` OCCT, `5.49 × 10⁻⁹` FD) with zero probes/fallbacks and `0 B` heap delta. [Shared reverse drilled-plate inertia](../benchmarks/drilled-inertia-reverse.md) passed all 18/18 feature-matrix (`≤ 1.59 × 10⁻¹⁵`, 18/18 `gradcheck`), 18/18 distant `10⁸ mm` (`7.66 × 10⁻¹⁶` vs origin), 48/48 `seed 162` (`≤ 1.41 × 10⁻¹⁵`) and 48/48 unseen `seed 163` (`≤ 8.63 × 10⁻¹⁵`, `4.77 × 10⁻¹⁶` shared-shift cancellation) transpose checks, all 5 zero-load soundness refusals, and O(1) `P = 8, 32, 128` scaling (`17.9×` first / `403.6×` repeat speedup at `P = 128`, `0 B` heap delta). Next, fix distant `10⁸ mm` tilted drilled-plate mesh closure and motion in `solidgrad-tessellate` (`v1.164`). Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
+| A6 | Active | [Continuous slot inertia](../benchmarks/plate-inertia.md) verified on the development inputs. [Recorded ownership](../benchmarks/slot-history.md) verified. [Shared reverse](../benchmarks/inertia-reverse.md) and [96 reserved programs](../benchmarks/inertia-confirmation.md) verified. [Side-wall failure diagnosis](../benchmarks/slot-wall.md) verified. [48 exits](../benchmarks/slot-notch.md) verified. [40 circular junction cases](../benchmarks/slot-junction.md) verified. [72 of 96 wider edits](../benchmarks/slot-replay.md) replay and 24 require recapture. [Replay memory targets](../benchmarks/slot-replay-memory.md) passed. [64 regular straight and circular exits](../benchmarks/slot-mixed.md) verified. [32 exact changes of support](../benchmarks/slot-support.md) verified. [320 of 384 offsets](../benchmarks/slot-strips.md) verified. [28 unpaired translated cuts](../benchmarks/slot-closure.md) now refuse. [438 STEP imports](../benchmarks/slot-step.md) now pass. [Translated inertia](../benchmarks/slot-frame.md) improved from 27 to 20 misses. [Tilted cylinders](../benchmarks/cylinder-orientation.md) now retain positive volume across 436 imports. [Shared cap circles](../benchmarks/slot-stations.md) match all 76 affected rims. [Standalone placements](../benchmarks/slot-placement.md) match OCCT for 78 translations and 80 rotations. [Matching cap directions](../benchmarks/slot-cap-frames.md) recovered five more programs. [Explicit wall curves](../benchmarks/slot-trim-closure.md) left the same 15 misses. [Short transverse arcs](../benchmarks/slot-short-arcs.md) now follow their cylinders. [Sweep recovery](../benchmarks/slot-volume.md) retained eight more cuts. [Split arc motion](../benchmarks/slot-meridian.md) passed 240 checks. [Stock translations](../benchmarks/slot-stock.md) now return all 60 pullbacks. [Centroidal inertia](../benchmarks/slot-centroid.md) passed 164 transpose checks. [Tilted mesh closure](../benchmarks/slot-tilted-mesh.md) passed 384 captures and restored eight inertia cases. [Angular motion](../benchmarks/slot-tilted-spin.md) passed 192 placed and 48 oblique checks. [Fresh layout stability](../benchmarks/slot-tilted-layout.md) passed 192 placed, 192 local, 48 oblique and 144 unseen `seed 159` checks with 192/192 local-to-placed parity. [Distant operand-first construction](../benchmarks/slot-distant-construction.md) recovered all 20 prior build failures in the 192 inertia controls (192/192), recovered `10⁸ mm` cases 52 and 64 (156/337) and passed 48/48 unseen `seed 160` distant cuts (32 tilted). [Operand-first and pre-rotation distant centroidal inertia](../benchmarks/slot-operand-inertia.md) passed all 192/192 transpose (`5.43 × 10⁻¹⁴`), exact-program (`2.23 × 10⁻¹³`) and quadrature (`4.54 × 10⁻¹³`) checks, 192/192 separate-`Translate` controls (`4.15 × 10⁻¹³`), 48/48 unseen `common = ±10⁷, ±10⁸` 15-parameter tilted variants (`9.15 × 10⁻¹³`), 48/48 `seed 160` cuts (`0.0` parity) and 24/24 unseen `seed 161` `Translate -> Rotate/RotateAxis` cuts and prisms (`8.03 × 10⁻¹²`). [Certified drilled-plate inertia](../benchmarks/drilled-plate-inertia.md) passed all 18/18 feature-matrix cases across all six families (`≤ 6.40 × 10⁻¹²` OCCT, `0.00` resolution/inference parity, 18/18 `gradcheck`), 18/18 distant `10⁸ mm` cases (`8.64 × 10⁻¹⁶` val / `4.55 × 10⁻¹³` Jac) and 48/48 unseen `seed 162` 3D-posed multi-feature plates (`≤ 8.19 × 10⁻¹²` OCCT, `5.49 × 10⁻⁹` FD) with zero probes/fallbacks and `0 B` heap delta. [Shared reverse drilled-plate inertia](../benchmarks/drilled-inertia-reverse.md) passed all 18/18 feature-matrix (`≤ 1.59 × 10⁻¹⁵`, 18/18 `gradcheck`), 18/18 distant `10⁸ mm` (`7.66 × 10⁻¹⁶` vs origin), 48/48 `seed 162` (`≤ 1.41 × 10⁻¹⁵`) and 48/48 unseen `seed 163` (`≤ 8.63 × 10⁻¹⁵`, `4.77 × 10⁻¹⁶` shared-shift cancellation) transpose checks, all 5 zero-load soundness refusals, and O(1) `P = 8, 32, 128` scaling (`17.9×` first / `403.6×` repeat speedup at `P = 128`, `0 B` heap delta). [Distant tilted drilled-plate mesh closure and motion](../benchmarks/drilled-distant-mesh.md) passed all 54/54 `v1.162` captures at `n ∈ {24, 48, 128}` (`0` open / `0` bad-winding edges, exact count parity, `≤ 2.45 × 10⁻⁷ mm` position / `≤ 3.96 × 10⁻⁸` dim / `≤ 3.48 × 10⁻⁸` centered all-param / `≤ 3.03 × 10⁻⁷` normal), 24/24 all-12-family `10⁸ mm` captures (`trailing_1e8` and `post_euler_1e8`, `≤ 1.6 × 10⁻⁷` origin FD, `12/12` distant frozen replays) and 48/48 unseen `seed 164` `10⁶–10⁸ mm` 3D-tilted plates (`≤ 1.25 × 10⁻⁷ mm`, `0` probes/fallbacks) while eliminating the `O(scale² · ε)` coaxial `Cylinder ∩ Cone` gauge leak (`1.985 × 10⁻³ -> 1.942 × 10⁻⁹ mm/deg`) with `0 B` A5 heap delta. Next, add continuous mass properties and an O(1) shared reverse pass for intact full-turn revolved solids (`v1.165`). Preserve the [A5 regression limits](../benchmarks/architecture.md#migration-budgets). |
 
 **A0 verified.** Use the [baseline](../benchmarks/architecture.md) and
 [native commands](../../benchmarks/README.md#native-work-and-memory).
@@ -896,15 +896,55 @@ checks held. All **79 / 79** A5 timing phases (`worst ratio = 0.871`) and
 `RAYON_NUM_THREADS=1`) passed. Raw outputs retained locally under ignored
 `target/review/v1.163/` (`solidgrad-benchmarks` publication pending).
 
-**Next action for A6 / Robustness.** Fix [distant tilted drilled-plate mesh
-closure](../kernel-targets.md#distant-tilted-drilled-plate-mesh-closure)
-(`v1.164`): resolve the `273–891` open mesh edges on `10⁸ mm` tilted drilled
-and rounded plates caused by `solidgrad-tessellate`'s fixed `10⁻⁸ mm` spatial
-weld radius falling below `1 ULP ≈ 1.49 × 10⁻⁸ mm` via exact topological
-half-edge twin station matching (generalizing `v1.158` beyond
-`split_arc_opening` without loosening spatial weld radii), restoring watertight
-meshes and accurate vertex/normal derivatives at `10⁸ mm` while preserving all
-A5 budgets and prior A6 checks.
+**A6 distant tilted drilled-plate mesh closure and motion.** On
+`neon/solidgrad-goal` (Windows CPU: `rustc 1.97.1`, `cargo 1.97.1`, Python
+`3.12.11`, `torch 2.16.0+cpu`, `cadquery 2.8.0`), [distant tilted drilled-plate
+mesh closure and motion](../benchmarks/drilled-distant-mesh.md) eliminated all
+`273–891` open edges, `127` `f32`-quantized torus winding flips, `+210` `n = 128`
+`n_v` count jumps, `+278–416` bore sliver triangles, `25`-bit torus split-normal
+cancellation and the `O(scale² · ε)` coaxial `Cylinder ∩ Cone` axial gauge leak
+(`1.985 × 10⁻³ -> 1.942 × 10⁻⁹ mm/deg`) at `10⁸ mm` without loosening `vertex_tol`
+(`1e-8` / `1e-10`). All **54 / 54** `v1.162` Part 2 captures at `n ∈ {24, 48, 128}`
+(`0` open edges, `0` bad-winding edges, exact vertex/triangle/corner count parity,
+`Euler = 0`, `worst_vol = 3.84 × 10⁻¹⁰`, `worst_dp = 2.45 × 10⁻⁷ mm`,
+`worst_dv_dim = 3.96 × 10⁻⁸`, `worst_dv_centered_all = 3.48 × 10⁻⁸`,
+`worst_dn_all = 3.03 × 10⁻⁷`, `worst_fwd_v = 3.66 × 10⁻⁸`), **24 / 24**
+all-12-family `10⁸ mm` captures (`trailing_1e8` and `post_euler_1e8`,
+`dp ≤ 5.6 × 10⁻⁷ mm`, `dv ≤ 8.9 × 10⁻⁸`, `dn ≤ 1.6 × 10⁻⁷`, origin FD `h = 1e-5`
+`≤ 8.9 × 10⁻⁸` / `≤ 1.6 × 10⁻⁷`, `12 / 12` distant frozen replays at `h = 5e-4`),
+and **48 / 48** unseen `seed 164` `10⁶–10⁸ mm` 3D-tilted multi-feature plates
+across all 6 families and 3 pose modes (`0` open / `0` bad-winding edges, exact
+count parity, `worst_vol = 7.52 × 10⁻¹⁰`, `worst_dp = 1.25 × 10⁻⁷ mm`,
+`worst_dv = 2.21 × 10⁻⁸`, `worst_dn = 3.06 × 10⁻⁷`) passed with `0` local probes
+and `0` full fallbacks, alongside the `10⁸ mm` topology-change refusal, genuinely
+open 5-face box control (retaining `4` open edges) and `0.024 mm` tight-ligament
+rounded bore control (`533v / 1066t`, `dp = 2.50 × 10⁻⁷ mm`). Rebuilt
+`_solidgrad.pyd` SHA-256
+`18252070cbf80fa0722206b1d906d5ded553c18b6eab2f56443476c011fa1121`. Rust passed
+**1,328** default tests with five ignored (+3 regressions in
+`distant_drilled_mesh.rs`), **6 / 6** `architecture-trace` tests and `2 / 2` void
+STEP tests (7 round trips). Python `pytest` passed **1,285** with 18 skips (+18
+tests in `test_distant_drilled_mesh.py`; 2 wall-clock-sensitive `test_gradcheck.py`
+tests that timed high under concurrent CPU load in the full sweep passed `2 / 2`
+isolated). OCCT revolved solids passed `30 / 30` solids and `42 / 42` rates;
+`audit_ops.py` passed `19 / 19`; local IDR (`IDR-RBOX-001`, `IDR-SLOT-001`) passed
+(`sha256: 18252070...`; IDR checkpoint reviewed: no pending kernel defect). All
+`v1.159` layout stability (`192 + 192`), `v1.161` distant slot inertia and `v1.163`
+shared reverse drilled-plate inertia checks held. All **79 / 79** A5 timing phases
+(`worst ratio = 0.842`, `tests/differentiation/test_architecture.py` `5 / 5`) and
+**159 / 159** live plus **126 / 126** peak native Rust heap checks (`[0, 0] B`
+delta, `work_diff = 0`, `RAYON_NUM_THREADS=1`) passed. Raw outputs retained
+locally under ignored `target/review/v1.164/` (`solidgrad-benchmarks` publication
+pending).
+
+**Next action for A6 / Feature Expansion.** Add [continuous mass properties and
+O(1) shared reverse for revolved solids](../kernel-targets.md#continuous-inertia-for-revolved-solids)
+(`v1.165`): implement exact continuous volume, centroid, centroidal inertia tensor
+and analytic O(1) shared reverse pullbacks for intact full-turn revolved solids
+(closed polygonal and line-and-arc profiles, plus smooth 3D pose placements and
+`InertiaFrame` `10⁸ mm` centering), validated against exact Pappus/annular
+integrals, OpenCASCADE `GProp_GProps` and directional finite differences while
+preserving all A5 budgets and prior A6 checks.
 
 ## Feature backlog
 

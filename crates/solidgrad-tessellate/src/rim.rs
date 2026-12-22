@@ -55,7 +55,10 @@ pub(super) fn grid(
             let point = if j == 0 || j == n_v {
                 let anchor = pt(if j == 0 { i } else { count - 1 - i });
                 // Require the equal-angle rails made by the rim builder.
-                if (anchor - candidate).norm() > 1e-7 {
+                let tol = (16.0 * f64::EPSILON * a.center.coords().norm())
+                    .min(1e-5)
+                    .max(1e-7);
+                if (anchor - candidate).norm() > tol {
                     return None;
                 }
                 anchor
@@ -77,10 +80,13 @@ pub(super) fn grid(
                 .extend([normal.x as f32, normal.y as f32, normal.z as f32]);
         }
     }
-    if let Some(output) = precise {
-        output.extend(points);
+    let out = torus_grid_indices(a, mesh, &points, n, n_v, reversed);
+    if out.is_some() {
+        if let Some(output) = precise {
+            output.extend(points);
+        }
     }
-    torus_grid_indices(a, mesh, n, n_v, reversed)
+    out
 }
 
 /// A torus bounded by two transverse intersections. The material fraction
@@ -165,12 +171,15 @@ pub(super) fn ray(a: &TorusSurface, b: &TorusSurface, v: f64, sign: i8) -> Optio
     let d = delta.norm();
     let u = a.major_radius + a.minor_radius * v.cos();
     let w = b.major_radius + b.minor_radius * v.cos();
+    let tol = (16.0 * f64::EPSILON * a.center.coords().norm().max(b.center.coords().norm()))
+        .min(1e-5)
+        .max(1e-8);
     if d < 1e-8
         || u <= 0.
         || w <= 0.
         || (a.minor_radius - b.minor_radius).abs() > 1e-8
         || (*a.axis.as_ref() - *b.axis.as_ref()).norm() > 1e-9
-        || a.axis.as_ref().dot(delta).abs() > 1e-8
+        || a.axis.as_ref().dot(delta).abs() > tol
     {
         return None;
     }

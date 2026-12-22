@@ -61,11 +61,6 @@ fn dsub(a: DVec3, b: DVec3) -> DVec3 {
 }
 
 #[inline]
-fn dadd(a: DVec3, b: DVec3) -> DVec3 {
-    DVec3::new(a.x + b.x, a.y + b.y, a.z + b.z)
-}
-
-#[inline]
 fn dcross(a: DVec3, b: DVec3) -> DVec3 {
     DVec3::new(
         a.y * b.z - a.z * b.y,
@@ -228,8 +223,10 @@ pub(crate) fn dual_surface_normal(
             let Some(tube_dir) = dnormalize(r_vec) else {
                 return Ok((a0 * sign, Vec3::new(0.0, 0.0, 0.0)));
             };
-            let tube_center = dadd(cd, dscale(tube_dir, big_r));
-            let rel = dsub(xd, tube_center);
+            // Subtract in the torus-local frame `d = x - c` rather than adding
+            // `tube_dir * R` back onto a distant world center `c`, which would
+            // discard low bits of `R` before subtracting `x`.
+            let rel = dsub(d, dscale(tube_dir, big_r));
             match dnormalize(rel) {
                 Some(n) => Ok(split_dvec(n, sign)),
                 None => Ok(split_dvec(tube_dir, sign)),

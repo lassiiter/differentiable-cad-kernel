@@ -88,7 +88,14 @@ extends O(1) `plate_inertia_pullback` / `shared_reverse=True` to all six
 certified drilled-plate families, arbitrary 3D `Rotate`/`RotateAxis` poses,
 coupled smooth expressions and `10⁸ mm` centering (`≤ 8.63 × 10⁻¹⁵` transpose
 across 132 plates including 48 unseen `seed 163`, `17.9×` first / `403.6×`
-repeat speedup at `P = 128`, `0 B` heap delta). [Tilted cylinders](cylinder-orientation.md)
+repeat speedup at `P = 128`, `0 B` heap delta). [Distant tilted drilled-plate
+mesh closure and motion](drilled-distant-mesh.md) eliminates all `442–934` open
+edges, `127` flipped torus winding edges, `n = 128` torus `n_v` jumps and
+post-origin `Cylinder ∩ Cone` `O(scale² · ε)` angular velocity blowup across
+126 distant `10⁶–10⁸ mm` captures (`54` multi-resolution, `24` covering all 12
+families, `48` unseen `seed 164`) with `0` open/bad-winding edges, `≤ 7.52 ×
+10⁻¹⁰` volume error, `≤ 8.9 × 10⁻⁸` vertex and `≤ 3.06 × 10⁻⁷` split-normal
+pullback error, `0` probes/fallbacks, and `0 B` A5 heap delta. [Tilted cylinders](cylinder-orientation.md)
 now retain positive signed volume across 436 imports. Five world-space
 measurements still miss the relative volume target. See the
 [IDR compatibility checks](../architecture/kernel-continuation.md#idr-integration)

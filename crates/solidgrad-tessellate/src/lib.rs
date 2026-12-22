@@ -2714,9 +2714,11 @@ fn partial_strip(
         previous = column;
     }
     if let Some((buf, _)) = capture {
+        align_winding_to_normals_precise(&mut mesh, &points);
         buf.extend(points);
+    } else {
+        align_winding_to_normals_precise(&mut mesh, &points);
     }
-    align_winding_to_normals(&mut mesh);
     Some(mesh)
 }
 
@@ -2905,6 +2907,37 @@ fn align_winding_to_normals(mesh: &mut TriangleMesh) {
             mesh.indices[3 * t + 2],
         );
         let winding = (p(mesh, b) - p(mesh, a)).cross(p(mesh, c) - p(mesh, a));
+        let normal = n(mesh, a) + n(mesh, b) + n(mesh, c);
+        if winding.dot(normal) < 0.0 {
+            mesh.indices.swap(3 * t + 1, 3 * t + 2);
+        }
+    }
+}
+
+/// Same as [`align_winding_to_normals`], but evaluates triangle winding from
+/// binary64 positions so distant coordinates do not collapse under `f32`
+/// quantization.
+fn align_winding_to_normals_precise(mesh: &mut TriangleMesh, points: &[Point3]) {
+    if mesh.normals.len() != mesh.vertices.len() || points.len() * 3 != mesh.vertices.len() {
+        align_winding_to_normals(mesh);
+        return;
+    }
+    let n = |m: &TriangleMesh, i: u32| {
+        let j = i as usize * 3;
+        Vec3::new(
+            m.normals[j] as f64,
+            m.normals[j + 1] as f64,
+            m.normals[j + 2] as f64,
+        )
+    };
+    for t in 0..mesh.indices.len() / 3 {
+        let (a, b, c) = (
+            mesh.indices[3 * t],
+            mesh.indices[3 * t + 1],
+            mesh.indices[3 * t + 2],
+        );
+        let (pa, pb, pc) = (points[a as usize], points[b as usize], points[c as usize]);
+        let winding = (pb - pa).cross(pc - pa);
         let normal = n(mesh, a) + n(mesh, b) + n(mesh, c);
         if winding.dot(normal) < 0.0 {
             mesh.indices.swap(3 * t + 1, 3 * t + 2);
@@ -5189,6 +5222,9 @@ fn cylindrical_face_grid(
     let mut u_min = 0.0;
     let mut u_max = 2.0 * PI;
     let mut unique_angles: Vec<f64> = Vec::new();
+    let mut angles: Vec<f64> = Vec::new();
+    let mut u_tol = 1e-7_f64;
+    let mut world = 0.0_f64;
     let (v_min, v_max) = if let Some(cyl) = surface
         .as_any()
         .downcast_ref::<solidgrad_geom::CylinderSurface>()
@@ -5196,6 +5232,13 @@ fn cylindrical_face_grid(
         let r = cyl.radius.abs().max(1e-6);
         radius = Some(r);
         n_circ = (params.circle_segments_for_radius(r) as usize).max(3);
+        world = cyl
+            .center
+            .x
+            .abs()
+            .max(cyl.center.y.abs())
+            .max(cyl.center.z.abs());
+        u_tol = (16.0 * f64::EPSILON * world / r).min(1e-5).max(1e-7);
         // Project vertices onto axis to get v parameter and compute U angles
         let mut vmin = f64::MAX;
         let mut vmax = f64::MIN;
@@ -5203,8 +5246,8 @@ fn cylindrical_face_grid(
         // Compute U (angle) for each vertex to find the angular range
         let ref_dir = cyl.ref_dir.as_ref();
         let y_dir = cyl.axis.as_ref().cross(ref_dir);
-        let mut angles: Vec<f64> = Vec::new();
 
+        let seam_snap = 1e-12_f64.max((16.0 * f64::EPSILON * world / r).min(1e-5));
         for pt in &verts {
             let d = *pt - cyl.center;
             let v = d.dot(cyl.axis.as_ref());
@@ -5215,12 +5258,13 @@ fn cylindrical_face_grid(
             let dot_y = d.dot(y_dir);
             let dot_ref = d.dot(ref_dir);
             let u = dot_y.atan2(dot_ref);
-            // Normalize to [0, 2π). Use a small epsilon to handle -0.0 and tiny negative values
-            // that should be treated as 0. Also snap values very close to 2π back to 0.
-            let u_normalized = if u < -1e-12 {
+            // Normalize to [0, 2π). Snap -0.0, tiny negatives, and values
+            // within binary64 angular roundoff of 0/2π to exactly 0 so the
+            // seam column never jumps from index 0 to the end of the ring.
+            let u_normalized = if u.abs() < seam_snap || (u - 2.0 * PI).abs() < seam_snap {
+                0.0
+            } else if u < 0.0 {
                 u + 2.0 * PI
-            } else if u < 1e-12 || (u - 2.0 * PI).abs() < 1e-12 {
-                0.0 // Snap -0.0, tiny negatives, and ~2π to exactly 0
             } else {
                 u
             };
@@ -5237,7 +5281,10 @@ fn cylindrical_face_grid(
             // from a frozen-ring grid point); a coarse 0.01 rad dedup here
             // silently drops that column and cracks the seam against the
             // neighboring cap, which renders its polyline verbatim.
-            if !unique_angles.iter().any(|&ua| (ua - a).abs() < 1e-7) {
+            if !unique_angles.iter().any(|&ua| {
+                let du = (ua - a).abs();
+                du.min(2.0 * PI - du) < u_tol
+            }) {
                 unique_angles.push(a);
             }
         }
@@ -5403,6 +5450,9 @@ fn cylindrical_face_grid(
         // when anchors are clearly sparse (e.g. a 2-vertex boolean-cut
         // strip) rather than merely 5-10% below target.
         let anchors_are_dense = anchor_density_ratio >= 0.5;
+        let span_slack = (8.0 * f64::EPSILON * world * target_density
+            / radius.unwrap_or(1.0).max(1e-6))
+            .clamp(1e-9, 1e-3);
         u_samples.push(anchors[0]);
         for w in anchors.windows(2) {
             let span = w[1] - w[0];
@@ -5413,7 +5463,7 @@ fn cylindrical_face_grid(
                 // boundary densifier when a blend arc angle lands exactly
                 // on an integer segment count (see
                 // tessellate_small_spherical_cap).
-                (((span * target_density) - 1e-9).ceil() as usize).max(1)
+                (((span * target_density) - span_slack).ceil() as usize).max(1)
             };
             for i in 1..=subdivs {
                 u_samples.push(w[0] + span * (i as f64 / subdivs as f64));
@@ -5424,7 +5474,10 @@ fn cylindrical_face_grid(
         // Evenly-spaced fallback (full cylinder or loop with <2 unique angles).
         let effective_n_circ = if is_partial {
             let fraction = u_range / (2.0 * PI);
-            (n_circ as f64 * fraction - 1e-9).ceil().max(2.0) as usize
+            let span_slack = (8.0 * f64::EPSILON * world * n_circ as f64
+                / (2.0 * PI * radius.unwrap_or(1.0).max(1e-6)))
+                .clamp(1e-9, 1e-3);
+            (n_circ as f64 * fraction - span_slack).ceil().max(2.0) as usize
         } else {
             n_circ
         };
@@ -5467,11 +5520,15 @@ fn cylindrical_face_grid(
         columns[0] = vec![v_min, v_max];
         columns[effective_n_circ] = vec![v_min, v_max];
     }
-    let v_tol = (height.abs() * 1e-9).max(1e-9);
-    if let Some(cyl) = surface
+    let v_tol = (16.0 * f64::EPSILON * world)
+        .min(0.01 * height.abs())
+        .max(height.abs() * 1e-9)
+        .max(1e-9);
+    let col_u_tol = 1e-6_f64.max(u_tol);
+    let cyl_ref = surface
         .as_any()
-        .downcast_ref::<solidgrad_geom::CylinderSurface>()
-    {
+        .downcast_ref::<solidgrad_geom::CylinderSurface>();
+    if let Some(cyl) = cyl_ref {
         let ref_dir = cyl.ref_dir.as_ref();
         let y_dir = cyl.axis.as_ref().cross(ref_dir);
         for pt in &verts {
@@ -5483,7 +5540,7 @@ fn cylindrical_face_grid(
             let u = d.dot(y_dir).atan2(d.dot(ref_dir)).rem_euclid(2.0 * PI);
             for (i, u_raw) in u_samples.iter().enumerate() {
                 let du = (u - u_raw.rem_euclid(2.0 * PI)).abs();
-                if du.min(2.0 * PI - du) < 1e-6 {
+                if du.min(2.0 * PI - du) < col_u_tol {
                     columns[i].push(v);
                     break;
                 }
@@ -5494,6 +5551,18 @@ fn cylindrical_face_grid(
             col.dedup_by(|a, b| (*a - *b).abs() <= v_tol);
         }
     }
+
+    // At large world coordinates where binary64 evaluation roundoff can exceed
+    // exact-grid tolerances, snap boundary/split grid nodes back to their exact
+    // originating loop point so topology vertices and shared edge stations stay
+    // bit-identical across adjacent faces without loosening weld tolerances.
+    let pin_tol = cyl_ref
+        .filter(|_| precise.is_some() && 64.0 * f64::EPSILON * world >= 1e-10)
+        .map(|cyl| {
+            let r = cyl.radius.abs().max(1e-6);
+            let step = r * (2.0 * PI / effective_n_circ.max(3) as f64);
+            (16.0 * f64::EPSILON * world).min(0.25 * step)
+        });
 
     // Generate vertices column by column, recording each column's start.
     let mut col_start: Vec<u32> = Vec::with_capacity(u_samples.len());
@@ -5511,7 +5580,35 @@ fn cylindrical_face_grid(
         let u_eval = u_raw.rem_euclid(2.0 * PI);
         for &v in &columns[i] {
             let uv = Point2::new(u_eval, v);
-            let pt = surface.evaluate(uv);
+            let mut pt = surface.evaluate(uv);
+            if let (Some(cyl), Some(limit)) = (cyl_ref, pin_tol) {
+                let axis = cyl.axis.as_ref();
+                let mut matched: Option<Point3> = None;
+                let mut ambiguous = false;
+                for (k, &vp) in verts.iter().enumerate() {
+                    let du = (angles[k] - u_eval).abs();
+                    if du.min(2.0 * PI - du) > col_u_tol {
+                        continue;
+                    }
+                    let vv = (vp - cyl.center).dot(axis);
+                    if (vv - v).abs() > v_tol || (vp - pt).norm() > limit {
+                        continue;
+                    }
+                    if let Some(prev) = matched {
+                        if prev != vp {
+                            ambiguous = true;
+                            break;
+                        }
+                    } else {
+                        matched = Some(vp);
+                    }
+                }
+                if !ambiguous {
+                    if let Some(vp) = matched {
+                        pt = vp;
+                    }
+                }
+            }
             if let Some(points) = precise.as_mut() {
                 points.push(pt);
             }
@@ -5766,11 +5863,22 @@ fn perpendicular_planar_caps(
         let Some(surface) = geom.surfaces.get(peer_face.surface_index) else {
             return false;
         };
-        let cap = surface
-            .as_any()
+        let any = surface.as_any();
+        let is_const_v_cap = any
             .downcast_ref::<solidgrad_geom::Plane>()
-            .filter(|p| p.normal_dir.as_ref().cross(axis).norm() < 1e-9)
-            .map(|_| peer);
+            .is_some_and(|p| p.normal_dir.as_ref().cross(axis).norm() < 1e-9)
+            || any
+                .downcast_ref::<solidgrad_geom::ConeSurface>()
+                .is_some_and(|c| c.axis.as_ref().cross(axis).norm() < 1e-9)
+            || any.downcast_ref::<solidgrad_geom::TorusSurface>().is_some_and(|t| {
+                t.axis.as_ref().cross(axis).norm() < 1e-9
+                    || (t.axis.as_ref().dot(axis).abs() < 1e-9
+                        && (t.minor_radius - cyl.radius).abs() < 1e-8)
+            })
+            || any
+                .downcast_ref::<solidgrad_geom::SphereSurface>()
+                .is_some_and(|s| (s.radius - cyl.radius).abs() < 1e-8);
+        let cap = is_const_v_cap.then_some(peer);
         match cap {
             None => {
                 if n_gaps == 2 {
@@ -6590,6 +6698,9 @@ fn rolling_corner_grid(
     let axis = *s.axis.as_ref();
     let mut equator = Vec::new();
     let mut pole = None;
+    let sphere_ang_tol = (16.0 * f64::EPSILON * s.center.coords().norm() / s.radius.abs().max(1e-6))
+        .min(1e-5)
+        .max(1e-9);
     for he in topo.loop_half_edges(face.outer_loop) {
         let twin = topo.half_edges[he].twin?;
         let other = topo.loops[topo.half_edges[twin].loop_id?].face?;
@@ -6600,9 +6711,9 @@ fn rolling_corner_grid(
             return None;
         }
         let dir = (p - s.center).normalize();
-        if dir.dot(axis).abs() < 1e-9 {
+        if dir.dot(axis).abs() < sphere_ang_tol {
             equator.push(dir);
-        } else if dir.cross(axis).norm() < 1e-9 {
+        } else if dir.cross(axis).norm() < sphere_ang_tol {
             pole = Some(dir);
         } else {
             return None;
@@ -6618,7 +6729,10 @@ fn rolling_corner_grid(
     }
     let y = (end - x * x.dot(end)).normalize();
     let n = params.circle_segments_for_radius(s.radius);
-    let cols = (theta * n as f64 / (2. * PI) - 1e-9).ceil().max(1.) as usize;
+    let col_slack = (8.0 * f64::EPSILON * s.center.coords().norm() * n as f64
+        / (2.0 * PI * s.radius.abs().max(1e-6)))
+        .clamp(1e-9, 1e-3);
+    let cols = (theta * n as f64 / (2. * PI) - col_slack).ceil().max(1.) as usize;
     let rows = n.div_ceil(4) as usize;
     let mut mesh = TriangleMesh::new();
     let mut scratch = Vec::new();
@@ -8286,6 +8400,9 @@ fn conical_face_grid(
     let y_dir = axis.cross(ref_dir);
     let mut mesh = TriangleMesh::new();
     let mut rows: Vec<Vec<u32>> = Vec::new();
+    let mut scratch_pts = Vec::new();
+    let pts_buf = precise.unwrap_or(&mut scratch_pts);
+    let pts_start = pts_buf.len();
 
     // Helper to push normal for cone surface
     let push_cone_normal = |mesh: &mut TriangleMesh,
@@ -8316,9 +8433,7 @@ fn conical_face_grid(
         if r.abs() < 1e-12 {
             // Apex point - use average normal (axis direction)
             let pt = apex + v * half_angle.cos() * axis;
-            if let Some(points) = precise.as_mut() {
-                points.push(pt);
-            }
+            pts_buf.push(pt);
             let idx = mesh.num_vertices() as u32;
             mesh.vertices.push(pt.x as f32);
             mesh.vertices.push(pt.y as f32);
@@ -8337,9 +8452,7 @@ fn conical_face_grid(
             for i in 0..=n_circ {
                 let u = 2.0 * PI * (i as f64 / n_circ as f64);
                 let pt = center + r * (u.cos() * ref_dir + u.sin() * y_dir);
-                if let Some(points) = precise.as_mut() {
-                    points.push(pt);
-                }
+                pts_buf.push(pt);
                 let idx = mesh.num_vertices() as u32;
                 mesh.vertices.push(pt.x as f32);
                 mesh.vertices.push(pt.y as f32);
@@ -8410,7 +8523,7 @@ fn conical_face_grid(
         }
     }
 
-    align_winding_to_normals(&mut mesh);
+    align_winding_to_normals_precise(&mut mesh, &pts_buf[pts_start..]);
     mesh
 }
 
@@ -8566,8 +8679,11 @@ fn tessellate_cone_sector_two_chain(
     // When the rails share angular stations, the generator pairs
     // determine the diagonal. Independent projections can move either
     // endpoint ahead by a few ulps during an otherwise smooth edit.
+    let world = cone.apex.coords().norm();
+    let r_min = (v_min.abs().min(v_max.abs()) * sa).max(1e-6);
+    let pair_u_tol = (16.0 * f64::EPSILON * world / r_min).min(1e-6).max(1e-11);
     let paired = bot_u.len() == top_u.len()
-        && bot_u.iter().zip(&top_u).all(|(a, b)| (a - b).abs() < 1e-11);
+        && bot_u.iter().zip(&top_u).all(|(a, b)| (a - b).abs() < pair_u_tol);
     // Zipper triangulation marching by ascending u, using only the loop's
     // own vertices (no interpolation → no T-junctions against neighbors).
     let (mut i, mut j) = (0usize, 0usize);
@@ -8752,7 +8868,7 @@ fn torus_two_chain_rotated(
     verts: &[Point3],
     reversed: bool,
     n_v: usize,
-    mut precise: Option<&mut Vec<Point3>>,
+    precise: Option<&mut Vec<Point3>>,
 ) -> Option<TriangleMesh> {
     let l = verts.len();
     if l < 4 {
@@ -8943,6 +9059,9 @@ fn torus_two_chain_rotated(
     }
 
     let mut mesh = TriangleMesh::new();
+    let mut scratch = Vec::new();
+    let points = precise.unwrap_or(&mut scratch);
+    let start = points.len();
     for &(v_a, v_b, p_a, p_b) in &columns {
         // The column's u comes from whichever rail point we have; both
         // rails share it to within the dedup tolerance.
@@ -8965,9 +9084,7 @@ fn torus_two_chain_rotated(
             } else {
                 torus.evaluate(Point2::new(u, v))
             };
-            if let Some(points) = precise.as_mut() {
-                points.push(pt);
-            }
+            points.push(pt);
             let normal = *torus.normal(Point2::new(u, v));
             mesh.vertices
                 .extend_from_slice(&[pt.x as f32, pt.y as f32, pt.z as f32]);
@@ -8980,12 +9097,17 @@ fn torus_two_chain_rotated(
         }
     }
 
-    torus_grid_indices(torus, mesh, n_cols, n_v, reversed)
+    let out = torus_grid_indices(torus, mesh, &points[start..], n_cols, n_v, reversed);
+    if out.is_none() {
+        points.truncate(start);
+    }
+    out
 }
 
 fn torus_grid_indices(
     torus: &solidgrad_geom::TorusSurface,
     mut mesh: TriangleMesh,
+    points: &[Point3],
     n_cols: usize,
     n_v: usize,
     reversed: bool,
@@ -8999,20 +9121,18 @@ fn torus_grid_indices(
             let tr = br + 1;
             // Same orientation test the grid path uses: compare the raw
             // quad normal against the analytic outward normal and emit the
-            // winding this face actually wants.
-            let idx = |k: u32| {
-                let k = 3 * k as usize;
-                Point3::new(
-                    mesh.vertices[k] as f64,
-                    mesh.vertices[k + 1] as f64,
-                    mesh.vertices[k + 2] as f64,
-                )
-            };
-            let (pbl, pbr, ptl) = (idx(bl), idx(br), idx(tl));
+            // winding this face actually wants. Use binary64 positions so
+            // distant coordinates do not collapse under f32 quantization.
+            let (pbl, pbr, ptl, ptr) = (
+                points[bl as usize],
+                points[br as usize],
+                points[tl as usize],
+                points[tr as usize],
+            );
             let e = pbr - pbl;
             let f = ptl - pbl;
             let n = e.cross(f);
-            let mid = idx(bl) + (idx(tr) - idx(bl)) * 0.5;
+            let mid = pbl + (ptr - pbl) * 0.5;
             let (mu, mv) = torus_uv(torus, &mid);
             let outward = *torus.normal(Point2::new(mu, mv));
             let dot = n.dot(outward);
@@ -9064,7 +9184,18 @@ fn toroidal_face_grid(
             });
             let columns = stations.as_ref().map_or(nu + 1, |(_, angles)| angles.len());
             let nv = steps(torus.minor_radius);
+            let world = torus.center.coords().norm();
+            let pin = (64.0 * f64::EPSILON * world >= 1e-10).then(|| {
+                let boundary = edge_samples::loop_points(topo, geom, face.outer_loop, params);
+                let min_r = torus.minor_radius.abs().min(torus.major_radius.abs().max(torus.minor_radius.abs()));
+                let step = min_r * (0.5 * PI / nu.max(nv).max(1) as f64);
+                let limit = (16.0 * f64::EPSILON * world).min(0.25 * step);
+                (boundary, limit)
+            });
             let mut mesh = TriangleMesh::new();
+            let mut scratch = Vec::new();
+            let points = precise.unwrap_or(&mut scratch);
+            let start = points.len();
             for i in 0..columns {
                 let u = stations.as_ref().map_or_else(
                     || 0.5 * PI * i as f64 / nu as f64,
@@ -9072,16 +9203,37 @@ fn toroidal_face_grid(
                 );
                 for j in 0..=nv {
                     let uv = Point2::new(u, 0.5 * PI * j as f64 / nv as f64);
-                    let p = surface.evaluate(uv);
-                    let n = *surface.normal(uv) * if reversed { -1. } else { 1. };
-                    if let Some(points) = precise.as_mut() {
-                        points.push(p);
+                    let mut p = surface.evaluate(uv);
+                    if i == 0 || i + 1 == columns || j == 0 || j == nv {
+                        if let Some((ref boundary, limit)) = pin {
+                            let mut matched: Option<Point3> = None;
+                            let mut ambiguous = false;
+                            for &bp in boundary {
+                                if (bp - p).norm() <= limit {
+                                    if let Some(prev) = matched {
+                                        if prev != bp {
+                                            ambiguous = true;
+                                            break;
+                                        }
+                                    } else {
+                                        matched = Some(bp);
+                                    }
+                                }
+                            }
+                            if !ambiguous {
+                                if let Some(bp) = matched {
+                                    p = bp;
+                                }
+                            }
+                        }
                     }
+                    let n = *surface.normal(uv) * if reversed { -1. } else { 1. };
+                    points.push(p);
                     mesh.vertices.extend_from_slice(&[p.x as f32, p.y as f32, p.z as f32]);
                     mesh.normals.extend_from_slice(&[n.x as f32, n.y as f32, n.z as f32]);
                 }
             }
-            return torus_grid_indices(torus, mesh, columns, nv, reversed).unwrap_or_default();
+            return torus_grid_indices(torus, mesh, &points[start..], columns, nv, reversed).unwrap_or_default();
         }
     }
     // Use the wider of the major and tube radii to size the segmentation.
@@ -9150,7 +9302,10 @@ fn toroidal_face_grid(
         }
         let v_span = bounds.1 - bounds.0;
         let n_full = params.circle_segments_for_radius(torus.minor_radius.abs().max(1e-6)) as f64;
-        let n_v = ((n_full * v_span / (2.0 * PI) - 1e-9).ceil() as usize).max(1);
+        let v_slack = (8.0 * f64::EPSILON * torus.center.coords().norm() * n_full
+            / (2.0 * PI * torus.minor_radius.abs().max(1e-6)))
+            .clamp(1e-9, 1e-3);
+        let n_v = ((n_full * v_span / (2.0 * PI) - v_slack).ceil() as usize).max(1);
         // The volume removed at a rounded bore is a small difference
         // of two swept areas. Resolve its quarter arc to at least 16
         // intervals to limit the relative bias in the setback derivative.

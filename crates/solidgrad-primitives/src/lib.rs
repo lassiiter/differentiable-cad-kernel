@@ -54,7 +54,10 @@ pub fn drilled_quarter(t: &Topology, g: &GeometryStore, he: HalfEdgeId) -> Optio
         let center = c.center + axis * (p - c.center).dot(axis);
         let (u, v) = (p - center, q - center);
         let radius = u.norm();
-        if radius > 0. && (radius - v.norm()).abs() < 1e-8 && u.dot(v).abs() < 1e-8 * radius {
+        let tol = (16.0 * f64::EPSILON * center.coords().norm())
+            .min(1e-5 * radius)
+            .max(1e-8);
+        if radius > 0. && (radius - v.norm()).abs() < tol && u.dot(v).abs() < tol * radius {
             return Some((center, c.radius));
         }
     }

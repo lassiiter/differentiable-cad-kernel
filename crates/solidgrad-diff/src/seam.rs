@@ -1555,6 +1555,48 @@ fn carry_rows(
     let phase = cylinder_phase(surface, x).map(|(slot, arm)| {
         (if meridian.is_some() { 1 } else { slot }, arm)
     });
+    // When a cylindrical carrier meets only surfaces whose normals lie in the
+    // cylinder's meridian planes (perpendicular planes or parallel-axis
+    // cylinders/cones/tori), the exact free direction is purely circumferential
+    // (`tangent ⊥ axis`). Using `axis × (x - center)` directly rather than the
+    // Gram-Schmidt complement of two radial gradients keeps `direction · axis = 0`
+    // to machine precision even at distant placements where independent radial
+    // vectors differ by O(eps * |x| / r) and would otherwise leak the cylinder's
+    // projected axial gauge velocity into the tangential carry row.
+    if free.len() == 1 {
+        if let Some(cyl) = surface
+            .as_any()
+            .downcast_ref::<solidgrad_geom::CylinderSurface>()
+        {
+            let axis = *cyl.axis.as_ref();
+            let coaxial_or_perp = incident.iter().all(|&i| {
+                let any = brep.geometry.surfaces[i].as_any();
+                any.downcast_ref::<solidgrad_geom::Plane>()
+                    .is_some_and(|p| p.normal_dir.as_ref().cross(axis).norm() < 1e-10)
+                    || any
+                        .downcast_ref::<solidgrad_geom::CylinderSurface>()
+                        .is_some_and(|c| c.axis.as_ref().cross(axis).norm() < 1e-10)
+                    || any
+                        .downcast_ref::<solidgrad_geom::ConeSurface>()
+                        .is_some_and(|c| c.axis.as_ref().cross(axis).norm() < 1e-10)
+                    || any
+                        .downcast_ref::<solidgrad_geom::TorusSurface>()
+                        .is_some_and(|t| t.axis.as_ref().cross(axis).norm() < 1e-10)
+            });
+            if coaxial_or_perp {
+                let cross = axis.cross(*x - cyl.center);
+                if cross.norm() > 1e-9 {
+                    let tangent = cross.normalize();
+                    if basis.len() == 2
+                        && tangent.dot(basis[0].cross(basis[1])).abs()
+                            > crate::implicit::DEPENDENT_TOL
+                    {
+                        free[0] = tangent;
+                    }
+                }
+            }
+        }
+    }
     free.into_iter()
         .map(|direction| {
             let mut rhs = carry_rhs(surface, seeding.get(carrier), x, direction)?;

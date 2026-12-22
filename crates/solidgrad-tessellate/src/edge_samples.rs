@@ -122,13 +122,16 @@ pub(crate) fn bore_corner(
     }
     let r = corner.radius;
     let axis = *corner.axis.as_ref();
+    let ang_tol = (16.0 * f64::EPSILON * corner.center.coords().norm() / r.max(1e-6))
+        .min(1e-5)
+        .max(1e-9);
     let radial = |h| {
         let d = topo.vertices[topo.half_edges[h].origin].point - corner.center;
         axis.cross(d.cross(axis)) / r
     };
     let (u, v) = topo.loop_half_edges(face.outer_loop).find_map(|h| {
         let (a, b) = (radial(h), radial(topo.half_edges[h].next?));
-        (a.dot(b).abs() < 1e-9 && (axis.dot(a.cross(b)) - 1.).abs() < 1e-9).then_some((a, b))
+        (a.dot(b).abs() < ang_tol && (axis.dot(a.cross(b)) - 1.).abs() < ang_tol).then_some((a, b))
     })?;
     let sag = r * (1. - (0.25 * PI / n as f64).cos());
     let mut holes = Vec::new();
@@ -650,7 +653,10 @@ pub(crate) fn edge_interior_samples(
     if bore_grid(topo) {
         let wall = if geom.surfaces[i1].as_any().is::<Plane>() { f2 } else { f1 };
         let (u, v) = (a - circle.center, b - circle.center);
-        if u.dot(v).abs() < 1e-9 * circle.radius * circle.radius {
+        let ang_tol = (16.0 * f64::EPSILON * circle.center.coords().norm() / circle.radius.max(1e-6))
+            .min(1e-5)
+            .max(1e-9);
+        if u.dot(v).abs() < ang_tol * circle.radius * circle.radius {
             if let Some((x, angles)) = bore_corner(topo, geom, wall, pts.len() + 1) {
                 if !angles.is_empty() {
                     let reverse = v.dot(x) > u.dot(x);

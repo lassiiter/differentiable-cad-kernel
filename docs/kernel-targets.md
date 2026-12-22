@@ -1,4 +1,4 @@
-# Kernel development targets v1.164
+# Kernel development targets v1.165
 
 Run historical commands referencing the former flat scripts or results tree in the
 [isolated replay checkout](../validation/README.md). The [architecture review](benchmarks/architecture-acceptance.md)
@@ -246,6 +246,10 @@ all six certified drilled-plate families and adds an [O(1) shared reverse pass
 Version 1.164 verifies the O(1) shared reverse pass for certified drilled-plate
 inertia and targets [distant tilted drilled-plate mesh closure and
 motion](#distant-tilted-drilled-plate-mesh-closure).
+
+Version 1.165 verifies distant tilted drilled-plate mesh closure and motion
+across all 12 families and targets [continuous mass properties and O(1) shared
+reverse for revolved solids](#continuous-inertia-for-revolved-solids).
 
 ## What counts as success
 
@@ -4469,6 +4473,35 @@ comparisons, `2P + 1` scalar reverse steps), `79/79` A5 timing (`0.871`) and
    distant 3D-tilted drilled, rounded, stepped and blended plates, while
    preserving strict rejection of genuinely open B-reps, all prior A6 slot
    closure/layout/inertia checks, A5 single-threaded budgets and IDR
+   compatibility.
+
+The [distant drilled-plate mesh study](benchmarks/drilled-distant-mesh.md)
+verified all 54 multi-resolution `10⁸ mm` captures (`n = 24, 48, 128`), all 24
+distant captures across all 12 families (`trailing_1e8` and `post_euler_1e8`),
+and all 48 unseen `seed 164` (`10⁶–10⁸ mm`) 3D-tilted multi-feature plates with
+**0** open edges, **0** flipped-winding edges, exact vertex/triangle/corner
+parity, `≤ 7.52 × 10⁻¹⁰` signed volume error, `≤ 8.9 × 10⁻⁸` vertex and
+`≤ 3.06 × 10⁻⁷` split-normal pullback error (`≤ 1.6 × 10⁻⁷` vs independent
+origin FD, `0` local probes/fallbacks), `1.942 × 10⁻⁹ mm/deg` post-origin bore
+chamfer angular velocity accuracy (1,000,000× reduction after fixing coaxial
+`Cylinder ∩ Cone` `Carry` row gauge leakage), preserved open-shell/topology-change
+refusals, `79/79` A5 timing (`worst budget fraction = 0.842`), and `0 B` native
+Rust heap delta (`159` live / `126` peak, `work_diff = 0`).
+
+##### Continuous inertia for revolved solids
+
+1. Extend exact continuous volume, centroid, and centroidal inertia (plus
+   forward `Dual<f64>` Jacobians and O(1) shared reverse `plate_inertia_pullback`
+   with zero probes, zero fallbacks, and zero A5 heap delta) to intact full-turn
+   revolved solids (cylinders, frusta, cones, spheres, tori, stepped shafts, and
+   capped/open-wall revolved cups such as `IDR-CUP-001`-class vessels) under
+   arbitrary 3D `Rotate` / `RotateAxis` poses, coupled smooth expressions, and
+   distant `10⁸ mm` placements.
+2. Verify against OpenCASCADE (`BRepGProp`) exact volume, centroid, and
+   centroidal inertia tensors (`< 10⁻¹⁰` relative), independent central
+   differences, PyTorch `gradcheck`, `P ∈ {8, 32, 128}` O(1) work traces,
+   resolution invariance, inference refusal, and strict zero-load soundness
+   refusals while preserving all A5 budgets, prior A6 checks, and IDR
    compatibility.
 
 ##### Tilted cylinder orientation

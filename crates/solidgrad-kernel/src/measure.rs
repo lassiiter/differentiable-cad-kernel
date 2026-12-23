@@ -9,7 +9,7 @@ use crate::fit;
 use crate::scalar::Var;
 use crate::solid::Solid;
 use crate::surface::{u_rate, Motion, Surface};
-use crate::vec3::{add, cross, dot, norm, scale, sub, P};
+use crate::vec3::{add, along, cross, dot, norm, scale, sub, P};
 use std::f64::consts::TAU;
 
 /// Volume, area, the first moments, then the second moments by `PAIRS`.
@@ -162,6 +162,10 @@ pub(crate) struct Sums {
     pub slides: Vec<[Vec<f64>; 2]>,
     /// The area of each face.
     pub areas: Vec<f64>,
+    /// The centroid of each face, from `center`.
+    pub middles: Vec<P>,
+    /// The first moments of the area so far.
+    lever: P,
 }
 
 impl Sums {
@@ -185,6 +189,7 @@ impl Sums {
             let share = if i == j { 1.0 / 3.0 } else { 0.5 };
             self.value[5 + k].add(share * x[i] * x[i] * x[j] * flux[i]);
         }
+        self.lever = along(&self.lever, weight * size, &x);
         let up = scale(&n, &(1.0 / size));
         for r in &m.rates {
             let row = &mut self.adjoint[face][r.param];
@@ -220,7 +225,7 @@ impl Solid {
         Ok(self.finish(&self.integrate()?))
     }
 
-    fn integrate(&self) -> Result<Sums> {
+    pub(crate) fn integrate(&self) -> Result<Sums> {
         let _fit = fit::at_least(self.fit);
         let mut sums = Sums {
             center: self.bounds.center(),
@@ -235,10 +240,13 @@ impl Solid {
                 .map(|e| e.on.map(|s| vec![0.0; self.surfaces[s].shape.size()]))
                 .collect(),
             areas: vec![],
+            middles: vec![],
+            lever: [0.0; 3],
         };
         let along_edge = gauss(8);
         for f in &self.faces {
             sums.areas.push(-sums.value[1].sum);
+            sums.middles.push(sums.lever);
             let s = &self.surfaces[f.surface].shape;
             let rule = gauss(s.v_order());
             let (mut base, top) = s.v_range();
@@ -321,6 +329,10 @@ impl Solid {
         let ends = sums.areas.iter().skip(1).map(|a| -a);
         let ends: Vec<f64> = ends.chain([sums.value[1].sum]).collect();
         (sums.areas.iter_mut().zip(ends)).for_each(|(a, end)| *a += end);
+        let mut end = sums.lever;
+        for (m, area) in sums.middles.iter_mut().zip(&sums.areas).rev() {
+            end = std::mem::replace(m, scale(&sub(&end, m), &(1.0 / area)));
+        }
         // A face that is covered in the wrong places leaves a gap.
         let open = norm(&sums.open.map(|t| t.sum + t.lost));
         let area = sums.value[1].sum;

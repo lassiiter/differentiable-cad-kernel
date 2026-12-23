@@ -34,7 +34,7 @@ pub enum Step {
 
 /// A path through space.
 #[derive(Clone, Debug)]
-pub struct Path {
+pub struct SweepPath {
     pub start: V3<Var>,
     pub steps: Vec<Step>,
     /// Whether the path returns to its start and goes on smoothly there.
@@ -609,7 +609,7 @@ pub(crate) fn one_circle(a: &Way<Var>, b: &Way<Var>) -> bool {
         && same(&cross(x, y), &cross(u, v), 1e-10)
 }
 
-impl Path {
+impl SweepPath {
     /// The stretches of each step, in a row. Steps that go on along one line or circle
     /// are one.
     fn ways(&self) -> Result<Vec<Vec<Way<Var>>>> {
@@ -1100,9 +1100,9 @@ mod tests {
         p.map(Var::from)
     }
 
-    fn wavy() -> Path {
+    fn wavy() -> SweepPath {
         let points = [[4.0, 1.0, 2.0], [7.0, -1.0, 5.0], [6.0, 3.0, 9.0]];
-        Path {
+        SweepPath {
             start: fixed([0.0; 3]),
             steps: vec![Step::Curve {
                 points: points.map(fixed).to_vec(),

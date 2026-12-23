@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::CoreError;
 use crate::expr::{collect_vec3, Expr, SOLVED};
+use crate::pick::{EdgePick, FacePick};
 
 /// One 2D segment in a sketch profile (`line` or circular `arc`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -179,6 +180,10 @@ pub enum EdgeQuerySpec {
         face_a: String,
         face_b: String,
     },
+    /// Sharp edges among these.
+    Picked {
+        pick: EdgePick,
+    },
 }
 
 fn default_tol_deg() -> Expr {
@@ -190,6 +195,7 @@ impl EdgeQuerySpec {
         match self {
             EdgeQuerySpec::All | EdgeQuerySpec::Named { .. } => {}
             EdgeQuerySpec::Near { point } => collect_vec3(point, used),
+            EdgeQuerySpec::Picked { pick } => pick.collect_params(used),
             EdgeQuerySpec::Direction { axis, tol_deg } => {
                 collect_vec3(axis, used);
                 tol_deg.collect_params(used);
@@ -207,10 +213,16 @@ pub struct FaceRefSpec {
     pub point: Option<[Expr; 3]>,
     #[serde(default)]
     pub normal: Option<[Expr; 3]>,
+    /// All faces that this finds. The other fields then count for nothing.
+    #[serde(default)]
+    pub pick: Option<FacePick>,
 }
 
 impl FaceRefSpec {
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        if let Some(pick) = &self.pick {
+            pick.collect_params(used);
+        }
         if let Some(p) = &self.point {
             collect_vec3(p, used);
         }
@@ -350,6 +362,34 @@ pub enum NodeOp {
         thickness: Expr,
         open_faces: Vec<FaceRefSpec>,
     },
+    /// Move faces along their outward normals. Without a pick, all of them.
+    OffsetFaces {
+        target: usize,
+        distance: Expr,
+        #[serde(default)]
+        faces: Option<FacePick>,
+    },
+    /// Turn faces about an axis through `origin`, then shift them.
+    MoveFaces {
+        target: usize,
+        faces: FacePick,
+        by: [Expr; 3],
+        #[serde(default = "default_axis")]
+        axis: [Expr; 3],
+        #[serde(default = "default_angle")]
+        angle_deg: Expr,
+        #[serde(default = "default_origin")]
+        origin: [Expr; 3],
+    },
+    /// Lean walls by an angle from `pull`, about the plane square to it through
+    /// `neutral`.
+    Draft {
+        target: usize,
+        faces: FacePick,
+        angle_deg: Expr,
+        pull: [Expr; 3],
+        neutral: [Expr; 3],
+    },
     Translate {
         target: usize,
         x: Expr,
@@ -413,6 +453,14 @@ fn default_origin() -> [Expr; 3] {
         Expr::constant(0.0),
         Expr::constant(0.0),
     ]
+}
+
+fn default_axis() -> [Expr; 3] {
+    [0.0, 0.0, 1.0].map(Expr::constant)
+}
+
+fn default_angle() -> Expr {
+    Expr::constant(0.0)
 }
 
 fn default_segments() -> u32 {
@@ -543,6 +591,40 @@ impl NodeOp {
                 for f in open_faces {
                     f.collect_params(used);
                 }
+            }
+            NodeOp::OffsetFaces {
+                distance, faces, ..
+            } => {
+                distance.collect_params(used);
+                if let Some(faces) = faces {
+                    faces.collect_params(used);
+                }
+            }
+            NodeOp::MoveFaces {
+                faces,
+                by,
+                axis,
+                angle_deg,
+                origin,
+                ..
+            } => {
+                faces.collect_params(used);
+                angle_deg.collect_params(used);
+                for v in [by, axis, origin] {
+                    collect_vec3(v, used);
+                }
+            }
+            NodeOp::Draft {
+                faces,
+                angle_deg,
+                pull,
+                neutral,
+                ..
+            } => {
+                faces.collect_params(used);
+                angle_deg.collect_params(used);
+                collect_vec3(pull, used);
+                collect_vec3(neutral, used);
             }
             NodeOp::Translate { x, y, z, .. } | NodeOp::Scale { x, y, z, .. } => {
                 x.collect_params(used);
@@ -752,6 +834,9 @@ impl Program {
                 | NodeOp::EdgeBlend { target, .. }
                 | NodeOp::Shell { target, .. }
                 | NodeOp::ShellOpen { target, .. }
+                | NodeOp::OffsetFaces { target, .. }
+                | NodeOp::MoveFaces { target, .. }
+                | NodeOp::Draft { target, .. }
                 | NodeOp::LinearPattern { target, .. }
                 | NodeOp::CircularPattern { target, .. }
                 | NodeOp::Translate { target, .. }

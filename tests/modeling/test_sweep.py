@@ -2,6 +2,7 @@
 import math
 
 import pytest
+import torch
 
 import solidgrad as sg
 from tests.shapes import check
@@ -118,3 +119,25 @@ def test_refusals():
         disc(m.sketch(), r).sweep(sg.Model().path().line_to(0, 0, 1))
     with pytest.raises(ValueError, match="closed already"):
         m.path().line_to(0, 0, 1).line_to(1, 0, 1).close().line_to(3, 3, 3)
+
+
+def test_curved_rod_is_measured_and_offset():
+    m = sg.Model()
+    r, d = m.param("r", 1.), m.param("d", .1)
+    ring = disc(m.sketch(), r)
+    rod = ring.sweep(m.path().curve_to((2, 3, 8), (8, -3, 14), (15, 2, 15), start_dir=(0, 0, 1)))
+    p = m.compile(rod)
+    theta = p.initial_theta(dtype=torch.float64, requires_grad=True)
+    # A point on the path is as deep as the rod is thick.
+    depth = p.signed_distance(theta, [[2., 3., 8.]])[0]
+    assert depth.item() == pytest.approx(-1., rel=1e-9)
+    assert torch.autograd.grad(depth, theta)[0].tolist() == pytest.approx([-1., 0.], abs=1e-8)
+    # A thinner rod, cut off along flat planes at both ends. The path bends a little there.
+    length = p.integrals(theta)[0].item()/math.pi
+    thinner = m.compile(rod.offset(-d)).integrals(theta)[0]
+    assert thinner.item() == pytest.approx(math.pi*.81*(length-.2), rel=1e-5)
+    hollow = m.compile(rod.shell(d)).integrals(theta)[0]
+    assert hollow.item() == pytest.approx(math.pi*length-thinner.item(), rel=1e-10)
+    # Nothing says how the wall would go on past its end.
+    with pytest.raises(sg.CadBuildError):
+        m.compile(rod.offset(d)).capture(theta)

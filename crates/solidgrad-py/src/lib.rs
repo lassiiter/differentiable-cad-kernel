@@ -4,7 +4,7 @@ use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use solidgrad_core::{Capture, CoreError, Program, ShapeChange, TopoSig, INTEGRALS};
+use solidgrad_core::{Capture, CoreError, Measured, Program, ShapeChange, TopoSig, INTEGRALS};
 
 create_exception!(_solidgrad, SolidGradError, PyException);
 create_exception!(_solidgrad, TopologyChangedError, SolidGradError);
@@ -39,6 +39,20 @@ fn core_err_to_py(err: CoreError) -> PyErr {
         CoreError::Diff(_) | CoreError::GradientLengthMismatch { .. } => DiffError::new_err(msg),
         _ => SolidGradError::new_err(msg),
     }
+}
+
+/// A value, both ends, the faces there, the rate per parameter and the rate as a
+/// given point moves.
+type Reach = (
+    f64,
+    [[f64; 3]; 2],
+    [String; 2],
+    Vec<Option<f64>>,
+    Option<[f64; 3]>,
+);
+
+fn reach(m: Measured) -> Reach {
+    (m.value, m.ends, m.between, m.rates, m.way)
 }
 
 /// Structural topology signature of a captured B-rep solid.
@@ -288,6 +302,44 @@ impl PyCapture {
         };
         let found = found.map_err(core_err_to_py)?;
         Ok(found.into_iter().map(flat).collect())
+    }
+
+    /// The distance to another part with the same parameters.
+    fn distance(&self, py: Python<'_>, other: &PyCapture) -> PyResult<Reach> {
+        let found = py.allow_threads(|| self.inner.distance(&other.inner));
+        found.map(reach).map_err(core_err_to_py)
+    }
+
+    /// Distances of points from the surface, negative inside.
+    fn signed_distances(&self, py: Python<'_>, points: Vec<[f64; 3]>) -> PyResult<Vec<Reach>> {
+        let found = py.allow_threads(|| self.inner.signed_distances(&points));
+        let found = found.map_err(core_err_to_py)?;
+        Ok(found.into_iter().map(reach).collect())
+    }
+
+    /// The least and the greatest coordinate along each axis.
+    fn extent(&self, py: Python<'_>) -> PyResult<[[Reach; 2]; 3]> {
+        let found = py.allow_threads(|| self.inner.extent());
+        let found = found.map_err(core_err_to_py)?;
+        Ok(found.map(|both| both.map(reach)))
+    }
+
+    /// The thinnest wall between sides that open by up to an angle in radians.
+    fn thinnest(&self, py: Python<'_>, opening: f64) -> PyResult<Option<Reach>> {
+        let found = py.allow_threads(|| self.inner.thinnest(opening));
+        Ok(found.map_err(core_err_to_py)?.map(reach))
+    }
+
+    /// JSON with a description of each face that a pick finds.
+    fn faces_json(&self, py: Python<'_>, pick: &str) -> PyResult<String> {
+        py.allow_threads(|| self.inner.picker()?.list_faces(pick))
+            .map_err(core_err_to_py)
+    }
+
+    /// JSON with a description of each edge that a pick finds.
+    fn edges_json(&self, py: Python<'_>, pick: &str) -> PyResult<String> {
+        py.allow_threads(|| self.inner.picker()?.list_edges(pick))
+            .map_err(core_err_to_py)
     }
 
     /// Mass properties of the mesh: `(volume, mass, centroid, inertia_about_centroid)`.

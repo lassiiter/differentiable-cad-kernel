@@ -32,8 +32,8 @@ fn line(to: [f64; 3]) -> Step {
     }
 }
 
-fn open(steps: Vec<Step>) -> Path {
-    Path {
+fn open(steps: Vec<Step>) -> SweepPath {
+    SweepPath {
         start: point([0.0; 3]),
         steps,
         closed: false,
@@ -41,7 +41,7 @@ fn open(steps: Vec<Step>) -> Path {
 }
 
 /// Up, around a corner of radius `r`, and sideways.
-fn bend(r: Var) -> Path {
+fn bend(r: Var) -> SweepPath {
     let first = Step::Line {
         to: point([0.0, 0.0, 10.0]),
         round: Some(r),
@@ -50,7 +50,7 @@ fn bend(r: Var) -> Path {
 }
 
 /// A curve that leaves every plane.
-fn smooth(x: Var) -> Path {
+fn smooth(x: Var) -> SweepPath {
     open(vec![Step::Curve {
         points: vec![
             [c(2.0), x, c(8.0)],
@@ -68,7 +68,7 @@ fn changing(end: Var, twist: Var) -> Along {
     Along { twist, sizes }
 }
 
-fn carried(outline: Vec<Side>, path: &Path, along: &Along) -> Result<Solid> {
+fn carried(outline: Vec<Side>, path: &SweepPath, along: &Along) -> Result<Solid> {
     sweep("sweep", &Frame::ground(), &[outline], path, along)
 }
 
@@ -159,7 +159,7 @@ fn a_mitred_frame_matches_its_closed_form() {
         [0.0, 8.0, 0.0],
         [0.0; 3],
     ];
-    let path = Path {
+    let path = SweepPath {
         start: point([0.0; 3]),
         steps: corners.map(line).to_vec(),
         closed: true,
@@ -238,7 +238,7 @@ fn rates_match_rebuilt_sweeps() {
             point([10.0, 0.0, 0.0]),
         ];
         let (start, end) = (None, None);
-        let path = Path {
+        let path = SweepPath {
             start: point([10.0, 0.0, 0.0]),
             steps: vec![Step::Curve { points, start, end }],
             closed: true,
@@ -292,7 +292,7 @@ fn check_mesh(mesh: &Mesh, volume: f64) {
 #[test]
 fn impossible_sweeps_are_refused() {
     let still = Along::default();
-    let refused = |outline: Vec<Side>, path: Path, along: &Along, word: &str| {
+    let refused = |outline: Vec<Side>, path: SweepPath, along: &Along, word: &str| {
         let Err(e) = carried(outline, &path, along) else {
             panic!("built although it should say '{word}'")
         };
@@ -319,7 +319,7 @@ fn impossible_sweeps_are_refused() {
     refused(rod(), back, &still, "turns back");
     let up = open(vec![line([0.0, 0.0, 10.0])]);
     refused(rod(), up, &changing(c(0.0), c(0.0)), "positive size");
-    let ring = Path {
+    let ring = SweepPath {
         closed: true,
         ..curve(&[[9.0, 0.0, 9.0], [18.0, 0.0, 0.0], [0.0; 3]])
     };

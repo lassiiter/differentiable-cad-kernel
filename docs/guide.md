@@ -79,6 +79,49 @@ pot = t.compile(body | ring.sweep(path, scale=[1, 0.6, 0.5]))
 Subtract a cylinder with `stock - tool`. The hole can go through, stop inside, run at an
 angle, break through a side or cross another hole.
 
+## Pick faces and edges
+
+`program.faces(theta)` and `program.edges(theta)` list what the part has, with names, kinds, sizes
+and positions. On a part you are still modelling, `faces()` and `edges()` start a pick, and each
+further call narrows it:
+
+```python
+top = plate.faces().facing((0, 0, 1))
+rim = plate.edges().between(top, plate.faces().holes())
+beveled = plate.chamfer_edges(0.5, rim)
+
+for face in program.faces(theta, top):
+    print(face.name, face.area, face.center)
+```
+
+A pick is made again at every build, so it follows the dimensions. Fillets, chamfers and shells take
+picks. It is an error if a pick finds nothing there, or if `near` has a tie. The listed
+numbers have no derivatives.
+
+## Change faces
+
+Some faces of a finished part can move or lean. The others stay on their surfaces and grow or
+shrink to fit. Choose them with a [pick](#pick-faces-and-edges):
+
+```python
+faces = plate.faces()
+wider = plate.offset(5.0, faces.facing((1, 0, 0)))              # one side moves out by 5
+moved = plate.move_faces(faces.holes(), (10.0, 0.0, 0.0))        # the hole moves
+walls = faces - faces.facing((0, 0, 1)) - faces.facing((0, 0, -1))
+leaning = plate.draft(walls, 3.0, pull=(0, 0, 1), neutral=(0, 0, 0))
+```
+
+- **`offset(distance, faces)`** moves faces along their normals, or all of them without a pick.
+  Positive is outward, so a hole gets smaller. Sharp edges stay sharp.
+- **`move_faces(faces, by, axis=..., angle_deg=..., origin=...)`** turns faces, then shifts them.
+- **`draft(faces, angle_deg, pull=..., neutral=...)`** leans walls, so that the part slides out of a
+  mould along `pull`. The outline stays as it is in the plane through `neutral`, square to `pull`.
+  The angle is between wall and `pull`, whatever it was before. With a positive one the part gets
+  slimmer along `pull`, and holes wider.
+- **Names** such as `n0:top` still find a face after it was changed.
+- **Refused:** changes that add or remove an edge, as when a hole moves over the side of its plate,
+  and changes to only one of two faces that join smoothly. Drafts of balls and rings are refused too.
+
 ## Measure a solid
 
 ```python
@@ -94,6 +137,34 @@ volume.backward()
 
 They work for any part, at unit density. Use them instead of the mesh when your loss is about
 volume or inertia. They are computed on the exact solid, while a mesh cuts across every curve.
+
+## Measure distances
+
+```python
+sizes = theta.detach().requires_grad_()
+wall = program.thinnest_wall(sizes)
+wall.value.backward()                            # d(thickness)/d(width, radius)
+wall.points, wall.between                        # where it is, and between which faces
+```
+
+| Call | Gives |
+| --- | --- |
+| `program.distance(theta, other)` | Shortest distance to another part of the same model, zero if they touch or overlap |
+| `program.thinnest_wall(theta)` | Shortest line through material that is square to the surface at both ends |
+| `program.bounding_box(theta)` | Least and greatest x, y and z |
+| `program.signed_distance(theta, points)` | Distance of points from the surface, negative inside |
+| `program.contains(theta, points)` | Whether points are inside or on the surface |
+
+They are measured on the exact surfaces. All but `contains` have derivatives in the dimensions, and
+`signed_distance` also in the points.
+
+- **No gradient:** backward raises `sg.DiffError` when parts touch, or when equally short lines
+  change differently, as around a shaft in the middle of its hole.
+- **Overlap:** the distance is zero without a gradient. To push parts apart, use the volume of `a & b`.
+- **Slanted walls:** sides that open by up to `opening_deg`, 30 by default, count as a wall, measured
+  where they are closest. If they meet there, the thickness is zero.
+- **Time:** most calls take milliseconds. The thinnest wall of a spring or a part with freeform
+  fillets can take from one to over ten seconds.
 
 ## Fit dimensions
 

@@ -10,7 +10,7 @@ use crate::blend::through;
 use crate::boolean::{boolean, close_face, Op};
 use crate::curve::Curve;
 use crate::error::{Error, Result};
-use crate::path::{vanishes, Path, Span, Station, Track, Way};
+use crate::path::{vanishes, Span, Station, SweepPath, Track, Way};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::revolve::{around, revolve};
 use crate::scalar::{Real, Var};
@@ -877,7 +877,7 @@ pub fn sweep(
     feature: &str,
     frame: &Frame,
     rings: &[Vec<Side>],
-    path: &Path,
+    path: &SweepPath,
     change: &Along,
 ) -> Result<Solid> {
     let _fit = crate::fit::at_least(crate::fit::FINEST);

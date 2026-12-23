@@ -131,6 +131,54 @@ class _Integrals(torch.autograd.Function):
         return rates.reshape(theta.numel(), len(used)) @ grad[used].to(theta), None
 
 
+class _Measured(torch.autograd.Function):
+    """Distances with their rates, one row of each per value."""
+
+    @staticmethod
+    def forward(ctx, theta, values, rates, names):
+        ctx.rates, ctx.names = rates, names
+        ctx.save_for_backward(theta)
+        return theta.new_tensor(values)
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad):
+        (theta,) = ctx.saved_tensors
+        out = torch.zeros_like(theta)
+        # Rates are missed only for values that the loss uses.
+        for i in grad.nonzero().flatten().tolist():
+            for k, rate in enumerate(ctx.rates[i]):
+                if rate is None:
+                    raise _solidgrad.DiffError(
+                        f"parameter {ctx.names[k]} has no single rate for this distance, because "
+                        "parts touch, faces line up or several places are equally close"
+                    )
+            out += grad[i] * theta.new_tensor(ctx.rates[i])
+        return out, None, None, None
+
+
+class _AtPoints(torch.autograd.Function):
+    """Adds nothing to distances but their rates as the points move."""
+
+    @staticmethod
+    def forward(ctx, points, ways):
+        ctx.ways = ways
+        ctx.save_for_backward(points)
+        return points.new_zeros(len(ways))
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad):
+        (points,) = ctx.saved_tensors
+        used = set(grad.nonzero().flatten().tolist())
+        if any(ctx.ways[i] is None for i in used):
+            raise _solidgrad.DiffError(
+                "a point on the surface or equally close to several places has no single rate"
+            )
+        ways = [w if i in used else (0.0, 0.0, 0.0) for i, w in enumerate(ctx.ways)]
+        return points.new_tensor(ways).reshape(-1, 3) * grad[:, None], None
+
+
 class BRepDiffFunction(torch.autograd.Function):
     """Differentiable CAD op backed by the geometry core.
 

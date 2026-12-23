@@ -37,7 +37,7 @@ from OCP.BRepBuilderAPI import (BRepBuilderAPI_GTransform, BRepBuilderAPI_MakeVe
                                 BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform, BRepBuilderAPI_TransitionMode)
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepOffset import BRepOffset_Skin
-from OCP.BRepOffsetAPI import (BRepOffsetAPI_MakeOffsetShape, BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_MakeThickSolid,
+from OCP.BRepOffsetAPI import (BRepOffsetAPI_DraftAngle, BRepOffsetAPI_MakeOffsetShape, BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_MakeThickSolid,
                                BRepOffsetAPI_ThruSections)
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer, BRepFilletAPI_MakeFillet
@@ -53,7 +53,7 @@ from OCP.Geom import Geom_BSplineSurface, Geom_CylindricalSurface
 from OCP.Geom2d import Geom2d_Line
 from OCP.GeomAPI import GeomAPI_Interpolate
 from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Intersection, GeomAbs_Torus
-from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_GTrsf, gp_Mat, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideArea, ShapeUpgrade_UnifySameDomain
 from OCP.STEPControl import STEPControl_Reader
@@ -139,6 +139,14 @@ class Part:
     def round(self, r, *at, compared=True): return blend(self, r, at, compared)
 
     def shell(self, t, *at, inner=None): return hollow(self, t, at, inner)
+
+    def draft(self, angle, height, *at): return lean(self, angle, height, at)
+
+    def move(self, by, *at, becomes):
+        """Move faces. Open CASCADE builds the part that this `becomes`."""
+        points = " ".join(wrap(c).text for p in at for c in p)
+        by = " ".join(wrap(c).text for c in by)
+        return Part(f"{self.text} {points} {len(at)} {by} move", becomes.shape)
 
     def __or__(self, o): return self._with(o, "union", BRepAlgoAPI_Fuse)
     def __sub__(self, o): return self._with(o, "cut", BRepAlgoAPI_Cut)
@@ -231,6 +239,29 @@ def hollow(part, t, at, inner):
     inner = TopExp_Explorer(make.Shape(), TopAbs_SOLID)
     inner = inner.Current() if inner.More() else BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(TopExp_Explorer(make.Shape(), TopAbs_SHELL).Current())).Shape()
     return Part(text, BRepAlgoAPI_Cut(shape, inner).Shape())
+
+
+def lean(part, angle, height, at):
+    """Walls at some points leaned by an angle from the z axis, about a height."""
+    angle, height = wrap(angle), wrap(height)
+    merge = ShapeUpgrade_UnifySameDomain(part.shape, True, True, False)
+    merge.Build()
+    shape = merge.Shape()
+    faces = count(shape, TopAbs_FACE)
+    faces = [faces.FindKey(i) for i in range(1, faces.Extent() + 1)]
+    points = " ".join(wrap(c).text for p in at for c in p)
+    text = f"{part.text} {points} {len(at)} {height.text} {angle.text} draft"
+    up = gp_Dir(0, 0, 1)
+    make = BRepOffsetAPI_DraftAngle(shape)
+    for p in at:
+        make.Add(TopoDS.Face_s(nearest(faces, p)), up, math.radians(angle.number), gp_Pln(gp_Pnt(0, 0, height.number), up))
+        if not make.AddDone():
+            return Part(text, None)
+    try:
+        make.Build()
+    except Exception:
+        return Part(text, None)
+    return Part(text, make.Shape() if make.IsDone() else None)
 
 
 def primitive(word, make):
@@ -780,9 +811,28 @@ def own_slope_error(text, values, ours, h=1e-3):
     return worst
 
 
+BOX_SIDES = [(15, 0, 5), (15, 20, 5), (0, 10, 5), (30, 10, 5)]
+DRAFTS = {
+    "leaning box": ([3, 4], lambda a, z: box(30, 20, 10).draft(a, z, *BOX_SIDES)),
+    "one leaning wall": ([5, 4], lambda a, z: box(30, 20, 10).draft(a, z, (15, 0, 5))),
+    "leaning post": ([3, 8], lambda a, r: cyl(r, 20).draft(a, 5, (r, 0, 10))),
+    "leaning cone": ([3, 8], lambda a, r: cone(r, 6, 20).draft(a, 5, ((r + 6) / 2, 0, 10))),
+    "leaning bore": ([2, 4, 3], lambda a, r, z: (box(30, 20, 10) - cyl(r, 20).at(15, 10, -5)).draft(a, z, (15 + r, 10, 5))),
+    "leaning tray": ([2, 5], lambda a, r: rounded(40, 30, r, 8).draft(a, 0, (20, 0, 4), (20, 30, 4), (0, 15, 4), (40, 15, 4), *(
+        (20 + i * (20 - r + r / 2 ** .5), 15 + j * (15 - r + r / 2 ** .5), 4) for i in (-1, 1) for j in (-1, 1)))),
+    "leaning boss on a plate": ([3, 6], lambda a, r: (box(30, 20, 5) | cyl(r, 15).at(15, 10, 0)).draft(a, 5, (15 + r, 10, 10))),
+    "leaning wall with a hole": ([3, 3], lambda a, r: (box(30, 20, 10) - bar(r, 40).at(-5, 10, 5)).draft(a, 2, (30, 1, 5), (0, 1, 5))),
+    "slanted bore, drafted": ([2, 12], lambda a, t: (box(30, 20, 10) - cyl(4, 40).at(0, 0, -20).turn("y", t).at(15, 10, 5)).draft(
+        a, 5, (19, 10, 5))),
+    "moved hole": ([4, 3], lambda x, r: (box(30, 20, 10) - cyl(r, 20).at(12, 10, -5)).move(
+        (x, 1, 0), (12 + r, 10, 5), becomes=box(30, 20, 10) - cyl(r, 20).at(12 + x, 11, -5))),
+    "moved cross bore": ([2, 3], lambda y, r: (cyl(10, 30) - bar(r, 40).at(-20, 0, 15)).move(
+        (0, y, 3), (0, r, 15), becomes=cyl(10, 30) - bar(r, 40).at(-20, y, 18))),
+}
+
 GROUPS = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA, "turned": TURNED,
           "lofts": LOFTS, "helices": HELICES, "sweeps": SWEEPS, "stretched": STRETCHED, "fillets": FILLETS,
-          "chamfers": CHAMFERS, "shells": SHELLS}
+          "chamfers": CHAMFERS, "shells": SHELLS, "drafts": DRAFTS}
 
 
 def check(job):

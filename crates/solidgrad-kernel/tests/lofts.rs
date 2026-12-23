@@ -316,3 +316,85 @@ fn walls_that_run_through_each_other_are_refused() {
     ];
     crosses(1.0, &bow, "a bow");
 }
+
+#[test]
+fn walls_that_lose_their_corner_can_be_cut() {
+    // The walls meet at an edge below, and run on smoothly from the circle.
+    let make = |p: &[Var]| {
+        let zero = c(0.0);
+        let sections = [
+            square(&p[0], &zero),
+            disc(&c(3.0), &zero, &c(6.0)),
+            disc(&c(4.0), &c(1.0), &c(11.0)),
+        ];
+        let body = smooth_loft("body", &sections, false)?;
+        let plate = block("plate", [c(14.0), c(14.0), c(3.0)])?;
+        let plate = plate.moved([0.0, 0.0, 1.0], c(0.0), [c(-7.0), c(-7.0), c(-2.0)]);
+        boolean(&body, &plate, Op::Union)
+    };
+    rates_match(&make, &[4.0], 1e-6);
+}
+
+#[test]
+fn round_lofts_become_shells() {
+    let make = |p: &[Var]| {
+        let zero = c(0.0);
+        let sections = [
+            disc(&p[0], &zero, &zero),
+            disc(&c(3.0), &zero, &c(6.0)),
+            disc(&c(4.0), &c(1.0), &c(11.0)),
+        ];
+        smooth_loft("body", &sections, false)
+    };
+    let hollow = |p: &[Var]| {
+        let body = make(p)?;
+        let end = body.faces.iter().position(|f| f.surface == 1).unwrap();
+        body.shelled("wall", &p[1], &[end])
+    };
+    rates_match(&hollow, &[5.0, 0.3], 1e-6);
+    // Between creased walls the smooth part of an edge has no place to go to.
+    let zero = c(0.0);
+    let corner = loft(
+        "body",
+        &[square(&c(4.0), &zero), disc(&c(3.0), &zero, &c(6.0))],
+        false,
+    )
+    .unwrap();
+    let error = corner
+        .shelled("wall", &c(0.3), &[])
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("only part of their edge"), "{error}");
+}
+
+#[test]
+fn round_lofts_have_fine_meshes() {
+    let zero = c(0.0);
+    let body = loft(
+        "body",
+        &[disc(&c(5.0), &zero, &zero), egg(&c(3.0), &c(2.5), &c(6.0))],
+        false,
+    )
+    .unwrap();
+    let exact = body.measure().unwrap().volume.value;
+    for (segments, most) in [(48, 2e-3), (96, 5e-4), (192, 1.3e-4)] {
+        let mesh = body.mesh(segments).unwrap();
+        let of = |i: u32| mesh.positions[i as usize];
+        let volume = |t: &[u32; 3]| {
+            let [a, b, c] = t.map(of);
+            let n = [
+                b[1] * c[2] - b[2] * c[1],
+                b[2] * c[0] - b[0] * c[2],
+                b[0] * c[1] - b[1] * c[0],
+            ];
+            (a[0] * n[0] + a[1] * n[1] + a[2] * n[2]) / 6.0
+        };
+        let share = mesh.triangles.iter().map(volume).sum::<f64>() / exact - 1.0;
+        assert!(share.abs() < most, "{segments}: {share}");
+        assert!(
+            mesh.triangles.len() < 5 * segments * segments,
+            "{}",
+            mesh.triangles.len()
+        );
+    }
+}

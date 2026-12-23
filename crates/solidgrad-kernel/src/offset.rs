@@ -13,7 +13,7 @@ use crate::scalar::Var;
 use crate::solid::{Coedge, Edge, Face, Place, Solid, SurfaceRecord, Tolerance, Vertex};
 use crate::spline::Grid;
 use crate::surface::{Kind, Surface};
-use crate::vec3::{along, dist, dot, sub, Bounds, P, V3};
+use crate::vec3::{along, cross, dist, dot, sub, Bounds, P, V3};
 use std::sync::Arc;
 
 /// Degree of an offset freeform surface.
@@ -190,6 +190,17 @@ impl Solid {
             if e.on != e.between && !sides.iter().all(same) {
                 let at = self.sample(e, e.range.0)?.p;
                 return refuse("a face can only be opened at sharp edges", at);
+            }
+            // That surface stays. The edge only stays on it if the faces are tangent all along.
+            for k in [0.0, 0.17, 0.39, 0.61, 0.83, 1.0] {
+                let x = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
+                let [m, n] = e
+                    .between
+                    .map(|s| self.surfaces[s].shape.project(&x.p).normal);
+                if e.on != e.between && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
+                    let what = "walls that are tangent on only part of their edge cannot be offset";
+                    return refuse(what, x.p);
+                }
             }
         }
         let mut out = self.clone();

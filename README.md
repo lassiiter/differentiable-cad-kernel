@@ -80,45 +80,6 @@ mp["mass"].backward()                           # d(mass)/d(r_bot, r_top, height
 sg.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml, cup.urdf, step/
 ```
 
-## Constrain a sketch
-
-Draw points roughly, then say what must hold. The solved points are expressions
-like any other, with exact derivatives in every parameter.
-
-```python
-m = sg.Model()
-big, small, gap = m.param("big", 3.0), m.param("small", 1.5), m.param("gap", 8.0)
-s = m.constraints()
-o, e = (0, 0), s.point(7, 0)                     # a plain pair stays where it is
-a, b, c, d = s.point(0, -3), s.point(7, -1), s.point(7, 1), s.point(0, 3)
-low, high = s.line(a, b), s.line(c, d)
-right, left = s.arc(b, c, center=e), s.arc(d, a, center=o)
-for line in (low, high):
-    s.tangent(line, right)
-    s.tangent(line, left)
-s.radius(left, big)
-s.radius(right, small)
-s.distance(o, e, gap)
-s.horizontal(s.line(o, e))
-link = m.compile(m.xy().sketch().outline([low, right, high, left]).extrude(2))
-
-theta = link.initial_theta()
-link.integrals(theta)[0].backward()              # d(volume)/d(big, small, gap)
-link.freedom(theta)                              # free=0: nothing is left open
-link.values(theta, e)                            # where a point ended up
-```
-
-There are `horizontal`, `vertical`, `parallel`, `perpendicular`, `angle`, `collinear`,
-`tangent`, `equal`, `length`, `radius`, `distance`, `on`, `coincident`, `concentric`,
-`midpoint` and `symmetric`. `zero(expression)` takes any other equation, and `value(guess)`
-adds any other unknown.
-
-Whatever the constraints leave open stays as close as possible to the drawing, and the
-drawing decides between mirror images. Constraints that repeat others are fine. Ones that
-rule each other out near the drawing raise `CadBuildError` with their names. If a parameter
-will move a lot, use it in the drawn positions too, so that they move along.
-The [decision record](docs/decisions/0004-sketch-constraints.md) has the method and its limits.
-
 ## Drill holes
 
 Subtract a cylinder with `stock - tool`. It may go through, end inside the

@@ -2607,3 +2607,54 @@ fn outlines_can_touch_at_two_corners() {
         close(a, 30.0 * PI * r * r, 1e-12, "first rod");
     }
 }
+
+/// A straight bar runs smoothly into a bend with the same outline. The walls are
+/// tangent all around the joint, and next to it they also cross where the bend starts
+/// off sideways.
+#[test]
+fn a_bar_runs_into_a_bend() {
+    let line = |x: f64, y: f64| (x, y, None);
+    let arc = |x: f64, y: f64, cx: f64, cy: f64| (x, y, Some((cx, cy, true)));
+    let round = vec![arc(2.0, 0.0, 0.0, 0.0), arc(-2.0, 0.0, 0.0, 0.0)];
+    let quarters = vec![
+        arc(2.0, 0.0, 0.0, 0.0),
+        arc(0.0, 2.0, 0.0, 0.0),
+        arc(-2.0, 0.0, 0.0, 0.0),
+        arc(0.0, -2.0, 0.0, 0.0),
+    ];
+    let square = [(-2.0, -2.0), (2.0, -2.0), (2.0, 2.0), (-2.0, 2.0)];
+    let square = square.map(|(x, y)| line(x, y)).to_vec();
+    let rounded = vec![
+        line(-3.0, -3.0),
+        arc(3.0, -3.0, 3.0, -2.0),
+        line(4.0, -2.0),
+        arc(4.0, 2.0, 3.0, 2.0),
+        line(3.0, 3.0),
+        arc(-3.0, 3.0, -3.0, 2.0),
+        line(-4.0, 2.0),
+        arc(-4.0, -2.0, -3.0, -2.0),
+    ];
+    let cases = [
+        (square, 8.0, 16.0),
+        (round, 8.0, 4.0 * PI),
+        (quarters, 8.0, 4.0 * PI),
+        (rounded, 12.0, 44.0 + PI),
+    ];
+    for (sides, reach, area) in cases {
+        let bar = drawn("bar", &sides, -10.0, 10.0).unwrap();
+        let side = |&(x, y, arc): &Drawn| Side {
+            start: [x, y].map(Var::from),
+            arc: arc.map(|(cx, cy, left)| ([cx, cy].map(Var::from), left)),
+        };
+        let ring: Vec<Side> = sides.iter().map(side).collect();
+        let at = [reach, 0.0, 0.0].map(Var::from);
+        let axis = [0.0, 1.0, 0.0].map(Var::from);
+        for degrees in [90.0_f64, 30.0, 200.0] {
+            let angle = degrees.to_radians();
+            let bend = revolve("bend", &Frame::ground(), &ring, &at, &axis, &angle.into());
+            let both = boolean(&bar, &bend.unwrap(), Op::Union).unwrap();
+            let volume = both.measure().unwrap().volume.value;
+            close(volume, area * (10.0 + reach * angle), 1e-9, "pipe");
+        }
+    }
+}

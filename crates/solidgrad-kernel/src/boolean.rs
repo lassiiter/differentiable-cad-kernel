@@ -5,7 +5,7 @@
 //! around the curve. Combining the wedges says what the result looks like
 //! there, whether faces cross, lie flush or continue smoothly.
 
-use crate::curve::{meet, Curve, Junction};
+use crate::curve::{meet, Curve, Junction, Sample};
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::flush::{Contact, History, Notes, Spot};
@@ -993,7 +993,7 @@ fn trace_pair(
 ) -> Result<(Vec<Curve>, Vec<Junction>)> {
     let on = [input[0].faces[i].surface, input[1].faces[j].surface];
     let [sa, sb] = on.map(|s| &input[0].surfaces[s].shape);
-    let matters = |c: &P, r: f64| {
+    let matters = |c: &P, r: f64, sure: bool| {
         for (e, reach, cross) in seams {
             if r < 0.5 * reach
                 && input[0].nearest_on(e, c, reach - r)?.is_some()
@@ -1001,13 +1001,24 @@ fn trace_pair(
             {
                 return Ok(Near::Known);
             }
+            // That distance fits where the surfaces part the least. Elsewhere on
+            // the edge it can be wider.
+            let most = 0.01 * size;
+            if cross.is_none() && *reach < most && r < 0.5 * most {
+                if let Some((t, d)) = input[0].nearest_on(e, c, most - r)? {
+                    let x = input[0].sample(e, t)?;
+                    let (apart, bend) = bends_apart([sa, sb], &x, size);
+                    if d + r < 0.2 * apart / (bend * bend) {
+                        return Ok(Near::Known);
+                    }
+                }
+            }
         }
         // Checking the faces costs more than splitting a box, so check
         // now and then only.
         let level = (0.002 * size / r).log2();
-        let more = level < 0.0
-            || level.rem_euclid(3.0) >= 1.0
-            || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?;
+        let more =
+            !sure && level < 0.0 || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?;
         Ok(if more { Near::More } else { Near::Nothing })
     };
     intersect_where(sa, sb, room, size, CURVE_TOL * size, matters)
@@ -1089,6 +1100,22 @@ pub(crate) fn starting_on(s: &Surface, starts: &[(Source, P, f64)], tol: Toleran
 /// distance stands in, which is the last entry.
 pub(crate) type Seam = (Edge, f64, Option<f64>);
 
+/// How much differently two surfaces bend across an edge along which they are tangent,
+/// and how much either could bend there.
+fn bends_apart([a, b]: [&Surface; 2], x: &Sample, size: f64) -> (f64, f64) {
+    let h = 1e-4 * size;
+    let [na, nb] = [a, b].map(|s| s.project(&x.p).normal);
+    let across = unit(&cross(&na, &x.tangent));
+    let [p, q] = [h, -h].map(|h| along(&x.p, h, &across));
+    let bend = |s: &Surface| {
+        let back = scale(&s.project(&q).normal, &-1.0);
+        dot(&add(&s.project(&p).normal, &back), &across) / (2.0 * h)
+    };
+    let flip = dot(&na, &nb).signum();
+    let most = (a.normal_change(&x.p, h) + b.normal_change(&x.p, h)) / h;
+    ((bend(a) - flip * bend(b)).abs(), most)
+}
+
 /// Those of some `edges` along which two surfaces are tangent. `lines` are contacts
 /// found so far where there is no edge.
 pub(crate) fn contacts(
@@ -1120,17 +1147,7 @@ pub(crate) fn contacts(
             if off > tol.on || sine > 0.1 {
                 continue 'edges;
             }
-            // Compare how the surfaces bend across the edge.
-            let h = 1e-4 * size;
-            let across = unit(&cross(&qa.normal, &x.tangent));
-            let [p, q] = [h, -h].map(|h| along(&x.p, h, &across));
-            let bend = |s: &Surface| {
-                let back = scale(&s.project(&q).normal, &-1.0);
-                dot(&add(&s.project(&p).normal, &back), &across) / (2.0 * h)
-            };
-            let flip = dot(&qa.normal, &qb.normal).signum();
-            let apart = (bend(a) - flip * bend(b)).abs();
-            let most = (a.normal_change(&x.p, h) + b.normal_change(&x.p, h)) / h;
+            let (apart, most) = bends_apart([a, b], &x, size);
             // Surfaces that cross at a small angle meet again. Either that is far
             // away, or between the two curves they do not part. Two that bend alike
             // still meet again on the far side of what they go around.

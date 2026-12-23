@@ -2356,7 +2356,7 @@ fn joint(
         return Ok((on, line, range));
     }
     let middle = scale(&add(&p, &q), &0.5);
-    let matters = |c: &P, r: f64| {
+    let matters = |c: &P, r: f64, _: bool| {
         let within = dist(c, &middle) < 0.75 * len + r;
         Ok(if within { Near::More } else { Near::Nothing })
     };

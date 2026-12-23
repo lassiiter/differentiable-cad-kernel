@@ -227,6 +227,7 @@ impl Ruler {
             unit(&cross(&su, &sv))
         };
         let pieces = along.len().saturating_sub(1) as f64;
+        let whole = along.last().unwrap_or(&0.0) - along.first().unwrap_or(&0.0);
         let least = (TAU / step / 6.0 / pieces).max(0.5);
         let mut count = 0.0;
         let mut marks: Vec<_> = along.first().map(|t| (*t, 0.0)).into_iter().collect();
@@ -239,7 +240,9 @@ impl Ruler {
                     most = most.max(angle(&a, &m) + angle(&m, &b));
                 }
             }
-            count += (most / step).min(1.0).max(least);
+            // Two knots that nearly coincide need no points of their own.
+            let share = (w[1] - w[0]) * pieces / whole;
+            count += (most / step).min(1.0).max(least * (16.0 * share).min(1.0));
             marks.push((w[1], count));
         }
         Ruler {

@@ -256,14 +256,14 @@ impl Grid {
         (a - pad(breaks[1] - a), b + pad(b - breaks[n - 1]))
     }
 
-    /// Whether `t` lies in the outer half of a margin, past an open end.
+    /// Whether a coordinate lies in the outer half of the margin.
     pub fn runs_out(&self, k: usize, t: f64) -> bool {
         if k == 0 && self.closed {
             return false;
         }
-        let (breaks, (lo, hi)) = (self.breaks(k), self.reach(k));
-        let (a, b) = (breaks[0], breaks[breaks.len() - 1]);
-        t - lo < 0.5 * (a - lo) || hi - t < 0.5 * (hi - b)
+        let breaks = self.breaks(k);
+        let ((lo, hi), (a, b)) = (self.reach(k), (breaks[0], breaks[breaks.len() - 1]));
+        t - lo < 0.48 * (a - lo) || hi - t < 0.48 * (hi - b)
     }
 
     /// The same grid with margins in which the surface with these poles still goes
@@ -331,12 +331,12 @@ impl Grid {
             for i in 0..d {
                 let (lo, hi) = (knots[s + 1 + i - d], knots[s + 1 + i]);
                 let w = 1.0 / (hi - lo);
-                let old = b[i];
-                let ramp = |x: f64, slope: f64| -> [f64; 3] {
-                    std::array::from_fn(|m| x * old[m] + m as f64 * slope * old[m.max(1) - 1])
+                let [x, y, z] = b[i];
+                let ramp = |s: f64, slope: f64| -> [f64; 3] {
+                    [s * x, s * y + slope * x, s * z + 2.0 * slope * y]
                 };
                 let (up, down) = (ramp((t - lo) * w, w), ramp((hi - t) * w, -w));
-                b[i] = std::array::from_fn(|m| carry[m] + down[m]);
+                b[i] = [carry[0] + down[0], carry[1] + down[1], carry[2] + down[2]];
                 carry = up;
             }
             b[d] = carry;

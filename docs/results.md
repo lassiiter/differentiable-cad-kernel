@@ -113,14 +113,14 @@ to exist.
 
 ## Fixed set of parts
 
-**Table 6.** The [gate](../validation/README.md): 151 parts chosen for this project, compared with Open
-CASCADE in shape, volume, area, gradients and STEP output.
+**Table 6.** The [gate](../validation/README.md): 175 parts chosen for this project, compared with Open
+CASCADE in shape, volume, area, gradients and STEP output. Eleven of them have moved faces or draft angles.
 
 | Outcome | Parts |
 | --- | ---: |
-| Correct | 137 |
+| Correct | 158 |
 | Close: Open CASCADE's fitted fillet differs by up to $10^{-5}$ | 5 |
-| No comparable Open CASCADE result, checked by rebuilding | 8 |
+| No comparable Open CASCADE result, checked by rebuilding | 11 |
 | Refused | 1 |
 | Wrong | 0 |
 

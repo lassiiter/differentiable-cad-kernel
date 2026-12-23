@@ -10,11 +10,12 @@ from ._solidgrad import (
     TopologySignature,
 )
 from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
-from .cad import CompiledProgram, Frame, Model, ParamSpec, ShapeChange, Sketch2D, SolidRef, Workplane
+from .cad import CompiledProgram, Distance, Frame, Model, ParamSpec, ShapeChange, Sketch2D, SolidRef, SweepPath, Workplane
 from .constraints import Arc, Circle, Constraints, Freedom, Line, Point
 from .descent import DescentResult, DescentStep, descend, steepest_descent
 from .export import export_stl
 from .mesh_frame import MeshFrame
+from .pick import Edge, EdgePick, Face, FacePick
 from .expr import (
     Expr,
     acos,
@@ -69,7 +70,12 @@ __all__ = [
     "DiffError",
     "DescentResult",
     "DescentStep",
+    "Distance",
+    "Edge",
+    "EdgePick",
     "Expr",
+    "Face",
+    "FacePick",
     "Frame",
     "Freedom",
     "InertialSI",
@@ -87,6 +93,7 @@ __all__ = [
     "Sketch2D",
     "SolidRef",
     "StepRecord",
+    "SweepPath",
     "TopologyChangedError",
     "TopologySignature",
     "TrustRegionAdam",

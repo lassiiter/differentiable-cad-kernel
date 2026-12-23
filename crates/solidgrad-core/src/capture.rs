@@ -8,7 +8,9 @@ use solidgrad_kernel::{self as kernel, Gap, Kind, Measure, Mesh, Quantity};
 
 use crate::error::{CoreError, TopoSig};
 use crate::evaluate::{build, plane, sum, Built, Part};
+use crate::expr::At;
 use crate::mass::{mass_properties, MassProperties};
+use crate::pick::Picker;
 use crate::program::{PlaneSpec, Program};
 
 /// How many faces lie on each kind of surface.
@@ -43,9 +45,9 @@ fn mesh_error(e: kernel::Error) -> CoreError {
 /// The solid and mesh of a program at one parameter vector.
 pub struct Capture {
     program: Arc<Program>,
-    theta: Vec<f64>,
+    pub(crate) theta: Vec<f64>,
     segments: (u32, u32),
-    built: Built,
+    pub(crate) built: Built,
     mesh: Mesh,
     signature: TopoSig,
     measure: OnceLock<Result<Measure, kernel::Error>>,
@@ -506,6 +508,15 @@ impl Capture {
             }
         }
         Ok(out)
+    }
+
+    /// Finds and describes faces and edges.
+    pub fn picker(&self) -> Result<Picker<'_>, CoreError> {
+        let theta = At {
+            params: &self.theta,
+            solved: &self.built.solved.values,
+        };
+        self.built.part.picker(theta, &self.built.names)
     }
 
     fn gaps(&self) -> Result<Vec<Gap>, CoreError> {

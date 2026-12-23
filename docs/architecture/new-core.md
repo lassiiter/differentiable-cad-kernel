@@ -180,6 +180,20 @@ An offset moves every face along its normal and keeps the topology. Freeform fac
 are fitted again. An offset that would remove an edge is refused. A shell subtracts
 the inward offset, which reaches out through the open faces.
 
+Moved faces and draft angles work the same way: some faces get new surfaces, and edges
+and corners follow to where those meet. For a draft angle
+
+- a flat wall turns about its line on the neutral plane,
+- a round wall along the pull becomes a cone, and
+- any other wall becomes the surface of straight lines that all lean by the angle and
+  start on its curve in the neutral plane. It is fitted, and carries all rates.
+
+Then the solid is checked again. No edge may run into another face. A line across a face
+must go in and out by turns, which finds faces that were turned inside out and holes that
+left their face. Curved faces must not cross in a loop that meets no edge, and separate
+parts and cavities must stay on their side. The
+[guide](../guide.md#change-faces) shows how to use these tools.
+
 ## Construction
 
 Extrusions, revolves, lofts, pipes, helices and uneven scaling only place surfaces and
@@ -191,6 +205,19 @@ where the turns around it add up to zero on one side only, so outlines may overl
 
 A freeform wall continues a little past its ends, but only as far as its curve still goes
 forward. Otherwise a point near its start could belong to two places.
+
+A sweep carries an outline along lines, arcs and cubic curves.
+
+- The outline follows every bend without turning about the path. What the smallest turn from
+  the start of a stretch would twist is an integral, so the frame has exact rates. A closed path
+  spreads what is left of the turn evenly, so that the ends meet.
+- A wall is a plane, cylinder, cone, torus or ball where it can be. Elsewhere it is fitted to
+  1e-11 of the size of the sweep, and the edges lie where the walls meet.
+- A path that bends more sharply than the outline is wide is refused. Pairs of stretches are
+  divided until they are clearly apart, or clearly one tube that does not fold. If neither can be
+  shown, the sweep is refused, because it may run into itself.
+- Points of a wall keep their share of each stretch between two given points of the path. A
+  share of the whole length would make them slide when one given point moves.
 
 ## Cross-sections
 
@@ -219,6 +246,18 @@ wall moves within the plane, so a plane along an edge has an area but no derivat
   segments for a fillet, and by much more where a cut grazes a wall. Losses on volume,
   centroid or inertia should use the solid's own measurements.
 
+## Distances
+
+- Every distance is a shortest line between two features: faces, edges or corners. The
+  bounding box is the distance to planes beyond the part, and a wall is a line through the material.
+- A tree of mesh pieces gives the candidates, nearest first. Each piece carries an allowance for
+  how far the exact surface can be from it. The allowance is estimated, not proven.
+- Newton steps then make the line square to both exact surfaces, and it counts only if its ends
+  lie on the trimmed faces.
+- At a shortest line, sliding an end changes nothing to first order. So its rate is how fast
+  the two features move apart along it. If equally short lines have different rates, or the
+  length is zero, the rate is withheld.
+
 ## Python
 
 A part carries its place
@@ -245,12 +284,16 @@ rates withheld.
 - A fillet that has to roll from one wall onto the next, and equal pipes whose four
   fillets narrow to a point.
 - Freeform surfaces with weights or pinched sides, and two features that share one
-  freeform face. Curved loft sections.
+  freeform face. Curved loft sections, and sweeps of an outline with a freeform side.
+- Sweeps with a corner next to an arc or a curve, sweeps around a closed path that twist or
+  change their size, and rounding the edge of a freeform wall by more than about half the radius
+  at which the wall bends.
 - Uneven scaling of balls, rings and cones with a tip.
 - Blends where more than three edges meet, blends of different sizes that share a
   corner in other ways than above, a radius larger than the wall it rolls on, and an offset that removes edges.
 - Opening a shell at a face that is rounded off already, and shells of parts whose
   corners are all chamfered.
+- Moved faces and draft angles that add or remove an edge, and draft angles on balls and rings.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
 - Reading STEP files.

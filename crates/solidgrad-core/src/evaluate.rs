@@ -13,8 +13,10 @@ use solidgrad_kernel::{
 
 use crate::error::CoreError;
 use crate::expr::{At, Expr, SOLVED};
+use crate::pick::{self, Names, Picker};
 use crate::program::{
-    EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, PlaneSpec, ProfileSpec, Program, SegmentSpec,
+    EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, PathSpec, PlaneSpec, ProfileSpec, Program,
+    SegmentSpec, StepSpec,
 };
 use crate::solve::{solve, Solved};
 
@@ -128,10 +130,17 @@ impl<'a> Values<'a> {
             let Some(face) = face else {
                 return bad("a chamfer of two lengths needs the face that the first one is on");
             };
-            let f = pick_face(i, "edge_blend", part, face, self, names)?;
-            let name = &part.solid.surfaces[part.solid.faces[f].surface].name;
+            let found = match &face.pick {
+                Some(pick) => pick::faces(i, part, pick, self.theta, names)?,
+                None => vec![pick_face(i, "edge_blend", part, face, self, names)?],
+            };
+            let name = |f: &usize| &part.solid.surfaces[part.solid.faces[*f].surface].name;
+            let of = name(&found[0]);
+            if found.iter().any(|f| name(f) != of) {
+                return bad("the first length can only be measured on one face");
+            }
             let by = self.all([size, other])?;
-            return Ok(Shape::Uneven(by, name.clone()));
+            return Ok(Shape::Uneven(by, of.clone()));
         }
         let (size, mut share) = (self.get(size)?, self.get(shape)?);
         let moving = share.d.iter().enumerate().filter(|(_, d)| **d != 0.0);
@@ -257,6 +266,42 @@ impl<'a> Values<'a> {
     }
 }
 
+impl Values<'_> {
+    /// A path seen from its start, and where that is.
+    fn path(&mut self, spec: &PathSpec) -> Result<(kernel::SweepPath, Vec3), CoreError> {
+        let home = self.vec3(&spec.start)?;
+        let mut steps = Vec::new();
+        for step in &spec.steps {
+            let mut point = |p: &[Expr; 3]| Ok::<_, CoreError>(sum(&self.vec3(p)?, &home, -1.0));
+            steps.push(match step {
+                StepSpec::Line { to, radius } => kernel::Step::Line {
+                    to: point(to)?,
+                    round: radius.as_ref().map(|r| self.get(r)).transpose()?,
+                },
+                StepSpec::Arc { to, through } => kernel::Step::Arc {
+                    to: point(to)?,
+                    through: through.as_ref().map(point).transpose()?,
+                },
+                StepSpec::Curve {
+                    points,
+                    start_dir,
+                    end_dir,
+                } => kernel::Step::Curve {
+                    points: points.iter().map(point).collect::<Result<_, _>>()?,
+                    start: start_dir.as_ref().map(|d| self.vec3(d)).transpose()?,
+                    end: end_dir.as_ref().map(|d| self.vec3(d)).transpose()?,
+                },
+            });
+        }
+        let path = kernel::SweepPath {
+            start: none(),
+            steps,
+            closed: spec.closed,
+        };
+        Ok((path, home))
+    }
+}
+
 fn unit(v: &Vec3, what: &str) -> Result<Vec3, CoreError> {
     let [x, y, z] = v.clone().map(|a| a.clone() * a);
     let len = (x + y + z).sqrt();
@@ -324,7 +369,7 @@ fn radians(v: Var) -> Var {
 fn none() -> Vec3 {
     [0.0; 3].map(Var::from)
 }
-fn shift(by: Vec3) -> Placement {
+pub(crate) fn shift(by: Vec3) -> Placement {
     Placement::rotation(&[0.0, 0.0, 1.0].map(Var::from), &0.0.into(), by)
 }
 
@@ -394,8 +439,12 @@ impl Part {
         })
     }
 
+    pub fn picker<'a>(&'a self, theta: At<'a>, names: &'a Names) -> Result<Picker<'a>, CoreError> {
+        Picker::new(&self.solid, self.at.each_ref().map(|x| x.v), theta, names)
+    }
+
     /// A point given in world coordinates.
-    fn local(&self, p: [f64; 3]) -> [f64; 3] {
+    pub fn local(&self, p: [f64; 3]) -> [f64; 3] {
         std::array::from_fn(|k| p[k] - self.at[k].v)
     }
 }
@@ -404,6 +453,7 @@ impl Part {
 pub(crate) struct Built {
     pub part: Part,
     pub kinks: BTreeSet<usize>,
+    pub names: Names,
     pub solved: Solved,
 }
 
@@ -448,6 +498,7 @@ fn evaluate(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
     Ok(Built {
         part,
         kinks: std::mem::take(&mut values.kinks),
+        names,
         solved,
     })
 }
@@ -678,6 +729,26 @@ fn operate(
             let [a, b] = at.all([major_radius, minor_radius])?;
             made(kernel::torus(&name("torus"), a, b))
         }
+        NodeOp::Sweep {
+            profile,
+            holes,
+            path,
+            twist_deg,
+            sizes,
+        } => {
+            let (mut frame, rings) = at.profile(profile, holes)?;
+            frame.origin = none();
+            let (path, home) = at.path(path)?;
+            let change = kernel::Along {
+                twist: radians(at.get(twist_deg)?),
+                sizes: sizes
+                    .iter()
+                    .map(|[share, size]| at.all([share, size]))
+                    .collect::<Result<_, _>>()?,
+            };
+            let made = kernel::sweep(&name("sweep"), &frame, &rings, &path, &change);
+            part(made, &home)
+        }
         NodeOp::SweepCircle {
             profile_radius,
             path_center,
@@ -787,9 +858,62 @@ fn operate(
             let base = get(*target);
             let open = open_faces
                 .iter()
-                .map(|f| pick_face(i, "shell_open", base, f, at, names))
-                .collect::<Result<Vec<_>, _>>()?;
+                .map(|f| match &f.pick {
+                    Some(pick) => pick::faces(i, base, pick, at.theta, names),
+                    None => pick_face(i, "shell_open", base, f, at, names).map(|f| vec![f]),
+                })
+                .collect::<Result<Vec<_>, _>>()?
+                .concat();
             part(base.solid.shelled(&name("shell"), &t, &open), &base.at)
+        }
+        NodeOp::OffsetFaces {
+            target,
+            distance,
+            faces,
+        } => {
+            let by = at.get(distance)?;
+            let base = get(*target);
+            let faces = match faces {
+                Some(pick) => pick::faces(i, base, pick, at.theta, names)?,
+                None => (0..base.solid.faces.len()).collect(),
+            };
+            let moved = base.solid.offset_faces(&name("offset"), &faces, &by);
+            part(moved, &base.at)
+        }
+        NodeOp::MoveFaces {
+            target,
+            faces,
+            by,
+            axis,
+            angle_deg,
+            origin,
+        } => {
+            let axis = unit(&at.vec3(axis)?, "a rotation axis")?;
+            let (angle, by) = (radians(at.get(angle_deg)?), at.vec3(by)?);
+            let base = get(*target);
+            let origin = sum(&at.vec3(origin)?, &base.at, -1.0);
+            let faces = pick::faces(i, base, faces, at.theta, names)?;
+            let to = swing(&origin, &axis, &angle).then(&shift(by));
+            part(
+                base.solid.placed_faces(&name("move"), &faces, &to),
+                &base.at,
+            )
+        }
+        NodeOp::Draft {
+            target,
+            faces,
+            angle_deg,
+            pull,
+            neutral,
+        } => {
+            let base = get(*target);
+            let draft = kernel::Draft {
+                pull: at.vec3(pull)?,
+                neutral: sum(&at.vec3(neutral)?, &base.at, -1.0),
+                angle: radians(at.get(angle_deg)?),
+            };
+            let faces = pick::faces(i, base, faces, at.theta, names)?;
+            part(base.solid.drafted(&name("draft"), &faces, &draft), &base.at)
         }
     }
 }
@@ -887,6 +1011,9 @@ fn pick_edges(
             }
             let angle = tol_deg.eval(at.theta)?.clamp(0.0, 90.0).to_radians();
             solid.edges_along(&axis, angle)
+        }
+        EdgeQuerySpec::Picked { pick } => {
+            return pick::sharp_edges(i, part, pick, at.theta, names);
         }
         EdgeQuerySpec::Named { face_a, face_b } => {
             let face = |n: &String| face_named(solid, names, n).map_err(fail);

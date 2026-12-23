@@ -50,20 +50,87 @@ belt.freedom(sizes)                              # what the constraints leave op
 
 The [design note](decisions/0004-sketch-constraints.md) explains the method and its limits.
 
+## Sweep along a path
+
+`sweep` carries a sketch along lines, arcs and smooth curves, for handles, spouts, pipes and rails.
+Every number in the sketch and in the path can be a dimension:
+
+```python
+t = sg.Model()
+tip, foot = t.param("tip", 9.5), t.param("foot", 1.3)
+body = t.sphere(6)
+path = t.path((4, 0, -1.5)).curve_to((6.8, 0, -0.3), (8, 0, 2.2), (tip, 0, 3.6), start_dir=(1, 0, 0))
+ring = t.yz().sketch().move_to(foot, 0).arc_to(-foot, 0, center=(0, 0)).arc_to(foot, 0, center=(0, 0))
+pot = t.compile(body | ring.sweep(path, scale=[1, 0.6, 0.5]))
+```
+
+- **Path:** `line_to` goes straight, and its `radius` rounds the corner that follows. Without one,
+  two lines meet in a mitre. `arc_to` follows a circle, `curve_to` a smooth curve through all its
+  points, and `close()` joins the end to the start.
+- **Place:** the point `(0, 0)` of the sketch rides on the path. The sketch plane has to face
+  roughly along the start of the path.
+- **Size and twist:** `scale` is the size at the end, or a list of sizes along the way.
+  `twist_deg` turns the outline about the path.
+- **Refusals:** a path that bends more sharply than the outline is wide, or a sweep that runs into
+  itself, raises `sg.CadBuildError`.
+
 ## Cut holes
 
 Subtract a cylinder with `stock - tool`. The hole can go through, stop inside, run at an
 angle, break through a side or cross another hole.
 
-## Round and bevel edges
+## Pick faces and edges
 
-`fillet_edges(radius)` and `chamfer_edges(length)` take the edges nearest to the points in `near`,
-or all along a `direction`. Both have a second form:
+`program.faces(theta)` and `program.edges(theta)` list what the part has, with names, kinds, sizes
+and positions. On a part you are still modelling, `faces()` and `edges()` start a pick, and each
+further call narrows it:
 
 ```python
-top = (20.0, 0.0, 8.0)                           # the middle of the front edge on top
-grown = plate.fillet_edges([1.0, 3.0], near=top, start=(0.0, 0.0, 8.0))
-bevel = plate.chamfer_edges(3.0, other=1.0, face={"normal": (0.0, 0.0, 1.0)}, near=top)
+top = plate.faces().facing((0, 0, 1))
+rim = plate.edges().between(top, plate.faces().holes())
+beveled = plate.chamfer_edges(0.5, rim)
+
+for face in program.faces(theta, top):
+    print(face.name, face.area, face.center)
+```
+
+A pick is made again at every build, so it follows the dimensions. Fillets, chamfers and shells take
+picks. It is an error if a pick finds nothing there, or if `near` has a tie. The listed
+numbers have no derivatives.
+
+## Change faces
+
+Some faces of a finished part can move or lean. The others stay on their surfaces and grow or
+shrink to fit. Choose them with a [pick](#pick-faces-and-edges):
+
+```python
+faces = plate.faces()
+wider = plate.offset(5.0, faces.facing((1, 0, 0)))              # one side moves out by 5
+moved = plate.move_faces(faces.holes(), (10.0, 0.0, 0.0))        # the hole moves
+walls = faces - faces.facing((0, 0, 1)) - faces.facing((0, 0, -1))
+leaning = plate.draft(walls, 3.0, pull=(0, 0, 1), neutral=(0, 0, 0))
+```
+
+- **`offset(distance, faces)`** moves faces along their normals, or all of them without a pick.
+  Positive is outward, so a hole gets smaller. Sharp edges stay sharp.
+- **`move_faces(faces, by, axis=..., angle_deg=..., origin=...)`** turns faces, then shifts them.
+- **`draft(faces, angle_deg, pull=..., neutral=...)`** leans walls, so that the part slides out of a
+  mould along `pull`. The outline stays as it is in the plane through `neutral`, square to `pull`.
+  The angle is between wall and `pull`, whatever it was before. With a positive one the part gets
+  slimmer along `pull`, and holes wider.
+- **Names** such as `n0:top` still find a face after it was changed.
+- **Refused:** changes that add or remove an edge, as when a hole moves over the side of its plate,
+  and changes to only one of two faces that join smoothly. Drafts of balls and rings are refused too.
+
+## Round and bevel edges
+
+`fillet_edges(radius)` and `chamfer_edges(length)` take a [pick](#pick-faces-and-edges), the edge
+nearest to the point `near`, or all edges along a `direction`. Both have a second form:
+
+```python
+front = (20.0, 0.0, 8.0)                         # the middle of the front edge on top
+grown = plate.fillet_edges([1.0, 3.0], near=front, start=(0.0, 0.0, 8.0))
+bevel = plate.chamfer_edges(3.0, rim, other=1.0, face=top)
 ```
 
 - **A radius that changes:** the radii are spread evenly along the edge and joined smoothly. Pairs
@@ -113,6 +180,34 @@ volume.backward()
 
 They work for any part, at unit density. Use them instead of the mesh when your loss is about
 volume or inertia. They are computed on the exact solid, while a mesh cuts across every curve.
+
+## Measure distances
+
+```python
+sizes = theta.detach().requires_grad_()
+wall = program.thinnest_wall(sizes)
+wall.value.backward()                            # d(thickness)/d(width, radius)
+wall.points, wall.between                        # where it is, and between which faces
+```
+
+| Call | Gives |
+| --- | --- |
+| `program.distance(theta, other)` | Shortest distance to another part of the same model, zero if they touch or overlap |
+| `program.thinnest_wall(theta)` | Shortest line through material that is square to the surface at both ends |
+| `program.bounding_box(theta)` | Least and greatest x, y and z |
+| `program.signed_distance(theta, points)` | Distance of points from the surface, negative inside |
+| `program.contains(theta, points)` | Whether points are inside or on the surface |
+
+They are measured on the exact surfaces. All but `contains` have derivatives in the dimensions, and
+`signed_distance` also in the points.
+
+- **No gradient:** backward raises `sg.DiffError` when parts touch, or when equally short lines
+  change differently, as around a shaft in the middle of its hole.
+- **Overlap:** the distance is zero without a gradient. To push parts apart, use the volume of `a & b`.
+- **Slanted walls:** sides that open by up to `opening_deg`, 30 by default, count as a wall, measured
+  where they are closest. If they meet there, the thickness is zero.
+- **Time:** most calls take milliseconds. The thinnest wall of a spring or a part with freeform
+  fillets can take from one to over ten seconds.
 
 ## Fit dimensions
 

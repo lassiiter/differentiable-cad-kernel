@@ -172,3 +172,20 @@ def test_what_is_missing_is_said():
     p = m.compile(s.chamfer_edges(1.0, other=2.0, face=side, near=near))
     with pytest.raises(sg.CadBuildError, match="beside each edge"):
         p.capture(p.initial_theta())
+
+
+def test_two_lengths_and_changing_radii_take_picks():
+    m = sg.Model()
+    stock = plate(m)
+    a, b = m.param("a", 3.0), m.param("b", 1.0)
+    top = stock.faces().facing((0, 0, 1))
+    front = stock.edges().between(top, stock.faces().facing((0, -1, 0)))
+    volume, rates = value_and_rates(m.compile(stock.chamfer_edges(a, front, other=b, face=top)))
+    assert volume == pytest.approx(7200.0 - 45.0, rel=1e-12)
+    assert rates == pytest.approx([240.0 - 1.5, -15.0, -45.0], rel=1e-10)
+    grown = m.compile(stock.fillet_edges([a, b], front, start=(0.0, 0.0, 12.0)))
+    lost = (1 - math.pi / 4) * 30.0 * (9.0 + 3.0 + 1.0) / 3.0
+    assert value_and_rates(grown)[0] == pytest.approx(7200.0 - lost, rel=1e-11)
+    sides = stock.faces().facing((0, 0, 1)) | stock.faces().facing((0, -1, 0))
+    with pytest.raises(sg.SolidGradError, match="one face"):
+        value_and_rates(m.compile(stock.chamfer_edges(a, front, other=b, face=sides)))

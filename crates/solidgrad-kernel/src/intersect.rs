@@ -5,8 +5,9 @@
 
 use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Lookup, Sample};
 use crate::error::{Error, Result};
-use crate::surface::Surface;
-use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, unit, Bounds, P};
+use crate::surface::{Kind, Surface};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
+use std::f64::consts::TAU;
 
 /// Smallest box or interval examined, relative to the model size.
 const FLOOR: f64 = 1e-5;
@@ -21,7 +22,21 @@ fn apart(a: &Surface, b: &Surface, c: &P, r: f64) -> bool {
     let flip = dot(&pa.normal, &pb.normal).signum();
     let gap = (pa.distance - flip * pb.distance).abs();
     let turn = dist(&pa.normal, &scale(&pb.normal, &flip));
-    gap > r * (turn + a.normal_change(c, r) + b.normal_change(c, r))
+    if gap > r * (turn + a.normal_change(c, r) + b.normal_change(c, r)) {
+        return true;
+    }
+    // Two of a kind that are almost one: their normals change together.
+    let shift = sub(&b.origin, &a.origin);
+    let shift = match (a.kind, b.kind) {
+        (Kind::Sphere, Kind::Sphere) => norm(&shift),
+        (Kind::Cylinder, Kind::Cylinder) if norm(&cross(&a.z, &b.z)) < 1e-13 => {
+            norm(&cross(&shift, &a.z))
+        }
+        _ => return false,
+    };
+    // Distance from the nearer axis or centre.
+    let from = (pa.distance + a.a).min(pb.distance + b.a) - r;
+    flip > 0.0 && from > 0.0 && gap > r * shift / from
 }
 
 /// The nearest point of both surfaces, moving only along their normals.
@@ -148,6 +163,153 @@ fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junc
     }))
 }
 
+/// A line, or an ellipse from its centre and two half axes.
+enum Conic {
+    Line { from: P, dir: P },
+    Ellipse { center: P, axes: [P; 2] },
+}
+
+impl Conic {
+    /// A point on each stretch inside `bounds`.
+    fn enter(&self, bounds: &Bounds) -> Vec<P> {
+        match self {
+            Conic::Line { from, dir } => {
+                let (mut lo, mut hi) = (f64::NEG_INFINITY, f64::INFINITY);
+                for i in 0..3 {
+                    if dir[i] == 0.0 {
+                        if from[i] < bounds.lo[i] || from[i] > bounds.hi[i] {
+                            return vec![];
+                        }
+                        continue;
+                    }
+                    let a = (bounds.lo[i] - from[i]) / dir[i];
+                    let b = (bounds.hi[i] - from[i]) / dir[i];
+                    (lo, hi) = (lo.max(a.min(b)), hi.min(a.max(b)));
+                }
+                if lo > hi {
+                    return vec![];
+                }
+                vec![along(from, 0.5 * (lo + hi), dir)]
+            }
+            Conic::Ellipse { center, axes } => {
+                let at = |t: f64| {
+                    let (sin, cos) = t.sin_cos();
+                    along(&along(center, cos, &axes[0]), sin, &axes[1])
+                };
+                // Where it crosses the planes of the box.
+                let mut stops = vec![0.0];
+                for i in 0..3 {
+                    let (x, y) = (axes[0][i], axes[1][i]);
+                    for side in [bounds.lo[i], bounds.hi[i]] {
+                        let share = (side - center[i]) / x.hypot(y);
+                        if share.abs() <= 1.0 {
+                            let (mid, half) = (y.atan2(x), share.acos());
+                            stops.extend([mid - half, mid + half].map(|t| t.rem_euclid(TAU)));
+                        }
+                    }
+                }
+                stops.sort_by(f64::total_cmp);
+                stops.push(TAU);
+                let middles = stops.windows(2).map(|w| at(0.5 * (w[0] + w[1])));
+                middles.filter(|p| bounds.contains(p)).collect()
+            }
+        }
+    }
+}
+
+/// The intersection of two planes, cylinders or spheres where it is a line or
+/// an ellipse that they clearly cross in. `None` for all else.
+fn conics(a: &Surface, b: &Surface, size: f64) -> Option<Vec<Conic>> {
+    // Closer than this to being tangent takes a careful look.
+    let (least, gap) = (1e-3 * size, 1e-6 * size);
+    let (a, b) = if b.kind == Kind::Plane {
+        (b, a)
+    } else {
+        (a, b)
+    };
+    let offset = sub(&b.origin, &a.origin);
+    let lines = |points: Vec<P>, dir: P| {
+        let line = |from| Conic::Line { from, dir };
+        Some(points.into_iter().map(line).collect())
+    };
+    match (a.kind, b.kind) {
+        (Kind::Plane, Kind::Plane) => {
+            let dir = cross(&a.z, &b.z);
+            let sine = norm(&dir);
+            if sine < 1e-3 {
+                return None;
+            }
+            let dir = scale(&dir, &(1.0 / sine));
+            let across = cross(&a.z, &dir);
+            let step = dot(&offset, &b.z) / dot(&across, &b.z);
+            lines(vec![along(&a.origin, step, &across)], dir)
+        }
+        (Kind::Plane, Kind::Cylinder) => {
+            let (height, slope) = (dot(&offset, &a.z), dot(&a.z, &b.z));
+            if slope.abs() < 1e-13 {
+                let half = b.a * b.a - height * height;
+                if height.abs() > b.a + gap {
+                    return Some(vec![]);
+                }
+                let half = half.max(0.0).sqrt();
+                if half < least.max(1e-3 * b.a) {
+                    return None;
+                }
+                let foot = along(&b.origin, -height, &a.z);
+                let side = cross(&a.z, &b.z);
+                let points = [-half, half].map(|h| along(&foot, h, &side));
+                return lines(points.to_vec(), b.z);
+            }
+            if slope.abs() < 0.1 {
+                return None;
+            }
+            // Slide the circle around the axis along it, onto the plane.
+            let drop = |v: &P| along(v, -dot(v, &a.z) / slope, &b.z);
+            Some(vec![Conic::Ellipse {
+                center: along(&b.origin, -height / slope, &b.z),
+                axes: [&b.x, &b.y].map(|v| scale(&drop(v), &b.a)),
+            }])
+        }
+        (Kind::Plane, Kind::Sphere) => {
+            let height = dot(&offset, &a.z);
+            if height.abs() > b.a + gap {
+                return Some(vec![]);
+            }
+            let radius = (b.a * b.a - height * height).max(0.0).sqrt();
+            if radius < least.max(1e-3 * b.a) {
+                return None;
+            }
+            Some(vec![Conic::Ellipse {
+                center: along(&b.origin, -height, &a.z),
+                axes: [&a.x, &a.y].map(|v| scale(v, &radius)),
+            }])
+        }
+        (Kind::Cylinder, Kind::Cylinder) => {
+            if norm(&cross(&a.z, &b.z)) > 1e-13 {
+                return None;
+            }
+            let way = along(&offset, -dot(&offset, &a.z), &a.z);
+            let far = norm(&way);
+            if far > a.a + b.a + gap || far < (a.a - b.a).abs() - gap {
+                return Some(vec![]);
+            }
+            let ahead = 0.5 * (far * far + a.a * a.a - b.a * b.a) / far;
+            let half = (a.a * a.a - ahead * ahead).max(0.0).sqrt();
+            let sine = half * far / (a.a * b.a);
+            // This also turns away cylinders around one axis.
+            if !(half >= least && sine >= 1e-3) {
+                return None;
+            }
+            let way = scale(&way, &(1.0 / far));
+            let side = cross(&a.z, &way);
+            let foot = along(&a.origin, ahead, &way);
+            let points = [-half, half].map(|h| along(&foot, h, &side));
+            lines(points.to_vec(), a.z)
+        }
+        _ => None,
+    }
+}
+
 /// `intersect`, but tangency is ignored inside balls that do not `matter`. Also
 /// returns the junctions of the curves, and points where the surfaces only touch.
 pub fn intersect_where(
@@ -161,6 +323,13 @@ pub fn intersect_where(
     let mut seeds: Vec<P> = Vec::new();
     let mut junctions: Vec<Junction> = Vec::new();
     let mut stack = vec![*bounds];
+    if let Some(known) = conics(a, b, size) {
+        stack.clear();
+        for p in known.iter().flat_map(|c| c.enter(bounds)) {
+            // Take out what rounding leaves.
+            seeds.push(drop_onto(a, b, p, 1e-9 * size).ok_or(Error::Tangent { at: p })?);
+        }
+    }
     while let Some(cell) = stack.pop() {
         let c = cell.center();
         let r = 0.5 * cell.diagonal();

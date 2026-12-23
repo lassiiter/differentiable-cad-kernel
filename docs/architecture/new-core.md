@@ -555,6 +555,48 @@ The tests are `arcs_that_pass_their_axis_turn_right`, `arcs_that_end_on_their_ax
 `blends_that_miss_their_walls_are_refused`, `blends_do_not_cover_other_parts`, `a_face_can_touch_along_a_small_circle` and the
 pointed balls in `tests/mesh.rs`.
 
+## Results: real designs, third round
+
+The same sets as in the second round, with a looser fit of up to 5e-6 allowed. "Before" is `main`
+with the second round.
+
+| Designs that build | Before | Now |
+| --- | --- | --- |
+| Fusion 360 | 998 of 1,000 | 999 of 1,000 |
+| Fusion 360, complex | 488 of 500 | 499 of 500 |
+| DeepCAD, complex | 984 of 1,000 | 986 of 1,000 |
+| DeepCAD, random | 995 of 1,000 | 995 of 1,000 |
+| WHUCAD | 902 of 1,000 | 902 of 1,000 |
+| Fresh DeepCAD, complex | 980 of 1,000 | 986 of 1,000 |
+
+No design is lost, and the known DeepCAD designs and the 1,664 parts from Open CASCADE's tests score
+as before. Of 87 designs that the second round refused, 16 have a drawing with a half circle the wrong
+way and 15 are from WHUCAD. Of the other 56, 32 build now. All with two agreeing references match
+them to 4e-8, except one that is 3e-7 away. Several of the rest have outlines that cross themselves.
+All these sets were used while fixing, so they are no test on unseen designs.
+
+What was missing, none of it tied to a kind of surface:
+
+- **Crossings that almost touch.** Two faces that cross at 5e-7 radians or more are followed. Below
+  that they are one face within the fit, or refused. Edges that stay within the fit of each other are
+  one edge, and a strip between them that is narrower than the fit is no face.
+- **Faces around an edge** are put in order pair by pair, by angle first and bend second. An order
+  that contradicts itself is refused.
+- **Sketch corners.** Where a line almost runs along an arc, rounding can make them cross twice. The
+  second crossing becomes the corner. Outlines may touch at corners.
+- **Edges beside a face** count as clear of it once they are further away than the fit.
+
+Two of these steps first had a side effect that the comparisons caught: exact contacts taken for
+crossings, which hid that a derivative does not exist, and a thin cap that became a whole disc. Both
+have tests.
+
+The tests are `a_sketch_corner_can_cross_twice`, `a_slab_can_hug_a_rod`,
+`equal_arcs_cross_again_on_the_far_side`, `one_flat_crossing_serves_two_cuts`,
+`a_strip_too_narrow_for_a_face_is_left_out`, `a_disc_fits_into_a_rounded_corner`,
+`outlines_can_touch_at_two_corners`, `an_edge_can_pass_just_beside_a_rod`,
+`walls_can_cross_at_a_tiny_angle`, `the_search_for_a_hidden_crossing_ends` and
+`a_thin_cap_stays_thin`.
+
 ## Results: retiring the old core
 
 The 17 old Rust packages are gone. Python runs on `solidgrad-kernel` alone, through

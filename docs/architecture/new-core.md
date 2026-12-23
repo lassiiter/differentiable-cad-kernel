@@ -1,280 +1,363 @@
 # Method
 
-`crates/solidgrad-kernel` is SolidGrad's geometry core. It is written in Rust, has no
-dependencies, and builds every Python program. This page describes its representation, how it takes
-decisions, and where its derivatives come from. See [Results](../results.md) for the evaluation and
-the [user guide](../guide.md) for the Python API.
+This page describes how SolidGrad represents a solid, how it makes discrete decisions, and how it
+computes derivatives. The method is implemented in
+[`solidgrad-kernel`](../../crates/solidgrad-kernel/), a Rust library with no dependencies.
+[`solidgrad-core`](../../crates/solidgrad-core/src/evaluate.rs) evaluates Python programs on it, and
+[`solidgrad-py`](../../crates/solidgrad-py/) connects it to Python. See [Results](../results.md) for
+the evaluation and the [user guide](../guide.md) for the Python API.
 
-## Principles
+**Contents.** [Overview](#overview) · [Representation](#representation) ·
+[Error-bounded decisions](#error-bounded-decisions) · [Derivatives](#derivatives) ·
+[Boolean operations](#boolean-operations) · [Contact and one-sided derivatives](#contact-and-one-sided-derivatives) ·
+[Tolerances](#tolerances) · [Construction](#construction) · [Fillets and chamfers](#fillets-and-chamfers) ·
+[Offsets, shells and draft](#offsets-shells-and-draft) · [Meshing](#meshing) · [Distances](#distances) ·
+[Python interface](#python-interface) · [Limitations](#limitations) · [References](#references)
 
-- An edge is defined as the place where two surfaces meet. Shape and gradients both follow
-  from that one definition.
-- Yes/no decisions, such as "do these touch?", use error bounds. Gradients never pass
-  through them.
-- All surfaces go through the same method. Simple pairs, such as two planes, have a direct formula as a
-  shortcut.
-- What cannot be decided is refused, with a reason.
+## Overview
 
-[`solidgrad-core`](../../crates/solidgrad-core/src/evaluate.rs) evaluates Python programs on this
-core, and [`solidgrad-py`](../../crates/solidgrad-py/) connects it to Python.
+A program with design parameters $p$ defines a solid, bounded by surfaces $S_i(u, v; p)$ with unit normals
+$n_i$. The goal is to compute the solid, its integral properties and its mesh, together with their
+derivatives with respect to $p$. The method follows four principles.
+
+1. **Implicit definition.** An edge is the set of points where two surfaces meet. Its shape and its
+   derivatives both follow from this definition.
+2. **Error-bounded decisions.** Discrete questions, such as whether two faces touch, are answered with
+   error bounds. Derivatives never pass through them.
+3. **One method for all surfaces.** Every pair of surfaces can go through the same intersection method.
+   Simple pairs, such as two planes, have a direct formula as a shortcut.
+4. **Refusal instead of approximation.** What cannot be decided is refused, with a reason.
 
 ## Representation
 
-- **Surface.** One generic function, `point<T>(u, v)`, defines a surface for any
-  scalar `T`. `project(x)` returns the closest point, its normal and a signed
-  distance. `normal_change(x, r)` bounds how far that normal can turn in a ball.
-  Intersection and Boolean code see only these.
-- **Freeform surface.** A B-spline net. It is divided into pieces, each with a box
-  that contains it, a cone that contains its normals and a bound on its curvature,
-  all from Bézier control points. The closest point is found by discarding pieces
-  that are too far away, so it is closest on the whole surface and not only locally.
-  Where that cannot be promised, the surface returns a lower bound on distance and
-  says that its normal is unknown, and the caller looks closer. The surface
-  continues 10% past its edges, so that its neighbours cross it cleanly.
-- **Edge.** The definition is "where surfaces A and B meet". The stored curve
-  is a cubic Hermite approximation with a measured tolerance. Evaluating an edge
-  starts from the stored curve and solves back onto both surfaces, so geometry
-  and gradients share one definition.
-- **Vertex.** Where an edge meets a third surface.
-- **Face.** A surface, a side, and loops of directed edges. A cylinder has no
-  seam edge, and a full circle is an edge with no vertex.
-- **Identity.** Every surface records the feature and the role that made it,
-  such as `drill/side`. Faces and edges are named from their surfaces.
+**Surfaces.** A surface is one generic function, `point<T>(u, v)`, defined for any scalar type `T`. For a point
+$x$, `project(x)` returns the closest point on the surface, its normal $n(x)$ and the signed distance $d(x)$.
+`normal_change(x, r)` returns a bound $\Delta(x, r)$ on how far that normal can turn within a ball of
+radius $r$ around $x$. The general intersection method uses only these functions.
 
-## Decisions are bounded, measurements are smooth
+**Freeform surfaces.** A freeform surface is a B-spline net, divided into pieces. Bézier control points give
+each piece a box that contains it, a cone that contains its normals, and a bound on its curvature. The closest
+point is found by discarding pieces that are too far away, so it is the closest on the whole surface and
+not only locally. Where this cannot be guaranteed, the surface returns a lower bound on the distance and marks its
+normal as unknown, and the caller divides further. The surface continues 10% past its edges, so that
+its neighbors cross it cleanly.
 
-Every yes/no question about intersection uses one fact: a signed distance changes
-by at most the distance travelled.
+**Edges and vertices.** An edge is defined by its two surfaces. A cubic Hermite curve with a measured tolerance
+is stored as an approximation. To evaluate the edge, a point of this curve is solved back onto both
+surfaces. A vertex is the point where an edge meets a third surface.
 
-- A box whose centre is further from a surface than its half-diagonal cannot
-  touch that surface. It is discarded.
-- A box is accepted when bounded normal change proves the two surfaces cross
-  cleanly throughout. The curve there is a single arc with no hidden loop.
-- Two nearly parallel surfaces are compared directly. The difference of their
-  distances changes slowly, so a small gap is enough to rule out a meeting.
-- Anything else is split. A box still undecided at the size floor is reported as
-  tangent or coincident, with its location. It is never guessed.
+**Faces.** A face is a surface, a side, and loops of directed edges. A cylinder has no seam edge, and a full
+circle is an edge without a vertex.
 
-The same bound isolates the points where an edge crosses a surface, and drives
-the inside/outside test. Bounds are evaluated in ordinary floating point with a
-safety margin. They are not interval arithmetic, so this is an error-bounded
-decision and not a formal proof.
+**Identity.** Every surface records the feature and the role that created it, such as `drill/side`. Faces and
+edges are named after their surfaces.
 
-Gradients never pass through a decision.
+## Error-bounded decisions
 
-## Gradients
+A signed distance changes by at most the distance travelled. Sphere tracing uses the same property to render
+implicit surfaces [1]. Here it decides where two surfaces $A$ and $B$ can meet. Space is divided into
+boxes, and each box is enclosed in a ball with center $c$ and radius $r$.
 
-- **Construction** runs on a derivative-carrying number. New builders get
-  gradients without extra rules.
-- **Solved geometry** uses the implicit rule. On surface `S` at fixed `(u, v)`,
-  the normal velocity is `n · ∂S/∂p`. An edge point moves so that it stays on both
-  surfaces, and a vertex so that it stays on all three.
-- **Properties** use shape derivatives over the moving faces. The reverse pass
-  collects one adjoint per surface parameter, then applies construction
-  derivatives once, so cost does not grow with a full geometry pass per parameter.
+**Rejection.** The box cannot contain an intersection if either surface is out of reach:
 
-## Boolean
+```math
+|d_A(c)| > r \quad \text{or} \quad |d_B(c)| > r.
+```
 
-1. Give surfaces that coincide one shared identity, so the rest of the algorithm
-   never compares two copies of the same plane or cylinder.
-2. Intersect each edge with the other solid's faces. Each hit is one shared vertex.
-3. Trace each pair of surfaces once. Cut these curves, and all existing edges, at
+**Nearly parallel surfaces.** Let $\sigma = \pm 1$ be the sign of $n_A \cdot n_B$ at $c$. The difference
+of the two distances changes slowly where the normals agree, so the surfaces do not meet in the ball if
+
+```math
+|d_A(c) - \sigma \, d_B(c)| > r \left( \lVert n_A - \sigma \, n_B \rVert + \Delta_A(c, r) + \Delta_B(c, r) \right).
+```
+
+**Acceptance.** The surfaces cross cleanly if their normals turn too little to become parallel:
+
+```math
+\sqrt{\Delta_A(c, 3r)^2 + \Delta_B(c, 3r)^2} < 0.3 \, \sqrt{1 - |n_A \cdot n_B|}.
+```
+
+The right-hand root is the smallest singular value of the matrix with columns $n_A$ and $n_B$. When the
+condition holds, the intersection inside the ball is at most a single arc, with no hidden loop.
+
+**Subdivision.** Any other box is split. A box that is still undecided at the smallest size is
+reported as tangent or coincident, with its location.
+
+Similar bounds isolate the points where an edge crosses a surface, and drive the test for whether a point is
+inside a solid. They are evaluated in ordinary floating point with a safety margin, and not in interval
+arithmetic. The decisions are therefore error-bounded, but not formally proven.
+
+## Derivatives
+
+**Construction.** Construction steps run on numbers that carry derivatives (forward-mode automatic
+differentiation). New construction operations therefore need no derivative rules of their own.
+
+**Edges and vertices.** At fixed $(u, v)$, surface $i$ moves along its normal at the rate
+$v_i = n_i \cdot \partial S_i / \partial p$. A point $x$ on an edge must stay on both surfaces, and a vertex
+on all three. By the implicit function theorem,
+
+```math
+n_i \cdot \frac{\partial x}{\partial p} = v_i \quad \text{for every surface } i \text{ through } x.
+```
+
+This linear system is solved at the final point. The iterations that found the point are not
+differentiated.
+
+**Integral properties.** Volume and moments are differentiated as integrals over the moving faces [2]. For a
+fixed function $f$ over a solid $\Omega$ whose boundary moves at normal velocity $v_n$,
+
+```math
+\frac{d}{dp} \int_{\Omega} f \, dV = \int_{\partial \Omega} f \, v_n \, dA.
+```
+
+The area of a face $F$ changes as the face stretches and as its edges slide:
+
+```math
+\frac{d}{dp} \, |F| = \int_{F} v_n \, \nabla \cdot n \, dA + \oint_{\partial F} w \, ds,
+```
+
+where $w$ is the outward rate of the boundary within the surface.
+
+**Reverse mode.** One pass over the faces collects the derivative of each property with respect to every number that
+defines a surface. The derivatives from construction are then applied once. An additional design parameter therefore
+does not need another pass over the geometry.
+
+## Boolean operations
+
+A Boolean operation combines two solids in five steps.
+
+1. **Coincident surfaces.** Surfaces that coincide are given one shared identity, so that later steps never
+   compare two copies of the same plane or cylinder.
+2. **Vertices.** Each edge is intersected with the faces of the other solid. Each hit is one shared vertex.
+3. **Curves.** Each pair of surfaces is traced once. These curves, and all existing edges, are cut at
    every vertex that lies on them.
-4. On each piece, list the wedges of material that both solids have around it and
-   combine them. Two remaining faces make an edge. One surface continuing through
-   makes no edge. Four or more faces are material that touches along a line. Each
-   body of material there gets its own edge, in the same place.
-5. Join pieces that continue each other smoothly, link them into loops, and group
-   loops into faces.
+4. **Classification.** On each piece, the wedges of material that both solids have around it are listed and
+   combined. If two faces remain, the piece is an edge. If one surface continues through, there is no edge.
+   Four or more faces mean that bodies of material touch along a line, and each body gets its own edge there.
+5. **Assembly.** Pieces that continue each other smoothly are joined and linked into loops, and the loops are
+   grouped into faces.
 
-Step 4 has no separate rule for flush or touching faces. Where two faces leave an
-edge at the same angle, their curvature decides which is on the outside.
+Classification has no separate rule for flush or touching faces. Where two faces leave an edge at the same
+angle, their curvature decides which one is on the outside.
 
-**Touching faces.** An edge where two faces are tangent cannot be defined by those
-two faces. It keeps the pair of surfaces that first defined it, and records the
-two faces it separates. Around such an edge there is a measured distance within
-which the gap can only grow, so nothing else needs to be searched there.
+## Contact and one-sided derivatives
 
-**Junctions.** Two surfaces can also be tangent at a single point, as in a tee with
-equal radii. The core solves for that point, reads the directions of the curves
-through it from how the surfaces bend, and makes it a vertex. If no curves pass
-through it, the solids touch only there and nothing changes.
+**Tangent faces.** Two faces that are tangent along an edge cannot define it. The edge keeps the pair of
+surfaces that first defined it, and records the two faces that it separates. A measured distance
+around such an edge bounds the region in which the gap can only grow, so no further search is needed there.
 
-**Contact.** Surfaces can touch along a line, and an edge can graze a face. Neither
-defines its own line or point, so one more surface that stands square to the contact
-does, and it moves with the parameters. Crossings with no more than the tolerance
-between them count as one contact. A corner of a solid that only touches the other
-one is placed by looking around it.
+**Junctions.** Two surfaces can also be tangent at a single point, as in a tee of two pipes with equal
+radii. Around that point, the gap between them is approximately a quadratic form in the tangent plane,
 
-**Area at a contact.** Where two surfaces are tangent and both or neither stay in the
-result, moving them apart changes area on one side only, or like `h log h` if they
-also cross there. The area rate is then `None`. The volume rate exists.
+```math
+g(t) \approx \tfrac{1}{2} \, t^{\top} H \, t,
+```
 
-**Rates to either side.** Where faces are flush, growing and shrinking a parameter can
-give different rates. The gradient entry is then `None`, and `sides` has both. A flag
-is raised whenever the two faces move differently. The solid then keeps the solids it
-was made from, whose own rates all exist, and `flush.rs` works both rates out from them:
+where $H$ is the difference between the curvatures of the two surfaces. The kernel solves for the point and
+makes it a vertex. The curves through it leave in the directions where $t^{\top} H \, t = 0$. If there are
+none, the solids touch only at that point, and the topology does not change.
 
-1. Surfaces that lie on each other form a sheet. The sheet is divided along every curve
-   where one of the solids changes.
-2. Within a part of it, the solids are half spaces stacked along the normal. Their order
-   while they move says which face bounds the result. Its rate is integrated over the
-   part.
-3. Along each curve, area also changes by the length that the faces around it gain or
-   lose in the plane across it.
+**Line and point contact.** Surfaces can touch along a line, and an edge can graze a face. Neither contact
+defines its own line or point. An auxiliary surface perpendicular to the contact defines it instead, and
+moves with the parameters. Crossings that are no further apart than the tolerance count as one contact. Where a corner
+of one solid only touches the other solid, it is placed by examining its surroundings.
 
-If both rates agree, they are the derivative. Several parameters that move together can
-change volume by more or less than the sum of what each does alone, so `slope` gives the
-rate in any one direction. Nothing is probed by building again. The parts of a sheet must
-close, must cover what the result's faces cover, and must keep volume and area when the
-whole part drifts. Otherwise the rate stays `None`. So it does where area jumps because
-a gap opens.
+**One-sided derivatives.** Where faces are flush, increasing and decreasing a parameter can give different
+rates. For two solids that are joined by a union and share a face region $R$ on the same side, with normal velocities $v_1$
+and $v_2$, the region contributes
 
-**Changes of shape.** `gaps` lists the distances between faces that do not touch and what
-is left of each edge, with their rates. The first of them to close when a parameter moves
-names the faces that meet. `shape_changes` in Python follows it to the exact place by
-building the part on the way.
+```math
+\frac{dV}{dp^{+}} = \int_{R} \max(v_1, v_2) \, dA, \qquad
+\frac{dV}{dp^{-}} = \int_{R} \min(v_1, v_2) \, dA.
+```
 
-**Tolerance.** Points within 1e-9 of the model size coincide, and points further
-apart than 1e-7 do not. Anything between is refused.
+If the two differ, the gradient entry is `None` and `sides` holds both rates. In general, they are
+computed from the solids that the part was made from, whose own rates all exist:
 
-**Looser fit.** Drawings with rounded numbers are full of such near misses. `with_fit(limit, make)`
-in Rust, or `model.compile(part, fit=1e-6)` in Python, lets gaps up to `limit` count as closed, but
-only where the part cannot be built otherwise. The limit is a share of the part's size and at most
-5e-6. Values and rates can be off by about that share, and `handle.fit` says what was used.
+1. Surfaces that lie on each other form a sheet. The sheet is divided along every curve where one of
+   the solids changes.
+2. Within one part of the sheet, the solids are half spaces stacked along the normal. Their order while they
+   move determines which face bounds the result. Its rate is integrated over that part.
+3. Along each curve, the area also changes by the length that the surrounding faces gain or lose in the
+   plane perpendicular to it.
 
-## Fillets and chamfers
+If both rates agree, they are the derivative. When several parameters move together, the volume can change
+by more or less than the sum of the separate effects, so `slope` gives the rate in any single direction. The
+part is never rebuilt to estimate a rate. As a check, the parts of a sheet must close, must cover what the
+faces of the result cover, and must preserve volume and area when the whole part is translated. Otherwise the
+rate stays `None`.
 
-A fillet is the surface that a rolling ball leaves behind.
+**Area at a contact.** Where two surfaces are tangent and both or neither remain in the result, moving them
+apart by $h$ changes the area on one side only, or in proportion to $h \log h$ if they also cross there. The
+derivative of the area is then `None`, while that of the volume exists. The rate is also `None`
+where the area jumps because a gap opens.
 
-1. The ball's centre runs where the two walls, each moved by the radius, meet. That
-   is an ordinary intersection of two surfaces, so the walls may be of any kind. A
-   chamfer uses the edge itself.
-2. At each point of that path the ball touches each wall at one point. These points
-   and their rates follow from the implicit rule used for edges.
-3. If the walls are straight or turn about one axis, the blend is an exact cylinder,
-   plane, torus or cone. Otherwise a spline is fitted to the arcs until it is within
-   1e-11 of the part's size, and its control points carry the rates.
-4. A blend meets a wall smoothly, so the two do not define their common edge. A
-   surface that stands across the contact line defines it with the wall.
-5. Three round blends at a corner end on a ball, and three chamfers on a flat facet.
-   Two blends meet along their own intersection, and a blend that ends at a face is
-   cut by it. Edges that continue smoothly are taken together.
-6. A blend that runs past a corner pointing into the wall is carried on to where the
-   ball leaves the wall. On an arc of its own radius the ball turns on the spot and
-   leaves a piece of a ball.
-7. `blended_each` takes several sizes at once. At a shared corner either two edges are
-   blended and the third stays sharp, or the largest goes first and two equal smaller
-   ones follow.
+**Changes of topology.** `gaps` lists the distances between faces that do not touch and the remaining length
+of each edge, with their rates. The first of these to reach zero as a parameter moves identifies the
+faces that meet. In Python, `shape_changes` follows it to the exact value by rebuilding the part along the way.
 
-There is one procedure for all walls. No code depends on which operation made them.
+## Tolerances
 
-## Offsets and shells
+Tolerances are relative to the size of the model. Points within $10^{-9}$ coincide, and points more than
+$10^{-7}$ apart do not. Anything in between is refused.
 
-An offset moves every face along its normal and keeps the topology. Freeform faces
-are fitted again. An offset that would remove an edge is refused. A shell subtracts
-the inward offset, which reaches out through the open faces.
-
-Moved faces and draft angles work the same way: some faces get new surfaces, and edges
-and corners follow to where those meet. For a draft angle
-
-- a flat wall turns about its line on the neutral plane,
-- a round wall along the pull becomes a cone, and
-- any other wall becomes the surface of straight lines that all lean by the angle and
-  start on its curve in the neutral plane. It is fitted, and carries all rates.
-
-Then the solid is checked again. No edge may run into another face. A line across a face
-must go in and out by turns, which finds faces that were turned inside out and holes that
-left their face. Curved faces must not cross in a loop that meets no edge, and separate
-parts and cavities must stay on their side. The
-[guide](../guide.md#change-faces) shows how to use these tools.
+**Looser fit.** Drawings with rounded dimensions contain many such near misses.
+`model.compile(part, fit=1e-6)` in Python, or `with_fit(limit, make)` in Rust, lets gaps up to a limit count as closed, but
+only where the part cannot be built otherwise. The limit is at most $5 \times 10^{-6}$ of the size of the part.
+Values and derivatives can be off by about that share, and `handle.fit` reports what was used.
 
 ## Construction
 
-Extrusions, revolves, lofts, pipes, helices and uneven scaling only place surfaces and
-name the edges between them. Their dimensions carry derivatives, so none of them has
-a gradient rule.
+Extrusions, revolves, lofts, sweeps, helices and non-uniform scaling only place surfaces and name the
+edges between them. Their dimensions carry derivatives, so none of them has a derivative rule.
 
-**Curved sides.** A sketch side may be a B-spline of any degree. Extruding one gives an exact
-freeform wall. Turned, swept or slanted, it goes through the same code as other freeform faces.
+**Sketch curves.** The side of a sketch can be a B-spline of any degree. Extruding it gives an exact freeform wall.
+If it is revolved, swept or slanted, it is handled by the same code as other freeform faces.
 
-**Lofts.** The sides that belong together are first written on common knots. A ruled loft then joins
-the control points of neighbouring sections by straight lines. A smooth loft puts one cubic curve
-with continuous curvature through each row of them, spaced by how far the sections are apart. Arcs
-in curved lofts are followed to about 2e-11 of their radius. A section without corners takes them from
-its neighbour, at the points that face them.
+**Lofts.** Corresponding sides of the sections are first written on common knots. A ruled loft joins the
+control points of neighboring sections by straight lines. A smooth loft interpolates each row of control
+points with a cubic curve of continuous curvature, spaced by the distance between the sections. Arcs in
+curved lofts are followed to about $2 \times 10^{-11}$ of their radius. A section without corners takes them
+from its neighbor, at the points that face them.
 
-**Walls that cross.** Before a loft is accepted, its walls are divided into Bézier pieces. Two pieces
-are clear of each other if a plane separates their control points. Neighbouring pieces are clear
-if every step around the loft and along it leads onwards. Other pairs are divided again, and what
-is still undecided at the end is refused.
+**Self-intersection of lofts.** Before a loft is accepted, its walls are divided into Bézier pieces. Two
+pieces are clear of each other if a plane separates their control points. Neighboring pieces are clear if
+every step around the loft and along it leads onwards. Other pairs are divided again, and what remains
+undecided at the end is refused.
 
-A sweep carries an outline along lines, arcs and cubic curves.
+**Sweeps.** A sweep carries an outline along lines, arcs and cubic curves. The frame of the outline follows
+the path without rotating about it, as in Bishop's frame [3]. Along a cubic with unit tangent $t(s)$, the
+frame is turned from $t_0 = t(0)$ to $t(s)$ by the smallest rotation. The twist that this would introduce is corrected by the angle
 
-- The outline follows every bend without turning about the path. What the smallest turn from
-  the start of a stretch would twist is an integral, so the frame has exact rates. A closed path
-  spreads what is left of the turn evenly, so that the ends meet.
-- A wall is a plane, cylinder, cone, torus or ball where it can be. Elsewhere it is fitted to
-  1e-11 of the size of the sweep, and the edges lie where the walls meet.
-- A path that bends more sharply than the outline is wide is refused. Pairs of stretches are
-  divided until they are clearly apart, or clearly one tube that does not fold. If neither can be
-  shown, the sweep is refused, because it may run into itself.
-- Points of a wall keep their share of each stretch between two given points of the path. A
-  share of the whole length would make them slide when one given point moves.
+```math
+\theta(s) = \int_0^s \frac{t_0 \cdot (t \times t')}{1 + t_0 \cdot t} \, ds.
+```
 
-## Mesh
+Because the angle is an integral, it carries derivatives like any other quantity. On a closed path, the remaining
+rotation is spread evenly, so that the ends meet.
 
-- Edge points sit at equal fractions of an edge's length. Points inside a face are
-  midpoints in the surface's own coordinates. Both rules are smooth, so every mesh
-  point has a rate, and the rates are those of building the mesh again.
-- The rates are stored as one list of linear steps. Read forwards it gives the
-  motion for one parameter, and backwards it gives all gradients at once.
-- Two meshes with the same connections can be compared point by point. Where two
-  ways to divide a face are equally good, the choice depends only on the order of
-  its points, so it does not flicker as a dimension changes.
-- An existing mesh can be placed on a solid with other dimensions and the same faces.
-- Where a face bends much more in one place, the edge there gets more points, by halving
-  equal parts, so the shares stay fixed as a dimension changes. A flat freeform face
-  still gets inner points, because an optimizer needs to see how it would bend.
-- Every triangle must face the way its normals do. If one does not, as in a very thin
-  curved web, the edges around that face get more points.
-- With a fixed number of points the mesh cuts across curves. The rates of its points are
-  exact, but the volume that it encloses has a rate that is off by about 1% at 48
-  segments for a fillet, and by much more where a cut grazes a wall. Losses on volume,
-  centroid or inertia should use the solid's own measurements.
+- **Walls.** A wall is a plane, cylinder, cone, torus or sphere where possible. Otherwise it is fitted to
+  $10^{-11}$ of the size of the sweep. The edges lie where the walls meet.
+- **Self-intersection.** A path that bends more sharply than the width of the outline allows is refused.
+  Pairs of stretches are divided until they are clearly apart, or clearly form one tube that does not
+  fold. If neither can be shown, the sweep is refused.
+- **Parameterization.** Points of a wall keep their share of each stretch between two given points of the
+  path. With a share of the whole length, they would slide whenever one given point moves.
+
+## Fillets and chamfers
+
+A fillet is the surface left by a rolling ball. The formulation is closely related to offsetting [4].
+
+1. **Path.** The center $c$ of a ball of radius $r$ stays at distance $r$ from both walls,
+
+   ```math
+   d_1(c) = d_2(c) = r,
+   ```
+
+   measured towards the side of the ball. This is an ordinary intersection of two offset surfaces, so the
+   walls can be of any type. A chamfer uses the edge itself.
+2. **Contact points.** The ball touches wall $i$ at $x_i = c - r \, n_i(c)$. These points and their
+   derivatives follow from the implicit rule used for edges.
+3. **Blend surface.** If the walls are straight or turn about one axis, the blend is an exact cylinder, plane,
+   torus or cone. Otherwise a spline is fitted to the arcs until it is within $10^{-11}$ of the size of the part.
+   Its control points carry the derivatives.
+4. **Contact lines.** A blend meets a wall smoothly, so the two do not define their common edge. A surface
+   perpendicular to the contact line defines it together with the wall.
+5. **Corners.** Three fillets at a corner end on a sphere, and three chamfers on a flat facet. Two blends
+   meet along their own intersection, and a blend that ends at a face is cut by it. Edges that continue
+   smoothly are blended together.
+6. **Reentrant corners.** A blend that runs past a corner pointing into the wall continues to where the ball
+   leaves the wall. On an arc with the same radius as the ball, the ball turns in place and leaves part of a sphere.
+7. **Several sizes.** `blended_each` applies several sizes at once. At a shared corner, either two edges are
+   blended and the third stays sharp, or the largest is applied first and two equal smaller ones follow.
+
+The same procedure applies to all walls, whichever operation created them.
+
+## Offsets, shells and draft
+
+**Offsets.** An offset moves every face along its normal and preserves the topology. Freeform faces are fitted
+again. An offset that would remove an edge is refused.
+
+**Shells.** A shell subtracts the inward offset, extended outwards through the open faces.
+
+**Moved faces and draft.** The selected faces are given new surfaces, and edges and vertices follow to
+where those meet. For a draft angle,
+
+- a flat wall turns about its line on the neutral plane,
+- a round wall along the pull direction becomes a cone, and
+- any other wall becomes the ruled surface whose lines all lean by the angle and start on its curve in the neutral
+  plane. It is fitted, and carries all derivatives.
+
+**Validity.** The resulting solid is checked again. No edge may run into another face. A line across a face must
+enter and leave it alternately, which detects inverted faces and holes that have left their face. Curved faces
+must not cross in a loop that meets no edge, and separate parts and cavities must stay on their own side. The
+[guide](../guide.md#change-faces) shows how to use these operations.
+
+## Meshing
+
+**Vertex placement.** Mesh points on an edge divide its length into equal fractions. Points inside a face are midpoints in
+the coordinates of the surface. Both rules are smooth, so every mesh point has a derivative, which is the
+derivative of rebuilding the mesh.
+
+**Forward and reverse mode.** The derivatives are stored as one list of linear steps. Read forwards, it gives
+the motion for one parameter. Read backwards, it gives all gradients at once.
+
+**Consistent connectivity.** Two meshes with the same connectivity can be compared point by point. Where two
+ways to divide a face are equally good, the choice depends only on the order of its points, so it does not
+flicker as a dimension changes. An existing mesh can also be placed on a solid that has other dimensions and the
+same faces.
+
+**Refinement.** Where a face bends much more in one place, the edge there gets more points by halving equal
+parts, so the fractions stay fixed as a dimension changes. A flat freeform face still gets interior points,
+because an optimizer needs to see how it would bend. Every triangle must face the way its normals do. If one
+does not, as in a very thin curved web, the edges around that face get more points.
+
+**Accuracy.** With a fixed number of points, the mesh cuts across curves. The derivatives of its points are exact,
+but the derivative of the enclosed volume is off by about 1% for a fillet with 48 segments, and by much more where
+a cut grazes a wall. Losses on volume, centroid or inertia should use the measurements of the solid itself.
 
 ## Distances
 
-- Every distance is a shortest line between two features: faces, edges or corners. The
-  bounding box is the distance to planes beyond the part, and a wall is a line through the material.
-- A tree of mesh pieces gives the candidates, nearest first. Each piece carries an allowance for
-  how far the exact surface can be from it. The allowance is estimated, not proven.
-- Newton steps then make the line square to both exact surfaces, and it counts only if its ends
-  lie on the trimmed faces.
-- At a shortest line, sliding an end changes nothing to first order. So its rate is how fast
-  the two features move apart along it. If equally short lines have different rates, or the
-  length is zero, the rate is withheld.
+**Definition.** Every distance is the length of a shortest line between two features, which are faces, edges
+or vertices. The bounding box is the distance to planes beyond the part, and a wall thickness is the length
+of a line through the material.
 
-## Python
+**Search.** A tree of mesh pieces gives the candidates, nearest first. Each piece carries an allowance for how
+far the exact surface can be from it. This allowance is estimated, not proven. Newton's method then makes the
+line perpendicular to both exact features. The line counts only if its ends lie on the trimmed faces.
 
-A part carries its place
-separately from its shape, so a part far from the origin is as accurate as one near it.
-Every capture can give gradients. Asking for a gradient that does not exist raises an error
-that names the parameter and the two sides that part.
+**Derivative.** Let the line run from $a$ to $b$ in the unit direction $m$. Sliding an end along its feature does not change
+the length to first order, so
 
-Sketch constraints are solved here too, before any node is built, by
-[one method for every equation](../decisions/0004-sketch-constraints.md). The geometry
-core only sees the solved coordinates and their derivatives.
+```math
+\frac{\partial}{\partial p} \lVert b - a \rVert = m \cdot \left( \frac{\partial b}{\partial p} - \frac{\partial a}{\partial p} \right),
+```
 
-A capture can be tried at other dimensions with the same triangles. If the part is then
-connected differently, or a triangle would turn over, that is an error and the optimizer
-takes a shorter step.
+where each point moves with its feature. If equally short lines have different rates, or the length is zero,
+the derivative is withheld.
 
-## Not covered yet
+## Python interface
 
-One known case gives a wrong shape without an error: hollowing a part with an inside corner next
-to a slanted, opened wall can come out about 1% too light. The cases below are refused, or their
-rates withheld.
+**Placement.** The position of a part is stored separately from its shape, so a part far from the origin is as
+accurate as one near it.
+
+**Undefined gradients.** Every capture can provide gradients. Requesting a gradient that does not exist raises an
+error that names the parameter and gives the rates on both sides.
+
+**Sketch constraints.** Constraints are solved before any geometry is built, by
+[one method for every equation](../decisions/0004-sketch-constraints.md). The geometry core receives
+only the solved coordinates and their derivatives.
+
+**Fixed connectivity.** A capture can be evaluated at other dimensions with the same triangles. If the part would
+then be connected differently, or a triangle would flip, this is an error, and the optimizer takes a
+shorter step.
+
+## Limitations
+
+**One known incorrect result.** Hollowing a part with an inside corner next
+to a slanted, opened wall can give a volume about 1% too small, without an error.
+
+**Unsupported cases.** The following are refused, or their derivatives withheld.
 
 - Some exact contacts. In a random test of small parts on a whole-number grid 7% were
   refused. Most are a ring that touches a flat face along a circle or at an edge.
@@ -301,3 +384,10 @@ rates withheld.
   two round faces of one radius shift sideways. They stay withheld.
 - Warnings about solids that are hidden inside a part or do not cut it yet. Only faces of
   the part itself count.
+
+## References
+
+1. J. C. Hart. [Sphere tracing: A geometric method for the antialiased ray tracing of implicit surfaces](https://link.springer.com/doi/10.1007/s003710050084). *The Visual Computer*, 12(10):527–545, 1996.
+2. M. C. Delfour and J.-P. Zolésio. *Shapes and Geometries: Metrics, Analysis, Differential Calculus, and Optimization*. 2nd edition, SIAM, 2011.
+3. R. L. Bishop. There is more than one way to frame a curve. *The American Mathematical Monthly*, 82(3):246–251, 1975.
+4. J. R. Rossignac and A. A. G. Requicha. [Offsetting operations in solid modelling](https://faculty.cc.gatech.edu/~jarek/papers/Offsets.pdf). *Computer Aided Geometric Design*, 3(2):129–148, 1986.

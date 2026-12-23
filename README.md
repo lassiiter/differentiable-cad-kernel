@@ -163,7 +163,7 @@ The [user guide](docs/guide.md) covers sketch constraints, measuring, fitting, o
 - **Freeform surfaces.** Rational (NURBS) weights and pinched sides are not supported.
 - **Scope.** STEP files can be written but not read, and derivatives are first order.
 
-The [full list](docs/architecture/new-core.md#not-covered-yet) is in the method description.
+The [full list](docs/architecture/new-core.md#limitations) is in the method description.
 
 ## Reproducibility
 

@@ -17,6 +17,10 @@ use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, 
 /// Reads one number from a sample: a value and its rates.
 type Read<'a> = &'a dyn Fn(&(f64, Vec<f64>)) -> f64;
 
+/// The widest strip along a contact line in which two surfaces may be closer than
+/// the fit, as a share of the size.
+const STRIP: f64 = 1e-2;
+
 /// Two surfaces near a point where their normals agree.
 struct Gap {
     normal: P,
@@ -70,6 +74,14 @@ fn gap(a: &Surface, b: &Surface, x: &P, h: f64) -> Gap {
     }
 }
 
+/// Whether two surfaces part clearly to the sides of a line where they touch.
+/// `growth` says how fast the slope of the gap grows, and `most` how fast it could.
+pub(crate) fn parts(growth: f64, most: f64, size: f64) -> bool {
+    // In a strip along the line they are closer than the fit.
+    let strip = (2.0 * fit::now() * size / growth).sqrt();
+    growth >= 1e-3 * most || strip < STRIP * size
+}
+
 /// The point where two surfaces touch beside `x`, moving across the contact
 /// only. `None` unless they touch along a line there.
 fn settle(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
@@ -77,7 +89,7 @@ fn settle(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
     for _ in 0..20 {
         let g = gap(a, b, &x, h);
         let most = (a.normal_change(&x, h) + b.normal_change(&x, h)) / h;
-        if g.growth.abs() < 1e-3 * most || g.drift.abs() > 1e-3 * g.growth.abs() {
+        if !parts(g.growth.abs(), most, size) || g.drift.abs() > 1e-3 * g.growth.abs() {
             return None;
         }
         let off = dot(&lean(a, b, facing(a, b, &x), &x), &g.across);
@@ -90,7 +102,8 @@ fn settle(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
         if dist(&x, &start) > 0.05 * size {
             return None;
         }
-        if norm(&step) < 1e-13 * size {
+        // Rounding turns the normals by about this much.
+        if norm(&step) < 1e-13 * size + 1e-15 / g.growth.abs() {
             return touches(a, b, &x, size).then_some((x, g));
         }
     }
@@ -317,7 +330,7 @@ pub(crate) fn stop(table: &Solid, on: [usize; 2], at: &P, s: usize) -> Option<Su
         (f(p) - 8.0 * f(q) + 8.0 * f(r) - f(s)) / (12.0 * h)
     };
     let growth = slope(&|q| q.0);
-    if growth.abs() < 1e-3 * bend {
+    if !parts(growth.abs(), bend, size) {
         return None;
     }
     let side = if way[0].abs() < 0.6 {

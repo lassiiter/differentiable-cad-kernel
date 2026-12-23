@@ -536,20 +536,25 @@ pub fn revolve(
     // Measure distances from the axis towards the side the profile is on.
     let mut out = direction(&cross(&axis, &normal))?;
     let reach = |p: &Point2, out: &V3<Var>| dot(&sub(&frame.place(p), axis_at), out);
-    let far = ring.iter().map(|s| reach(&s.start, &out).v);
+    let seen = |out: &V3<Var>| -> Vec<Side> {
+        let flat = |p: &Point2| [reach(p, out), reach(p, &axis)];
+        // Which way the profile runs, seen in distance and height.
+        let keeps = dot(&cross(out, &axis), &normal).v > 0.0;
+        ring.iter()
+            .map(|s| Side {
+                start: flat(&s.start),
+                arc: s.arc.as_ref().map(|(c, ccw)| (flat(c), *ccw == keeps)),
+            })
+            .collect()
+    };
+    let mut sides = seen(&out);
+    // The ends of an arc can all lie on the axis.
+    let shapes = Ring::new(sides.clone(), size)?.shapes;
+    let far = shapes.iter().flat_map(|s| [s.a[0], s.middle()[0]]);
     if far.fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a }) < 0.0 {
         out = out.map(|v| -v);
+        sides = seen(&out);
     }
-    let flat = |p: &Point2| [reach(p, &out), reach(p, &axis)];
-    // Which way the profile runs, seen in distance and height.
-    let keeps = dot(&cross(&out, &axis), &normal).v > 0.0;
-    let sides: Vec<Side> = ring
-        .iter()
-        .map(|s| Side {
-            start: flat(&s.start),
-            arc: s.arc.as_ref().map(|(c, ccw)| (flat(c), *ccw == keeps)),
-        })
-        .collect();
     let sweep = angle.v.abs();
     if !(sweep > 1e-6 && sweep < TAU + 1e-9) {
         return Err(Error::InvalidInput(

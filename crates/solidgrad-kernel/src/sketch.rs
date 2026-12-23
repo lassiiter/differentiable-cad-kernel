@@ -188,7 +188,7 @@ impl Shape {
         off.abs() <= slack && self.holds(p, slack)
     }
 
-    fn middle(&self) -> [f64; 2] {
+    pub fn middle(&self) -> [f64; 2] {
         match self.arc {
             None => [0, 1].map(|k| 0.5 * (self.a[k] + self.b[k])),
             Some((c, r, from, sweep)) => {

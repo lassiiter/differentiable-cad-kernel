@@ -15,7 +15,7 @@ use crate::solid::{
     Coedge, Edge, Face, Kink, Outline, Place, Solid, Step, SurfaceRecord, Tolerance, Vertex,
 };
 use crate::surface::{Kind, Surface};
-use crate::touch::{contact, follow_contact, graze, stop};
+use crate::touch::{contact, follow_contact, graze, parts, stop};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -54,6 +54,8 @@ pub(crate) struct Ray {
     pub material_after: bool,
     /// Curvature towards increasing angle, to order tangent faces.
     bend: f64,
+    /// How far off that can be.
+    blur: f64,
 }
 
 /// Rays closer than this point the same way.
@@ -1059,10 +1061,11 @@ pub(crate) fn contacts(
                 reach = reach.min(0.5 * again);
                 continue;
             }
-            if apart < 1e-3 * most || sine * sine > 2.0 * apart * tol.on {
+            if !parts(apart, most, size) || sine * sine > 2.0 * apart * tol.on {
                 continue 'edges;
             }
-            reach = reach.min(0.2 * apart / (most * most));
+            let sure = a.touches_once(b).unwrap_or(0.2 * apart / (most * most));
+            reach = reach.min(sure);
         }
         out.push((e.clone(), reach));
     }
@@ -1278,11 +1281,22 @@ pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> R
         let step = 1e-4 * s.bounds.diagonal();
         let shape = &s.surfaces[surface].shape;
         let foot = shape.project(p);
-        let ahead = along(&along(p, -foot.distance, &foot.normal), step, &dir);
-        let q = shape.project(&ahead);
-        let rise = -q.distance * dot(&q.normal, &cross(t, &dir));
+        let rise = |step: f64| {
+            let ahead = along(&along(p, -foot.distance, &foot.normal), step, &dir);
+            let q = shape.project(&ahead);
+            -q.distance * dot(&q.normal, &cross(t, &dir))
+        };
+        // The mean of both ways is much closer, but a freeform surface can bend
+        // differently behind the point.
+        let (rise, share) = if shape.kind == Kind::Spline {
+            (rise(step), 1e-2)
+        } else {
+            (0.5 * (rise(step) + rise(-step)), 0.0)
+        };
+        let bend = 2.0 * rise / (step * step);
         Ray {
-            bend: 2.0 * rise / (step * step),
+            bend,
+            blur: (share * bend.abs()).max(shape.normal_change(p, step).powi(3) / step),
             angle: dot(&dir, &y).atan2(dot(&dir, &x)).rem_euclid(TAU),
             surface,
             dir,
@@ -1392,7 +1406,7 @@ fn align(w: &mut [Wedges; 2], p: &P, size: f64, tol: Tolerance) -> Result<()> {
             }
             // Bends are measured with a small error, so they must differ clearly.
             let bend = a.bend - b.bend;
-            let clear = 1e-2 * (a.bend.abs() + b.bend.abs()) + 1e-6 / size;
+            let clear = a.blur + b.blur + 1e-6 / size;
             if bend.abs() < clear {
                 if (0.5 * bend.abs() * size + gap) * size <= tol.on {
                     // They run side by side.
@@ -2276,10 +2290,10 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
                     let n = out.surfaces[surface].shape.project(&at).normal;
                     let n = scale(&n, &sense);
                     // Where edges leave the same way, look a little further along.
-                    let near = |c: &Coedge, last: bool| -> Result<P> {
+                    let near = |c: &Coedge, last: bool, step: f64| -> Result<P> {
                         let e = &out.edges[c.edge];
                         let len = e.range.1 - e.range.0;
-                        let step = (1e-3 * out.bounds.diagonal()).min(0.1 * len);
+                        let step = (step * out.bounds.diagonal()).min(0.1 * len);
                         let t = if c.forward == last {
                             e.range.1 - step
                         } else {
@@ -2321,8 +2335,12 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
                     };
                     let back = scale(&heading(&arriving, true)?, &-1.0);
                     let mut turns = sort(back, &|c| heading(c, false))?;
-                    if unclear(&turns, 1e-5) {
-                        turns = sort(near(&arriving, true)?, &|c| near(c, false))?;
+                    // Edges that hardly bend apart take a longer look.
+                    for step in [1e-3, 1e-2, 5e-2] {
+                        if step == 1e-3 && !unclear(&turns, 1e-5) {
+                            break;
+                        }
+                        turns = sort(near(&arriving, true, step)?, &|c| near(c, false, step))?;
                         // An edge that runs straight back lies on the far side of
                         // a line along which the solid touches itself.
                         for t in &mut turns {
@@ -2338,7 +2356,10 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
                         } else {
                             last + 1
                         };
-                        if end > 0 && unclear(&turns[..end], 1e-6) {
+                        if end == 0 || !unclear(&turns[..end], 1e-6) {
+                            break;
+                        }
+                        if step == 5e-2 {
                             let what = "edges leave a vertex the same way";
                             return Err(Error::Touching { what, at });
                         }

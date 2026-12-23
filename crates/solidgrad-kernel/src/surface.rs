@@ -834,6 +834,15 @@ impl Surface<f64> {
         [y.atan2(x), z.atan2(x.hypot(y)) * pole / FRAC_PI_2]
     }
 
+    /// How far around a line where two surfaces touch they meet nowhere else, if
+    /// that is known without looking at how they bend.
+    pub(crate) fn touches_once(&self, o: &Surface) -> Option<f64> {
+        let round = self.kind == Kind::Cylinder && o.kind == Kind::Cylinder;
+        // Two circles that touch have no other point in common.
+        let along = round && norm(&cross(&self.z, &o.z)) < 1e-13;
+        along.then(|| self.a.min(o.a))
+    }
+
     /// Where integration in `v` starts, and the far end if `v` is bounded.
     pub fn v_range(&self) -> (f64, Option<f64>) {
         if let Some(pole) = self.pole() {

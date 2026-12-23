@@ -1833,3 +1833,44 @@ fn a_wedge_between_plates_stays_open() {
     let exact = 8.0 * (50.0 + 6.0 * 0.05) + 2.0 * (4.0 * 4.0 - 0.5 * 4.0 * 0.05);
     close(volume, exact, 1e-12, "plates with a wedge");
 }
+
+/// A profile whose corners all lie on the axis, drawn on either side of it.
+#[test]
+fn a_ball_can_be_drawn_on_either_side_of_its_axis() {
+    let v = |x: f64| Var::from(x);
+    for (ccw, up) in [(true, 1.0), (true, -1.0), (false, 1.0), (false, -1.0)] {
+        let arc = Side {
+            start: [v(0.0), v(0.0)],
+            arc: Some(([v(0.0), v(up * 3.0)], ccw)),
+        };
+        let line = Side {
+            start: [v(0.0), v(up * 6.0)],
+            arc: None,
+        };
+        let ball = turned(&[arc, line], 2.0 * PI);
+        let volume = ball.measure().unwrap().volume.value;
+        close(volume, 36.0 * PI, 1e-12, "ball");
+    }
+}
+
+/// A rod that touches the wall of a slightly larger one from inside. They part by much
+/// less than either of them bends.
+#[test]
+fn a_rod_can_touch_a_slightly_larger_one_inside() {
+    for (more, turn) in [(1e-1, 0.0), (1e-2, 0.7), (2e-3, 2.0), (3e-4, 4.0)] {
+        let (small, large) = (8.0, 8.0 + more);
+        let rod = |name: &str, r: f64, h: f64| cylinder(name, r.into(), h.into()).unwrap();
+        let shift = [more * f64::cos(turn), more * f64::sin(turn), 0.0].map(Var::from);
+        let outer = rod("outer", large, 5.0);
+        let inner = rod("inner", small, 9.0);
+        let inner = inner.moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+        let volume = |op| {
+            let made = boolean(&outer, &inner, op).unwrap();
+            made.measure().unwrap().volume.value
+        };
+        let [a, b] = [large, small].map(|r: f64| PI * r * r);
+        close(volume(Op::Union), 5.0 * a + 4.0 * b, 1e-9, "union");
+        close(volume(Op::Difference), 5.0 * (a - b), 1e-6, "difference");
+        close(volume(Op::Intersection), 5.0 * b, 1e-9, "intersection");
+    }
+}

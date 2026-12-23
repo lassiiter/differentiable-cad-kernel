@@ -155,3 +155,24 @@ def test_programs_can_leave_out_the_turn():
         del spec["nodes"][-1][key]
     handle = sg._solidgrad.Program.from_json(json.dumps(spec)).capture([])
     assert handle.integrals()[0] == pytest.approx(9000)
+
+
+def test_faces_picked_by_a_solved_point():
+    m = sg.Model()
+    w = m.param("w", 4.0)
+    s = m.constraints()
+    pts = [s.point(0.1, 0.0), s.point(3.0, 0.1), s.point(3.2, 2.0), s.point(0.0, 2.2)]
+    sides = [s.line(p, q) for p, q in zip(pts, pts[1:] + pts[:1])]
+    s.coincident(pts[0], (0.0, 0.0))
+    for side in sides[::2]:
+        s.horizontal(side)
+    for side in sides[1::2]:
+        s.vertical(side)
+    s.length(sides[0], w)
+    s.length(sides[1], w / 2)
+    block = m.xy().sketch().outline(sides).extrude(9.0)
+    x, y = pts[2]
+    right = block.faces().near((x, y / 2, 4.5))
+    # The wall at x = w moves out by 1: (w + 1) (w / 2) 9.
+    volume, [slope] = values(m, block.offset(1.0, right))
+    assert (volume, slope) == pytest.approx((90.0, 40.5))

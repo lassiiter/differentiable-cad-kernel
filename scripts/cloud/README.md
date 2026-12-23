@@ -16,10 +16,7 @@ cd "$SOLIDGRAD_ROOT"
 
 Use a new directory if existing helpers differ. The scripts install Rust,
 Python 3.12, 67 pinned packages (including CPU PyTorch), and editable SolidGrad.
-They remove an obsolete `differentiable-cad-kernel` installation in the workspace
-virtual environment to prevent overlapping `dcad` imports. They use existing
-checkouts in place and clone missing repositories from `main`. A legacy
-`differentiable-cad-kernel` checkout can also be used via a local symlink.
+They use existing checkouts in place and clone missing repositories from `main`.
 
 Run `bash /workspace/check-cpu.sh` to check dependencies and run the Python
 suite. For Rust changes run `cargo test --release --locked` in SolidGrad and

@@ -11,7 +11,7 @@ use solidgrad_kernel::{EdgeInfo, FaceInfo, Fold, Kind, Path, Solid};
 
 use crate::error::CoreError;
 use crate::evaluate::Part;
-use crate::expr::{collect_vec3, Expr};
+use crate::expr::{collect_vec3, At, Expr};
 
 type Vec3 = [f64; 3];
 
@@ -211,7 +211,7 @@ pub struct Picker<'a> {
     solid: &'a Solid,
     /// Where the solid's origin is.
     at: Vec3,
-    theta: &'a [f64],
+    theta: At<'a>,
     names: &'a Names,
     pub faces: Vec<FaceInfo>,
     pub edges: Vec<EdgeInfo>,
@@ -261,7 +261,7 @@ impl<'a> Picker<'a> {
     pub fn new(
         solid: &'a Solid,
         at: Vec3,
-        theta: &'a [f64],
+        theta: At<'a>,
         names: &'a Names,
     ) -> Result<Self, CoreError> {
         let fail = |e: solidgrad_kernel::Error| bad(e.to_string());
@@ -514,7 +514,7 @@ pub(crate) fn faces(
     i: usize,
     part: &Part,
     pick: &FacePick,
-    theta: &[f64],
+    theta: At,
     names: &Names,
 ) -> Result<Vec<usize>, CoreError> {
     let found = part.picker(theta, names).and_then(|p| p.faces(pick));
@@ -526,7 +526,7 @@ pub(crate) fn sharp_edges(
     i: usize,
     part: &Part,
     pick: &EdgePick,
-    theta: &[f64],
+    theta: At,
     names: &Names,
 ) -> Result<Vec<usize>, CoreError> {
     let found = part.picker(theta, names).and_then(|p| {

@@ -66,7 +66,8 @@ the representation, the error-bounded decisions, Booleans and blends.
 ## Results
 
 **Table 1.** Reconstruction of designs that the kernel had not been tested on before.
-*Correct* means a volume within 0.1% of the reference, and nearly always within $10^{-6}$.
+*Correct* means a volume within 0.1% of the reference, and nearly always within $10^{-6}$. Measured at
+commit `5d7e9408`.
 
 | Dataset | Designs | Correct | Refused or timed out | Not verifiable |
 | --- | ---: | ---: | ---: | ---: |
@@ -79,7 +80,33 @@ the representation, the error-bounded decisions, Booleans and blends.
 These runs allow a [looser fit](docs/guide.md#parts-with-rounded-dimensions) of $5 \times 10^{-6}$ of
 the part's size, which is off by default. Without it, about a third of complex DeepCAD designs are refused.
 
-**Table 2.** Values and derivatives on 1,664 parts from Open CASCADE's own test suite.
+**Table 2.** Comparison with other kernels, on a different sample from Table 1. The designs were new to
+SolidGrad when this was measured, at commit `67d70c28`. Designs without a verifiable answer are left out.
+
+| Correct results | Designs | SolidGrad, default | SolidGrad, looser fit | Open CASCADE 8.0.1 | NVIDIA [usd-brep](https://github.com/NVIDIA-Omniverse/usd-brep) 2.0.0 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fusion 360 Gallery | 1,000 | 947 | 979 | **1,000** | 952 |
+| Fusion 360 Gallery, complex | 500 | 418 | 452 | **491** | 419 |
+| DeepCAD | 999 | 915 | **995** | 984 | 950 |
+| DeepCAD, complex | 1,000 | 664 | **975** | 928 | 794 |
+| WHUCAD, with fillets, chamfers and shells | 865 | 811 | 813 | **862** | 423 of 437 |
+| **Wrong without an error, all datasets** | | **4** | **4** | 70 | 14 |
+
+SolidGrad's four wrong results are right at commit `5d7e9408`. NVIDIA's kernel was run on the first 500 WHUCAD
+designs only. The other failures are refusals, timeouts or results that the kernel itself marks as invalid.
+
+**Table 3.** Median time in milliseconds to build and measure a design on one processor core, for designs
+that every kernel gets right.
+
+| Kernel | DeepCAD | DeepCAD, complex | Fusion 360 Gallery |
+| --- | ---: | ---: | ---: |
+| SolidGrad | **2.5** | **16** | **3.8** |
+| Open CASCADE | 8.3 | 47 | 7.9 |
+| NVIDIA usd-brep | 16 | 130 | 32 |
+
+SolidGrad was called from Rust and the others from Python, which favors SolidGrad.
+
+**Table 4.** Values and derivatives on 1,664 parts from Open CASCADE's own test suite.
 
 | | Correct or close | Wrong | Derivative missing | Refused |
 | --- | ---: | ---: | ---: | ---: |
@@ -89,8 +116,7 @@ the part's size, which is off by default. Without it, about a third of complex D
 
 One further part has no reference. The last row is not a held-out result, because these parts guided the fixes.
 
-The median time to build and measure a design is a third to a half of Open CASCADE's on designs that
-both build. [Results](docs/results.md) gives the protocol, timings, and a direct comparison with Open CASCADE.
+[Results](docs/results.md) gives the protocol and further comparisons.
 
 ## Installation
 

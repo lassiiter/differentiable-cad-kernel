@@ -837,9 +837,9 @@ impl<'a> Work<'a> {
                 let (found, met) = loop {
                     let seams = contacts(&input, &along, &lines, on, size, self.tol)?;
                     let matters = |c: &P, r: f64, sure: bool| {
-                        for (e, reach, _) in &seams {
-                            let near = || input[0].nearest_on(e, c, reach - r);
-                            if r < 0.5 * reach && near()?.is_some() {
+                        for s in &seams {
+                            let near = || input[0].nearest_on(&s.edge, c, s.reach - r);
+                            if r < 0.5 * s.reach && near()?.is_some() {
                                 return Ok(Near::Known);
                             }
                         }

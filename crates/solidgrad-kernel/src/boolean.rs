@@ -914,11 +914,11 @@ fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<
                 let mut seams = contacts(input, &edges, &lines, on, size, tol)?;
                 let mut traced = trace_pair(input, [i, j], &room, &seams, size);
                 if matches!(traced, Err(Error::Tangent { .. }))
-                    && seams.iter().any(|s| s.2.is_some())
+                    && seams.iter().any(|s| s.wide.is_some())
                 {
                     // Too close to being tangent to follow past the end of an edge.
                     for s in &mut seams {
-                        s.1 = s.2.take().unwrap_or(s.1);
+                        s.reach = s.wide.take().unwrap_or(s.reach);
                     }
                     traced = trace_pair(input, [i, j], &room, &seams, size);
                 }
@@ -994,21 +994,25 @@ fn trace_pair(
     let on = [input[0].faces[i].surface, input[1].faces[j].surface];
     let [sa, sb] = on.map(|s| &input[0].surfaces[s].shape);
     let matters = |c: &P, r: f64, sure: bool| {
-        for (e, reach, cross) in seams {
+        for s in seams {
+            let (e, reach, wide) = (&s.edge, s.reach, s.wide);
             if r < 0.5 * reach
                 && input[0].nearest_on(e, c, reach - r)?.is_some()
-                && !(cross.is_some() && runs_out(&input[0], e, c, r, size)?)
+                && !(wide.is_some() && runs_out(&input[0], e, c, r, size)?)
             {
                 return Ok(Near::Known);
             }
             // That distance fits where the surfaces part the least. Elsewhere on
             // the edge it can be wider.
-            let most = 0.01 * size;
-            if cross.is_none() && *reach < most && r < 0.5 * most {
+            let most = s.best.min(0.01 * size);
+            if wide.is_none() && 2.0 * reach < most && r < 0.5 * most {
                 if let Some((t, d)) = input[0].nearest_on(e, c, most - r)? {
                     let x = input[0].sample(e, t)?;
                     let (apart, bend) = bends_apart([sa, sb], &x, size);
-                    if d + r < 0.2 * apart / (bend * bend) {
+                    // Surfaces that lean a little really cross, and can do so again.
+                    let [na, nb] = [sa, sb].map(|s| s.project(&x.p).normal);
+                    let exact = norm(&cross(&na, &nb)) < 1e-8;
+                    if exact && d + r < 0.2 * apart / (bend * bend) {
                         return Ok(Near::Known);
                     }
                 }
@@ -1094,11 +1098,18 @@ pub(crate) fn starting_on(s: &Surface, starts: &[(Source, P, f64)], tol: Toleran
     starts.iter().filter(on).map(|x| x.0).collect()
 }
 
-/// An edge along which two surfaces are tangent, with the distance within which the
-/// gap between them only grows. Surfaces that really cross there, at a small angle, can
-/// go on crossing past its end or meet again. Where they are too close to tell, a wider
-/// distance stands in, which is the last entry.
-pub(crate) type Seam = (Edge, f64, Option<f64>);
+/// An edge along which two surfaces are tangent.
+pub(crate) struct Seam {
+    pub edge: Edge,
+    /// The distance within which the gap between the surfaces only grows.
+    pub reach: f64,
+    /// Surfaces that really cross there, at a small angle, can go on crossing past the
+    /// end of the edge or meet again. Where they are too close to tell, this wider
+    /// distance stands in.
+    wide: Option<f64>,
+    /// The most that `reach` could be on a part of the edge.
+    best: f64,
+}
 
 /// How much differently two surfaces bend across an edge along which they are tangent,
 /// and how much either could bend there.
@@ -1138,7 +1149,7 @@ pub(crate) fn contacts(
         if norm(&cross(&normals[0], &normals[1])) > 0.2 {
             continue;
         }
-        let (mut reach, mut wide) = (f64::INFINITY, None);
+        let (mut reach, mut wide, mut best) = (f64::INFINITY, None, 0.0_f64);
         for k in [0.0, 0.13, 0.29, 0.5, 0.71, 0.88, 1.0] {
             let x = table.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
             let (qa, qb) = (a.project(&x.p), b.project(&x.p));
@@ -1162,9 +1173,15 @@ pub(crate) fn contacts(
             }
             let sure = a.touches_once(b).unwrap_or(0.2 * apart / (most * most));
             reach = reach.min(sure);
+            best = best.max(sure);
             wide = wide.map(|w: f64| w.min(sure));
         }
-        out.push((e.clone(), reach, wide));
+        out.push(Seam {
+            edge: e.clone(),
+            reach,
+            wide,
+            best,
+        });
     }
     Ok(out)
 }

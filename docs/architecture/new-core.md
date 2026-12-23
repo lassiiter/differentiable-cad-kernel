@@ -117,10 +117,30 @@ one is placed by looking around it.
 result, moving them apart changes area on one side only, or like `h log h` if they
 also cross there. The area rate is then `None`. The volume rate exists.
 
-**Undefined rates.** Where faces are flush, growing and shrinking a parameter can
-give different rates. The gradient entry is then `None`. A flag is raised whenever
-the two faces move differently, so a rate that does exist can sometimes be
-reported as undefined. It is never reported wrongly as defined.
+**Rates to either side.** Where faces are flush, growing and shrinking a parameter can
+give different rates. The gradient entry is then `None`, and `sides` has both. A flag
+is raised whenever the two faces move differently. The solid then keeps the solids it
+was made from, whose own rates all exist, and `flush.rs` works both rates out from them:
+
+1. Surfaces that lie on each other form a sheet. The sheet is divided along every curve
+   where one of the solids changes.
+2. Within a part of it, the solids are half spaces stacked along the normal. Their order
+   while they move says which face bounds the result. Its rate is integrated over the
+   part.
+3. Along each curve, area also changes by the length that the faces around it gain or
+   lose in the plane across it.
+
+If both rates agree, they are the derivative. Several parameters that move together can
+change volume by more or less than the sum of what each does alone, so `slope` gives the
+rate in any one direction. Nothing is probed by building again. The parts of a sheet must
+close, must cover what the result's faces cover, and must keep volume and area when the
+whole part drifts. Otherwise the rate stays `None`. So it does where area jumps because
+a gap opens.
+
+**Changes of shape.** `gaps` lists the distances between faces that do not touch and what
+is left of each edge, with their rates. The first of them to close when a parameter moves
+names the faces that meet. `shape_changes` in Python follows it to the exact place by
+building the part on the way.
 
 **Tolerance.** Points within 1e-9 of the model size coincide, and points further
 apart than 1e-7 do not. Anything between is refused.
@@ -211,8 +231,33 @@ takes a shorter step.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
 - Reading STEP files. The old core had a reader that only Rust programs could use.
-- Warnings before a topology change. The trace already measures how close two
-  surfaces are to tangency, which is one of the needed signals.
+- Rates to either side where balls, rings or freeform faces lie on each other, and where
+  two round faces of one radius shift sideways. They stay withheld.
+- Warnings about solids that are hidden inside a part or do not cut it yet. Only faces of
+  the part itself count.
+
+## Results: rates where faces line up
+
+Every rate was compared with rebuilt parts, which the method never sees.
+
+| | Rates to one side | Wrong | Withheld though they seem to exist |
+| --- | --- | --- | --- |
+| 80 designs from a public CAD data set, shared dimensions | 3,192 | 0 | 12 |
+| The same designs, separate dimensions | 3,912 | 0 | 12 |
+| 339 random parts on a whole-number grid | 44,139 | 0 | 508 |
+
+The 1,808 parts from Open CASCADE's tests and the gate that build give the same values and
+gradients as before. Of the 2,586 derivatives that were withheld there, 662 are now given.
+Rebuilding to each side of them gave 1,082 references, which all agree. The other 242
+could not be rebuilt.
+
+The references are the old build of this core and, for the designs, Open CASCADE. The
+random parts also move several parameters at once. Three of them first gave wrong area
+rates. One was wrong before this step too: a rod that touches another from inside, cut
+exactly along that line. It is now flagged. Those rates stay withheld.
+
+Measuring such a part takes 13 ms in the median design and up to 1 s in the largest. Parts
+without flush faces cost about what they did.
 
 ## Results: parts that were refused
 

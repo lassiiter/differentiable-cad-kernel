@@ -756,6 +756,11 @@ impl Surface<f64> {
         matches!(self.kind, Kind::Torus | Kind::Helix)
     }
 
+    /// Whether every line along `v` is straight.
+    pub fn is_ruled(&self) -> bool {
+        matches!(self.kind, Kind::Plane | Kind::Cylinder | Kind::Cone)
+    }
+
     /// `u` brought into one turn, if `u` repeats.
     pub fn u_turn(&self, u: f64) -> f64 {
         self.period().map_or(u, |p| u.rem_euclid(p))

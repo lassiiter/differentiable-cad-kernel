@@ -12,9 +12,9 @@ use crate::vec3::{add, cross, dot, norm, scale, sub, P};
 use std::f64::consts::TAU;
 
 /// Volume, area, the first moments, then the second moments by `PAIRS`.
-const OUTPUTS: usize = 11;
-const PAIRS: [[usize; 2]; 6] = [[0, 0], [1, 1], [2, 2], [0, 1], [0, 2], [1, 2]];
-type Row = [f64; OUTPUTS];
+pub(crate) const OUTPUTS: usize = 11;
+pub(crate) const PAIRS: [[usize; 2]; 6] = [[0, 0], [1, 1], [2, 2], [0, 1], [0, 2], [1, 2]];
+pub(crate) type Row = [f64; OUTPUTS];
 /// The largest gap between faces, as a share of their area, that can come from
 /// rounding and integration.
 const OPEN: f64 = 1e-7;
@@ -25,6 +25,32 @@ pub struct Quantity {
     /// Derivative for each design parameter. `None` where it does not exist,
     /// because growing and shrinking the parameter give different rates.
     pub gradient: Vec<Option<f64>>,
+    /// The rate while each parameter shrinks, and the rate while it grows. Both
+    /// are the derivative where that exists. `None` where even this rate does
+    /// not exist, as when a gap opens and area jumps, or is not known.
+    pub sides: Vec<[Option<f64>; 2]>,
+}
+
+impl Quantity {
+    fn new(value: f64, gradient: Vec<Option<f64>>) -> Self {
+        Quantity {
+            value,
+            sides: gradient.iter().map(|g| [*g; 2]).collect(),
+            gradient,
+        }
+    }
+
+    /// Take over both rates of a parameter, and the derivative if they agree
+    /// within `least` or rounding.
+    fn learn(&mut self, k: usize, sides: [Option<f64>; 2], least: f64) {
+        self.sides[k] = [0, 1].map(|i| sides[i].or(self.gradient[k]));
+        if let ([Some(a), Some(b)], None) = (sides, self.gradient[k]) {
+            if (a - b).abs() <= 1e-10 * (a.abs() + b.abs()) + least {
+                self.gradient[k] = Some(0.5 * (a + b));
+                self.sides[k] = [self.gradient[k]; 2];
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -43,8 +69,12 @@ impl Measure {
             c.value += x.v;
             let count = c.gradient.len().max(x.d.len());
             c.gradient.resize(count, Some(0.0));
+            c.sides.resize(count, [Some(0.0); 2]);
             for (g, d) in c.gradient.iter_mut().zip(&x.d) {
                 *g = g.map(|g| g + d);
+            }
+            for (s, d) in c.sides.iter_mut().zip(&x.d) {
+                *s = s.map(|g| g.map(|g| g + d));
             }
         }
         self
@@ -107,7 +137,7 @@ impl Total {
 }
 
 /// The way from `a` to `b`, stopping at every break between them.
-fn strip(breaks: &[f64], a: f64, b: f64) -> Vec<f64> {
+pub(crate) fn strip(breaks: &[f64], a: f64, b: f64) -> Vec<f64> {
     let (lo, hi) = (a.min(b), a.max(b));
     let mut out = vec![lo];
     out.extend(breaks.iter().filter(|x| **x > lo && **x < hi));
@@ -118,15 +148,19 @@ fn strip(breaks: &[f64], a: f64, b: f64) -> Vec<f64> {
     out
 }
 
-struct Sums {
+pub(crate) struct Sums {
     /// Moments are taken about this fixed point, near the solid, so that they
     /// lose no digits when the solid is far from the origin.
-    center: P,
+    pub center: P,
     value: [Total; OUTPUTS],
     /// The sum of the outward area vectors, which is zero for closed faces.
     open: [Total; 3],
-    /// Per surface, per surface parameter.
-    adjoint: Vec<Vec<Row>>,
+    /// Per surface, per surface parameter. Area gained as edges slide is apart.
+    pub adjoint: Vec<Vec<Row>>,
+    /// Area gained as each edge slides, per parameter of its two surfaces.
+    pub slides: Vec<[Vec<f64>; 2]>,
+    /// The area of each face.
+    pub areas: Vec<f64>,
 }
 
 impl Sums {
@@ -168,7 +202,20 @@ impl Sums {
 }
 
 impl Solid {
+    /// Volume, area and moments with their rates.
     pub fn measure(&self) -> Result<Measure> {
+        let sums = self.integrate()?;
+        let mut out = self.finish(&sums);
+        self.add_sides(&sums, &mut out);
+        Ok(out)
+    }
+
+    /// Volume, area and moments, with no more about rates that part.
+    pub(crate) fn measure_plain(&self) -> Result<Measure> {
+        Ok(self.finish(&self.integrate()?))
+    }
+
+    fn integrate(&self) -> Result<Sums> {
         let mut sums = Sums {
             center: self.bounds.center(),
             value: [Total::default(); OUTPUTS],
@@ -178,9 +225,14 @@ impl Solid {
                 .iter()
                 .map(|s| vec![[0.0; OUTPUTS]; s.shape.size()])
                 .collect(),
+            slides: (self.edges.iter())
+                .map(|e| e.on.map(|s| vec![0.0; self.surfaces[s].shape.size()]))
+                .collect(),
+            areas: vec![],
         };
         let along_edge = gauss(8);
         for f in &self.faces {
+            sums.areas.push(-sums.value[1].sum);
             let s = &self.surfaces[f.surface].shape;
             let rule = gauss(s.v_order());
             let (mut base, top) = s.v_range();
@@ -214,7 +266,7 @@ impl Solid {
                         }
                         self.trim_motion(
                             f.surface,
-                            e.on,
+                            c.edge,
                             &at.p,
                             &m,
                             way * f.sense,
@@ -260,13 +312,16 @@ impl Solid {
                 }
             }
         }
+        let ends = sums.areas.iter().skip(1).map(|a| -a);
+        let ends: Vec<f64> = ends.chain([sums.value[1].sum]).collect();
+        (sums.areas.iter_mut().zip(ends)).for_each(|(a, end)| *a += end);
         // A face that is covered in the wrong places leaves a gap.
         let open = norm(&sums.open.map(|t| t.sum + t.lost));
         let area = sums.value[1].sum;
         if open > OPEN * area {
             return Err(Error::Inconsistent("the faces of a solid leave a gap"));
         }
-        Ok(self.finish(sums))
+        Ok(sums)
     }
 
     /// Area gained as an edge slides across a face.
@@ -274,7 +329,7 @@ impl Solid {
     fn trim_motion(
         &self,
         face: usize,
-        on: [usize; 2],
+        edge: usize,
         p: &P,
         m: &Motion,
         way: f64,
@@ -290,6 +345,7 @@ impl Solid {
             sums.adjoint[face][r.param][1] -= ds * dot(&out, &r.p);
         }
         // The edge moves so as to stay on both surfaces that define it.
+        let on = self.edges[edge].on;
         let feet = on.map(|s| self.surfaces[s].shape.project(p));
         let [a, b] = feet.map(|q| q.normal);
         let c = dot(&a, &b);
@@ -300,12 +356,12 @@ impl Solid {
             let motion = self.surfaces[on[i]].shape.motion(feet[i].u, feet[i].v);
             for r in &motion.rates {
                 let swept = dot(&feet[i].normal, &r.p);
-                sums.adjoint[on[i]][r.param][1] += ds * share[i] * swept;
+                sums.slides[edge][i][r.param] += ds * share[i] * swept;
             }
         }
     }
 
-    fn finish(&self, sums: Sums) -> Measure {
+    fn finish(&self, sums: &Sums) -> Measure {
         let count = self.parameters();
         let mut grad = vec![[0.0; OUTPUTS]; count];
         for (s, adjoint) in self.surfaces.iter().zip(&sums.adjoint) {
@@ -316,32 +372,123 @@ impl Solid {
                 }
             }
         }
+        for (e, slides) in self.edges.iter().zip(&sums.slides) {
+            for (s, slide) in e.on.iter().zip(slides) {
+                for (i, w) in slide.iter().enumerate() {
+                    let p = self.surfaces[*s].source.param(i);
+                    p.d.iter().zip(&mut grad).for_each(|(d, g)| g[1] += d * w);
+                }
+            }
+        }
+        let value = sums.value.map(|t| t.sum + t.lost);
+        let c = sums.middle();
+        let grad: Vec<Row> = grad.iter().map(|g| sums.about_middle(g)).collect();
         let kinked = |i: usize, area: bool| {
             let hits = |k: &crate::solid::Kink| k.parameter == i && (k.volume || area);
             self.kinks.iter().any(hits)
         };
-        let quantity = |value: f64, area: bool, rate: &dyn Fn(&Row) -> f64| Quantity {
-            value,
-            gradient: (0..count)
-                .map(|i| (!kinked(i, area)).then(|| rate(&grad[i])))
-                .collect(),
+        let quantity = |value: f64, o: usize| {
+            let rate = |i: usize| {
+                let known = !kinked(i, o == 1) && grad[i][o].is_finite();
+                known.then(|| grad[i][o])
+            };
+            Quantity::new(value, (0..count).map(rate).collect())
         };
-        let value = sums.value.map(|t| t.sum + t.lost);
-        let volume = value[0];
-        let c = [2, 3, 4].map(|o| value[o] / volume);
         Measure {
-            volume: quantity(volume, false, &|g| g[0]),
-            area: quantity(value[1], true, &|g| g[1]),
-            centroid: [0, 1, 2].map(|i| {
-                let rate = |g: &Row| (g[2 + i] - c[i] * g[0]) / volume;
-                quantity(sums.center[i] + c[i], false, &rate)
-            }),
+            volume: quantity(value[0], 0),
+            area: quantity(value[1], 1),
+            centroid: [0, 1, 2].map(|i| quantity(sums.center[i] + c[i], 2 + i)),
             spread: [0, 1, 2, 3, 4, 5].map(|k| {
                 let [i, j] = PAIRS[k];
-                let rate =
-                    |g: &Row| g[5 + k] - c[j] * g[2 + i] - c[i] * g[2 + j] + c[i] * c[j] * g[0];
-                quantity(value[5 + k] - volume * c[i] * c[j], false, &rate)
+                quantity(value[5 + k] - value[0] * c[i] * c[j], 5 + k)
             }),
         }
+    }
+
+    /// Fill in the rates to both sides of parameters that part faces.
+    fn add_sides(&self, sums: &Sums, out: &mut Measure) {
+        let mut parting: Vec<usize> = self.kinks.iter().map(|k| k.parameter).collect();
+        parting.sort();
+        parting.dedup();
+        if parting.is_empty() {
+            return;
+        }
+        let count = self.parameters();
+        let ways: Vec<Vec<f64>> = parting
+            .iter()
+            .flat_map(|&k| [-1.0, 1.0].map(|way| axis(count, k, way)))
+            .collect();
+        // Without an answer the rates stay withheld.
+        let Some(rates) = self.rates_along(sums, &ways) else {
+            return;
+        };
+        let size = self.bounds.diagonal();
+        for (&k, two) in parting.iter().zip(rates.chunks(2)) {
+            let sides = |o: usize| [two[0][o].map(|r| -r), two[1][o]];
+            let learn = |q: &mut Quantity, o: usize, unit: f64| {
+                q.learn(k, sides(o), 1e-12 * unit);
+            };
+            learn(&mut out.volume, 0, size.powi(2));
+            learn(&mut out.area, 1, size);
+            for i in 0..3 {
+                learn(&mut out.centroid[i], 2 + i, 1.0);
+            }
+            for i in 0..6 {
+                learn(&mut out.spread[i], 5 + i, size.powi(4));
+            }
+        }
+    }
+
+    /// How fast each quantity starts to change when all parameters move at once
+    /// at the rates `way`: volume, area, the centroid, then the spread. This is
+    /// not linear in `way` where faces line up. `None` where no such rate exists
+    /// or is known.
+    pub fn slope(&self, way: &[f64]) -> Result<[Option<f64>; OUTPUTS]> {
+        if way.len() < self.parameters() {
+            return Err(Error::InvalidInput("a slope needs a rate per parameter"));
+        }
+        let sums = self.integrate()?;
+        let m = self.finish(&sums);
+        let mut all = vec![&m.volume, &m.area];
+        all.extend(m.centroid.iter().chain(&m.spread));
+        // Where nothing parts, each parameter adds its own share.
+        let mut out = std::array::from_fn(|o| {
+            let used = all[o].gradient.iter().zip(way).filter(|(_, w)| **w != 0.0);
+            used.map(|(g, w)| g.map(|g| g * w)).sum()
+        });
+        if out.contains(&None) {
+            let rates = self.rates_along(&sums, &[way.to_vec()]);
+            for (o, rate) in out.iter_mut().zip(rates.into_iter().flatten().flatten()) {
+                *o = o.or(rate);
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// One parameter that moves alone.
+fn axis(count: usize, k: usize, way: f64) -> Vec<f64> {
+    (0..count).map(|i| if i == k { way } else { 0.0 }).collect()
+}
+
+impl Sums {
+    /// The centroid, from `center`.
+    fn middle(&self) -> P {
+        let value = self.value.map(|t| t.sum + t.lost);
+        [2, 3, 4].map(|o| value[o] / value[0])
+    }
+
+    /// Turn rates of the integrals into rates of the quantities reported.
+    pub fn about_middle(&self, g: &Row) -> Row {
+        let c = self.middle();
+        let volume = self.value[0].sum + self.value[0].lost;
+        let mut out = *g;
+        for i in 0..3 {
+            out[2 + i] = (g[2 + i] - c[i] * g[0]) / volume;
+        }
+        for (k, [i, j]) in PAIRS.into_iter().enumerate() {
+            out[5 + k] = g[5 + k] - c[j] * g[2 + i] - c[i] * g[2 + j] + c[i] * c[j] * g[0];
+        }
+        out
     }
 }

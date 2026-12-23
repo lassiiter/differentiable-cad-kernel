@@ -105,9 +105,27 @@ Prefer them to the volume of the mesh for a loss on volume. With a fixed number 
 points a mesh cuts across every curve, and the rate of that error can be large
 where a cut only grazes a wall.
 
-Some rates do not exist. If two faces are flush and only one of them moves, growing
-and shrinking the dimension give different rates. Asking for such a gradient raises
-`solidgrad.DiffError` with the name of the parameter.
+`program.integrals(theta)` gives all of these and the surface area in one tensor.
+
+## Work where faces line up
+
+If two faces are flush and only one of them moves, growing and shrinking the dimension
+give different rates, so there is no gradient. Asking for it raises
+`solidgrad.DiffError` with the name of the parameter. There still is a rate in every
+direction, and `slope` gives it:
+
+```python
+program.slope(theta, [1., 0.])    # rates of the integrals as the first dimension grows
+program.slope(theta, [-1., 0.])   # and as it shrinks
+```
+
+`sg.descend(program, theta, loss_fn)` lowers a loss of the integrals. It can stop exactly
+where faces line up and go on from there, along that shape or off to either side.
+`TrustRegionAdam` works on the mesh. If it starts where faces line up, it first steps to
+the better side.
+
+`program.shape_changes(theta)` warns before the shape changes. For each dimension it gives
+how far it can move alone and names the two faces that meet there.
 
 ## Model an editable freeform roof
 

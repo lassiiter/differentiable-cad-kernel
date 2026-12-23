@@ -2,6 +2,7 @@
 
 use crate::curve::{Curve, Sample};
 use crate::error::{Error, Result};
+use crate::flush::History;
 use crate::intersect::{crossings, Line};
 use crate::scalar::{Real, Var};
 use crate::surface::{u_rate, Placement, Surface};
@@ -200,6 +201,9 @@ pub struct Solid {
     pub bounds: Bounds,
     /// Design parameters for which some rate does not exist.
     pub kinks: Vec<Kink>,
+    /// How the solid was made, if some rate does not exist or may not once
+    /// another solid is added.
+    pub(crate) history: Option<Arc<History>>,
 }
 
 /// A parameter that moves apart surfaces which now coincide, so that growing
@@ -804,6 +808,7 @@ impl Solid {
         }
         // A cavity encloses its space the wrong way round.
         let part = |of: &Vec<usize>, flip: f64| Solid {
+            history: None,
             faces: of
                 .iter()
                 .map(|&i| {
@@ -817,7 +822,7 @@ impl Solid {
         let mut outer = Vec::new();
         let mut inner = Vec::new();
         for shell in shells {
-            let volume = part(&shell, 1.0).measure()?.volume.value;
+            let volume = part(&shell, 1.0).measure_plain()?.volume.value;
             if volume > 0.0 {
                 outer.push((volume, shell));
             } else {
@@ -874,7 +879,7 @@ impl Solid {
     }
 
     /// Whether a face covers a point of its surface that is not on its edges.
-    fn is_within(&self, f: &Face, p: &P) -> Result<bool> {
+    pub(crate) fn is_within(&self, f: &Face, p: &P) -> Result<bool> {
         let s = &self.surfaces[f.surface].shape;
         let q = s.project(p);
         let outline = self.outline_of(f)?;
@@ -1016,6 +1021,7 @@ impl Solid {
             }
         }
         out.bounds = enclose(&self.bounds);
+        out.history = self.history.as_ref().map(|h| Arc::new(h.placed(m)));
         out
     }
 
@@ -1122,7 +1128,10 @@ impl Solid {
                 .map(|i| s.source.param(i).d.len())
                 .max()
         };
-        self.surfaces.iter().filter_map(count).max().unwrap_or(0)
+        // A parameter can part faces of which none is left.
+        let parting = self.kinks.iter().map(|k| k.parameter + 1);
+        let moving = self.surfaces.iter().filter_map(count);
+        moving.chain(parting).max().unwrap_or(0)
     }
 
     /// The normal of a surface beside `p`, and how fast the surface moves along

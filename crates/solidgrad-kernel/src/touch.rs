@@ -145,6 +145,9 @@ pub(crate) fn contact(
     let far = |k: f64| Some(settle(a, b, near.stroll(&x, k, 0.3 * size), size)?.0);
     let wall = wall([x, far(1.0)?, far(-1.0)?], &g.normal, size)?;
     let curve = Curve::trace(a, &wall, x, bounds, tol).ok()?;
+    if curve.nodes.len() < 2 {
+        return None;
+    }
     let len = curve.length();
     for k in 0..=16 {
         let p = curve.eval(a, &wall, len * k as f64 / 16.0).ok()?.p;

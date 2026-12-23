@@ -12,7 +12,7 @@ import torch
 from . import _solidgrad
 from .autograd import (
     BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta,
-    _PlateInertia, _PlateIntegral, _capture_for_forward,
+    _PlateInertia, _Integrals, _PlateIntegral, _capture_for_forward,
 )
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
@@ -1072,6 +1072,26 @@ class Model:
         return {name: self.compile(ref) for name, ref in outputs.items()}
 
 
+@dataclass(frozen=True)
+class ShapeChange:
+    """Where moving one parameter alone changes which faces a part has."""
+
+    parameter: int
+    name: str
+    # How far the parameter can move until then, with its sign. Zero if faces
+    # line up already, so that any move changes the shape.
+    by: float
+    # The parameter's value there.
+    at: float
+    # The faces that meet.
+    between: tuple[str, str]
+
+
+def _name_changes(program: "CompiledProgram", theta: Sequence[float], found: Any) -> list[ShapeChange]:
+    names = program.param_names
+    return [ShapeChange(k, names[k], by, theta[k] + by, (a, b)) for k, by, a, b in found]
+
+
 class CompiledProgram:
     """Compiled differentiable CAD program callable inside PyTorch autograd graphs."""
 
@@ -1308,6 +1328,66 @@ class CompiledProgram:
         if shared_reverse:
             return _PlateInertia.apply(theta, handle)
         return _PlateIntegral.apply(theta, handle.plate_inertia, handle.plate_inertia_jacobian)
+
+    def integrals(
+        self,
+        theta: torch.Tensor,
+        *,
+        circle_segments: int = 24,
+        height_segments: int = 2,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> torch.Tensor:
+        """Volume, surface area, the three first moments and the six components
+        of `plate_inertia`, in one tensor.
+
+        Backward asks only for the rates of values that the loss uses. It raises
+        an error where one has no derivative. `slope` still gives the rate in
+        any one direction there.
+        """
+        if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
+            raise TypeError("integrals requires a 1D float32 or float64 tensor")
+        handle = _capture_for_forward(
+            theta, self._rust, circle_segments, height_segments, None, pre_captured,
+            torch.is_grad_enabled(),
+        )
+        return _Integrals.apply(theta, handle)
+
+    def slope(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        way: torch.Tensor | Sequence[float],
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> list[Optional[float]]:
+        """The rates of the `integrals` as `theta` starts to move along `way`.
+
+        Exact, also where faces line up. There the rates for `way` and its
+        opposite are not each other's negative, and moving two parameters
+        together can differ from the sum of moving each. `None` where a value
+        jumps, as area does when a gap opens, or where the rate is not known.
+        """
+        handle = pre_captured if pre_captured is not None else self.capture(theta, circle_segments=3)
+        way = way.detach().cpu().tolist() if isinstance(way, torch.Tensor) else list(way)
+        return handle.integral_slope(way)
+
+    def shape_changes(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        *,
+        located: bool = True,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> list[ShapeChange]:
+        """How far each dimension can move alone until the part's faces change.
+
+        Names the dimension and the two faces that meet, nearest first in each
+        direction. `located` builds the part on the way to find the exact place.
+        Without it distances are estimates from the rates here. This sees faces
+        of the part only, not solids that are now hidden inside it or cut
+        nothing yet.
+        """
+        vals = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else [float(x) for x in theta]
+        handle = pre_captured if pre_captured is not None else self.capture(vals, circle_segments=3)
+        return _name_changes(self, vals, handle.shape_changes(located))
 
     def export_step(
         self,

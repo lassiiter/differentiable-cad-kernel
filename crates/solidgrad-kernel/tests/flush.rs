@@ -1,0 +1,284 @@
+//! Rates to either side of shapes whose faces line up.
+
+use solidgrad_kernel::*;
+use std::f64::consts::PI;
+
+const Z: [f64; 3] = [0.0, 0.0, 1.0];
+
+fn var(v: f64) -> Var {
+    Var::from(v)
+}
+
+fn at(s: Solid, by: [Var; 3]) -> Solid {
+    s.moved(Z, var(0.0), by)
+}
+
+fn close(got: Option<f64>, want: f64, what: &str) {
+    let got = got.unwrap_or_else(|| panic!("{what}: withheld, not {want}"));
+    let slack = 1e-10 * (1.0 + want.abs());
+    assert!((got - want).abs() < slack, "{what}: {got}, not {want}");
+}
+
+fn both(q: &Quantity, k: usize, want: [f64; 2], what: &str) {
+    for (got, want) in q.sides[k].into_iter().zip(want) {
+        close(got, want, what);
+    }
+    if want[0] == want[1] {
+        close(q.gradient[k], want[0], what);
+    } else {
+        assert_eq!(q.gradient[k], None, "{what}");
+    }
+}
+
+/// A 10 x 10 block beside or under a post, both of adjustable height.
+fn pair(p: &[Var], post: Solid, by: [Var; 3]) -> Result<Solid> {
+    let base = block("base", [var(10.0), var(10.0), p[0].clone()])?;
+    boolean(&base, &at(post, by), Op::Union)
+}
+
+/// A post that ends level with the block it stands in.
+#[test]
+fn level_tops_have_a_rate_to_each_side() {
+    let p = Var::parameters(&[5.0, 5.0]);
+    let post = cylinder("post", var(2.0), p[1].clone()).unwrap();
+    let part = pair(&p, post, [var(5.0), var(5.0), var(0.0)]).unwrap();
+    let m = part.measure().unwrap();
+    let disc = 4.0 * PI;
+    both(&m.volume, 0, [100.0 - disc, 100.0], "block volume");
+    both(&m.volume, 1, [0.0, disc], "post volume");
+    both(&m.area, 0, [40.0 - 4.0 * PI, 40.0], "block area");
+    both(&m.area, 1, [0.0, 4.0 * PI], "post area");
+    // Together the whole top moves, and what each does alone does not add up.
+    let slope = |way: &[f64]| part.slope(way).unwrap();
+    close(slope(&[1.0, 1.0])[0], 100.0, "both up");
+    close(slope(&[-1.0, -1.0])[0], -100.0, "both down");
+    close(slope(&[1.0, 1.0])[1], 40.0, "area, both up");
+    close(slope(&[-1.0, 2.0])[0], 3.0 * disc - 100.0, "apart");
+    close(slope(&[0.0, 0.0])[0], 0.0, "at rest");
+}
+
+/// A block on top of another. Up into it nothing happens, and away from it a gap
+/// opens with two new faces, so area jumps.
+#[test]
+fn a_gap_that_opens_has_no_area_rate() {
+    let p = Var::parameters(&[5.0, 5.0]);
+    let top = block("top", [var(4.0), var(6.0), var(3.0)]).unwrap();
+    let m = pair(&p, top, [var(3.0), var(2.0), p[1].clone()]).unwrap();
+    let m = m.measure().unwrap();
+    both(&m.volume, 0, [100.0, 76.0], "block volume");
+    both(&m.volume, 1, [24.0, 0.0], "top volume");
+    close(m.area.sides[0][1], 20.0, "block area up");
+    assert_eq!(m.area.sides[0][0], None);
+    close(m.area.sides[1][0], 20.0, "top area down");
+    assert_eq!(m.area.sides[1][1], None);
+}
+
+/// A drill that ends exactly at the far side. Any shorter leaves a thin skin.
+#[test]
+fn a_drill_can_end_at_the_far_side() {
+    let p = Var::parameters(&[5.0, 0.0, 2.0]);
+    let plate = block("plate", [var(10.0), var(10.0), p[0].clone()]).unwrap();
+    let drill = cylinder("drill", p[2].clone(), var(9.0)).unwrap();
+    let drill = at(drill, [var(5.0), var(5.0), p[1].clone()]);
+    let part = boolean(&plate, &drill, Op::Difference).unwrap();
+    let m = part.measure().unwrap();
+    let disc = 4.0 * PI;
+    both(&m.volume, 1, [0.0, disc], "depth volume");
+    close(m.area.sides[1][0], 0.0, "area through");
+    assert_eq!(m.area.sides[1][1], None);
+    both(&m.volume, 2, [-20.0 * PI; 2], "radius volume");
+    both(&m.area, 2, [10.0 * PI - 8.0 * PI; 2], "radius area");
+}
+
+/// Two rods of one radius on one axis, end to end.
+#[test]
+fn equal_rods_have_a_rate_to_each_side() {
+    let p = Var::parameters(&[2.0, 2.0]);
+    let low = cylinder("low", p[0].clone(), var(6.0)).unwrap();
+    let high = cylinder("high", p[1].clone(), var(6.0)).unwrap();
+    let high = at(high, [var(0.0), var(0.0), var(4.0)]);
+    let m = boolean(&low, &high, Op::Union).unwrap().measure().unwrap();
+    // They share two units of length.
+    let wall = 4.0 * PI;
+    both(&m.volume, 0, [4.0 * wall, 6.0 * wall], "volume");
+    // Ends count twice where a step shows: once as a disc, once as a ring.
+    let ends = 4.0 * PI;
+    both(&m.area, 0, [4.0 * 2.0 * PI, 12.0 * PI + 2.0 * ends], "area");
+}
+
+/// A thin rod touches a thick one from inside and ends beyond it. Alone that
+/// changes nothing. A block whose face runs along that line makes it matter which
+/// of the two rods is wider there.
+#[test]
+fn a_hidden_contact_matters_once_it_is_cut() {
+    let p = Var::parameters(&[1.0]);
+    let thick = cylinder("thick", var(3.0), var(6.0)).unwrap();
+    let thin = cylinder("thin", p[0].clone(), var(5.0)).unwrap();
+    let thin = at(thin, [var(2.0), var(0.0), var(3.0)]);
+    let rods = boolean(&thick, &thin, Op::Union).unwrap();
+    close(rods.measure().unwrap().area.gradient[0], 4.0 * PI, "rods");
+    let side = block("side", [var(9.0), var(9.0), var(4.0)]).unwrap();
+    let side = at(side, [var(1.0), var(0.0), var(1.0)]);
+    let m = boolean(&rods, &side, Op::Union).unwrap().measure().unwrap();
+    assert!(m.volume.gradient[0].is_some());
+    assert_eq!(m.area.gradient[0], None);
+}
+
+/// Deterministic whole numbers.
+struct Dice(u64);
+
+impl Dice {
+    fn below(&mut self, n: u64) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        ((z ^ (z >> 31)) >> 8) % n
+    }
+}
+
+const COUNT: usize = 5;
+
+/// Blocks and rods on a coarse grid, so that many faces line up.
+fn random(seed: u64, p: &[Var]) -> Result<Solid> {
+    let mut dice = Dice(seed.wrapping_mul(7919));
+    let mut part: Option<Solid> = None;
+    for i in 0..3 + dice.below(2) {
+        // Every length follows one of the parameters, all of which are 1.
+        let mut on = |low: u64, n: u64| {
+            var((low + dice.below(n)) as f64) * p[dice.below(4) as usize].clone()
+        };
+        let place = [on(0, 3), on(0, 3), on(0, 3)];
+        let size = [on(1, 4), on(1, 4), on(1, 4)];
+        let name = format!("s{i}");
+        let solid = if dice.below(3) == 0 {
+            let [r, h, _] = size;
+            let quarter = [0.0, 0.5 * PI][dice.below(2) as usize];
+            cylinder(&name, r * var(0.5), h)?.moved([1.0, 0.0, 0.0], var(-quarter), place)
+        } else {
+            at(block(&name, size)?, place)
+        };
+        let op = [Op::Union, Op::Union, Op::Difference][dice.below(3) as usize];
+        part = Some(match part {
+            Some(a) => boolean(&a, &solid, op)?,
+            None => solid,
+        });
+    }
+    let turn = p[4].clone() * var(0.4);
+    let placed = part
+        .unwrap()
+        .moved([1.0, 2.0, 2.0], turn, [var(1.0), p[1].clone(), var(0.0)]);
+    Ok(placed)
+}
+
+fn values(s: &Solid) -> Result<[f64; 11]> {
+    let m = s.measure()?;
+    let mut all = vec![m.volume.value, m.area.value];
+    all.extend(m.centroid.iter().chain(&m.spread).map(|q| q.value));
+    Ok(all.try_into().unwrap())
+}
+
+/// The slope of rebuilt parts from here on, with an estimate of its error.
+fn rebuilt(seed: u64, way: &[f64], base: &[f64; 11]) -> Option<[[f64; 2]; 11]> {
+    let slope = |h: f64| -> Option<Vec<f64>> {
+        let mut v = vec![*base];
+        for k in 1..4 {
+            let x: Vec<Var> = way.iter().map(|w| var(1.0 + k as f64 * h * w)).collect();
+            v.push(values(&random(seed, &x).ok()?).ok()?);
+        }
+        let rule = [-11.0, 18.0, -9.0, 2.0];
+        let sum = |o: usize| (0..4).map(|k| rule[k] * v[k][o]).sum::<f64>();
+        Some((0..11).map(|o| sum(o) / (6.0 * h)).collect())
+    };
+    let (rough, fine) = (slope(2e-3)?, slope(5e-4)?);
+    Some(std::array::from_fn(|o| {
+        [fine[o], (fine[o] - rough[o]).abs()]
+    }))
+}
+
+/// Compare every rate with rebuilt parts, and tell what is wrong. Returns how
+/// many rates were right and how many were withheld though they seem to exist.
+fn check(seed: u64, wrong: &mut Vec<String>) -> Option<[usize; 2]> {
+    let part = random(seed, &Var::parameters(&[1.0; COUNT])).ok()?;
+    let m = part.measure().ok()?;
+    if part.kinks.is_empty() || part.faces.is_empty() {
+        return None;
+    }
+    let base = values(&part).unwrap();
+    let mut count = [0; 2];
+    let mut dice = Dice(seed);
+    let alone = |k: usize, s: f64| (0..COUNT).map(|i| if i == k { s } else { 0.0 }).collect();
+    let mut ways: Vec<Vec<f64>> = (0..COUNT)
+        .flat_map(|k| [alone(k, -1.0), alone(k, 1.0)])
+        .collect();
+    for _ in 0..3 {
+        ways.push((0..COUNT).map(|_| dice.below(5) as f64 - 2.0).collect());
+    }
+    for (w, way) in ways.iter().enumerate() {
+        let slope = part.slope(way).unwrap();
+        let sides = (w < 2 * COUNT).then(|| {
+            // Both ways to ask must give the same answer.
+            let all = [&m.volume, &m.area].into_iter().chain(&m.centroid);
+            let side = |q: &Quantity| {
+                let sides = q.sides.get(w / 2).unwrap_or(&[Some(0.0); 2]);
+                sides[w % 2].map(|x| x * way[w / 2])
+            };
+            all.chain(&m.spread).map(side).collect::<Vec<_>>()
+        });
+        let want = rebuilt(seed, way, &base);
+        for (o, got) in slope.iter().enumerate() {
+            let truth = want.map(|w| w[o]);
+            let tell = |what: &str| {
+                format!("seed {seed}, output {o}, way {way:?}: {what}, rebuilt {truth:?}")
+            };
+            if let Some(side) = sides.as_ref().map(|s| s[o]) {
+                let same = match (side, got) {
+                    (Some(a), Some(b)) => (a - b).abs() < 1e-8 * (1.0 + a.abs()),
+                    (a, b) => a == *b,
+                };
+                if !same {
+                    wrong.push(tell(&format!("side {side:?} but slope {got:?}")));
+                }
+            }
+            let Some([want, error]) = truth else {
+                continue;
+            };
+            let size = 1.0 + base[o].abs() + want.abs();
+            match got {
+                Some(got) => {
+                    let off = (got - want).abs();
+                    // Where a tangent contact opens, rebuilt slopes are off by
+                    // the root of the step. Halving that twice halves the error.
+                    let slow = (off - error).abs() < 0.1 * error;
+                    if off < 1e-4 * size + 2.0 * error && (error < 0.05 * size || slow) {
+                        count[0] += 1;
+                    } else {
+                        wrong.push(tell(&format!("slope {got}")));
+                    }
+                }
+                None if error < 1e-4 * size => count[1] += 1,
+                None => {}
+            }
+        }
+    }
+    Some(count)
+}
+
+/// Rebuilt parts never decide a rate. Here they check all of them.
+#[test]
+fn random_parts_agree_with_rebuilt_ones() {
+    let range = |name: &str, or: u64| std::env::var(name).map_or(or, |s| s.parse().unwrap());
+    let (from, to) = (range("FROM", 0), range("TO", 24));
+    let (mut total, mut wrong) = ([0; 3], vec![]);
+    for seed in from..to {
+        if let Some([right, withheld]) = check(seed, &mut wrong) {
+            total = [total[0] + 1, total[1] + right, total[2] + withheld];
+            if withheld > 0 {
+                println!("seed {seed}: {right} right, {withheld} withheld");
+            }
+        }
+    }
+    println!("parts, rates checked, withheld though they exist: {total:?}");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(total[0] * 3 > (to - from) as usize && total[1] > 30 * total[2]);
+}

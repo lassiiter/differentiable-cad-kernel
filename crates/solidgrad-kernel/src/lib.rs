@@ -5,12 +5,14 @@
 //! limits and its acceptance criteria are in `docs/architecture/new-core.md`.
 
 mod affine;
+mod approach;
 mod ball;
 mod blend;
 mod boolean;
 mod chart;
 mod curve;
 mod error;
+mod flush;
 mod intersect;
 mod loft;
 mod measure;
@@ -31,6 +33,7 @@ mod touch;
 mod vec3;
 
 pub use affine::Affine;
+pub use approach::Gap;
 pub use blend::Shape;
 pub use boolean::{boolean, Op};
 pub use curve::Curve;

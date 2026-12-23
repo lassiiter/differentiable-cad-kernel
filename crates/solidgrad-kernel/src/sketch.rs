@@ -481,6 +481,7 @@ pub fn extrude(
         faces: vec![],
         bounds: Bounds::empty(),
         kinks: vec![],
+        history: None,
     };
     let mut caps = [vec![], vec![]];
     for (r, ring) in clean.iter().enumerate() {

@@ -175,6 +175,7 @@ impl Solid {
             }
         }
         let mut out = self.clone();
+        out.history = None;
         // Moved surfaces, by the old one and the distance. Those that only
         // help to define an edge stand square to its faces and stay.
         let mut made: Vec<(usize, Var, usize)> = Vec::new();

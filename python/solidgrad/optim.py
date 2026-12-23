@@ -120,6 +120,9 @@ class TrustRegionAdam:
        overshooting steps bisect instead of diverging.
     4. Supports optional `extra_param_groups` (e.g. pose/joint/material tensors with
        independent LRs) and `mesh_dtype` (e.g. `float64` `theta` + `float32` `nvdiffrast` mesh).
+    5. Starts from shapes whose faces line up. The mesh has no gradient there, so it first
+       steps to the side with the lower loss, by a tenth of `lr` in one dimension. With
+       `leave_corners=False` it raises `DiffError` instead, and always with `initial_capture`.
     """
 
     def __init__(
@@ -139,6 +142,7 @@ class TrustRegionAdam:
         mesh_dtype: Optional[torch.dtype] = None,
         max_loss_ratio: Optional[float] = 2.5,
         extra_param_groups: Optional[Sequence[dict[str, Any]]] = None,
+        leave_corners: bool = True,
     ) -> None:
         self.program = program
         self.lr = lr
@@ -154,6 +158,53 @@ class TrustRegionAdam:
         self.mesh_dtype = mesh_dtype
         self.max_loss_ratio = max_loss_ratio
         self.extra_param_groups = list(extra_param_groups) if extra_param_groups else []
+        self.leave_corners = leave_corners
+
+    def _leave_corner(self, theta: torch.Tensor, loss_fn: Any) -> None:
+        """Move `theta` off a shape whose mesh has no gradient, in place."""
+        def look(t: torch.Tensor) -> Any:
+            return self.program.capture(
+                t, circle_segments=self.circle_segments, height_segments=self.height_segments,
+            )
+
+        start = theta.detach().clone()
+        corners = look(start).corners()
+        if not corners:
+            return
+        ways = []
+        for k in corners:
+            for sign in (1., -1.):
+                way = torch.zeros_like(start)
+                way[k] = sign
+                ways.append(way)
+        # One dimension alone may leave others lined up.
+        dice = torch.Generator().manual_seed(0)
+        for _ in range(4):
+            way = torch.zeros_like(start)
+            way[corners] = (2. * torch.rand(len(corners), generator=dice) - 1.).to(start)
+            ways += [way, -way]
+        best = None
+        for i, way in enumerate(ways):
+            if i == 2 * len(corners) and best is not None:
+                break
+            there = start + 0.1 * self.lr * way
+            clamp_bounds(there, self.bounds)
+            try:
+                cap = look(there)
+                cap.check_mesh_motion()
+                with torch.no_grad():
+                    loss = float(loss_fn(*self.program.forward(
+                        there, circle_segments=self.circle_segments,
+                        height_segments=self.height_segments, mesh_dtype=self.mesh_dtype,
+                        pre_captured=cap, retain_handle=True,
+                    )))
+            except _RECOVERABLE_CAD_ERRORS:
+                continue
+            if math.isfinite(loss) and (best is None or loss < best[0]):
+                best = (loss, there)
+        if best is not None:
+            with torch.no_grad():
+                theta.copy_(best[1])
 
     def optimize(
         self,
@@ -181,6 +232,8 @@ class TrustRegionAdam:
         check_layout = persistent or self.require_same_mesh_layout
         theta = theta0.detach().clone().requires_grad_(True)
         clamp_bounds(theta, self.bounds)
+        if self.leave_corners and not persistent:
+            self._leave_corner(theta, loss_fn)
         groups: list[dict[str, Any]] = [{"params": [theta], "lr": self.lr}]
         extra_tensors: list[torch.Tensor] = []
         for g in self.extra_param_groups:

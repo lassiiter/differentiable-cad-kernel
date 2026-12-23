@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use pyo3::create_exception;
-use pyo3::exceptions::PyException;
+use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use solidgrad_core::{Capture, CoreError, Program, TopoSig};
+use solidgrad_core::{Capture, CoreError, Program, ShapeChange, TopoSig, INTEGRALS};
 
 create_exception!(_solidgrad, SolidGradError, PyException);
 create_exception!(_solidgrad, TopologyChangedError, SolidGradError);
@@ -215,7 +215,7 @@ impl PyCapture {
         self.inner.plate_moments().map_err(core_err_to_py)
     }
 
-    fn plate_moments_jacobian(&self, py: Python<'_>) -> PyResult<Vec<[f64; 4]>> {
+    fn plate_moments_jacobian(&self, py: Python<'_>) -> PyResult<Vec<Vec<f64>>> {
         py.allow_threads(|| self.inner.plate_moments_jacobian())
             .map_err(core_err_to_py)
     }
@@ -229,9 +229,59 @@ impl PyCapture {
             .map_err(core_err_to_py)
     }
 
-    fn plate_inertia_jacobian(&self, py: Python<'_>) -> PyResult<Vec<[f64; 6]>> {
+    fn plate_inertia_jacobian(&self, py: Python<'_>) -> PyResult<Vec<Vec<f64>>> {
         py.allow_threads(|| self.inner.plate_inertia_jacobian())
             .map_err(core_err_to_py)
+    }
+
+    /// Volume, area, three first moments, then inertia about the centroid.
+    fn integrals(&self, py: Python<'_>) -> PyResult<[f64; INTEGRALS]> {
+        py.allow_threads(|| self.inner.integrals())
+            .map_err(core_err_to_py)
+    }
+
+    /// The derivatives of these `integrals`, one row per parameter.
+    fn integral_jacobian(&self, py: Python<'_>, wanted: Vec<usize>) -> PyResult<Vec<Vec<f64>>> {
+        if wanted.iter().any(|&o| o >= INTEGRALS) {
+            return Err(PyValueError::new_err("there are 11 integrals"));
+        }
+        py.allow_threads(|| self.inner.integral_jacobian(&wanted))
+            .map_err(core_err_to_py)
+    }
+
+    /// Per parameter, the rates of the `integrals` while it shrinks and while it
+    /// grows. `None` where there is no such rate or it is not known.
+    #[allow(clippy::type_complexity)]
+    fn integral_sides(&self, py: Python<'_>) -> PyResult<Vec<[[Option<f64>; INTEGRALS]; 2]>> {
+        py.allow_threads(|| self.inner.integral_sides())
+            .map_err(core_err_to_py)
+    }
+
+    /// The rates of the `integrals` as all parameters start to move together.
+    fn integral_slope(&self, py: Python<'_>, way: Vec<f64>) -> PyResult<[Option<f64>; INTEGRALS]> {
+        py.allow_threads(|| self.inner.integral_slope(&way))
+            .map_err(core_err_to_py)
+    }
+
+    /// The parameters that move the mesh at two rates, or none.
+    fn corners(&self) -> Vec<usize> {
+        self.inner.corners()
+    }
+
+    /// The nearest changes of shape: `(parameter, by, face, other face)`.
+    #[pyo3(signature = (located=false))]
+    fn shape_changes(
+        &self,
+        py: Python<'_>,
+        located: bool,
+    ) -> PyResult<Vec<(usize, f64, String, String)>> {
+        let found = py.allow_threads(|| self.inner.shape_changes(located));
+        let flat = |c: ShapeChange| {
+            let [a, b] = c.between;
+            (c.parameter, c.by, a, b)
+        };
+        let found = found.map_err(core_err_to_py)?;
+        Ok(found.into_iter().map(flat).collect())
     }
 
     /// Mass properties of the mesh: `(volume, mass, centroid, inertia_about_centroid)`.

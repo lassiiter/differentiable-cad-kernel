@@ -182,6 +182,7 @@ impl Solid {
             f.bounds = enclose(&f.bounds);
         }
         out.kinks = self.kinks.iter().map(Kink::clone).collect();
+        out.history = None;
         out.clear_poles()?;
         out.check()?;
         Ok(out)

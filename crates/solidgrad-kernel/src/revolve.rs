@@ -84,6 +84,7 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
         faces: vec![],
         bounds: Bounds::empty(),
         kinks: vec![],
+        history: None,
     };
     // The surface of each side, unless the side lies on the axis.
     let mut place: Vec<Option<usize>> = Vec::new();

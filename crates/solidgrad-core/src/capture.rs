@@ -4,7 +4,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
-use solidgrad_kernel::{self as kernel, Kind, Measure, Mesh, Quantity};
+use solidgrad_kernel::{self as kernel, Gap, Kind, Measure, Mesh, Quantity};
 
 use crate::error::{CoreError, TopoSig};
 use crate::evaluate::{build, Built, Part};
@@ -153,31 +153,39 @@ impl Capture {
     }
 
     fn check_param(&self, k: usize) -> Result<(), CoreError> {
-        let corner = self.built.kinks.contains(&k);
-        if !corner && !self.mesh.rates.undefined.contains(&k) {
-            return Ok(());
+        if self.corner(k) {
+            return Err(self.no_rate(k));
         }
-        let name = self
-            .program
-            .param_names()
-            .get(k)
-            .cloned()
-            .unwrap_or(k.to_string());
-        let part = self
-            .built
-            .part
-            .solid
-            .kinks
-            .iter()
-            .find(|q| q.parameter == k);
+        Ok(())
+    }
+
+    fn corner(&self, k: usize) -> bool {
+        self.built.kinks.contains(&k) || self.mesh.rates.undefined.contains(&k)
+    }
+
+    /// The parameters that move the mesh at two rates, or none.
+    pub fn corners(&self) -> Vec<usize> {
+        let used = self.program.used_params().iter().copied();
+        used.filter(|&k| self.corner(k)).collect()
+    }
+
+    fn no_rate(&self, k: usize) -> CoreError {
+        let kinks = &self.built.part.solid.kinks;
+        let part = kinks.iter().find(|q| q.parameter == k);
         let why = match part {
-            _ if corner => "an expression has a corner here".into(),
+            _ if self.built.kinks.contains(&k) => "an expression has a corner here".into(),
             Some(q) => format!("it parts {} and {}", q.between[0], q.between[1]),
             None => "a vertex would split".into(),
         };
-        Err(CoreError::Diff(format!(
+        let name = self.name(k);
+        CoreError::Diff(format!(
             "parameter {name} has no derivative at this shape, because {why}"
-        )))
+        ))
+    }
+
+    fn name(&self, k: usize) -> String {
+        let names = self.program.param_names();
+        names.get(k).cloned().unwrap_or(k.to_string())
     }
 
     pub fn mesh(&self) -> &Mesh {
@@ -285,30 +293,6 @@ impl Capture {
             .map_err(|e| CoreError::CadBuild(format!("measure: {e}")))
     }
 
-    /// One row per parameter of the rates of these quantities.
-    fn rows<const N: usize>(&self, q: [&Quantity; N]) -> Result<Vec<[f64; N]>, CoreError> {
-        let used = self.program.used_params();
-        (0..self.theta.len())
-            .map(|k| {
-                let mut row = [0.0; N];
-                if !used.contains(&k) {
-                    return Ok(row);
-                }
-                if self.built.kinks.contains(&k) {
-                    self.check_param(k)?;
-                }
-                for (r, q) in row.iter_mut().zip(q) {
-                    match q.gradient.get(k) {
-                        Some(Some(g)) => *r = *g,
-                        Some(None) => self.check_param(k)?,
-                        None => {}
-                    }
-                }
-                Ok(row)
-            })
-            .collect()
-    }
-
     /// Exact volume and first moments.
     pub fn plate_moments(&self) -> Result<[f64; 4], CoreError> {
         let m = self.measure()?;
@@ -317,16 +301,8 @@ impl Capture {
         Ok([v, x, y, z])
     }
 
-    pub fn plate_moments_jacobian(&self) -> Result<Vec<[f64; 4]>, CoreError> {
-        let m = self.measure()?;
-        let [x, y, z] = &m.centroid;
-        let mut rows = self.rows([&m.volume, x, y, z])?;
-        for r in &mut rows {
-            for i in 0..3 {
-                r[1 + i] = m.volume.value * r[1 + i] + r[0] * m.centroid[i].value;
-            }
-        }
-        Ok(rows)
+    pub fn plate_moments_jacobian(&self) -> Result<Vec<Vec<f64>>, CoreError> {
+        self.integral_jacobian(&[0, 2, 3, 4])
     }
 
     /// Exact inertia about the centroid: xx, yy, zz, xy, xz, yz.
@@ -334,16 +310,15 @@ impl Capture {
         Ok(inertia(self.measure()?.spread.each_ref().map(|q| q.value)))
     }
 
-    pub fn plate_inertia_jacobian(&self) -> Result<Vec<[f64; 6]>, CoreError> {
-        let rows = self.rows(self.measure()?.spread.each_ref())?;
-        Ok(rows.into_iter().map(inertia).collect())
+    pub fn plate_inertia_jacobian(&self) -> Result<Vec<Vec<f64>>, CoreError> {
+        self.integral_jacobian(&[5, 6, 7, 8, 9, 10])
     }
 
     pub fn plate_inertia_pullback(&self, weights: [f64; 6]) -> Result<Vec<f64>, CoreError> {
         if !weights.iter().all(|x| x.is_finite()) {
             return Err(CoreError::NonFiniteValue("inertia load".into()));
         }
-        let sum = |r: [f64; 6]| r.iter().zip(&weights).map(|(a, b)| a * b).sum();
+        let sum = |r: Vec<f64>| r.iter().zip(&weights).map(|(a, b)| a * b).sum();
         Ok(self
             .plate_inertia_jacobian()?
             .into_iter()
@@ -351,9 +326,224 @@ impl Capture {
             .collect())
     }
 
+    /// Volume, area, first moments, then inertia about the centroid.
+    pub fn integrals(&self) -> Result<Row, CoreError> {
+        let m = self.measure()?;
+        let [v, x, y, z] = self.plate_moments()?;
+        let i = self.plate_inertia()?;
+        let head = [v, m.area.value, x, y, z];
+        Ok(std::array::from_fn(
+            |o| {
+                if o < 5 {
+                    head[o]
+                } else {
+                    i[o - 5]
+                }
+            },
+        ))
+    }
+
+    /// The rate of each of the `integrals` while each parameter shrinks, and
+    /// while it grows. Both are its derivative where it has one. `None` where
+    /// there is no such rate, or the core cannot tell.
+    pub fn integral_sides(&self) -> Result<Vec<[Slopes; 2]>, CoreError> {
+        let m = self.measure()?;
+        let all = outputs(m);
+        let used = self.program.used_params();
+        let row = |k: usize, side: usize| {
+            if !used.contains(&k) {
+                return [Some(0.0); INTEGRALS];
+            }
+            if self.built.kinks.contains(&k) {
+                return [None; INTEGRALS];
+            }
+            let rate = |q: &Quantity| q.sides.get(k).map_or(Some(0.0), |s| s[side]);
+            chained(m, all.map(rate))
+        };
+        Ok((0..self.theta.len())
+            .map(|k| [row(k, 0), row(k, 1)])
+            .collect())
+    }
+
+    /// One row per parameter of the derivatives of these `integrals`. Refused
+    /// where one has none.
+    pub fn integral_jacobian(&self, wanted: &[usize]) -> Result<Vec<Vec<f64>>, CoreError> {
+        let one = |k: usize, [down, up]: &[Slopes; 2], o: usize| match (down[o], up[o]) {
+            (Some(a), Some(b)) if a == b => Ok(a),
+            _ => Err(self.no_rate(k)),
+        };
+        let sides = self.integral_sides()?;
+        let row = |(k, s)| wanted.iter().map(|&o| one(k, s, o)).collect();
+        sides.iter().enumerate().map(row).collect()
+    }
+
+    /// How fast each of the `integrals` starts to change when all parameters
+    /// move at once at the rates `way`. Where faces line up this differs from
+    /// the sum of what each does alone.
+    pub fn integral_slope(&self, way: &[f64]) -> Result<Slopes, CoreError> {
+        if way.len() != self.theta.len() {
+            return Err(CoreError::ParamCountMismatch {
+                expected: self.theta.len(),
+                got: way.len(),
+            });
+        }
+        if !way.iter().all(|w| w.is_finite()) {
+            return Err(CoreError::NonFiniteValue("direction".into()));
+        }
+        if self.built.kinks.iter().any(|&k| way[k] != 0.0) {
+            return Ok([None; INTEGRALS]);
+        }
+        let part = &self.built.part;
+        let mut slope = part
+            .solid
+            .slope(way)
+            .map_err(|e| CoreError::CadBuild(format!("measure: {e}")))?;
+        for (s, x) in slope[2..5].iter_mut().zip(&part.at) {
+            let drift: f64 = x.d.iter().zip(way).map(|(d, w)| d * w).sum();
+            *s = s.map(|s| s + drift);
+        }
+        Ok(chained(self.measure()?, slope))
+    }
+
+    /// The nearest change of shape when each parameter shrinks or grows alone,
+    /// as far as faces of this part come together or edges run out. Distances
+    /// are estimated from rates here. `located` looks for the exact place by
+    /// building the part on the way.
+    pub fn shape_changes(&self, located: bool) -> Result<Vec<ShapeChange>, CoreError> {
+        let solid = &self.built.part.solid;
+        let gaps = self.gaps()?;
+        let mut out = Vec::new();
+        for &k in self.program.used_params() {
+            if let Some(q) = solid.kinks.iter().find(|q| q.parameter == k) {
+                out.push(ShapeChange {
+                    parameter: k,
+                    by: 0.0,
+                    between: q.between.clone(),
+                });
+                continue;
+            }
+            for way in [-1.0, 1.0] {
+                let Some(mut next) = nearest(&gaps, k, way) else {
+                    continue;
+                };
+                if located {
+                    match self.locate_change(next) {
+                        Some(found) => next = found,
+                        None => continue,
+                    }
+                }
+                out.push(next);
+            }
+        }
+        Ok(out)
+    }
+
+    fn gaps(&self) -> Result<Vec<Gap>, CoreError> {
+        let gaps = self.built.part.solid.gaps();
+        gaps.map_err(|e| CoreError::CadBuild(format!("gaps: {e}")))
+    }
+
+    /// Close in on a change of shape. `None` if the shape stays the same as far
+    /// as the search goes.
+    fn locate_change(&self, first: ShapeChange) -> Option<ShapeChange> {
+        let (k, way) = (first.parameter, first.by.signum());
+        let unit = self.built.part.solid.bounds.diagonal();
+        // The part at a distance, unless its shape is another or it cannot be
+        // built, as when two faces almost touch.
+        let same = |x: f64| {
+            let mut theta = self.theta.clone();
+            theta[k] += way * x;
+            let there = build(&self.program, &theta).ok()?;
+            (signature(&there) == self.signature).then_some(there)
+        };
+        let (mut near, mut far) = (0.0, f64::INFINITY);
+        let (mut goal, mut between) = (first.by.abs(), first.between);
+        for _ in 0..30 {
+            // Look again from most of the way there.
+            let x = near + 0.9 * (goal.min(far) - near);
+            let Some(there) = same(x) else {
+                far = x;
+                goal = goal.min(x);
+                if far - near < 1e-6 * unit {
+                    break;
+                }
+                continue;
+            };
+            near = x;
+            let gaps = there.part.solid.gaps().ok()?;
+            let next = nearest(&gaps, k, way)?;
+            let moved = near + next.by.abs() - goal;
+            goal = near + next.by.abs();
+            between = next.between;
+            if moved.abs() < 1e-9 * unit || goal - near < 1e-6 * unit {
+                let past = goal + 1e-4 * unit;
+                if same(past).is_none() {
+                    break;
+                }
+                // It passed without a change, so look for the one after it.
+                near = past;
+            }
+        }
+        Some(ShapeChange {
+            parameter: k,
+            by: way * goal,
+            between,
+        })
+    }
+
     pub fn export_step_bytes(&self) -> Result<Vec<u8>, CoreError> {
         step(&self.built.part)
     }
+}
+
+/// Where moving one parameter alone changes which faces and edges a part has.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapeChange {
+    pub parameter: usize,
+    /// How far the parameter can move until then, with its sign. Zero if any
+    /// move changes the shape.
+    pub by: f64,
+    /// The faces that meet there.
+    pub between: [String; 2],
+}
+
+/// The gap that a parameter closes first when it moves one way.
+fn nearest(gaps: &[Gap], k: usize, way: f64) -> Option<ShapeChange> {
+    let left = gaps.iter().filter_map(|g| {
+        let rate = way * g.rates.get(k)?;
+        // Slower than this is rounding.
+        (rate < -1e-9).then(|| (g.size / -rate, g))
+    });
+    let (by, gap) = left.min_by(|a, b| a.0.total_cmp(&b.0))?;
+    Some(ShapeChange {
+        parameter: k,
+        by: way * by,
+        between: gap.between.clone(),
+    })
+}
+
+/// How many quantities `integrals` has.
+pub const INTEGRALS: usize = 11;
+pub type Row = [f64; INTEGRALS];
+pub type Slopes = [Option<f64>; INTEGRALS];
+
+/// The kernel's quantities: volume, area, centroid and second moments.
+fn outputs(m: &Measure) -> [&Quantity; INTEGRALS] {
+    let [x, y, z] = &m.centroid;
+    let [a, b, c, d, e, f] = &m.spread;
+    [&m.volume, &m.area, x, y, z, a, b, c, d, e, f]
+}
+
+/// Rates of the `integrals` from rates of the kernel's quantities.
+fn chained(m: &Measure, r: Slopes) -> Slopes {
+    let moment = |i: usize| Some(m.volume.value * r[2 + i]? + r[0]? * m.centroid[i].value);
+    let spread: Option<Vec<f64>> = r[5..].iter().copied().collect();
+    let turned = spread.map(|s| inertia(std::array::from_fn(|i| s[i])));
+    std::array::from_fn(|o| match o {
+        0 | 1 => r[o],
+        2..=4 => moment(o - 2),
+        _ => turned.map(|t| t[o - 5]),
+    })
 }
 
 /// Inertia from second moments given as xx, yy, zz, xy, xz, yz.

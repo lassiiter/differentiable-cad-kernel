@@ -7,6 +7,7 @@
 
 use crate::curve::{meet, Curve, Junction};
 use crate::error::{Error, Result};
+use crate::flush::{Contact, History, Notes, Spot};
 use crate::intersect::{crossings, intersect_where, Bound, Path};
 use crate::primitive::CURVE_TOL;
 use crate::solid::{Coedge, Edge, Face, Kink, Place, Solid, SurfaceRecord, Tolerance, Vertex};
@@ -26,7 +27,7 @@ pub enum Op {
 }
 
 impl Op {
-    fn apply(self, a: bool, b: bool) -> bool {
+    pub(crate) fn apply(self, a: bool, b: bool) -> bool {
         match self {
             Op::Union => a || b,
             Op::Difference => a && !b,
@@ -40,14 +41,14 @@ type Side = (usize, bool);
 
 /// A face leaving the curve, seen in the plane across it.
 #[derive(Clone, Copy)]
-struct Ray {
-    angle: f64,
-    surface: usize,
+pub(crate) struct Ray {
+    pub angle: f64,
+    pub surface: usize,
     /// Direction into the face, and the outward normal.
     dir: P,
-    normal: P,
+    pub normal: P,
     /// Whether material lies on the side of increasing angle.
-    material_after: bool,
+    pub material_after: bool,
     /// Curvature towards increasing angle, to order tangent faces.
     bend: f64,
 }
@@ -71,22 +72,22 @@ impl Ray {
 }
 
 /// One solid around a point of a curve.
-struct Wedges {
-    rays: Vec<Ray>,
+pub(crate) struct Wedges {
+    pub rays: Vec<Ray>,
     /// The state when there are no rays.
-    full: bool,
+    pub full: bool,
 }
 
 /// A curve to examine, with the vertices found on it.
-struct Carrier {
-    on: [usize; 2],
-    curve: Arc<Curve>,
-    range: (f64, f64),
+pub(crate) struct Carrier {
+    pub on: [usize; 2],
+    pub curve: Arc<Curve>,
+    pub range: (f64, f64),
     /// Which faces it was made from, for a section curve.
-    section: Option<[usize; 2]>,
+    pub section: Option<[usize; 2]>,
     /// Whether those faces only touch there.
-    touching: bool,
-    marks: Vec<(f64, usize)>,
+    pub touching: bool,
+    pub marks: Vec<(f64, usize)>,
 }
 
 /// An edge of the result and the two faces that use it.
@@ -124,9 +125,16 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
             Op::Intersection => a.bounds.overlap(&b.bounds, 0.0).unwrap_or(a.bounds),
         },
         kinks,
+        history: None,
     };
+    let mut notes = Notes::default();
     for (on, p) in &pinches {
         note_pinch(&mut out, *on, p);
+        notes.spots.push(Spot {
+            at: *p,
+            tangent: true,
+            line: false,
+        });
     }
     for p in junctions {
         add_point(&mut points, p, tol)?;
@@ -146,7 +154,7 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
     for c in &mut carriers {
         mark(&input, c, &points, tol)?;
         for s in stretches(c, tol) {
-            examine(&input, op, c, s, &mut out, &mut pieces, tol)?;
+            examine(&input, op, c, s, &mut out, &mut pieces, &mut notes, tol)?;
         }
     }
     let mut pieces = join_smooth(&out, pieces, &points, vec![], tol)?;
@@ -165,6 +173,25 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
     }
     compact(&mut out);
     out.check()?;
+    for s in [a, b] {
+        notes.inherit(s);
+    }
+    note_uncovered(&mut out, &notes.contacts, tol)?;
+    if !out.kinks.is_empty() {
+        for v in &out.vertices {
+            let [a, b] = [0, 1].map(|i| out.surfaces[v.on[i]].shape.project(&v.p).normal);
+            if norm(&cross(&a, &b)) < 1e-6 {
+                notes.spots.push(Spot {
+                    at: v.p,
+                    tangent: true,
+                    line: false,
+                });
+            }
+        }
+    }
+    if !out.kinks.is_empty() || !notes.contacts.is_empty() {
+        out.history = Some(Arc::new(History::joined(op, a, b, notes)));
+    }
     Ok(out)
 }
 
@@ -301,7 +328,7 @@ fn parting(s: &Solid, a: usize, b: usize, same_way: bool, volume: bool) -> Resul
 }
 
 /// Add a vertex unless it is already there.
-fn add_point(points: &mut Vec<P>, p: P, tol: Tolerance) -> Result<()> {
+pub(crate) fn add_point(points: &mut Vec<P>, p: P, tol: Tolerance) -> Result<()> {
     for q in points.iter() {
         let d = dist(q, &p);
         if d <= tol.on {
@@ -328,61 +355,81 @@ fn pierce(input: &[Solid; 2], points: &mut Vec<P>, size: f64, tol: Tolerance) ->
                 a: sa,
                 b: sb,
             };
-            let ends = [this.sample(e, e.range.0)?.p, this.sample(e, e.range.1)?.p];
             for (i, f) in other.faces.iter().enumerate() {
                 let s = &other.surfaces[f.surface].shape;
                 if e.on.contains(&f.surface) || lies_in(&path, e.range, s, tol)? {
                     continue;
                 }
-                let range = clear_start(&path, e, s, tol)?;
-                'again: loop {
-                    for range in between_contacts(&path, range, s, &known, size, tol)? {
-                        for hit in crossings(&path, range, s, &f.bounds, size)? {
-                            let at = hit.at.p;
-                            // An edge may end on a face. That vertex is known already.
-                            let ending = ends.iter().any(|p| dist(p, &at) < 1e-5 * size);
-                            if !hit.clean && e.ends.is_some() && ending {
-                                continue;
-                            }
-                            // Two crossings with no more than rounding between them are
-                            // one contact.
-                            let slope = dot(&hit.at.tangent, &s.project(&at).normal);
-                            let dips = hit.clean && slope.abs() < 1e-2 && {
-                                let turn = graze(&path, hit.t, s, size)?;
-                                let deep = |t| Ok(s.project(&path.at(t)?.p).distance.abs());
-                                turn.map(deep).transpose()?.is_some_and(|d| d <= tol.on)
-                            };
-                            if hit.clean && !dips {
-                                if other.place_on_face(i, &at, tol)? != Place::Outside {
-                                    add_point(points, meet([sa, sb, s], at)?, tol)?;
-                                }
-                                continue;
-                            }
-                            let what = "an edge grazes a face";
-                            let Some(t) = graze(&path, hit.t, s, size)? else {
-                                return Err(Error::Touching { what, at });
-                            };
-                            let at = c.eval(sa, sb, t)?.p;
-                            if other.place_on_face(i, &at, tol)? == Place::Outside {
-                                continue;
-                            }
-                            // The path touches the face there and turns back.
-                            if s.project(&at).distance.abs() > tol.on
-                                || known.iter().any(|p| dist(p, &at) <= tol.on)
-                            {
-                                return Err(Error::Touching { what, at });
-                            }
-                            add_point(points, at, tol)?;
-                            known.push(at);
-                            continue 'again;
-                        }
-                    }
-                    break;
+                let holds = |p: &P| Ok(other.place_on_face(i, p, tol)? != Place::Outside);
+                for p in strikes(&path, e, s, &f.bounds, &mut known, size, tol, &holds)? {
+                    add_point(points, p, tol)?;
                 }
             }
         }
     }
     Ok(())
+}
+
+/// Where an edge crosses or grazes a surface, at points that the surface's face
+/// `holds`. Points where it grazes are added to those `known`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn strikes(
+    path: &Bound,
+    e: &Edge,
+    s: &Surface,
+    bounds: &Bounds,
+    known: &mut Vec<P>,
+    size: f64,
+    tol: Tolerance,
+    holds: &dyn Fn(&P) -> Result<bool>,
+) -> Result<Vec<P>> {
+    let mut points = Vec::new();
+    let ends = [path.at(e.range.0)?.p, path.at(e.range.1)?.p];
+    let range = clear_start(path, e, s, tol)?;
+    'again: loop {
+        for range in between_contacts(path, range, s, known, size, tol)? {
+            for hit in crossings(path, range, s, bounds, size)? {
+                let at = hit.at.p;
+                // An edge may end on a face. That vertex is known already.
+                let ending = ends.iter().any(|p| dist(p, &at) < 1e-5 * size);
+                if !hit.clean && e.ends.is_some() && ending {
+                    continue;
+                }
+                // Two crossings with no more than rounding between them are
+                // one contact.
+                let slope = dot(&hit.at.tangent, &s.project(&at).normal);
+                let dips = hit.clean && slope.abs() < 1e-2 && {
+                    let turn = graze(path, hit.t, s, size)?;
+                    let deep = |t| Ok(s.project(&path.at(t)?.p).distance.abs());
+                    turn.map(deep).transpose()?.is_some_and(|d| d <= tol.on)
+                };
+                if hit.clean && !dips {
+                    if holds(&at)? {
+                        points.push(meet([path.a, path.b, s], at)?);
+                    }
+                    continue;
+                }
+                let what = "an edge grazes a face";
+                let Some(t) = graze(path, hit.t, s, size)? else {
+                    return Err(Error::Touching { what, at });
+                };
+                let at = path.at(t)?.p;
+                if !holds(&at)? {
+                    continue;
+                }
+                // The path touches the face there and turns back.
+                if s.project(&at).distance.abs() > tol.on
+                    || known.iter().any(|p| dist(p, &at) <= tol.on)
+                {
+                    return Err(Error::Touching { what, at });
+                }
+                points.push(at);
+                known.push(at);
+                continue 'again;
+            }
+        }
+        return Ok(points);
+    }
 }
 
 /// Cut out the surroundings of known vertices where a path touches a surface
@@ -447,7 +494,12 @@ fn between_contacts(
 }
 
 /// Whether a whole path lies in a surface.
-fn lies_in(path: &Bound, range: (f64, f64), s: &Surface, tol: Tolerance) -> Result<bool> {
+pub(crate) fn lies_in(
+    path: &Bound,
+    range: (f64, f64),
+    s: &Surface,
+    tol: Tolerance,
+) -> Result<bool> {
     for k in [0.0, 0.13, 0.29, 0.41, 0.58, 0.77, 0.92, 1.0] {
         let t = range.0 + k * (range.1 - range.0);
         let p = path.curve.eval(path.a, path.b, t)?.p;
@@ -623,7 +675,7 @@ fn note_pinch(out: &mut Solid, on: [usize; 2], p: &P) {
 /// Existing edges along which two surfaces are tangent, with the distance
 /// within which the gap between the surfaces only grows. `lines` are contacts
 /// found so far where there is no edge.
-fn contacts(
+pub(crate) fn contacts(
     input: &[Solid; 2],
     lines: &[([usize; 2], Edge)],
     on: [usize; 2],
@@ -703,13 +755,13 @@ fn mark(input: &[Solid; 2], c: &mut Carrier, points: &[P], tol: Tolerance) -> Re
     Ok(())
 }
 
-struct Stretch {
-    range: (f64, f64),
-    ends: [Option<usize>; 2],
+pub(crate) struct Stretch {
+    pub range: (f64, f64),
+    pub ends: [Option<usize>; 2],
 }
 
 /// Stretches of a carrier between its vertices.
-fn stretches(c: &Carrier, tol: Tolerance) -> Vec<Stretch> {
+pub(crate) fn stretches(c: &Carrier, tol: Tolerance) -> Vec<Stretch> {
     let whole = c.curve.closed && c.range.1 - c.range.0 >= c.curve.length() * (1.0 - 1e-12);
     let m = &c.marks;
     if m.is_empty() {
@@ -763,6 +815,7 @@ fn examine(
     s: Stretch,
     out: &mut Solid,
     pieces: &mut Vec<Piece>,
+    notes: &mut Notes,
     tol: Tolerance,
 ) -> Result<()> {
     let edge = Edge {
@@ -793,7 +846,9 @@ fn examine(
             Ok(None) => return Ok(()),
             Ok(Some(w)) => {
                 let (p, t) = (&x.p, &x.tangent);
-                return record(input, op, edge, c.touching, s.ends, w, p, t, out, pieces);
+                return record(
+                    input, op, edge, c.touching, s.ends, w, p, t, out, pieces, notes,
+                );
             }
             Err(e @ Error::Touching { .. }) => last = e,
             Err(e) => return Err(e),
@@ -825,7 +880,7 @@ fn wedges_at(
     Ok(Some(out.map(Option::unwrap)))
 }
 
-fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> Result<Wedges> {
+pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> Result<Wedges> {
     let side = if t[0].abs() < 0.6 {
         [1.0, 0.0, 0.0]
     } else {
@@ -914,6 +969,7 @@ fn record(
     t: &P,
     out: &mut Solid,
     pieces: &mut Vec<Piece>,
+    notes: &mut Notes,
 ) -> Result<()> {
     // Bring directions just below a full turn next to those just above zero.
     for w in &mut w {
@@ -950,8 +1006,24 @@ fn record(
     }
     // Where just one of two touching surfaces runs on, rates exist. Else both or
     // neither do, and moving them opens or closes a gap with two sides at once.
-    if left.len() != 2 || !touching {
-        note_kinks(input, &edge, &rays, p, out);
+    let kinks = leaving(input, &edge, &rays, p);
+    if !kinks.is_empty() && (left.len() != 2 || !touching) {
+        add_kinks(out, &kinks);
+        notes.spots.push(Spot {
+            at: *p,
+            tangent: touching || left.len() != 2,
+            line: true,
+        });
+    } else if !kinks.is_empty() {
+        for k in [0.1, 0.3, 0.5, 0.7, 0.9] {
+            let t = edge.range.0 + k * (edge.range.1 - edge.range.0);
+            let at = input[0].sample(&edge, t)?.p;
+            notes.contacts.push(Contact {
+                at,
+                normal: input[0].surfaces[edge.on[0]].shape.project(&at).normal,
+                kinks: kinks.clone(),
+            });
+        }
     }
     if left.is_empty() {
         return Ok(());
@@ -1027,15 +1099,16 @@ fn piece(
     Ok(Piece { id, edge, uses })
 }
 
-/// A third surface through an edge makes area change differently in the two
-/// directions of any parameter that moves it off the edge.
-fn note_kinks(input: &[Solid; 2], edge: &Edge, rays: &[Ray], p: &P, out: &mut Solid) {
+/// The parameters that move some further surface off an edge that it runs
+/// through. Area then changes differently in their two directions.
+fn leaving(input: &[Solid; 2], edge: &Edge, rays: &[Ray], p: &P) -> Vec<Kink> {
     let mut others: Vec<usize> = rays.iter().map(|r| r.surface).collect();
     others.sort();
     others.dedup();
     others.retain(|s| !edge.on.contains(s));
+    let mut out: Vec<Kink> = Vec::new();
     if others.is_empty() {
-        return;
+        return out;
     }
     let table = &input[0];
     let [(na, ra), (nb, rb)] = edge.on.map(|s| table.normal_rate(s, p));
@@ -1046,17 +1119,46 @@ fn note_kinks(input: &[Solid; 2], edge: &Edge, rays: &[Ray], p: &P, out: &mut So
             let Some(w) = solve3(&[na, nb, t], [ra[k], rb[k], 0.0]) else {
                 continue;
             };
-            let known = out.kinks.iter().any(|q| q.parameter == k);
-            if !known && (dot(&n, &w) - r[k]).abs() > 1e-9 * (1.0 + norm(&w)) {
-                let between = [edge.on[0], s].map(|s| table.surfaces[s].name.clone());
-                out.kinks.push(Kink {
-                    parameter: k,
-                    volume: false,
-                    between,
-                });
+            let known = out.iter().any(|q| q.parameter == k);
+            if known || (dot(&n, &w) - r[k]).abs() <= 1e-9 * (1.0 + norm(&w)) {
+                continue;
+            }
+            out.push(Kink {
+                parameter: k,
+                volume: false,
+                between: [edge.on[0], s].map(|s| table.surfaces[s].name.clone()),
+            });
+        }
+    }
+    out
+}
+
+/// Take over kinks of parameters that have none yet.
+fn add_kinks(out: &mut Solid, more: &[Kink]) {
+    for k in more {
+        if !out.kinks.iter().any(|q| q.parameter == k.parameter) {
+            out.kinks.push(k.clone());
+        }
+    }
+}
+
+/// Where one of two touching surfaces runs on and the other ends behind it, all
+/// rates exist. They no longer do if a later face cuts through that line.
+fn note_uncovered(out: &mut Solid, contacts: &[Contact], tol: Tolerance) -> Result<()> {
+    for c in contacts {
+        for i in 0..out.edges.len() {
+            let e = &out.edges[i];
+            let flat = |s: &usize| {
+                let n = out.surfaces[*s].shape.project(&c.at).normal;
+                norm(&cross(&n, &c.normal)) < 1e-6
+            };
+            if !e.between.iter().all(flat) && out.nearest_on(e, &c.at, tol.on)?.is_some() {
+                add_kinks(out, &c.kinks);
+                break;
             }
         }
     }
+    Ok(())
 }
 
 impl Piece {

@@ -111,6 +111,26 @@ class _PlateInertia(torch.autograd.Function):
         return theta.new_tensor(ctx.handle.plate_inertia_pullback(grad.tolist())), None
 
 
+class _Integrals(torch.autograd.Function):
+    """All integrals, with rates only for those that a loss uses."""
+
+    @staticmethod
+    def forward(ctx, theta, handle):
+        ctx.handle = handle
+        ctx.save_for_backward(theta)
+        return theta.new_tensor(handle.integrals())
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad):
+        (theta,) = ctx.saved_tensors
+        used = grad.nonzero().flatten().tolist()
+        if not used:
+            return torch.zeros_like(theta), None
+        rates = theta.new_tensor(ctx.handle.integral_jacobian(used))
+        return rates.reshape(theta.numel(), len(used)) @ grad[used].to(theta), None
+
+
 class BRepDiffFunction(torch.autograd.Function):
     """Differentiable CAD op backed by the geometry core.
 

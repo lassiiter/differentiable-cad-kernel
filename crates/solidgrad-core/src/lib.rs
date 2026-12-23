@@ -9,7 +9,7 @@ pub mod mass;
 pub mod precision;
 pub mod program;
 
-pub use capture::{export_step_bytes, Capture, SurfaceCensus};
+pub use capture::{export_step_bytes, Capture, ShapeChange, SurfaceCensus, INTEGRALS};
 pub use error::{CoreError, TopoSig};
 pub use expr::Expr;
 pub use mass::MassProperties;

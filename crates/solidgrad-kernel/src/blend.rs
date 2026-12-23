@@ -1478,6 +1478,7 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
     }
 
     let mut out = solid.clone();
+    out.history = None;
     out.faces.clear();
     out.edges.clear();
     out.vertices.clear();

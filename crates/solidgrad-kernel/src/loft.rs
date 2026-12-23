@@ -173,6 +173,7 @@ pub fn loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool) -> Res
             faces: vec![],
             bounds,
             kinks: vec![],
+            history: None,
         },
         feature: feature.into(),
     };

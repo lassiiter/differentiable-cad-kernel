@@ -92,11 +92,12 @@ fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<Var>> {
             let ends = (all[1].0 - all[0].0).min(all[n - 1].0 - all[n - 2].0);
             0.1 * ends / (all[n - 1].0 - all[0].0)
         };
-        grid.margin = if old.closed {
+        let margin = if old.closed {
             strip(1)
         } else {
             strip(0).min(strip(1))
         };
+        grid.margin = [margin; 2];
         let samples: Vec<Vec<V3<Var>>> = grid
             .nodes(1)
             .iter()

@@ -10,6 +10,8 @@ use std::sync::Mutex;
 
 /// How far a surface continues past its edges, as a share of its extent.
 const MARGIN: f64 = 0.1;
+/// Even a surface that turns back at its very edge goes on this far.
+const LEAST_MARGIN: f64 = 1e-4;
 /// Pieces are divided until their normals fit in a cone this narrow (radians).
 const CONE: f64 = 0.15;
 /// Pieces are also divided until their tangents turn less than this in all.
@@ -29,8 +31,9 @@ pub struct Grid {
     /// Whether the surface returns to its start after a full turn of `u`. The
     /// first poles of each row are then repeated at its end.
     pub closed: bool,
-    /// How far the surface goes on past its open ends, as a share of its length.
-    pub margin: f64,
+    /// How far the surface goes on past its open ends, as a share of its length, in each
+    /// direction.
+    pub margin: [f64; 2],
 }
 
 /// Basis functions that are not zero at a parameter, with two derivatives.
@@ -53,7 +56,7 @@ impl Grid {
             degree,
             knots,
             closed: false,
-            margin: MARGIN,
+            margin: [MARGIN; 2],
         }
     }
 
@@ -68,7 +71,7 @@ impl Grid {
             degree: [degree; 2],
             knots,
             closed: false,
-            margin: MARGIN,
+            margin: [MARGIN; 2],
         }
     }
 
@@ -104,7 +107,7 @@ impl Grid {
             degree,
             knots: [full(0), full(1)],
             closed,
-            margin: MARGIN,
+            margin: [MARGIN; 2],
         }
     }
 
@@ -178,7 +181,7 @@ impl Grid {
             degree: [degree, 1],
             knots: [around.collect(), vec![0.0, 0.0, 1.0, 1.0]],
             closed: true,
-            margin: MARGIN,
+            margin: [MARGIN; 2],
         };
         let angles: Vec<f64> = (0..count + degree).map(|i| grid.greville(0, i)).collect();
         let start = grid.basis(0, 0.0);
@@ -249,8 +252,60 @@ impl Grid {
         if k == 0 && self.closed {
             return (a, b);
         }
-        let pad = |span: f64| (self.margin * (b - a)).min(2.0 * span);
+        let pad = |span: f64| (self.margin[k] * (b - a)).min(2.0 * span);
         (a - pad(breaks[1] - a), b + pad(b - breaks[n - 1]))
+    }
+
+    /// Whether `t` lies in the outer half of a margin, past an open end.
+    pub fn runs_out(&self, k: usize, t: f64) -> bool {
+        if k == 0 && self.closed {
+            return false;
+        }
+        let (breaks, (lo, hi)) = (self.breaks(k), self.reach(k));
+        let (a, b) = (breaks[0], breaks[breaks.len() - 1]);
+        t - lo < 0.5 * (a - lo) || hi - t < 0.5 * (hi - b)
+    }
+
+    /// The same grid with margins in which the surface with these poles still goes
+    /// forward. A curve that starts slowly, because its first poles lie close together,
+    /// turns back soon before its start. Its continuation would then cover the curve
+    /// itself, and a point there would have two places.
+    pub fn going_forward(mut self, poles: &[P]) -> Self {
+        let wide = self.count(0);
+        let at = |k: usize, line: usize, i: usize| match k {
+            0 => poles[line * wide + i],
+            _ => poles[i * wide + line],
+        };
+        for k in (0..2).filter(|k| *k == 1 || !self.closed) {
+            let lines = if k == 0 { self.count(1) } else { wide };
+            let way = |line: usize, t: f64| {
+                let (first, row) = self.row(k, t);
+                let terms = row.iter().enumerate();
+                terms.fold([0.0; 3], |sum, (i, w)| {
+                    along(&sum, w[1], &at(k, line, first + i))
+                })
+            };
+            let breaks = self.breaks(k);
+            let (a, b) = (breaks[0], breaks[breaks.len() - 1]);
+            let forward = |margin: f64| {
+                (0..lines).all(|line| {
+                    [(a, a - b), (b, b - a)].iter().all(|(end, out)| {
+                        let start = way(line, *end);
+                        let least = 0.25 * dot(&start, &start);
+                        (1..=8).all(|i| {
+                            let t = end + margin * out * i as f64 / 8.0;
+                            dot(&way(line, t), &start) >= least
+                        })
+                    })
+                })
+            };
+            let mut margin = self.margin[k];
+            while margin > LEAST_MARGIN && !forward(margin) {
+                margin *= 0.5;
+            }
+            self.margin[k] = margin;
+        }
+        self
     }
 
     /// Average knots. Poles placed evenly by these give an evenly spaced map.

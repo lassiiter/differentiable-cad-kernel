@@ -9,7 +9,7 @@ use crate::scalar::{Real, Var};
 use crate::sketch::{arc_edge, check_rings, direction, Frame, Point2, Ring, Side};
 use crate::solid::{Coedge, Edge, Kink, Solid, Vertex};
 use crate::spline::Grid;
-use crate::strand::Strand;
+use crate::strand::{values, Strand};
 use crate::surface::{Kind, Placement, Surface, IDENTITY};
 use crate::vec3::{cross, dot, sub, Bounds, V3};
 use std::f64::consts::{PI, TAU};
@@ -61,6 +61,7 @@ fn turned_spline(side: &Strand<2>) -> Surface<Var> {
             poles.push([far(t.cos()), far(t.sin()), z.clone()]);
         }
     }
+    let grid = grid.going_forward(&values(&poles));
     Surface::spline(Arc::new(grid), poles)
 }
 

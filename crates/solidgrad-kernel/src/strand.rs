@@ -10,7 +10,7 @@ use crate::scalar::{Real, Var};
 use crate::sketch::{Frame, Point2, Shape, Side, Spline};
 use crate::spline::Grid;
 use crate::surface::Surface;
-use crate::vec3::V3;
+use crate::vec3::{P, V3};
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
@@ -199,6 +199,10 @@ impl<const N: usize> Strand<N> {
             closed,
         }
     }
+}
+
+pub(crate) fn values(poles: &[V3<Var>]) -> Vec<P> {
+    poles.iter().map(|p| [0, 1, 2].map(|k| p[k].v)).collect()
 }
 
 fn line_grid(degree: usize, knots: &[(f64, usize)], closed: bool) -> Grid {
@@ -600,6 +604,7 @@ pub(crate) fn sheet(
         let n = row.len();
         poles.extend((0..n + again).map(|i| row[i % n].clone()));
     }
+    let grid = grid.going_forward(&values(&poles));
     Surface::spline(Arc::new(grid), poles)
 }
 

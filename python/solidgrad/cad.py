@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
 import torch
 
@@ -17,6 +17,7 @@ from .autograd import (
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
 from .section import Section, cut
+from .text import FontLike, Text, lettering
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
 
@@ -793,6 +794,45 @@ class Frame:
     def sketch(self) -> Sketch2D:
         """Start a fluent `Sketch2D` on this workplane."""
         return Sketch2D(self._model, origin=self.origin, x_dir=self.x_dir, y_dir=self.y_dir)
+
+    def text(
+        self,
+        text: str,
+        size: ScalarLike,
+        *,
+        font: FontLike,
+        x: ScalarLike = 0.0,
+        y: ScalarLike = 0.0,
+        halign: str = "start",
+        valign: str = "baseline",
+        spacing: float = 0.0,
+        leading: Optional[float] = None,
+        font_index: int = 0,
+        variations: Optional[Mapping[str, float]] = None,
+        features: Optional[Mapping[str, Any]] = None,
+    ) -> Text:
+        """Lay out `text` on this workplane with the outlines of a font file.
+
+        `font` is the path or the bytes of a TrueType or OpenType file. `size` is the
+        height of its em square, as a font size is on a page. `size`, `x` and `y` may
+        depend on parameters. The text may have several lines.
+
+        `halign` is "start" (where a line begins on a page), "left", "center" or "right"
+        of the drawn letters, line by line. `valign` is "baseline" (of the first line),
+        "bottom", "center" or "top" of all the drawn letters.
+
+        `spacing` is added between letters and `leading` is the distance between lines,
+        both as shares of `size`. `variations` sets the axes of a variable font, such as
+        `{"wght": 700}`, and `features` its OpenType features, such as `{"kern": False}`.
+        `font_index` picks a face from a font collection.
+
+        Call `.extrude(depth)` on the result for one solid with all the letters. Needs
+        `pip install 'solidgrad[text]'`.
+        """
+        return lettering(
+            self, text, size, font, x, y, halign, valign, spacing, leading, font_index,
+            variations, features,
+        )
 
     def extrude(
         self,

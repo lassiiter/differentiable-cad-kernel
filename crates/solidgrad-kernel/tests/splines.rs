@@ -63,6 +63,51 @@ fn a_bezier_side_encloses_its_exact_area() {
     }
 }
 
+#[test]
+fn a_curve_that_starts_slowly_can_be_meshed() {
+    // The shoulder of a printed letter. The first two poles of the last curve nearly
+    // agree, so it turns back soon before its start, where another curve ends.
+    let make = |p: &[Var]| {
+        let tip = [p[0].clone(), p[1].clone()];
+        let near = [p[0].clone() - c(0.01022), p[1].clone() - c(0.00068)];
+        let outline = vec![
+            Side::line(at(2.08896, 5.0)),
+            Side::line(at(3.66592, 5.0)),
+            Side::bezier(at(3.66592, 6.84032), vec![at(3.66592, 7.49568)]),
+            Side::bezier(at(3.51232, 7.77216), vec![[c(3.35872), p[1].clone()]]),
+            Side::bezier(tip, vec![near]),
+            Side::line(at(2.08896, 7.9872)),
+        ];
+        extrude("shoulder", &Frame::ground(), &[outline], &up(&c(2.0)))
+    };
+    let s = make(&Var::parameters(&[3.01056, 8.04864])).unwrap();
+    // A polygon through the ends, and two thirds of the triangle outside it for each curve.
+    let corners = [
+        [2.08896, 5.0],
+        [3.66592, 5.0],
+        [3.66592, 6.84032],
+        [3.51232, 7.77216],
+        [3.01056, 8.04864],
+        [2.08896, 7.9872],
+    ];
+    let poles = [
+        [3.66592, 7.49568],
+        [3.35872, 8.04864],
+        [3.01056 - 0.01022, 8.04864 - 0.00068],
+    ];
+    let turn = |a: [f64; 2], b: [f64; 2]| 0.5 * (a[0] * b[1] - a[1] * b[0]);
+    let mut area: f64 = (0..6).map(|i| turn(corners[i], corners[(i + 1) % 6])).sum();
+    for (i, q) in poles.iter().enumerate() {
+        let (a, b) = (corners[i + 2], corners[i + 3]);
+        area += 2.0 / 3.0 * (turn(a, *q) + turn(*q, b) + turn(b, a));
+    }
+    let volume = s.measure().unwrap().volume.value;
+    assert!((volume - 2.0 * area).abs() < 1e-9, "{volume} {area}");
+    for segments in [8, 24, 64] {
+        assert!(s.mesh(segments).unwrap().triangles.len() < 2000);
+    }
+}
+
 /// Points on an ellipse that `p` stretches unevenly.
 fn egg(p: &[Var], n: usize) -> Vec<Point2> {
     let point = |i: usize| {

@@ -562,13 +562,7 @@ impl Surface<f64> {
         }
         self.freeform().is_some_and(|(n, tree)| {
             let f = tree.foot(q);
-            [f.u, f.v].iter().enumerate().any(|(k, &t)| {
-                if k == 0 && n.grid.closed {
-                    return false;
-                }
-                let (lo, hi) = n.grid.reach(k);
-                (t - lo).min(hi - t) < 0.04 * (hi - lo)
-            })
+            n.grid.runs_out(0, f.u) || n.grid.runs_out(1, f.v)
         })
     }
 

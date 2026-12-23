@@ -158,7 +158,7 @@ They guided the work on the reader, so this is a regression test too.
 | No solids in them, or not a STEP file | 43 |
 
 These files hold 3,153 solids. 2,914 are read and 200 are refused because they are open sheets. The other 39 are
-refused for reasons that the [method](architecture/new-core.md#not-covered-yet) lists.
+refused for reasons that the [method](architecture/new-core.md#limitations) lists.
 
 Open CASCADE measured 2,720 of the solids too. Volume and area agree within 1e-6 for 2,662, and within 1% for another
 41. The other 17 come from three component files and one sample. There Open CASCADE's own numbers contradict each

@@ -120,9 +120,9 @@ and twelve have curved sketch sides or curved lofts.
 | Outcome | Parts |
 | --- | ---: |
 | Correct | 170 |
-| Close: Open CASCADE's fitted fillet differs by up to $10^{-5}$ | 5 |
+| Close: Open CASCADE's fitted fillet or bevel differs by up to $10^{-5}$ | 6 |
 | No comparable Open CASCADE result, checked by rebuilding | 11 |
-| Refused | 1 |
+| Refused | 0 |
 | Wrong | 0 |
 
 Three curved fillets are also checked by an integral that uses no CAD kernel, and it agrees with SolidGrad.

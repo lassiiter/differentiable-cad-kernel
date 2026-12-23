@@ -10,8 +10,8 @@ the evaluation and the [user guide](../guide.md) for the Python API.
 **Contents.** [Overview](#overview) · [Representation](#representation) ·
 [Error-bounded decisions](#error-bounded-decisions) · [Derivatives](#derivatives) ·
 [Boolean operations](#boolean-operations) · [Contact and one-sided derivatives](#contact-and-one-sided-derivatives) ·
-[Tolerances](#tolerances) · [Construction](#construction) · [Fillets and chamfers](#fillets-and-chamfers) ·
-[Reading STEP files](#reading-step-files) ·
+[Tolerances](#tolerances) · [Construction](#construction) · [Reading STEP files](#reading-step-files) ·
+[Fillets and chamfers](#fillets-and-chamfers) ·
 [Offsets, shells and draft](#offsets-shells-and-draft) · [Meshing](#meshing) · [Distances](#distances) ·
 [Python interface](#python-interface) · [Limitations](#limitations) · [References](#references)
 

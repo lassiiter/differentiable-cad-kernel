@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 use solidgrad_kernel::{self as kernel, Gap, Kind, Measure, Mesh, Quantity};
 
 use crate::error::{CoreError, TopoSig};
-use crate::evaluate::{build, Built, Part};
+use crate::evaluate::{build, plane, sum, Built, Part};
 use crate::mass::{mass_properties, MassProperties};
-use crate::program::Program;
+use crate::program::{PlaneSpec, Program};
 
 /// How many faces lie on each kind of surface.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,6 +51,21 @@ pub struct Capture {
     measure: OnceLock<Result<Measure, kernel::Error>>,
     build_ms: f64,
     capture_ms: f64,
+}
+
+/// Numbers of a `Cut`: its area, centroid, and the integrals of `xx`, `yy` and
+/// `xy` about the centroid in the plane's own directions.
+pub const CUT: usize = 7;
+
+/// Where a plane cuts the part.
+pub struct Cut {
+    pub values: [f64; CUT],
+    /// Their derivatives, a row for each parameter, or the reason for having none.
+    pub rates: Vec<Result<[f64; CUT], CoreError>>,
+    /// Closed lines around the area.
+    pub loops: Vec<Vec<[f64; 3]>>,
+    /// A point of the plane, its two directions and its normal.
+    pub frame: [[f64; 3]; 4],
 }
 
 impl Capture {
@@ -295,6 +310,57 @@ impl Capture {
         });
         m.as_ref()
             .map_err(|e| CoreError::CadBuild(format!("measure: {e}")))
+    }
+
+    /// Cut the part by a plane.
+    pub fn section(&self, at: &PlaneSpec, segments: usize) -> Result<Cut, CoreError> {
+        let (mut frame, kinks) = plane(&self.theta, at)?;
+        let part = &self.built.part;
+        frame.origin = sum(&frame.origin, &part.at, -1.0);
+        let cut = part.solid.section(&frame, segments);
+        let cut = cut.map_err(|e| CoreError::CadBuild(format!("section: {e}")))?;
+        let home = part.at.each_ref().map(|x| x.v);
+        let world = |p: [f64; 3]| -> [f64; 3] { std::array::from_fn(|i| p[i] + home[i]) };
+        let [cx, cy, cz] = &cut.centroid;
+        let [a, b, c] = &cut.spread;
+        let all = [&cut.area, cx, cy, cz, a, b, c];
+        let mut values = all.map(|q| q.value);
+        (0..3).for_each(|i| values[1 + i] += home[i]);
+        let row = |k: usize| {
+            let mut row = [0.0; CUT];
+            // Where nothing is cut there is no centroid.
+            let known = all.iter().enumerate().filter(|(_, q)| !q.value.is_nan());
+            for (o, q) in known {
+                let rate = q.gradient.get(k).copied().unwrap_or(Some(0.0));
+                match rate.filter(|_| !kinks.contains(&k) && !self.built.kinks.contains(&k)) {
+                    Some(r) => row[o] = r,
+                    None if part.solid.kinks.iter().any(|q| q.parameter == k) => {
+                        return Err(self.no_rate(k))
+                    }
+                    None => {
+                        let why = "the plane runs along an edge or touches a wall, \
+                                   or an expression has a corner here";
+                        return Err(CoreError::Diff(format!(
+                            "a section has no derivative in {}, because {why}",
+                            self.name(k)
+                        )));
+                    }
+                }
+            }
+            for i in 0..3 {
+                row[1 + i] += part.at[i].d.get(k).copied().unwrap_or(0.0);
+            }
+            Ok(row)
+        };
+        let lines = cut.loops.iter();
+        Ok(Cut {
+            values,
+            rates: (0..self.theta.len()).map(row).collect(),
+            loops: lines
+                .map(|l| l.iter().map(|p| world(*p)).collect())
+                .collect(),
+            frame: [world(cut.origin), cut.x, cut.y, cut.normal],
+        })
     }
 
     /// Exact volume and first moments.

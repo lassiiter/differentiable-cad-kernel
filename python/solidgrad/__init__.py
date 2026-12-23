@@ -33,6 +33,7 @@ from .expr import (
     sqrt,
     tan,
 )
+from .section import Section
 from .optim import OptimizeResult, StepRecord, TrustRegionAdam, clamp_bounds
 from .sim import (
     Assembly,
@@ -74,6 +75,7 @@ __all__ = [
     "OptimizeResult",
     "ParamSpec",
     "Program",
+    "Section",
     "ShapeChange",
     "Sketch2D",
     "SolidRef",

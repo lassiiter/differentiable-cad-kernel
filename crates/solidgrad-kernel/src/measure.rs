@@ -33,7 +33,7 @@ pub struct Quantity {
 }
 
 impl Quantity {
-    fn new(value: f64, gradient: Vec<Option<f64>>) -> Self {
+    pub(crate) fn new(value: f64, gradient: Vec<Option<f64>>) -> Self {
         Quantity {
             value,
             sides: gradient.iter().map(|g| [*g; 2]).collect(),

@@ -16,6 +16,7 @@ from .autograd import (
 )
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
+from .section import Section, cut
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
 
@@ -1135,7 +1136,9 @@ class Model:
             spec["fit"] = float(fit)
         spec_json = json.dumps(spec)
         rust_prog = _solidgrad.Program.from_json(spec_json)
-        return CompiledProgram(rust_prog, list(self._params), spec_json)
+        program = CompiledProgram(rust_prog, list(self._params), spec_json)
+        program._model = self
+        return program
 
     def compile_many(
         self, outputs: dict[str, SolidRef], *, fit: Optional[float] = None
@@ -1181,6 +1184,7 @@ class CompiledProgram:
         self._rust = rust_program
         self._params = params
         self._spec_json = spec_json
+        self._model: Any = None
 
     @property
     def num_params(self) -> int:
@@ -1351,6 +1355,36 @@ class CompiledProgram:
             expected_signature,
             bool(retain_for_grad),
         )
+
+    def section(
+        self,
+        theta: torch.Tensor,
+        *,
+        origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+        normal: Sequence[ScalarLike] = (0.0, 0.0, 1.0),
+        x_dir: Optional[Sequence[ScalarLike]] = None,
+        segments: int = 64,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> Section:
+        """Cut the part by the plane through `origin` with this `normal`.
+
+        Gives the exact area, centroid and second moments of the cut, all
+        differentiable, and its outline as points for drawing. The plane may use the
+        model's parameters, so that it can follow the part. `x_dir` sets the first
+        direction in the plane. `segments` is the number of points on a full circle.
+
+        A plane on which a face of the part lies raises `CadBuildError`, because the
+        area jumps there. Where a plane runs along an edge of the part the values
+        exist, and asking for a gradient raises `DiffError`.
+        """
+        if theta.ndim != 1 or theta.dtype not in (torch.float32, torch.float64):
+            raise TypeError("section requires a 1D float32 or float64 tensor")
+        if segments < 3:
+            raise ValueError("section needs at least 3 segments")
+        handle = _capture_for_forward(
+            theta, self._rust, 24, 2, None, pre_captured, torch.is_grad_enabled(),
+        )
+        return cut(handle, theta, origin, normal, x_dir, segments, self._model)
 
     def plate_moments(
         self,

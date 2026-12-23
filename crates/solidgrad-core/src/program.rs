@@ -547,6 +547,22 @@ impl NodeOp {
     }
 }
 
+/// A plane through a point, which may depend on a program's parameters.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PlaneSpec {
+    pub origin: [Expr; 3],
+    pub normal: [Expr; 3],
+    /// The first direction along the plane, if it matters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x_dir: Option<[Expr; 3]>,
+}
+
+impl PlaneSpec {
+    pub fn from_json(json: &str) -> Result<Self, CoreError> {
+        serde_json::from_str(json).map_err(|e| CoreError::InvalidSpec(e.to_string()))
+    }
+}
+
 /// JSON-serializable parametric CAD program specification.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProgramSpec {

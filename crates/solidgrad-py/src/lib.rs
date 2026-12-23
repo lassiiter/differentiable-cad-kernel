@@ -4,7 +4,7 @@ use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use solidgrad_core::{Capture, CoreError, Program, ShapeChange, TopoSig, INTEGRALS};
+use solidgrad_core::{Capture, CoreError, PlaneSpec, Program, ShapeChange, TopoSig, INTEGRALS};
 
 create_exception!(_solidgrad, SolidGradError, PyException);
 create_exception!(_solidgrad, TopologyChangedError, SolidGradError);
@@ -454,6 +454,34 @@ impl PyCapture {
             .allow_threads(|| self.inner.evaluate_frozen_normals_at(&theta))
             .map_err(core_err_to_py)?;
         Ok(f64_bytes(py, &rows))
+    }
+
+    /// Cut by a plane, given as JSON `{"origin", "normal", "x_dir"}` of expressions.
+    /// Returns the numbers of the section, a row of their derivatives for each
+    /// parameter or the reason for having none, its outline, and the plane's point,
+    /// two directions and normal.
+    #[allow(clippy::type_complexity)]
+    fn section(
+        &self,
+        py: Python<'_>,
+        plane_json: &str,
+        segments: usize,
+    ) -> PyResult<(
+        Vec<f64>,
+        Option<Vec<Vec<f64>>>,
+        Option<String>,
+        Vec<Vec<[f64; 3]>>,
+        [[f64; 3]; 4],
+    )> {
+        let plane = PlaneSpec::from_json(plane_json).map_err(core_err_to_py)?;
+        let cut = py.allow_threads(|| self.inner.section(&plane, segments));
+        let cut = cut.map_err(core_err_to_py)?;
+        let rates: Result<Vec<_>, _> = cut.rates.into_iter().collect();
+        let (rates, why) = match rates {
+            Ok(rows) => (Some(rows.iter().map(|r| r.to_vec()).collect()), None),
+            Err(e) => (None, Some(e.to_string())),
+        };
+        Ok((cut.values.to_vec(), rates, why, cut.loops, cut.frame))
     }
 
     /// Export exact B-rep solid to ISO 10303-21 STEP bytes.

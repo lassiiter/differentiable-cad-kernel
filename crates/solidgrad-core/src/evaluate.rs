@@ -14,7 +14,7 @@ use solidgrad_kernel::{
 use crate::error::CoreError;
 use crate::expr::Expr;
 use crate::program::{
-    EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, ProfileSpec, Program, SegmentSpec,
+    EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, PlaneSpec, ProfileSpec, Program, SegmentSpec,
 };
 
 type Vec3 = [Var; 3];
@@ -220,6 +220,47 @@ fn unit(v: &Vec3, what: &str) -> Result<Vec3, CoreError> {
     Ok(v.clone().map(|a| a / len.clone()))
 }
 
+/// The frame of a plane, and the parameters without a rate.
+/// Its first axis is `x` as far as that lies in the plane, or one that changes
+/// smoothly with the normal.
+pub(crate) fn plane(
+    theta: &[f64],
+    spec: &PlaneSpec,
+) -> Result<(Frame, BTreeSet<usize>), CoreError> {
+    let mut at = Values {
+        theta,
+        kinks: BTreeSet::new(),
+    };
+    let origin = at.vec3(&spec.origin)?;
+    let z = unit(&at.vec3(&spec.normal)?, "a plane's normal")?;
+    let turn = match &spec.x_dir {
+        None => facing(z, none()).turn,
+        Some(x) => {
+            let x = at.vec3(x)?;
+            let [a, b, c]: Vec3 = std::array::from_fn(|k| x[k].clone() * z[k].clone());
+            let up = a + b + c;
+            let flat = std::array::from_fn(|k| x[k].clone() - z[k].clone() * up.clone());
+            let x = unit(&flat, "a plane's first axis, seen along its normal,")?;
+            let y = cross(&z, &x);
+            std::array::from_fn(|i| [x[i].clone(), y[i].clone(), z[i].clone()])
+        }
+    };
+    let axis = |k: usize| std::array::from_fn(|i| turn[i][k].clone());
+    let frame = Frame {
+        origin,
+        x: axis(0),
+        y: axis(1),
+    };
+    Ok((frame, at.kinks))
+}
+
+fn cross(a: &Vec3, b: &Vec3) -> Vec3 {
+    std::array::from_fn(|i| {
+        let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+        a[j].clone() * b[k].clone() - a[k].clone() * b[j].clone()
+    })
+}
+
 fn radians(v: Var) -> Var {
     v * Var::from(PI / 180.0)
 }
@@ -236,12 +277,6 @@ fn facing(z: Vec3, by: Vec3) -> Placement {
     let k = (0..3)
         .min_by(|&a, &b| z[a].v.abs().total_cmp(&z[b].v.abs()))
         .unwrap();
-    let cross = |a: &Vec3, b: &Vec3| -> Vec3 {
-        std::array::from_fn(|i| {
-            let (j, k) = ((i + 1) % 3, (i + 2) % 3);
-            a[j].clone() * b[k].clone() - a[k].clone() * b[j].clone()
-        })
-    };
     let side: Vec3 = std::array::from_fn(|i| Var::from((i == k) as u8 as f64));
     let x = cross(&side, &z);
     let len = x
@@ -263,7 +298,7 @@ fn swing(origin: &Vec3, axis: &Vec3, angle: &Var) -> Placement {
         .then(&shift(origin.clone()))
 }
 
-fn sum(a: &Vec3, b: &Vec3, sign: f64) -> Vec3 {
+pub(crate) fn sum(a: &Vec3, b: &Vec3, sign: f64) -> Vec3 {
     std::array::from_fn(|k| a[k].clone() + b[k].clone() * Var::from(sign))
 }
 

@@ -82,6 +82,10 @@ class CaptureHandle:
         grad_normals_f64_bytes: Optional[bytes] = None,
         probe_h: float = 1e-6,
     ) -> tuple[list[float], tuple[float, float, float, float]]: ...
+    def section(self, plane_json: str, segments: int) -> tuple[
+        list[float], Optional[list[list[float]]], Optional[str],
+        list[list[list[float]]], list[list[float]],
+    ]: ...
     def forward_velocities_bytes(
         self, param_idx: int, probe_h: float = 1e-6
     ) -> bytes: ...

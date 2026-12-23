@@ -175,6 +175,20 @@ An offset moves every face along its normal and keeps the topology. Freeform fac
 are fitted again. An offset that would remove an edge is refused. A shell subtracts
 the inward offset, which reaches out through the open faces.
 
+Moved faces and draft angles work the same way: some faces get new surfaces, and edges
+and corners follow to where those meet. For a draft angle
+
+- a flat wall turns about its line on the neutral plane,
+- a round wall along the pull becomes a cone, and
+- any other wall becomes the surface of straight lines that all lean by the angle and
+  start on its curve in the neutral plane. It is fitted, and carries all rates.
+
+Then the solid is checked again. No edge may run into another face. A line across a face
+must go in and out by turns, which finds faces that were turned inside out and holes that
+left their face. Curved faces must not cross in a loop that meets no edge, and separate
+parts and cavities must stay on their side. The
+[guide](../guide.md#change-faces) shows how to use these tools.
+
 ## Construction
 
 Extrusions, revolves, lofts, pipes, helices and uneven scaling only place surfaces and
@@ -201,6 +215,18 @@ a gradient rule.
   exact, but the volume that it encloses has a rate that is off by about 1% at 48
   segments for a fillet, and by much more where a cut grazes a wall. Losses on volume,
   centroid or inertia should use the solid's own measurements.
+
+## Distances
+
+- Every distance is a shortest line between two features: faces, edges or corners. The
+  bounding box is the distance to planes beyond the part, and a wall is a line through the material.
+- A tree of mesh pieces gives the candidates, nearest first. Each piece carries an allowance for
+  how far the exact surface can be from it. The allowance is estimated, not proven.
+- Newton steps then make the line square to both exact surfaces, and it counts only if its ends
+  lie on the trimmed faces.
+- At a shortest line, sliding an end changes nothing to first order. So its rate is how fast
+  the two features move apart along it. If equally short lines have different rates, or the
+  length is zero, the rate is withheld.
 
 ## Python
 
@@ -234,6 +260,7 @@ rates withheld.
   corner in other ways than above, a radius larger than the wall it rolls on, and an offset that removes edges.
 - Opening a shell at a face that is rounded off already, and shells of parts whose
   corners are all chamfered.
+- Moved faces and draft angles that add or remove an edge, and draft angles on balls and rings.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
 - Reading STEP files.

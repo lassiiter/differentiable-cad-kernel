@@ -330,7 +330,9 @@ pub(crate) fn stop(table: &Solid, on: [usize; 2], at: &P, s: usize) -> Option<Su
         (f(p) - 8.0 * f(q) + 8.0 * f(r) - f(s)) / (12.0 * h)
     };
     let growth = slope(&|q| q.0);
-    if !parts(growth.abs(), bend, size) {
+    // The vertex is known, so the two may part slowly as long as they clearly do.
+    let strip = (2.0 * fit::now() * size / growth.abs()).sqrt();
+    if !parts(growth.abs(), bend, size) && strip > 0.01 * size {
         return None;
     }
     let side = if way[0].abs() < 0.6 {

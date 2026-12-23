@@ -838,7 +838,7 @@ impl<'a> Work<'a> {
                 let (found, met) = loop {
                     let seams = contacts(&input, &along, &lines, on, size, self.tol)?;
                     let matters = |c: &P, r: f64| {
-                        for (e, reach) in &seams {
+                        for (e, reach, _) in &seams {
                             let near = || input[0].nearest_on(e, c, reach - r);
                             if r < 0.5 * reach && near()?.is_some() {
                                 return Ok(Near::Known);
@@ -1328,7 +1328,7 @@ impl<'a> Work<'a> {
         let mut whole = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
             let place = leaf.locate(&x.p, self.tol)?;
-            let w = wedges(leaf, place, &x.p, &x.tangent, self.tol)?;
+            let w = wedges(leaf, place, &x.p, &x.tangent, None, self.tol)?;
             let bound = |r: &crate::boolean::Ray| {
                 let own = leaf.surfaces[r.surface].shape.project(&x.p).normal;
                 (first + r.surface, dot(&own, &r.normal).signum())

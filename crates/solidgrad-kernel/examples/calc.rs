@@ -22,6 +22,9 @@
 //! `between` and `betweenat` take a radius and a share between `0`, flat, and `1`, round.
 //! `shell` takes a point on each face to open, their number and the thickness.
 //! `offset` moves every face outwards by a distance.
+//! `draft` takes a point on each wall, their number, the height at which they
+//! stay and the angle in degrees from the z axis. `move` takes such points, their
+//! number and x y z.
 //! `shift` takes x y z, and `rotx`, `roty`, `rotz` take degrees. `union`, `cut`
 //! and `common` combine two solids.
 
@@ -238,6 +241,34 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                     .map(|p| solid.face_near(&p.clone().map(|v| v.v), None))
                     .collect::<Result<Vec<_>>>()?;
                 solid.shelled(&name, &t, &open)?
+            }
+            "draft" | "move" => {
+                let to = if word == "draft" {
+                    let [height, angle] = st.numbers();
+                    [height, angle, 0.0.into()]
+                } else {
+                    st.numbers()
+                };
+                let n = st.number().v as usize;
+                let on: Vec<[Var; 3]> = (0..n).map(|_| st.numbers()).collect();
+                let solid = st.solid();
+                let faces = on
+                    .iter()
+                    .map(|p| solid.face_near(&p.clone().map(|v| v.v), None))
+                    .collect::<Result<Vec<_>>>()?;
+                let up = [0.0, 0.0, 1.0].map(Var::from);
+                if word == "move" {
+                    let to = Placement::rotation(&up, &0.0.into(), to);
+                    solid.placed_faces(&name, &faces, &to)?
+                } else {
+                    let [height, angle, _] = to;
+                    let draft = Draft {
+                        pull: up,
+                        neutral: [0.0.into(), 0.0.into(), height],
+                        angle: angle * Var::from(std::f64::consts::PI / 180.0),
+                    };
+                    solid.drafted(&name, &faces, &draft)?
+                }
             }
             "offset" => {
                 let by = st.number();

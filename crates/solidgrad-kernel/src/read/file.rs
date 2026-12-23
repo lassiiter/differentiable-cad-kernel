@@ -370,8 +370,8 @@ fn decoded(t: &str) -> String {
         }
         let (letter, size) = if rest.starts_with("\\X\\") {
             (rest.get(3..5).and_then(code), 5)
-        } else if rest.starts_with("\\S\\") {
-            (rest[3..].chars().next().map(|c| c as u32 + 128), 4)
+        } else if let Some(after) = rest.strip_prefix("\\S\\") {
+            (after.chars().next().map(|c| c as u32 + 128), 4)
         } else {
             (None, 0)
         };

@@ -149,8 +149,7 @@ impl Space<'_> {
             covers.entry(*surface).or_default().extend(seen);
         }
         let mut owners: Vec<Vec<usize>> = vec![vec![]; out.wires.len()];
-        let mut count = 0;
-        for (surface, outward, mine, name) in faces {
+        for (face, (surface, outward, mine, name)) in faces.into_iter().enumerate() {
             let known = forms.get(&surface).and_then(|all| all.first()).copied();
             let (index, flipped) = match known {
                 Some(f) => f,
@@ -177,9 +176,8 @@ impl Space<'_> {
             }
             for (wire, way) in mine {
                 out.wires[wire].uses.push((side, way));
-                owners[wire].push(count);
+                owners[wire].push(face);
             }
-            count += 1;
         }
         if let Some(w) = out.wires.iter().find(|w| w.uses.len() != 2) {
             let what = "an edge is not shared by two faces, so the shell is not closed";

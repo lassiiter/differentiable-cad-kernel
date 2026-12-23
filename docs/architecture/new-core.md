@@ -30,7 +30,9 @@ core, and [`solidgrad-py`](../../crates/solidgrad-py/) connects it to Python.
   that are too far away, so it is closest on the whole surface and not only locally.
   Where that cannot be promised, the surface returns a lower bound on distance and
   says that its normal is unknown, and the caller looks closer. The surface
-  continues 10% past its edges, so that its neighbours cross it cleanly.
+  continues 10% past its edges, so that its neighbours cross it cleanly. Control points can have
+  weights. The normals are then bounded from tangents times the squared weight, which are again
+  polynomials.
 - **Edge.** The definition is "where surfaces A and B meet". The stored curve
   is a cubic Hermite approximation with a measured tolerance. Evaluating an edge
   starts from the stored curve and solves back onto both surfaces, so geometry
@@ -181,6 +183,28 @@ Extrusions, revolves, lofts, pipes, helices and uneven scaling only place surfac
 name the edges between them. Their dimensions carry derivatives, so none of them has
 a gradient rule.
 
+## Reading STEP files
+
+A STEP file stores faces, each with a surface and an outline of curves. The curves are only as
+exact as the program that wrote them, often 1e-3 to 1e-6 mm. The surfaces are taken as they are,
+and everything else is found again from them:
+
+- **Edges.** An edge is where the surfaces of its two faces meet. The file's curve only tells which
+  part of the crossing is meant. Seams, and edges between two faces on one surface, are dropped.
+  Where two faces are tangent, the curve gives a third surface that crosses both along the edge.
+- **Corners.** A corner is where three of the surfaces around it meet. Where these cross at
+  a small angle, a plane across the edge holds the corner near the file's point.
+- **Sides.** The outline of a face and its stated direction must agree on where the material is.
+  Files break this rule. If they disagree, the neighbours decide, and on a ball or a ring the stated
+  direction does.
+- **Tolerance.** Reading is tried with the usual tolerance first and then with looser ones, up to 5e-6 of the
+  part's size. A file whose surfaces miss each other by more is refused.
+- **Checks.** Every edge needs exactly two faces, and every solid must pass the same checks
+  as a built one. Each solid of a file is read or refused alone, with the number of the entity at fault.
+
+Units, assemblies, repeated parts and mirrored places are followed. A read solid carries no
+derivatives of its own. What is done to it does.
+
 ## Mesh
 
 - Edge points sit at equal fractions of an edge's length. Points inside a face are
@@ -227,7 +251,7 @@ rates withheld.
   refused. Most are a ring that touches a flat face along a circle or at an edge.
 - A fillet that has to roll from one wall onto the next, and equal pipes whose four
   fillets narrow to a point.
-- Freeform surfaces with weights or pinched sides, and two features that share one
+- Freeform surfaces with a side pinched to a point, and two features that share one
   freeform face. Curved loft sections.
 - Uneven scaling of balls, rings and cones with a tip.
 - Blends where more than three edges meet, blends of different sizes that share a
@@ -236,7 +260,8 @@ rates withheld.
   corners are all chamfered.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
-- Reading STEP files.
+- In STEP files: solids made of flat facets only, open sheets, freeform surfaces that are pinched or
+  that close both ways, and faces that touch along an edge at almost no angle.
 - Part of a turn of an arc that ends on its axis, and a cut exactly along the axis of a surface
   with poles.
 - Rates to either side where balls, rings or freeform faces lie on each other, and where

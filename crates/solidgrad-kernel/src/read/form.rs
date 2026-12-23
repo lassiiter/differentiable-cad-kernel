@@ -422,42 +422,14 @@ impl Net {
     fn clamped(mut self) -> Net {
         let p = self.degree[0];
         let n = self.count(0);
-        let [from, to] = [self.knots[0][p], self.knots[0][n]];
-        let ends = [&self.knots[0][..=p], &self.knots[0][n..]];
-        if ends[0].iter().all(|t| *t == from) && ends[1].iter().all(|t| *t == to) {
+        let knots = &self.knots[0];
+        if knots[0] == knots[p] && knots[n] == knots[n + p] {
             return self;
         }
-        let even = vec![1.0; self.poles.len()];
-        let weights = self.weights.as_ref().unwrap_or(&even);
-        let heavy = |(p, w): (&P, &f64)| [p[0] * w, p[1] * w, p[2] * w, *w];
-        let all: Vec<[f64; 4]> = self.poles.iter().zip(weights).map(heavy).collect();
-        let old = self.knots[0].clone();
-        let inside = old[p + 1..n].iter().filter(|t| **t > from && **t < to);
-        let mut knots = vec![from; p + 1];
-        knots.extend(inside);
-        knots.extend(vec![to; p + 1]);
-        let mut out: Vec<[f64; 4]> = vec![];
-        for row in all.chunks(n) {
-            for at in knots.windows(p + 2).take(knots.len() - p - 1) {
-                // De Boor's rule, with one of the new pole's own knots at each level.
-                let k = old.partition_point(|t| *t <= at[0]) - 1;
-                let mut d = row[k - p..=k].to_vec();
-                for r in 1..=p {
-                    for j in (r..=p).rev() {
-                        let i = k - p + j;
-                        let w = (at[r] - old[i]) / (old[i + p - r + 1] - old[i]);
-                        d[j] = [0, 1, 2, 3].map(|c| (1.0 - w) * d[j - 1][c] + w * d[j][c]);
-                    }
-                }
-                out.push(d[p]);
-            }
-        }
-        self.knots[0] = knots;
-        self.poles = out
-            .iter()
-            .map(|q| [q[0] / q[3], q[1] / q[3], q[2] / q[3]])
-            .collect();
-        self.weights = self.weights.map(|_| out.iter().map(|q| q[3]).collect());
+        let (grid, poles) = self.open().opened(&self.poles);
+        self.knots = grid.knots;
+        self.poles = poles;
+        self.weights = grid.weights.map(|w| w.to_vec());
         self
     }
 

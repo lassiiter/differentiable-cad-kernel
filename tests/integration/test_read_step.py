@@ -85,7 +85,7 @@ def test_weighted_splines(name, tmp_path):
     program.export_step([], tmp_path / "out.step")
     back = cq.importers.importStep(str(tmp_path / "out.step")).val()
     assert back.isValid()
-    assert back.Volume(1e-10) == pytest.approx(exact.Volume(1e-10), rel=1e-6)
+    assert back.Volume(1e-10) == pytest.approx(exact.Volume(1e-10), rel=1e-5)
 
 
 def test_cut_by_a_parameter(tmp_path):

@@ -287,6 +287,45 @@ impl Grid {
         out
     }
 
+    /// The same surface with poles where its rows begin and end, also if it is closed.
+    pub fn opened(&self, poles: &[P]) -> (Self, Vec<P>) {
+        let (p, n) = (self.degree[0], self.count(0));
+        let old = &self.knots[0];
+        let [from, to] = [old[p], old[n]];
+        let mut knots = vec![from; p + 1];
+        knots.extend(old[p + 1..n].iter().filter(|t| **t > from && **t < to));
+        knots.extend(vec![to; p + 1]);
+        let pull = |i: usize| self.weights.as_ref().map_or(1.0, |w| w[i]);
+        let heavy = |(i, q): (usize, &P)| [q[0] * pull(i), q[1] * pull(i), q[2] * pull(i), pull(i)];
+        let all: Vec<[f64; 4]> = poles.iter().enumerate().map(heavy).collect();
+        let mut made: Vec<[f64; 4]> = Vec::new();
+        for row in all.chunks(n) {
+            for at in knots.windows(p + 2) {
+                // De Boor's rule, with one of the new pole's own knots at each level.
+                let k = old.partition_point(|t| *t <= at[0]) - 1;
+                let mut d = row[k - p..=k].to_vec();
+                for r in 1..=p {
+                    for j in (r..=p).rev() {
+                        let i = k - p + j;
+                        let w = (at[r] - old[i]) / (old[i + p - r + 1] - old[i]);
+                        d[j] = std::array::from_fn(|c| (1.0 - w) * d[j - 1][c] + w * d[j][c]);
+                    }
+                }
+                made.push(d[p]);
+            }
+        }
+        let weights = made.iter().map(|q| q[3]).collect();
+        let out = Grid {
+            degree: self.degree,
+            knots: [knots, self.knots[1].clone()],
+            closed: false,
+            margin: self.margin,
+            weights: self.weights.as_ref().map(|_| Arc::new(weights)),
+        };
+        let point = |q: &[f64; 4]| [q[0] / q[3], q[1] / q[3], q[2] / q[3]];
+        (out, made.iter().map(point).collect())
+    }
+
     pub fn count(&self, k: usize) -> usize {
         self.knots[k].len() - self.degree[k] - 1
     }
@@ -1227,7 +1266,6 @@ mod tests {
         let tree = Tree::new(grid.clone(), poles.clone());
         let leaves = tree.pieces.iter().filter(|p| p.parts.is_none());
         let worst = leaves.map(|p| p.curvature).fold(0.0, f64::max);
-        println!("{} pieces, curvature {worst}", tree.pieces.len());
         assert!(worst >= 0.2 && worst < 0.5);
         for q in [[3.0, 2.0, 1.0], [4.0, 4.0, 2.5]] {
             let f = tree.foot(&q);

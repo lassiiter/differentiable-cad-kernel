@@ -272,7 +272,7 @@ pub fn plain_knots(e: &Entity, degree: usize, count: usize) -> ReadResult<Vec<f6
         Ok(all.map(|i| i as f64).collect())
     } else if is("QUASI_UNIFORM_") {
         Ok(all.map(inner).collect())
-    } else if is("BEZIER_") && degree > 0 && (count - 1) % degree == 0 {
+    } else if is("BEZIER_") && degree > 0 && (count - 1).is_multiple_of(degree) {
         let piece = |i: usize| (i.clamp(1, count) - 1) / degree;
         Ok(all.map(|i| piece(i) as f64).collect())
     } else {

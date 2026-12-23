@@ -1158,6 +1158,9 @@ impl Solid {
         let mut first: Option<(f64, bool)> = None;
         let mut count = 0;
         for (i, f) in self.faces.iter().enumerate() {
+            if !f.bounds.meets_ray(&ray.from, &ray.dir, tol.clear) {
+                continue;
+            }
             let s = &self.surfaces[f.surface].shape;
             for h in crossings(ray, (0.0, length), s, &f.bounds, length)? {
                 match self.place_on_face(i, &h.at.p, tol) {

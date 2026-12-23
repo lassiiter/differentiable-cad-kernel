@@ -14,7 +14,9 @@
 //! Nothing here is probed by building the solid again. Anything that does not
 //! add up is given up, and the rate stays withheld.
 
-use crate::boolean::{add_point, contacts, lies_in, stretches, strikes, wedges, Carrier, Op};
+use crate::boolean::{
+    add_point, contacts, lies_in, starting_on, stretches, strikes, wedges, Carrier, Op,
+};
 use crate::curve::Sample;
 use crate::error::{Error, Result};
 use crate::intersect::{intersect_where, Bound};
@@ -140,6 +142,59 @@ impl Tree {
     fn state(&self, leaves: &[bool]) -> bool {
         self.holds(&mut leaves.iter().copied())
     }
+
+    /// What is left to ask once the state of some leaves is known.
+    fn given(&self, leaves: &mut impl Iterator<Item = (usize, Option<bool>)>) -> Rest {
+        match self {
+            Tree::Leaf(_) => match leaves.next().unwrap() {
+                (_, Some(state)) => Rest::Known(state),
+                (leaf, None) => Rest::Leaf(leaf),
+            },
+            Tree::Node(op, [a, b]) => {
+                let (a, b) = (a.given(leaves), b.given(leaves));
+                let with = |x: &Rest, state: bool| match x {
+                    Rest::Known(x) => *x,
+                    _ => state,
+                };
+                let all = [(false, false), (false, true), (true, false), (true, true)];
+                let all = all.map(|(x, y)| op.apply(with(&a, x), with(&b, y)));
+                if all.iter().all(|x| *x == all[0]) {
+                    Rest::Known(all[0])
+                } else {
+                    match (&a, &b) {
+                        (_, Rest::Known(_)) => a,
+                        (Rest::Known(_), _) if *op != Op::Difference => b,
+                        _ => Rest::Node(*op, Box::new([a, b])),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A tree without the leaves whose state is known or does not matter.
+enum Rest {
+    Known(bool),
+    Leaf(usize),
+    Node(Op, Box<[Rest; 2]>),
+}
+
+impl Rest {
+    fn state(&self, leaf: &dyn Fn(usize) -> bool) -> bool {
+        match self {
+            Rest::Known(state) => *state,
+            Rest::Leaf(i) => leaf(*i),
+            Rest::Node(op, parts) => op.apply(parts[0].state(leaf), parts[1].state(leaf)),
+        }
+    }
+
+    fn leaves(&self, out: &mut Vec<usize>) {
+        match self {
+            Rest::Known(_) => {}
+            Rest::Leaf(i) => out.push(*i),
+            Rest::Node(_, parts) => parts.iter().for_each(|p| p.leaves(out)),
+        }
+    }
 }
 
 /// Where a leaf is beside a point of a shared surface.
@@ -191,11 +246,18 @@ struct Layers {
 }
 
 /// A leaf seen in the plane across a curve, by the surfaces that bound it there.
-enum Wedge {
-    Whole(bool),
-    /// With the sign of each surface's normal that points out, and whether the
-    /// leaf lies behind both surfaces, or behind any of them.
-    Behind(Vec<(usize, f64)>, bool),
+struct Wedge {
+    /// With the sign of each surface's normal that points out.
+    faces: Vec<(usize, f64)>,
+    /// Whether the leaf lies behind both surfaces, or behind any of them.
+    all: bool,
+}
+
+/// Everything around a curve that shapes the result there.
+struct Around {
+    /// The leaves that have a say, and how the result follows from them.
+    wedges: Vec<Wedge>,
+    rest: Rest,
 }
 
 struct Work<'a> {
@@ -380,11 +442,13 @@ impl<'a> Work<'a> {
         // What the result's own faces say, where nothing parts.
         let mut gains = vec![[0.0; OUTPUTS]; self.ways];
         let solved = |s: usize| mosaics.iter().any(|m| m.sheet == s);
-        for (i, s) in whole.surfaces.iter().enumerate() {
+        let driven = whole.surfaces.iter().map(|s| self.driven(s, ways));
+        let driven: Vec<Vec<Vec<f64>>> = driven.collect();
+        for (i, driven) in driven.iter().enumerate() {
             if on[i].is_some_and(solved) {
                 continue;
             }
-            for (row, rates) in sums.adjoint[i].iter().zip(self.driven(s, ways)) {
+            for (row, rates) in sums.adjoint[i].iter().zip(driven) {
                 for (g, rate) in gains.iter_mut().zip(rates) {
                     (0..OUTPUTS).for_each(|o| g[o] += rate * row[o]);
                 }
@@ -431,7 +495,7 @@ impl<'a> Work<'a> {
                 continue;
             }
             for (s, slide) in e.on.iter().zip(slides).filter(|_| kept) {
-                for (w, rates) in slide.iter().zip(self.driven(&whole.surfaces[*s], ways)) {
+                for (w, rates) in slide.iter().zip(&driven[*s]) {
                     gains.iter_mut().zip(rates).for_each(|(g, r)| g[1] += r * w);
                 }
             }
@@ -615,14 +679,11 @@ impl<'a> Work<'a> {
         if free.len() > 12 {
             return true;
         }
-        let mut leaves: Vec<bool> = fixed.iter().map(|f| f.unwrap_or(false)).collect();
-        let first = self.tree.state(&leaves);
-        (1..1usize << free.len()).any(|bits| {
-            for (k, &i) in free.iter().enumerate() {
-                leaves[i] = bits >> k & 1 == 1;
-            }
-            self.tree.state(&leaves) != first
-        })
+        let place = |i: usize| free.iter().position(|&f| f == i).unwrap_or(0);
+        let mut leaves = fixed.iter().enumerate().map(|(i, f)| (place(i), *f));
+        let rest = self.tree.given(&mut leaves);
+        let state = |bits: usize| rest.state(&|k| bits >> k & 1 == 1);
+        (1..1usize << free.len()).any(|bits| state(bits) != state(0))
     }
 
     /// Divide a sheet along every curve where a leaf changes. `area` is what the
@@ -735,8 +796,8 @@ impl<'a> Work<'a> {
             let [a, b] = e.on.map(|s| self.shape(s));
             let curve = &e.curve;
             let path = Bound { curve, a, b };
-            let near = |n: &crate::curve::Node| sheet.room.touches_ball(&n.p, self.size);
-            if !curve.nodes.iter().any(near) {
+            let bounds = curve.bounds(e.range);
+            if bounds.overlap(&wide, self.tol.clear).is_none() {
                 continue;
             }
             if lies_in(&path, e.range, shape, self.tol)? {
@@ -755,7 +816,7 @@ impl<'a> Work<'a> {
             ..self.table.clone()
         };
         let mut input = [self.table.clone(), empty];
-        let every: Vec<(usize, usize)> = (0..input[0].edges.len()).map(|e| (0, e)).collect();
+        let along = starting_on(&input, rep, self.tol);
         // Lines along which a face touches the sheet, where there is no edge.
         let mut lines: Vec<([usize; 2], Edge)> = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
@@ -769,7 +830,7 @@ impl<'a> Work<'a> {
                 let reach = wide.union(&room);
                 let other = self.shape(on[1]);
                 let (found, met) = loop {
-                    let seams = contacts(&input, &every, &lines, on, size, self.tol)?;
+                    let seams = contacts(&input, &along, &lines, on, size, self.tol)?;
                     let matters = |c: &P, r: f64| {
                         for (e, reach) in &seams {
                             let near = || input[0].nearest_on(e, c, reach - r);
@@ -1252,9 +1313,10 @@ impl<'a> Work<'a> {
         Ok(())
     }
 
-    /// Every leaf in the plane across a curve.
-    fn around(&self, x: &Sample) -> Result<Vec<Wedge>> {
-        let mut out = Vec::new();
+    /// The leaves in the plane across a curve.
+    fn around(&self, x: &Sample) -> Result<Around> {
+        let mut wedges_of = Vec::new();
+        let mut whole = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
             let place = leaf.locate(&x.p, self.tol)?;
             let w = wedges(leaf, place, &x.p, &x.tangent, self.tol)?;
@@ -1262,26 +1324,38 @@ impl<'a> Work<'a> {
                 let own = leaf.surfaces[r.surface].shape.project(&x.p).normal;
                 (first + r.surface, dot(&own, &r.normal).signum())
             };
-            out.push(match &w.rays[..] {
-                [] => Wedge::Whole(w.full),
-                [a, b] if a.surface == b.surface => Wedge::Behind(vec![bound(a)], true),
+            let wedge = match &w.rays[..] {
+                [] => None,
+                [a, b] if a.surface == b.surface => Some(Wedge {
+                    faces: vec![bound(a)],
+                    all: true,
+                }),
                 [a, b] if a.material_after != b.material_after => {
                     let (a, b) = if a.material_after { (a, b) } else { (b, a) };
                     let width = (b.angle - a.angle).rem_euclid(TAU);
                     if width.min(TAU - width) < 1e-5 {
                         return Err(LOST);
                     }
-                    Wedge::Behind(vec![bound(a), bound(b)], width < 0.5 * TAU)
+                    Some(Wedge {
+                        faces: vec![bound(a), bound(b)],
+                        all: width < 0.5 * TAU,
+                    })
                 }
                 _ => return Err(LOST),
-            });
+            };
+            whole.push((wedges_of.len(), wedge.is_none().then_some(w.full)));
+            wedges_of.extend(wedge);
         }
-        Ok(out)
+        let rest = self.tree.given(&mut whole.into_iter());
+        Ok(Around {
+            wedges: wedges_of,
+            rest,
+        })
     }
 
     /// How fast the outline of the result across a curve grows, for each way.
     /// Not a number where faces appear or vanish.
-    fn lengthening(&self, leaves: &[Wedge], x: &Sample) -> Vec<f64> {
+    fn lengthening(&self, around: &Around, x: &Sample) -> Vec<f64> {
         let one = |v: &P| {
             let side = [0, 1, 2].map(|i| (v[i].abs() < 0.6) as u8 as f64);
             unit(&cross(v, &side))
@@ -1290,11 +1364,10 @@ impl<'a> Work<'a> {
         let up = cross(&x.tangent, &right);
         // Lines, by leaf, with their normals and speeds.
         let mut lines: Vec<(usize, [f64; 2], Vec<f64>)> = Vec::new();
-        for (i, leaf) in leaves.iter().enumerate() {
-            let Wedge::Behind(faces, _) = leaf else {
-                continue;
-            };
-            for (s, sign) in faces {
+        let mut matter = Vec::new();
+        around.rest.leaves(&mut matter);
+        for i in matter {
+            for (s, sign) in &around.wedges[i].faces {
                 let (n, speeds) = self.speed(*s, &x.p);
                 let n = [&right, &up].map(|a| sign * dot(&n, a));
                 lines.push((i, n, speeds.iter().map(|v| sign * v).collect()));
@@ -1338,19 +1411,14 @@ impl<'a> Work<'a> {
                             0.0 => lines[i].1[0] * q[0] + lines[i].1[1] * q[1] < far(i),
                             way => way * side < 0.0,
                         };
-                        let holds = |(l, leaf): (usize, &Wedge)| match leaf {
-                            Wedge::Whole(full) => *full,
-                            Wedge::Behind(_, all) => {
-                                let mut mine = (0..lines.len()).filter(|&i| lines[i].0 == l);
-                                if *all {
-                                    mine.all(behind)
-                                } else {
-                                    mine.any(behind)
-                                }
+                        around.rest.state(&|l| {
+                            let mut mine = (0..lines.len()).filter(|&i| lines[i].0 == l);
+                            if around.wedges[l].all {
+                                mine.all(behind)
+                            } else {
+                                mine.any(behind)
                             }
-                        };
-                        let all: Vec<bool> = leaves.iter().enumerate().map(holds).collect();
-                        self.tree.state(&all)
+                        })
                     };
                     state(1.0) != state(-1.0)
                 };
@@ -1374,7 +1442,7 @@ impl<'a> Work<'a> {
         let still = outline(&|_| 0.0).1;
         (0..self.ways)
             .map(|k| {
-                let torn = leaves.iter().enumerate().any(|(l, _)| {
+                let torn = (0..around.wedges.len()).any(|l| {
                     let mine: Vec<_> = lines.iter().filter(|x| x.0 == l).collect();
                     matches!(mine[..], [a, b] if turn(&a.1, &b.1).abs() < 1e-7
                         && differ(a.2[k], b.2[k]))

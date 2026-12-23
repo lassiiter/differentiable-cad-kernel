@@ -832,7 +832,7 @@ fn note_pinch(out: &mut Solid, on: [usize; 2], p: &P) {
 }
 
 /// Edges of both solids that may start on a surface, in order.
-fn starting_on(input: &[Solid; 2], surface: usize, tol: Tolerance) -> Vec<Source> {
+pub(crate) fn starting_on(input: &[Solid; 2], surface: usize, tol: Tolerance) -> Vec<Source> {
     let s = &input[0].surfaces[surface].shape;
     let starts = |e: &Edge| {
         let (start, slack) = e.curve.roughly(e.range.0);

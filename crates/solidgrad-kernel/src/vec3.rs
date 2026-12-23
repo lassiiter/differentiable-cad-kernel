@@ -91,6 +91,23 @@ impl Bounds {
         let d: P = std::array::from_fn(|i| (self.lo[i] - p[i]).max(p[i] - self.hi[i]).max(0.0));
         norm(&d) <= r
     }
+    /// Whether a ray comes into the box grown by `pad`.
+    pub fn meets_ray(&self, from: &P, dir: &P, pad: f64) -> bool {
+        let (mut enter, mut leave) = (0.0_f64, f64::INFINITY);
+        for i in 0..3 {
+            let (lo, hi) = (self.lo[i] - pad - from[i], self.hi[i] + pad - from[i]);
+            if dir[i] == 0.0 {
+                if lo > 0.0 || hi < 0.0 {
+                    return false;
+                }
+                continue;
+            }
+            let (a, b) = (lo / dir[i], hi / dir[i]);
+            enter = enter.max(a.min(b));
+            leave = leave.min(a.max(b));
+        }
+        enter <= leave
+    }
     pub fn contains(&self, p: &P) -> bool {
         self.touches_ball(p, 0.0)
     }

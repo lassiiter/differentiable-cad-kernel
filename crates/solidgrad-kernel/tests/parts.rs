@@ -1760,3 +1760,76 @@ fn arcs_that_end_on_their_axis_turn_right() {
         }
     }
 }
+
+/// Towers beside the edge of a plate, at gaps so different that every fit is about as
+/// large as one of them. They are all taken as drawn, and only if a fit is allowed.
+#[test]
+fn small_gaps_can_be_taken_as_drawn() {
+    let make = || {
+        let shift = |x: f64, y: f64, z: f64| [x, y, z].map(Var::from);
+        let up = [0.0, 0.0, 1.0];
+        let size = |x: f64, y: f64, z: f64| [x, y, z].map(Var::from);
+        let mut all = block("plate", size(20.0, 20.0, 2.0))?;
+        for (i, gap) in [2e-9, 2e-8, 2e-7, 2e-6, 8e-6].iter().enumerate() {
+            let tower = block(&format!("tower{i}"), size(4.0, 2.0, 6.0))?;
+            let to = shift(30.0 * gap, 1.0 + 4.0 * i as f64, 2.0);
+            all = boolean(&all, &tower.moved(up, 0.0.into(), to), Op::Union)?;
+        }
+        Ok(all)
+    };
+    let refused: Result<Solid> = make();
+    assert!(refused.is_err());
+    let made = with_fit(5e-6, make).unwrap();
+    let volume = made.measure().unwrap().volume.value;
+    close(volume, 800.0 + 5.0 * 48.0, 1e-9, "towers");
+}
+
+/// A drawing with a region that encloses nothing.
+#[test]
+fn regions_without_area_are_dropped() {
+    let point = |x: f64, y: f64| Side {
+        start: [x.into(), y.into()],
+        arc: None,
+    };
+    let flat = vec![point(0.0, 0.0), point(4.0, 0.0)];
+    let square = vec![
+        point(0.0, 0.0),
+        point(4.0, 0.0),
+        point(4.0, 4.0),
+        point(0.0, 4.0),
+    ];
+    let left = align(&[vec![square], vec![flat]], 1e-6);
+    assert_eq!(left.iter().map(Vec::len).collect::<Vec<_>>(), [1, 0]);
+}
+
+/// Two plates with a wedge between them that closes at a line on either side, so that
+/// edges run back beside the ones that arrive there.
+#[test]
+fn a_wedge_between_plates_stays_open() {
+    let plate = |name: &str, at: &[[f64; 2]], height: f64| {
+        let side = |p: &[f64; 2]| Side {
+            start: p.map(Var::from),
+            arc: None,
+        };
+        let up = [0.0.into(), 0.0.into(), height.into()];
+        let sides = at.iter().map(side).collect();
+        extrude(name, &Frame::ground(), &[sides], &up).unwrap()
+    };
+    let low = [
+        [0.0, 0.0],
+        [10.0, 0.0],
+        [10.0, 5.0],
+        [6.0, 5.0],
+        [6.0, 5.05],
+        [0.0, 5.05],
+    ];
+    let high = [[10.0, 5.0], [10.0, 9.0], [6.0, 9.0], [6.0, 5.05]];
+    let both = boolean(
+        &plate("low", &low, 8.0),
+        &plate("high", &high, 2.0),
+        Op::Union,
+    );
+    let volume = both.unwrap().measure().unwrap().volume.value;
+    let exact = 8.0 * (50.0 + 6.0 * 0.05) + 2.0 * (4.0 * 4.0 - 0.5 * 4.0 * 0.05);
+    close(volume, exact, 1e-12, "plates with a wedge");
+}

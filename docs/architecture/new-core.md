@@ -457,6 +457,51 @@ The tests are `touching_rods_are_all_kept`, `nearly_equal_rods_unite`, `rounded_
 `walls_almost_in_line_can_share_an_edge`, `a_hole_can_touch_a_corner`,
 `a_hairline_overlap_is_a_contact` and `tests/modeling/test_fit.py`.
 
+## Results: real designs, second round
+
+The same 3,500 designs, same limit of 20 seconds a design, looser fit allowed:
+
+| Designs that build | Before | Now |
+| --- | --- | --- |
+| Known, random | 992 of 1,000 | 994 of 1,000 |
+| Known, complex | 493 of 500 | 497 of 500 |
+| Fresh, random | 992 of 1,000 | 996 of 1,000 |
+| Fresh, complex | 976 of 1,000 | 981 of 1,000 |
+| All of them together, in seconds | 545 | 196 |
+
+No design is lost. Of the 1,491 known ones, 1,474 match the reference to 1e-6 and 17 to 1e-3.
+Of the 1,977 fresh ones, 1,962 match Open CASCADE to 1e-6 and 11 to 1e-3. The other 4 were
+compared with rays in the first round. The fresh designs are no longer unseen. Without a
+looser fit 932 fresh random designs build, 4 more than before, and the other counts are the same.
+
+With the four half circles turned back that the data has the wrong way, 1,495 of the 1,500
+known designs build. The other five are near misses in several steps, two equal rods whose
+axes are 1e-4 apart in angle, and one that takes 28 seconds.
+
+- **Faster.** Faces and edges that cannot come near each other are no longer compared. How
+  fast the gap between two walls can change is bounded from the walls themselves.
+- **Near misses as drawn.** If no fit joins all the near misses of a part, `with_fit` takes
+  the ones that are further apart than the fit as they are drawn.
+- **Two wrong volumes, found by a test on another data set.** Neither
+  gave an error.
+  - An arc whose circle crosses the axis it is turned around was given the whole tube. The
+    volume could even be negative. The surface now ends at its poles, in volumes, areas,
+    rates, meshes and STEP files.
+  - A block joined to a part with a ring that bulges by more than half a turn counted the
+    ring twice.
+  - `measure` now refuses a solid that is inside out.
+- **STEP.** Such a surface is written as a turned arc, because Open CASCADE reads the
+  degenerate torus of STEP as a whole one. It read 42 of these parts back, whole, cut and
+  drilled, with the same volume.
+
+**Not covered:** part of a turn of an arc that ends on its axis, and a cut exactly along the
+axis of a surface with poles. Both are refused.
+
+The tests are `arcs_that_pass_their_axis_turn_right`, `arcs_that_end_on_their_axis_turn_right`,
+`a_block_joins_a_part_with_a_bulging_ring`, `small_gaps_can_be_taken_as_drawn`,
+`regions_without_area_are_dropped`, `a_wedge_between_plates_stays_open`,
+`pointed_balls_are_written_with_their_poles` and the pointed balls in `tests/mesh.rs`.
+
 ## Results: retiring the old core
 
 The 17 old Rust packages are gone. Python runs on `solidgrad-kernel` alone, through

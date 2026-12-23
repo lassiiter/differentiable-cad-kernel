@@ -62,6 +62,12 @@ const PARTS: &[(&str, &[f64])] = &[
     ("twice_rounded_corner", &[2.0]),
     ("corner_of_two_sizes", &[10.0, 4.0]),
     ("mitre_of_two_sizes", &[2.0, 1.5]),
+    ("pointed_ball", &[3.0, 0.0, 9.0, 360.0]),
+    ("pointed_ball", &[-3.0, 0.0, 9.0, 360.0]),
+    ("pointed_ball", &[3.0, 1.5, 9.0, 130.0]),
+    ("pointed_ball", &[-3.0, 1.5, 9.0, 250.0]),
+    ("drilled_pointed_ball", &[3.0, 9.0, 2.0]),
+    ("drilled_pointed_ball", &[-3.0, 9.0, 2.0]),
 ];
 
 /// `PARTS`, or those with `ONLY` in their name.
@@ -230,4 +236,17 @@ fn rates_match_building_again() {
             );
         }
     });
+}
+
+/// Other systems take the degenerate torus of STEP for a whole one, and have to be
+/// shown the poles.
+#[test]
+fn pointed_balls_are_written_with_their_poles() {
+    for distance in [3.0, -3.0] {
+        let values = [distance, 0.0, 9.0, 360.0].map(Var::from);
+        let text = build("pointed_ball", &values).unwrap().to_step().unwrap();
+        assert_eq!(text.matches("SURFACE_OF_REVOLUTION").count(), 1);
+        assert_eq!(text.matches("ORIENTED_EDGE").count(), 2);
+        assert!(!text.contains("TOROIDAL"));
+    }
 }

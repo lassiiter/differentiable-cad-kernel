@@ -208,6 +208,9 @@ impl Solid {
         let _fit = fit::at_least(self.fit);
         let sums = self.integrate()?;
         let mut out = self.finish(&sums);
+        if out.volume.value < 0.0 {
+            return Err(Error::Inconsistent("a solid is inside out"));
+        }
         self.add_sides(&sums, &mut out);
         Ok(out)
     }

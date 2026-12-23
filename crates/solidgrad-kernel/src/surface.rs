@@ -3,7 +3,7 @@
 use crate::error::{Error, Result};
 use crate::scalar::{Jet, Real, Var};
 use crate::spline::{Grid, Tree};
-use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, Bounds, P, V3};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::Arc;
 
@@ -519,7 +519,10 @@ impl Surface<f64> {
                 } else {
                     (1.0, 0.0)
                 };
-                let v = self.cut + (sv.atan2(cv) - self.cut).rem_euclid(TAU);
+                let v = match self.pole() {
+                    Some(pole) => sv.atan2(cv).clamp(-pole, pole),
+                    None => self.cut + (sv.atan2(cv) - self.cut).rem_euclid(TAU),
+                };
                 (j.atan2(i), v, d - self.b, [c * cv, s * cv, sv])
             }
             Kind::Helix => {
@@ -803,8 +806,39 @@ impl Surface<f64> {
         }
     }
 
+    /// The `v` at which a ring meets its own axis, if its tube is wider than its
+    /// hole. Such a ring runs from pole to pole like a ball. With a centre beyond
+    /// the axis it is the part near the axis, else the part away from it.
+    pub fn pole(&self) -> Option<f64> {
+        let meets = self.kind == Kind::Torus && self.a.abs() < self.b;
+        meets.then(|| (-self.a / self.b).acos())
+    }
+
+    /// The direction on a ball that stands for a point of a surface from pole to
+    /// pole. On a sphere it is the normal.
+    pub(crate) fn on_globe(&self, p: &P) -> P {
+        let Some(pole) = self.pole() else {
+            return unit(&sub(p, &self.origin));
+        };
+        let q = self.project(p);
+        let (sin, cos) = (q.v * FRAC_PI_2 / pole).sin_cos();
+        let (su, cu) = q.u.sin_cos();
+        let flat = along(&scale(&self.x, &(cos * cu)), cos * su, &self.y);
+        along(&flat, sin, &self.z)
+    }
+
+    /// The coordinates that a direction stands for, on a surface with poles
+    /// that is not a sphere.
+    pub(crate) fn off_globe(&self, dir: &P, pole: f64) -> [f64; 2] {
+        let [x, y, z] = [self.x, self.y, self.z].map(|w| dot(&w, dir));
+        [y.atan2(x), z.atan2(x.hypot(y)) * pole / FRAC_PI_2]
+    }
+
     /// Where integration in `v` starts, and the far end if `v` is bounded.
     pub fn v_range(&self) -> (f64, Option<f64>) {
+        if let Some(pole) = self.pole() {
+            return (-pole, Some(pole));
+        }
         match self.kind {
             Kind::Sphere => (-FRAC_PI_2, Some(FRAC_PI_2)),
             Kind::Torus | Kind::Helix => (self.cut, Some(self.cut + TAU)),
@@ -815,7 +849,7 @@ impl Surface<f64> {
 
     /// Whether `v` returns to its start.
     pub fn is_tube(&self) -> bool {
-        matches!(self.kind, Kind::Torus | Kind::Helix)
+        matches!(self.kind, Kind::Torus | Kind::Helix) && self.pole().is_none()
     }
 
     /// Whether every line along `v` is straight.

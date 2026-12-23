@@ -590,7 +590,7 @@ impl Solid {
                 *moved = self.clear_cut(i)?;
                 continue;
             }
-            if s.v_range().1.is_none() {
+            if s.kind != Kind::Sphere {
                 continue;
             }
             // Edge points as directions in the surface's own frame.

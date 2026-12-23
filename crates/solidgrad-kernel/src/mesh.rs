@@ -934,7 +934,8 @@ impl Builder<'_> {
             }
             loops.push(walk);
         }
-        if self.shape(f.surface).kind == Kind::Sphere {
+        let s = self.shape(f.surface);
+        if s.kind == Kind::Sphere || s.pole().is_some() {
             return self.ball(index, f, loops);
         }
         self.sheet(index, f, loops)
@@ -1357,14 +1358,14 @@ impl Builder<'_> {
         Err(Error::Inconsistent("a face needs too many triangles"))
     }
 
-    /// Mesh part of a sphere with evenly spread points that keep their
-    /// direction from the centre.
+    /// Mesh part of a sphere, or of a surface that runs from pole to pole like
+    /// one, with evenly spread points that keep their direction.
     fn ball(&mut self, index: usize, f: &Face, loops: Vec<Vec<usize>>) -> Result<()> {
         let s = self.shape(f.surface).clone();
         let mut points: Vec<usize> = loops.iter().flatten().copied().collect();
         let mut dirs: Vec<P> = points
             .iter()
-            .map(|&i| unit(&sub(&self.positions[i], &s.origin)))
+            .map(|&i| s.on_globe(&self.positions[i]))
             .collect();
         let edge_nodes = dirs.len();
         let mut sides = Vec::new();
@@ -1392,6 +1393,11 @@ impl Builder<'_> {
         let axes = [s.x, s.y, s.z];
         for i in 0..dirs.len() {
             let q = dirs[i];
+            if let Some(pole) = s.pole() {
+                let known = (i < edge_nodes).then(|| points[i]);
+                points[i] = self.between_poles(f, &q, pole, known);
+                continue;
+            }
             let mut fixed: [Terms; 3] = Default::default();
             if i >= edge_nodes {
                 // These points turn with the frame of the surface.
@@ -1442,6 +1448,46 @@ impl Builder<'_> {
         Ok(())
     }
 
+    /// Add the point that a direction stands for, unless it is known already,
+    /// and its normal. At a pole that is the mean of the normals around it.
+    fn between_poles(&mut self, f: &Face, dir: &P, pole: f64, known: Option<usize>) -> usize {
+        let on = f.surface;
+        let s = self.shape(on).clone();
+        let q = s.off_globe(dir, pole);
+        let point = known.unwrap_or_else(|| {
+            // The poles move apart as the shape changes, and the point with them.
+            let share = q[1] / pole / (s.b * s.b - s.a * s.a).sqrt();
+            let mut slide = Vec::new();
+            self.param(&mut slide, on, 12, share);
+            self.param(&mut slide, on, 13, -share * s.a / s.b);
+            let here = [&vec![], &slide].map(|t| self.tape.push(t));
+            let rate = self.carried(on, q, here);
+            self.point(s.point(q[0], q[1]), &rate)
+        });
+        let mut rate: [Terms; 3] = Default::default();
+        if pole - q[1].abs() < 1e-7 {
+            let way = f.sense * q[1].signum();
+            for (k, out) in rate.iter_mut().enumerate() {
+                self.param(out, on, 9 + k, way);
+            }
+            self.normals.push(scale(&s.z, &way));
+        } else {
+            let m = s.normal_motion(q[0], q[1]);
+            let [u, v] = self.unmap(on, point, q);
+            for (k, out) in rate.iter_mut().enumerate() {
+                out.push((u, f.sense * m.nu[k]));
+                out.push((v, f.sense * m.nv[k]));
+                for (p, r) in &m.rates {
+                    self.param(out, on, *p, f.sense * r[k]);
+                }
+            }
+            self.normals.push(scale(&m.n, &f.sense));
+        }
+        let at = self.tape.push3(&rate);
+        self.normal_rates.push(at);
+        point
+    }
+
     /// Spread points over a part of the unit sphere and connect them.
     fn scatter(
         &self,
@@ -1451,7 +1497,13 @@ impl Builder<'_> {
         sides: &[(usize, usize)],
     ) -> Result<Vec<[usize; 3]>> {
         let edge_nodes = dirs.len();
-        for q in crate::ball::spread(self.step) {
+        // Between poles that lie further apart than on a ball, points lie closer.
+        let far = s.pole().map(|pole| pole / FRAC_PI_2);
+        let poles = far.map_or(vec![], |_| vec![[0.0, 0.0, 1.0], [0.0, 0.0, -1.0]]);
+        let even = crate::ball::spread(self.step / far.unwrap_or(1.0).max(1.0));
+        let off = |q: &P| poles.is_empty() || norm(&[q[0], q[1], 0.0]) > 0.5 * self.step;
+        let spread = poles.iter().copied().chain(even.into_iter().filter(off));
+        for q in spread {
             // Spread in the surface's own frame, so that the mesh turns with it.
             let [a, b, c] = s.tilt.map(|w| dot(&w, &q));
             let q = along(&along(&scale(&s.x, &a), b, &s.y), c, &s.z);

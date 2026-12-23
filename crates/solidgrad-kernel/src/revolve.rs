@@ -403,7 +403,22 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
                 let start = place(ring.shapes[i].a);
                 let way = place(ring.shapes[i].heading(false));
                 let to = ends.map(|e| out.vertices[e[1]].p);
-                arc_edge(a, b, start, to, way)?
+                match ring.shapes[i].arc {
+                    // The circle goes on beyond the poles, where the wall ends.
+                    Some((_, _, _, sweep)) if a.pole().is_some() && to.is_some() => {
+                        let at = |t: f64| {
+                            let (p, d) = ring.shapes[i].along(t);
+                            Ok((place(p), place(d)))
+                        };
+                        let count = (sweep.abs() / 0.5).ceil() as usize;
+                        let spans: Vec<f64> =
+                            (0..=count).map(|k| k as f64 / count as f64).collect();
+                        let curve = Curve::fitted(a, b, &at, &spans, false, CURVE_TOL * size)?;
+                        let len = curve.length();
+                        (curve, (0.0, len))
+                    }
+                    _ => arc_edge(a, b, start, to, way)?,
+                }
             } else {
                 let [p, q] = ends.unwrap().map(|v| out.vertices[v].p);
                 // The surfaces do not give the direction at a tip.

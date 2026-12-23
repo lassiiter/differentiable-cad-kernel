@@ -117,6 +117,17 @@ impl Shape {
         }
     }
 
+    /// The point after a share of an arc, and the direction there.
+    pub fn along(&self, share: f64) -> ([f64; 2], [f64; 2]) {
+        let Some((c, r, from, sweep)) = self.arc else {
+            let mix = |k: usize| self.a[k] + share * (self.b[k] - self.a[k]);
+            return ([mix(0), mix(1)], self.heading(false));
+        };
+        let (sin, cos) = (from + share * sweep).sin_cos();
+        let way = sweep.signum();
+        ([c[0] + r * cos, c[1] + r * sin], [-sin * way, cos * way])
+    }
+
     /// Twice the area swept from the origin.
     fn area(&self) -> f64 {
         let chord = self.a[0] * self.b[1] - self.a[1] * self.b[0];

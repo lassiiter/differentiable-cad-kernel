@@ -1608,3 +1608,155 @@ fn a_hairline_overlap_is_a_contact() {
         close(v, 2.0 * PI * (144.0 - 25.0), 1e-5, "touching hole");
     }
 }
+
+/// A profile in the xy plane, turned about the y axis.
+fn turned(sides: &[Side], angle: f64) -> Solid {
+    let v = |p: [f64; 3]| p.map(Var::from);
+    let frame = Frame {
+        origin: v([0.0; 3]),
+        x: v([1.0, 0.0, 0.0]),
+        y: v([0.0, 1.0, 0.0]),
+    };
+    revolve(
+        "part",
+        &frame,
+        sides,
+        &v([0.0; 3]),
+        &v([0.0, 1.0, 0.0]),
+        &angle.into(),
+    )
+    .unwrap()
+}
+
+/// A ring whose tube reaches past its own axis, with an arc on either side of it. The
+/// volume of the turned profile is 2 pi times its first moment.
+#[test]
+fn arcs_that_pass_their_axis_turn_right() {
+    for c in [-4.0, -3.0, -1.0, 0.0, 0.5, 1.0, 3.0, 4.9, 6.0_f64] {
+        for h in [2.0_f64, 2.7] {
+            let r = 5.0_f64;
+            let x = c + (r * r - h * h).sqrt();
+            let v = |x: f64| Var::from(x);
+            let line = |x, z| Side {
+                start: [v(x), v(z)],
+                arc: None,
+            };
+            let arc = Side {
+                start: [v(x), v(-h)],
+                arc: Some(([v(c), v(0.0)], true)),
+            };
+            if x <= 0.0 {
+                continue;
+            }
+            let sides = [line(0.0, -h), arc, line(x, h), line(0.0, h)];
+            let part = turned(&sides, 2.0 * PI);
+            let m = part.measure().unwrap();
+            // The moment and the length of the arc about the axis, in closed form.
+            let t = (h / r).asin();
+            let square = |z: f64| {
+                c * c * z
+                    + 2.0 * c * 0.5 * (z * (r * r - z * z).sqrt() + r * r * (z / r).asin())
+                    + r * r * z
+                    - z.powi(3) / 3.0
+            };
+            let volume = PI * (square(h) - square(-h));
+            let area = 2.0 * PI * x * x + 2.0 * PI * r * (2.0 * c * t + 2.0 * r * t.sin());
+            close(m.volume.value, volume, 1e-12, &format!("volume at {c} {h}"));
+            close(m.area.value, area, 1e-12, &format!("area at {c} {h}"));
+        }
+    }
+}
+
+/// A block that stands on a turned part with a ring that bulges out by more than half
+/// a turn, and does not touch the ring.
+#[test]
+fn a_block_joins_a_part_with_a_bulging_ring() {
+    let v = |x: f64| Var::from(x);
+    let line = |x, y| Side {
+        start: [v(x), v(y)],
+        arc: None,
+    };
+    // The last is part of a ball, and has the ball's lowest or highest point.
+    for (x, ccw) in [(4.3, true), (4.3, false), (0.0, true)] {
+        let arc = Side {
+            start: [v(4.0), v(2.0)],
+            arc: Some(([v(x), v(3.0)], ccw)),
+        };
+        let sides = [
+            line(0.0, 0.0),
+            line(4.0, 0.0),
+            arc,
+            line(4.0, 4.0),
+            line(4.0, 6.0),
+            line(0.0, 6.0),
+        ];
+        let part = turned(&sides, 2.0 * PI);
+        let alone = part.measure().unwrap().volume.value;
+        let block = block("block", [v(2.0), v(2.0), v(2.0)]).unwrap();
+        let block = block.moved([0.0, 0.0, 1.0], 0.0.into(), [v(-1.0), v(6.0), v(-1.0)]);
+        let both = boolean(&part, &block, Op::Union)
+            .unwrap()
+            .measure()
+            .unwrap();
+        close(both.volume.value, alone + 8.0, 1e-12, "both");
+    }
+}
+
+/// Volume inside a mesh.
+fn mesh_volume(m: &Mesh) -> f64 {
+    let six = |t: &[u32; 3]| {
+        let [a, b, c] = t.map(|i| m.positions[i as usize]);
+        a[0] * (b[1] * c[2] - b[2] * c[1])
+            + a[1] * (b[2] * c[0] - b[0] * c[2])
+            + a[2] * (b[0] * c[1] - b[1] * c[0])
+    };
+    m.triangles.iter().map(six).sum::<f64>() / 6.0
+}
+
+/// Arcs that end on their axis, as a cap or from pole to pole, alone and cut by a block
+/// beside the poles and at one.
+#[test]
+fn arcs_that_end_on_their_axis_turn_right() {
+    let v = |x: f64| Var::from(x);
+    let r = 5.0_f64;
+    for c in [-3.0, -1.0, 0.0, 1.0, 3.0_f64] {
+        let h = (r * r - c * c).sqrt();
+        // Half the volume, as an integral over the angle of the arc.
+        let t = (-c / r).acos();
+        let (sin, sin2) = (t.sin(), (2.0 * t).sin());
+        let half =
+            PI * r * (c * c * sin + c * r * (t + 0.5 * sin2) + r * r * (sin - sin.powi(3) / 3.0));
+        let center = [v(c), v(0.0)];
+        let start = |x, y| [v(x), v(y)];
+        let side = |start, arc| Side { start, arc };
+        let whole = [
+            side(start(0.0, -h), Some((center.clone(), true))),
+            side(start(0.0, h), None),
+        ];
+        let cap = [
+            side(start(0.0, 0.0), None),
+            side(start(c + r, 0.0), Some((center, true))),
+            side(start(0.0, h), None),
+        ];
+        let name = |what: &str| format!("{what} at {c}");
+        for (sides, volume) in [(&whole[..], 2.0 * half), (&cap[..], half)] {
+            let part = turned(sides, 2.0 * PI);
+            let alone = part.measure().unwrap().volume.value;
+            close(alone, volume, 1e-11, &name("alone"));
+            let mesh = part.mesh(96).unwrap();
+            close(mesh_volume(&mesh), volume, 5e-3, &name("mesh"));
+            for at in [[c + r - 1.3, 0.1, -0.4], [-1.0, h - 0.5, -0.9]] {
+                let block = block("block", [v(2.0), v(2.0), v(2.0)]).unwrap();
+                let block = block.moved([0.0, 0.0, 1.0], 0.0.into(), at.map(Var::from));
+                let volume = |op| {
+                    let made = boolean(&part, &block, op).unwrap();
+                    made.measure().unwrap().volume.value
+                };
+                let [join, cut, common] = [Op::Union, Op::Difference, Op::Intersection].map(volume);
+                close(join + common, alone + 8.0, 1e-9, &name("join"));
+                close(cut + common, alone, 1e-9, &name("cut"));
+                assert!(common > 0.0 && common < 8.0, "{}", name("common"));
+            }
+        }
+    }
+}

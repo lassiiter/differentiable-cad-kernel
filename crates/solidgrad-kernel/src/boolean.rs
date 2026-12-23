@@ -1926,7 +1926,10 @@ fn assemble(
         // A cone's tip can only be kept from a face that has it.
         let faces = || input.iter().flat_map(|s| &s.faces);
         let had = s.tip().is_none() || faces().any(|f| f.surface == surface && f.base);
-        let base = s.has_base() && had && holds(input, op, surface, sense, &s.base_point(), tol)?;
+        // Faces of such a surface stay all together, and the base with them.
+        let free = !staying.contains_key(&(surface, outward));
+        let base =
+            s.has_base() && free && had && holds(input, op, surface, sense, &s.base_point(), tol)?;
         let bounds = around[&surface];
         let loops = link(out, &coedges, surface, sense)?;
         let known = |c: &Coedge| {
@@ -2323,7 +2326,8 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
                         // An edge that runs straight back lies on the far side of
                         // a line along which the solid touches itself.
                         for t in &mut turns {
-                            if t.0 < 1e-9 || beside(&arriving, &t.1)? {
+                            let close = t.0.min(TAU - t.0) < 1e-3;
+                            if t.0 < 1e-9 || close && beside(&arriving, &t.1)? {
                                 t.0 = TAU;
                             }
                         }

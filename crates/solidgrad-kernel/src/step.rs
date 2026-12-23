@@ -5,6 +5,7 @@ use crate::error::Result;
 use crate::solid::{Coedge, Face, Solid};
 use crate::surface::{Kind, Net, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
+use std::f64::consts::TAU;
 use std::fmt::Write;
 
 struct Writer {
@@ -25,6 +26,13 @@ impl Writer {
             "CARTESIAN_POINT('',({}))",
             numbers(&add(p, &self.at))
         ))
+    }
+    /// A bound of a face that is a single point.
+    fn at_point(&mut self, p: &P) -> usize {
+        let p = self.point(p);
+        let v = self.put(format!("VERTEX_POINT('',#{p})"));
+        let ring = self.put(format!("VERTEX_LOOP('',#{v})"));
+        self.put(format!("FACE_BOUND('',#{ring},.T.)"))
     }
     fn direction(&mut self, d: &P) -> usize {
         self.put(format!("DIRECTION('',({}))", numbers(d)))
@@ -69,12 +77,35 @@ impl Writer {
             numbers(&knots[1]),
         ))
     }
+    /// The circle of a turned arc at `u`, with the lower pole first.
+    fn meridian(&mut self, s: &Surface, pole: f64, u: f64) -> usize {
+        let out = along(&scale(&s.x, &u.cos()), u.sin(), &s.y);
+        let center = along(&s.origin, s.a, &out);
+        let start = along(&scale(&out, &pole.cos()), -pole.sin(), &s.z);
+        let at = self.placement(&center, &cross(&out, &s.z), &start);
+        self.put(format!("CIRCLE('',#{at},{})", real(s.b)))
+    }
+    /// An arc turned around the axis that it starts and ends on. STEP has a
+    /// degenerate torus for this, but readers take that for a whole one.
+    fn turned_arc(&mut self, s: &Surface, pole: f64) -> usize {
+        let circle = self.meridian(s, pole, 0.0);
+        let arc = self.put(format!(
+            "TRIMMED_CURVE('',#{circle},(PARAMETER_VALUE(0.)),(PARAMETER_VALUE({})),.T.,.PARAMETER.)",
+            real(2.0 * pole)
+        ));
+        let (origin, z) = (self.point(&s.origin), self.direction(&s.z));
+        let axis = self.put(format!("AXIS1_PLACEMENT('',#{origin},#{z})"));
+        self.put(format!("SURFACE_OF_REVOLUTION('',#{arc},#{axis})"))
+    }
     fn surface(&mut self, s: &Surface) -> usize {
         if let Some(n) = &s.net {
             return self.spline(n);
         }
         if let Some(net) = s.fitted() {
             return self.spline(&net);
+        }
+        if let Some(pole) = s.pole() {
+            return self.turned_arc(s, pole);
         }
         // STEP cones need a positive half-angle.
         let flip = s.kind == Kind::Cone && s.b < 0.0;
@@ -168,6 +199,47 @@ fn refs(ids: &[usize]) -> String {
 }
 
 impl Solid {
+    /// The bounds that show which poles of a turned arc a face has: a point at
+    /// each, or an edge from one to the other and back beside all its edges.
+    fn poles(&self, f: &Face, w: &mut Writer) -> Result<Vec<usize>> {
+        let s = &self.surfaces[f.surface].shape;
+        let Some(pole) = s.pole() else {
+            return Ok(vec![]);
+        };
+        let mut has = [f.base; 2];
+        let outline = self.outline_of(f)?;
+        for k in 0..64 {
+            let u = (k * 23 % 64) as f64 * TAU / 64.0 + 0.01;
+            let last = match f.loops.is_empty() {
+                true => None,
+                false => self.rungs(s, &outline, u)?.pop(),
+            };
+            if let Some(last) = last {
+                has[1] = last.up > 0.0;
+                continue;
+            }
+            has[1] = f.base;
+            if !f.base {
+                break;
+            }
+            let circle = w.meridian(s, pole, u);
+            let ends = [-pole, pole].map(|v| {
+                let p = w.point(&s.point(u, v));
+                w.put(format!("VERTEX_POINT('',#{p})"))
+            });
+            let edge = w.put(format!(
+                "EDGE_CURVE('',#{},#{},#{circle},.T.)",
+                ends[0], ends[1]
+            ));
+            let ways =
+                [".T.", ".F."].map(|way| w.put(format!("ORIENTED_EDGE('',*,*,#{edge},{way})")));
+            let ring = w.put(format!("EDGE_LOOP('',({}))", refs(&ways)));
+            return Ok(vec![w.put(format!("FACE_BOUND('',#{ring},.T.)"))]);
+        }
+        let ends = [-pole, pole].into_iter().zip(has).filter(|e| e.1);
+        Ok(ends.map(|e| w.at_point(&s.point(0.0, e.0))).collect())
+    }
+
     /// The edges that are lines or circles. A sphere has no axis of its own, so
     /// one whose edges all circle the same axis is turned to that axis. Readers
     /// lose accuracy on any other circle on a sphere, which gets no exact form.
@@ -347,15 +419,16 @@ impl Solid {
                 let ring = w.put(format!("EDGE_LOOP('',({}))", refs(&walk)));
                 bounds.push(w.put(format!("FACE_BOUND('',#{ring},.T.)")));
             }
+            // Readers know the poles of a sphere, but not those of a turned arc.
+            if self.surfaces[f.surface].shape.pole().is_some() {
+                bounds.extend(self.poles(f, &mut w)?);
+            }
             // A face without edges, or one that runs to a tip, needs a point.
             let shape = &shapes[f.surface];
             let tip = self.tip_of(f)?.map(|v| shape.point(0.0, v));
             if bounds.is_empty() || tip.is_some() {
                 let at = tip.unwrap_or_else(|| shape.base_point());
-                let p = w.point(&at);
-                let v = w.put(format!("VERTEX_POINT('',#{p})"));
-                let ring = w.put(format!("VERTEX_LOOP('',#{v})"));
-                bounds.push(w.put(format!("FACE_BOUND('',#{ring},.T.)")));
+                bounds.push(w.at_point(&at));
             }
             let s = w.surface(&shapes[f.surface]);
             let same = if f.sense > 0.0 { ".T." } else { ".F." };

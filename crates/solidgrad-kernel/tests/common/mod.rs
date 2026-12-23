@@ -294,6 +294,34 @@ fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
             ];
             turned("pulley", &ring, p(2))
         }
+        // distances of the arc's middle and ends from the axis, half height, angle
+        "pointed_ball" => {
+            let arc = Some(([p(0), c(0.0)], true));
+            let line = Side {
+                start: [p(1), p(2)],
+                arc: None,
+            };
+            let start = [p(1), -p(2)];
+            let sides = [Side { start, arc }, line];
+            let to = fixed([0.0, 0.0, 1.0]);
+            let origin = fixed([0.0; 3]);
+            let (x, y) = (fixed(X), to.clone());
+            let frame = Frame { origin, x, y };
+            revolve(
+                "ball",
+                &frame,
+                &sides,
+                &fixed([0.0; 3]),
+                &to,
+                &degrees(&p(3)),
+            )
+        }
+        // distance of the arc's middle from the axis, half height, hole radius
+        "drilled_pointed_ball" => {
+            let ball = build("pointed_ball", &[p(0), c(0.0), p(1), c(360.0)])?;
+            let drill = across(cylinder("drill", p(2), c(60.0))?, fixed([-30.0, 1.0, 1.0]));
+            boolean(&ball, &drill, Op::Difference)
+        }
         // radius, stretch along x, hole radius
         "drilled_oval_bar" => {
             let axes = [[p(1), c(0.0), c(0.0)], fixed(Y), fixed([0.0, 0.0, 1.0])];

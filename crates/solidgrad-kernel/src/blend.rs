@@ -14,7 +14,7 @@ use crate::intersect::{intersect_where, Near};
 use crate::measure::{gauss, slopes};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
-use crate::sketch::direction;
+use crate::sketch::{direction, extrude, Frame, Side};
 use crate::solid::{Coedge, Edge, Face, Solid, SurfaceRecord, Vertex};
 use crate::spline::Grid;
 use crate::surface::{u_rate, Kind, Surface, IDENTITY};
@@ -317,6 +317,7 @@ struct Section {
 /// An edge to be blended.
 struct Rail<'a> {
     solid: &'a Solid,
+    edge: usize,
     /// The surfaces beside it: first that of the face to its left.
     walls: [usize; 2],
     sense: [f64; 2],
@@ -410,6 +411,7 @@ impl<'a> Rail<'a> {
         }
         Ok(Rail {
             solid,
+            edge,
             walls,
             sense,
             convex,
@@ -985,6 +987,98 @@ impl Rail<'_> {
             bounds,
             sense: dot(&normal, &outward).signum(),
         })
+    }
+
+    /// A point of a flat wall, and its normal out of the solid.
+    fn wall_plane(&self, side: usize) -> (P, P) {
+        let s = &self.solid.surfaces[self.walls[side]].shape;
+        (s.origin, scale(&s.z, &self.sense[side]))
+    }
+
+    /// Whether a point lies between the edge and the blend, in what the blend takes off
+    /// or fills in.
+    fn covers(&self, p: &P) -> Result<bool> {
+        let s = self.path.nearest(p)?;
+        if !self.closed && (s <= self.core.0 || s >= self.core.1) {
+            return Ok(false);
+        }
+        let near = 1e-7 * self.solid.bounds.diagonal();
+        // On the inner side of both walls, seen from the edge.
+        for side in 0..2 {
+            let q = self.solid.surfaces[self.walls[side]].shape.project(p);
+            if self.convex * self.sense[side] * q.distance > near {
+                return Ok(false);
+            }
+        }
+        let x = self.path.at(s)?;
+        let [a, b] = [self.contact(0, s)?, self.contact(1, s)?];
+        let chord = unit(&cross(&sub(&b, &a), &x.tangent));
+        let touch = [a, b];
+        let [m, n] = [0, 1].map(|side| {
+            let q = self.solid.surfaces[self.walls[side]]
+                .shape
+                .project(&touch[side]);
+            scale(&q.normal, &(self.convex * self.sense[side]))
+        });
+        let to_edge = dot(&add(&m, &n), &chord).signum();
+        let beyond = to_edge * dot(&sub(p, &a), &chord);
+        Ok(match self.shape {
+            // Past the chord there is only what is outside the ball.
+            Shape::Round(r) => beyond > near && dist(p, &x.p) > r.v + near,
+            _ => beyond > near,
+        })
+    }
+
+    /// What lies between a straight edge and its blend, as a solid that goes past both
+    /// ends of the edge by `longer` times its width.
+    fn bar(&self, feature: &str, longer: f64) -> Result<Option<Solid>> {
+        let round = match self.shape {
+            Shape::Round(_) => true,
+            Shape::Flat(_) => false,
+            _ => return Ok(None),
+        };
+        let x = self.section(0.5 * (self.core.0 + self.core.1))?;
+        let [a, b] = &x.out;
+        let way = direction(&cross(a, b))?;
+        // From the first contact along its face to the edge.
+        let u = direction(&cross(&way, a))?;
+        let across = sub(&x.ends[1], &x.ends[0]);
+        let t = dot(&across, b) / dot(&u, b);
+        let v = cross(&way, &u);
+        let place = |p: &V3<Var>| {
+            let d = sub(p, &x.ends[0]);
+            [dot(&d, &u), dot(&d, &v)]
+        };
+        let zero = || Var::from(0.0);
+        let far = place(&x.ends[1]);
+        let width = t.v.abs().max(norm(&plain(&across)));
+        let arc = match (&x.centre, round) {
+            (Some(c), true) => {
+                let c = place(c);
+                let turn = (far[0].v - c[0].v) * -c[1].v + (far[1].v - c[1].v) * c[0].v;
+                Some((c, turn > 0.0))
+            }
+            _ => None,
+        };
+        let ring = vec![
+            Side {
+                start: [zero(), zero()],
+                arc: None,
+            },
+            Side {
+                start: [t, zero()],
+                arc: None,
+            },
+            Side { start: far, arc },
+        ];
+        let half = 0.5 * (self.core.1 - self.core.0) + longer * width;
+        let frame = Frame {
+            origin: add(&x.ends[0], &scale(&way, &(-half).into())),
+            x: u,
+            y: v,
+        };
+        let length = scale(&way, &(2.0 * half).into());
+        Ok(Some(extrude(feature, &frame, &[ring], &length)?))
     }
 
     /// Whether the section is an arc or a line, rather than something between.
@@ -2198,6 +2292,30 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
         out.faces.push(new);
     }
     out.faces.extend(extra_faces);
+    // A hole or a pocket that no edge of a blend runs into may still lie inside one.
+    let mut widths = Vec::new();
+    for r in &rails {
+        let e = &solid.edges[r.edge];
+        let at = solid.sample(e, 0.5 * (e.range.0 + e.range.1))?.p;
+        let s = r.path.nearest(&at)?;
+        let [a, b] = [r.contact(0, s)?, r.contact(1, s)?];
+        widths.push(2.0 * dist(&at, &a).max(dist(&at, &b)));
+    }
+    let touched = |e: usize| kept[e].is_none() || (0..2).any(|k| cut.contains_key(&(e, k)));
+    for f in &solid.faces {
+        for l in &f.loops {
+            if l.iter().any(|c| touched(c.edge)) {
+                continue;
+            }
+            let e = &solid.edges[l[0].edge];
+            let p = solid.sample(e, 0.5 * (e.range.0 + e.range.1))?.p;
+            for ((r, m), width) in rails.iter().zip(&made).zip(&widths) {
+                if m.2.touches_ball(&p, *width) && r.covers(&p)? {
+                    return refuse("a blend covers another part of the solid", p);
+                }
+            }
+        }
+    }
     crate::boolean::compact(&mut out);
     out.clear_poles()?;
     out.check()?;
@@ -2341,7 +2459,15 @@ impl Solid {
         let mut kept: Vec<Option<usize>> = (0..self.edges.len()).map(Some).collect();
         while !left.is_empty() {
             let now = solid.first_blends(&left, shape)?;
-            let step = stage(&solid, &now, shape, &format!("{feature}/{round}"))?;
+            let name = format!("{feature}/{round}");
+            let step = match stage(&solid, &now, shape, &name) {
+                // A blend may end on more than one face, or go past one.
+                Err(e) if left.len() == now.len() => {
+                    let other = solid.blended_by_boolean(&now, shape, &name);
+                    other.ok().flatten().ok_or(e)?
+                }
+                step => step?,
+            };
             let mut next: Vec<usize> = Vec::new();
             for e in left.iter().filter(|e| !now.contains(e)) {
                 next.push(step.kept[*e].unwrap());
@@ -2363,6 +2489,128 @@ impl Solid {
             round += 1;
         }
         Ok((solid, kept))
+    }
+
+    /// Blend straight edges between flat faces by taking off, or filling in, what lies
+    /// between each edge and its blend. The ends may run over any faces. `None` if the
+    /// result has other new faces than the blends.
+    fn blended_by_boolean(
+        &self,
+        edges: &[usize],
+        shape: &Shape,
+        feature: &str,
+    ) -> Result<Option<Stage>> {
+        let mut solid = self.clone();
+        for (k, &edge) in edges.iter().enumerate() {
+            let e = &self.edges[edge];
+            let alone = |v: usize| {
+                let here = |x: &&usize| self.edges[**x].ends.is_some_and(|w| w.contains(&v));
+                edges.iter().filter(here).count() == 1
+            };
+            let flat = |s: &usize| self.surfaces[*s].shape.kind == Kind::Plane;
+            if !e.between.iter().all(flat) || !e.ends.is_some_and(|v| v.into_iter().all(alone)) {
+                return Ok(None);
+            }
+            let rail = Rail::new(self, edge, shape)?;
+            let op = match rail.convex > 0.0 {
+                true => Op::Difference,
+                false => Op::Union,
+            };
+            let mut done = None;
+            for longer in [2.0, 6.0, 20.0] {
+                let name = format!("{feature}/{k}");
+                let Some(bar) = rail.bar(&name, longer)? else {
+                    return Ok(None);
+                };
+                let made = boolean(&solid, &bar, op)?;
+                let new = |f: &Face| made.surfaces[f.surface].name.strip_prefix(&name);
+                let roles: Vec<&str> = made.faces.iter().filter_map(new).collect();
+                if roles.iter().any(|r| *r == "/start" || *r == "/end") {
+                    continue;
+                }
+                let against = |s: &Solid| {
+                    let walls = [0, 1].map(|i| rail.wall_plane(i));
+                    let back = |f: &&Face| walls.iter().any(|w| s.lies_against(f, w));
+                    s.faces.iter().filter(back).count()
+                };
+                let piece = match op {
+                    Op::Union => boolean(&bar, &solid, Op::Difference)?,
+                    _ => boolean(&bar, &solid, Op::Intersection)?,
+                };
+                let only = roles.iter().all(|r| *r == "/side2");
+                // The blend has to touch both walls somewhere, and leave an edge there.
+                let x = rail.section(0.5 * (rail.core.0 + rail.core.1))?;
+                let way = unit(&cross(&plain(&x.out[0]), &plain(&x.out[1])));
+                let touches = x.ends.iter().map(|q| piece.has_edge_along(&plain(q), &way));
+                let touches = touches.collect::<Result<Vec<_>>>()?;
+                if touches != [true, true] {
+                    return Ok(None);
+                }
+                if !only || against(&made) > against(&solid) || piece.lumps() != 1 {
+                    return Ok(None);
+                }
+                done = Some(made);
+                break;
+            }
+            let Some(made) = done else {
+                return Ok(None);
+            };
+            solid = made;
+        }
+        Ok(Some(Stage {
+            solid,
+            kept: vec![None; self.edges.len()],
+            caps: vec![],
+        }))
+    }
+
+    /// Whether some edge runs along this line.
+    fn has_edge_along(&self, q: &P, way: &P) -> Result<bool> {
+        let near = 1e-7 * self.bounds.diagonal();
+        for e in &self.edges {
+            let mut on = true;
+            for part in [0.0, 0.5, 1.0] {
+                let t = e.range.0 + part * (e.range.1 - e.range.0);
+                let d = sub(&self.sample(e, t)?.p, q);
+                on &= norm(&cross(&d, way)) < near;
+                if !on {
+                    break;
+                }
+            }
+            if on {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Whether a face lies in this plane and looks the other way.
+    fn lies_against(&self, f: &Face, plane: &(P, P)) -> bool {
+        let s = &self.surfaces[f.surface].shape;
+        let near = 1e-7 * self.bounds.diagonal();
+        s.kind == Kind::Plane
+            && f.sense * dot(&s.z, &plane.1) < -1.0 + 1e-9
+            && dot(&sub(&s.origin, &plane.0), &plane.1).abs() < near
+    }
+
+    /// Number of parts that share no edge with each other.
+    fn lumps(&self) -> usize {
+        let mut of: Vec<usize> = (0..self.faces.len()).collect();
+        let mut first: HashMap<usize, usize> = HashMap::new();
+        fn root(of: &[usize], mut i: usize) -> usize {
+            while of[i] != i {
+                i = of[i];
+            }
+            i
+        }
+        for (i, f) in self.faces.iter().enumerate() {
+            for c in f.loops.iter().flatten() {
+                let j = *first.entry(c.edge).or_insert(i);
+                let (a, b) = (root(&of, i), root(&of, j));
+                of[a] = b;
+            }
+        }
+        (0..of.len()).filter(|i| of[*i] == *i).count()
     }
 
     /// Blend several sets of edges, each with a shape of its own. Sets may

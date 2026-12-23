@@ -501,13 +501,18 @@ up to 5e-6 allowed. "Before" is `main` without the changes above.
 | --- | --- | --- |
 | Fusion 360 | 979 of 1,000 | 998 of 1,000 |
 | Fusion 360, complex | 452 of 500 | 488 of 500 |
-| WHUCAD | 825 of 1,000 | 882 of 1,000 |
+| WHUCAD | 825 of 1,000 | 902 of 1,000 |
 | DeepCAD, random | 995 of 1,000 | 995 of 1,000 |
 | DeepCAD, complex | 975 of 1,000 | 984 of 1,000 |
 
-None that built before is lost. Of the 4,347 that build, 4,343 have the earlier volume or match
-Open CASCADE or NVIDIA's kernel to 1e-6. The other four:
+Of the 4,367 that build, 4,350 have the earlier volume or match Open CASCADE or NVIDIA's kernel
+to 1e-6. One that built before, WHUCAD 100001816, is now refused. It is a cup whose outer round
+cuts through the wall into the hollow, and its volume was wrong here and in both other kernels.
+The other 17:
 
+- 13 WHUCAD designs have blends that run past the face beside them, and the other kernels give no
+  valid solid, or one that leaves material at a hole. Each was built a second time in Open
+  CASCADE, every blend as a cut with a bar made for it, and agrees to 3e-10.
 - Fusion 01009814 is 3.4e-6 from Open CASCADE, within the doubt of a check with rays.
 - Fusion 01009290 is 1.3e-5 from Open CASCADE. It is a near miss, built with a fit of 5e-6.
 - WHUCAD 100000499 is 7e-5 from Open CASCADE, whose solid is marked invalid. With only half of
@@ -521,6 +526,19 @@ NVIDIA's kernel. `blends_of_different_width_meet_at_a_corner` checks it against 
 two solids with one blend each. On a side 14 high that leans
 by 1e-3 or less, so that the heights are nearly the same, the result is right or refused.
 
+**Blends that run past the face beside them.** If the local rebuild of an edge is refused, a
+straight edge between flat faces is blended by a Boolean with the bar between edge and blend. The
+result is taken only if the blend is its one new face, the blend touches both walls, and what
+is removed or filled is one piece. Otherwise the first refusal stands. A blend that runs over a
+hole gives the same part as one drilled afterwards. Two rounds of half the thickness meet in one.
+Four Python cases asked for a refusal here. They now ask for the right volume, or for that or a
+refusal.
+
+**Two more wrong volumes in `main`, without an error.** A hole or a pocket that lies wholly
+inside what a blend removes was left behind, and a round could cut through a thin wall into the
+hollow behind it. `blends_do_not_cover_other_parts` covers both. They are now refused or right.
+Not checked: a closed ball-shaped void, which has no edges.
+
 **Not covered:** part of a turn of an arc that ends on its axis, and a cut exactly along the
 axis of a surface with poles. Both are refused.
 
@@ -532,7 +550,9 @@ The tests are `arcs_that_pass_their_axis_turn_right`, `arcs_that_end_on_their_ax
 `a_very_slight_slope_can_be_cut`, `a_tip_can_stand_on_a_face`,
 `a_disc_can_touch_the_start_of_a_rounded_rim`,
 `an_edge_rounds_beside_a_pocket_that_touches_the_floor`,
-`blends_of_different_width_meet_at_a_corner`, `a_face_can_touch_along_a_small_circle` and the
+`blends_of_different_width_meet_at_a_corner`, `a_blend_can_run_over_a_hole`,
+`a_chamfer_can_end_on_two_faces`, `two_rounds_can_use_up_a_face`,
+`blends_that_miss_their_walls_are_refused`, `blends_do_not_cover_other_parts`, `a_face_can_touch_along_a_small_circle` and the
 pointed balls in `tests/mesh.rs`.
 
 ## Results: retiring the old core

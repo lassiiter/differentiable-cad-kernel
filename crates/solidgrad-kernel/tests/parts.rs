@@ -129,7 +129,7 @@ fn matches_slope(got: f64, fd: f64, value: f64, h: f64, what: &str) {
 /// differences of fresh rebuilds.
 #[test]
 fn gradients_match_rebuilds() {
-    let cases: [(&str, &[f64]); 23] = [
+    let cases: [(&str, &[f64]); 25] = [
         ("slanted_hole", &[40.0, 30.0, 8.0, 3.0, 25.0, 20.0, 15.0]),
         ("tee", &[8.0, 40.0, 5.0, 25.0, 20.0, 0.0]),
         ("tee", &[8.0, 60.0, 5.0, 35.0, 25.0, 45.0]),
@@ -146,6 +146,8 @@ fn gradients_match_rebuilds() {
         ("drilled_rounded_brick", &[30.0, 4.0, 1.5]),
         ("rounded_wedge", &[20.0, 5.0, 1.0]),
         ("leaning_rounded_top", &[4.0, 6.0, 2.0]),
+        ("drilled_before_round", &[7.0, 4.0, 4.5]),
+        ("drilled_before_bevel", &[7.0, 4.0, 4.5]),
         ("leaning_rounded_top", &[-5.0, 3.0, 1.5]),
         ("leaning_beveled_top", &[4.0, -6.0, 2.0]),
         ("mitred_brick", &[30.0, 2.0]),
@@ -2067,5 +2069,177 @@ fn blends_of_different_width_meet_at_a_corner() {
             let left = volume(&some(&hollow, &[0, 1, 2, 3]));
             close(left, 72000.0 - both, 1e-11, &what);
         }
+    }
+}
+
+/// A hole that breaks into a blend gives the same part when it is drilled first.
+#[test]
+fn a_blend_can_run_over_a_hole() {
+    for shape in ["round", "bevel"] {
+        let inside = [[2.5, 1.0, 5.0], [2.0, 1.5, 5.0]];
+        let across = [
+            [7.0, 4.0, 4.5],
+            [5.0, 3.0, 2.5],
+            [6.0, 1.0, 5.5],
+            [6.0, 5.5, 6.0],
+        ];
+        for values in inside.into_iter().chain(across) {
+            let made = |when: &str| {
+                let (_, m) = measured(&format!("drilled_{when}_{shape}"), &values).unwrap();
+                outputs(&m)
+            };
+            for (a, b) in made("before").iter().zip(made("after")) {
+                close(a.value, b.value, 1e-11, &format!("{shape} {values:?}"));
+            }
+        }
+    }
+}
+
+/// A plate whose corner is rounded off, so that its flat end is shorter than the chamfer.
+/// The chamfer goes on over the round corner.
+#[test]
+fn a_chamfer_can_end_on_two_faces() {
+    let (corner, flat, size) = (6.0, 3.0, 5.0);
+    let l = |x: f64, y: f64| line(&v3(x), &v3(y));
+    // The round corner goes from (0, 6) to (6, 0).
+    let bend = arc(&v3(0.0), &v3(corner), &v3(corner), &v3(corner));
+    let ring = vec![
+        bend,
+        l(corner, 0.0),
+        l(30.0, 0.0),
+        l(30.0, corner + flat),
+        l(0.0, corner + flat),
+    ];
+    let up = [0.0, 0.0, 10.0].map(Var::from);
+    let plate = extrude("plate", &Frame::ground(), &[ring], &up).unwrap();
+    let before = plate.measure().unwrap().volume.value;
+    let edge = plate.edge_near(&[15.0, corner + flat, 10.0]).unwrap();
+    let part = plate
+        .blended("top", &[edge], &Shape::Flat(v3(size)))
+        .unwrap();
+    // At a depth t below the edge the plate starts at x = 6 - sqrt(36 - (t - 3)^2) if t > 3.
+    let deep = size - flat;
+    let whole = 30.0 * 0.5 * size * size;
+    // Integral of (deep - y) (6 - sqrt(36 - y^2)) for y from 0 to deep.
+    let steps = 2000;
+    let f = |y: f64| (deep - y) * (corner - (corner * corner - y * y).sqrt());
+    let h = deep / steps as f64;
+    let simpson = |k: usize| {
+        if k == 0 || k == steps {
+            1.0
+        } else {
+            2.0 + 2.0 * (k % 2) as f64
+        }
+    };
+    let missing = (0..=steps)
+        .map(|k| simpson(k) * f(k as f64 * h))
+        .sum::<f64>()
+        * h
+        / 3.0;
+    let after = part.measure().unwrap().volume.value;
+    close(
+        after,
+        before - whole + missing,
+        1e-11,
+        "chamfer over two faces",
+    );
+}
+
+/// Two rounds of exactly half the thickness meet in one half cylinder.
+#[test]
+fn two_rounds_can_use_up_a_face() {
+    let plate = block("plate", [v3(30.0), v3(20.0), v3(8.0)]).unwrap();
+    let edges = [0.0, 8.0].map(|z| plate.edge_near(&[0.0, 10.0, z]).unwrap());
+    let part = plate
+        .blended("end", &edges, &Shape::Round(v3(4.0)))
+        .unwrap();
+    let volume = part.measure().unwrap().volume.value;
+    close(
+        volume,
+        4800.0 - 20.0 * 32.0 + 20.0 * 8.0 * PI,
+        1e-12,
+        "full round",
+    );
+}
+
+/// Where the ball cannot touch both walls, or would leave a wall for another, a blend is
+/// refused and not replaced by a cut.
+#[test]
+fn blends_that_miss_their_walls_are_refused() {
+    let edge = |s: &Solid, p: [f64; 3]| s.edge_near(&p).unwrap();
+    let plate = block("plate", [v3(30.0), v3(20.0), v3(4.0)]).unwrap();
+    let top = edge(&plate, [0.0, 10.0, 4.0]);
+    for shape in [Shape::Round(v3(5.0)), Shape::Flat(v3(5.0))] {
+        assert!(plate.blended("end", &[top], &shape).is_err());
+    }
+    // A step whose inner edge is filled. The flat strip left beside it is 2 wide.
+    let wall = block("wall", [v3(10.0), v3(20.0), v3(20.0)]).unwrap();
+    let floor = block("floor", [v3(17.0), v3(20.0), v3(8.0)]).unwrap();
+    let step = boolean(&wall, &floor, Op::Union).unwrap();
+    let inner = edge(&step, [10.0, 10.0, 8.0]);
+    let step = step
+        .blended("inner", &[inner], &Shape::Round(v3(5.0)))
+        .unwrap();
+    let outer = edge(&step, [17.0, 10.0, 8.0]);
+    assert!(step
+        .blended("outer", &[outer], &Shape::Round(v3(1.5)))
+        .is_ok());
+    assert!(step
+        .blended("outer", &[outer], &Shape::Round(v3(3.0)))
+        .is_err());
+}
+
+/// A hole or a peg that lies wholly inside what a blend takes off or fills in, with no
+/// edge that runs into the blend. It was once left there without an error.
+#[test]
+fn blends_do_not_cover_other_parts() {
+    let up = |s: Solid, x: f64, y: f64, z: f64| {
+        s.moved([0.0, 0.0, 1.0], 0.0.into(), [v3(x), v3(y), v3(z)])
+    };
+    // Under the round rim of a rod.
+    let rod = cylinder("rod", v3(10.0), v3(12.0)).unwrap();
+    let drill = up(
+        cylinder("drill", v3(0.5), v3(30.0)).unwrap(),
+        8.6,
+        0.3,
+        -9.0,
+    );
+    let drilled = boolean(&rod, &drill, Op::Difference).unwrap();
+    let rim = drilled.edge_near(&[-10.0, 0.0, 12.0]).unwrap();
+    for shape in [Shape::Round(v3(4.0)), Shape::Flat(v3(4.0))] {
+        assert!(drilled.blended("rim", &[rim], &shape).is_err());
+    }
+    assert!(drilled
+        .blended("rim", &[rim], &Shape::Round(v3(0.6)))
+        .is_ok());
+    // A cup with a thin wall, rounded so far that the round cuts into the hollow.
+    let hollow = up(
+        cylinder("hollow", v3(9.4), v3(30.0)).unwrap(),
+        0.0,
+        0.0,
+        0.6,
+    );
+    let cup = boolean(&rod, &hollow, Op::Difference).unwrap();
+    let base = cup.edge_near(&[-10.0, 0.0, 0.0]).unwrap();
+    assert!(cup
+        .blended("base", &[base], &Shape::Round(v3(3.7)))
+        .is_err());
+    assert!(cup.blended("base", &[base], &Shape::Round(v3(1.5))).is_ok());
+    // A low peg in an inner corner that is filled.
+    let wall = block("wall", [v3(10.0), v3(20.0), v3(20.0)]).unwrap();
+    let floor = block("floor", [v3(30.0), v3(20.0), v3(8.0)]).unwrap();
+    let step = boolean(&wall, &floor, Op::Union).unwrap();
+    let volume = |s: &Solid| s.measure().unwrap().volume.value;
+    let filled = 20.0 * 36.0 * (1.0 - PI / 4.0);
+    let peg = up(cylinder("peg", v3(0.4), v3(1.5)).unwrap(), 11.0, 9.0, 7.0);
+    let pegged = boolean(&step, &peg, Op::Union).unwrap();
+    let inner = pegged.edge_near(&[10.0, 10.0, 8.0]).unwrap();
+    if let Ok(part) = pegged.blended("inner", &[inner], &Shape::Round(v3(6.0))) {
+        close(
+            volume(&part),
+            volume(&step) + filled,
+            1e-11,
+            "a covered peg",
+        );
     }
 }

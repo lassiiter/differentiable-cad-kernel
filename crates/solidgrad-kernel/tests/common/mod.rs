@@ -447,6 +447,30 @@ fn finished(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
             let edges = rim_of_leaning(&s, [p(0).v, p(1).v], &[0, 1, 2, 3])?;
             s.blended("top", &edges, &shape)
         }
+        // hole's distance from the edge, hole radius, size. The hole breaks into the blend.
+        "drilled_before_round"
+        | "drilled_after_round"
+        | "drilled_before_bevel"
+        | "drilled_after_bevel" => {
+            let blend = |s: Solid| {
+                let shape = match name.ends_with("round") {
+                    true => Shape::Round(p(2)),
+                    false => Shape::Flat(p(2)),
+                };
+                one(s, [0.0, 1.0, 12.0], shape)
+            };
+            let drill = |s: Solid| {
+                let tool = cylinder("drill", p(1), c(30.0))?;
+                let shift = [p(0), c(11.0), c(-9.0)];
+                let tool = tool.moved([0.0, 0.0, 1.0], c(0.0), shift);
+                boolean(&s, &tool, Op::Difference)
+            };
+            let plate = block("plate", [c(30.0), c(20.0), c(12.0)])?;
+            match name.starts_with("drilled_before") {
+                true => blend(drill(plate)?),
+                false => drill(blend(plate)?),
+            }
+        }
         // width, radius
         "mitred_brick" => {
             let s = brick()?;

@@ -24,6 +24,22 @@ def plate(method, *, rounded=False, pick=False):
     return m.compile(result.rotate(32., -12., 13.).translate(-3., 4., 7.))
 
 
+def right_or_refused(p, values, method, size, holes):
+    """Holes that reach the blend: refused, or the volume of a box drilled after its blend."""
+    try:
+        got = p.plate_moments(torch.tensor(values, dtype=torch.float64), circle_segments=48)
+    except dc.CadBuildError:
+        return False
+    m = dc.Model()
+    part = getattr(m.cube(20., 15., 10.), method)(size, near=(10., 0., 10.))
+    for x, y, radius in holes:
+        part = part - m.cylinder(radius, 12.).translate(x, y, -1.)
+    q = m.compile(part)
+    want = q.plate_moments(q.initial_theta(), circle_segments=48)
+    assert got[0].item() == pytest.approx(want[0].item(), rel=1e-10)
+    return True
+
+
 @pytest.mark.parametrize("method", ["fillet_edges", "chamfer_edges"])
 def test_moving_stock_and_hole(method):
     p = plate(method)
@@ -47,13 +63,13 @@ def test_exterior_guards(method, tmp_path):
     assert front.signature != back.signature
     with pytest.raises(dc.SolidGradError):
         front.evaluate_frozen_f64_bytes([*dims, 15.])
-    for y in (2.4, 2.5, 2.500000005):
-        values = [20., 10., y, 2., .5, 0.]
-        with pytest.raises(dc.CadBuildError, match=REFUSED):
-            p.capture(values)
-        with pytest.raises(dc.CadBuildError, match=REFUSED):
-            p.export_step(values, tmp_path/"touch.step")
-        assert not (tmp_path/"touch.step").exists()
+    built = [right_or_refused(p, [20., 10., y, 2., .5, 0.], method, .5, [(8., y, 2.)])
+             for y in (2.4, 2.5, 2.500000005)]
+    assert built[0] or method == "chamfer_edges"
+    values = [20., 1., 7., 2., 1.5, 0.]
+    with pytest.raises(dc.CadBuildError, match=REFUSED):
+        p.export_step(values, tmp_path/"touch.step")
+    assert not (tmp_path/"touch.step").exists()
     rounded = plate(method, rounded=True)
     with pytest.raises(dc.CadBuildError, match=REFUSED):
         rounded.capture([*dims[:-1], 1.5])
@@ -75,8 +91,7 @@ def test_second_opening_limits_the_exterior_setback(method):
     v = p.plate_moments(t, circle_segments=48)
     grad, = torch.autograd.grad(v[0], t)
     assert grad.tolist() == pytest.approx([-30.*math.pi, 0.], abs=1e-8)
-    with pytest.raises(dc.CadBuildError, match=REFUSED):
-        p.capture([1.5, 2.])
+    right_or_refused(p, [1.5, 2.], method, .5, [(8., 7., 2.), (15., 2., 1.5)])
 
 
 @pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])

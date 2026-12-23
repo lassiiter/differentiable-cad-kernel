@@ -39,6 +39,12 @@ def test_selected_fillet_limit(tmp_path, parallel, bound, extra):
     box = m.cube(12., 10., 8.).rotate(23., 0., 0.).translate(4., -7., 1.)
     query = dict(direction=[1., 0., 0.]) if parallel else dict(near=[10., -7., 1.])
     p = m.compile(box.fillet_edges(r, **query))
+    if extra == 0.:
+        # Rounds of exactly the full width just fit.
+        count = 4 if parallel else 1
+        volume = p.plate_moments(p.initial_theta(), circle_segments=48)[0].item()
+        assert volume == pytest.approx(960.-12.*count*(1.-np.pi/4.)*bound**2, rel=1e-12)
+        return
     with pytest.raises(dc.CadBuildError):
         p.capture([bound+extra])
     with pytest.raises(dc.CadBuildError):

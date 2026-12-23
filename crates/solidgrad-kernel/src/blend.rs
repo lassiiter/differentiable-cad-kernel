@@ -1677,11 +1677,10 @@ fn vary(solid: &Solid, rails: &mut [Rail]) -> Result<()> {
             }
             line.push((j, end));
         }
-        while !closed {
-            let Some((j, end)) = next(line[0])? else {
-                break;
-            };
-            line.insert(0, (j, 1 - end));
+        if !closed {
+            while let Some((j, end)) = next(line[0])? {
+                line.insert(0, (j, 1 - end));
+            }
         }
         left.retain(|i| line.iter().all(|x| x.0 != *i));
         let turned = |line: &[(usize, usize)]| -> Vec<(usize, usize)> {

@@ -3,7 +3,7 @@
 Follow the [install steps](README.md#installation), then add the test tools:
 
 ```bash
-uv pip install pytest pytest-xdist cadquery
+uv pip install pytest pytest-xdist cadquery uharfbuzz fonttools
 ```
 
 ## Check a change
@@ -20,6 +20,13 @@ one crate or folder, such as `cargo test --release --locked -p solidgrad-kernel 
 `python -m pytest -q tests/differentiation`.
 
 Tests that render need an NVIDIA GPU, CUDA and nvdiffrast. They are skipped without them.
+
+## Build a package
+
+`maturin build --release --locked --sdist --out dist` makes a wheel for this machine and a source
+package. The [wheels workflow](.github/workflows/wheels.yml) makes them for Linux, macOS and Windows
+when it is started by hand or a version tag is pushed. It keeps them as files of the run and
+uploads nothing to PyPI.
 
 ## Where things go
 

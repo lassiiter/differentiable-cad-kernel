@@ -167,6 +167,11 @@ A fillet is the surface that a rolling ball leaves behind.
    blended and the third stays sharp, or the largest goes first and two equal smaller
    ones follow.
 
+8. A radius can change along the edge. It follows a smooth curve through the given radii
+   over the share of the length. The ball's centre is then found square to the edge at
+   each point, since its path is no longer where two moved walls meet. A chamfer with
+   two lengths is the same procedure with a length for each wall.
+
 There is one procedure for all walls. No code depends on which operation made them.
 
 ## Offsets and shells
@@ -180,6 +185,18 @@ the inward offset, which reaches out through the open faces.
 Extrusions, revolves, lofts, pipes, helices and uneven scaling only place surfaces and
 name the edges between them. Their dimensions carry derivatives, so none of them has
 a gradient rule.
+
+The outline of a letter is a sketch like any other. An outline of a glyph bounds the letter
+where the turns around it add up to zero on one side only, so outlines may overlap.
+
+A freeform wall continues a little past its ends, but only as far as its curve still goes
+forward. Otherwise a point near its start could belong to two places.
+
+## Cross-sections
+
+The solid is cut with a block on one side of the plane, and the new faces are the section.
+Its area and moments are integrals along its edges. Their rates follow from how fast each
+wall moves within the plane, so a plane along an edge has an area but no derivative.
 
 ## Mesh
 

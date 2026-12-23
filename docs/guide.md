@@ -55,6 +55,49 @@ The [design note](decisions/0004-sketch-constraints.md) explains the method and 
 Subtract a cylinder with `stock - tool`. The hole can go through, stop inside, run at an
 angle, break through a side or cross another hole.
 
+## Round and bevel edges
+
+`fillet_edges(radius)` and `chamfer_edges(length)` take the edges nearest to the points in `near`,
+or all along a `direction`. Both have a second form:
+
+```python
+top = (20.0, 0.0, 8.0)                           # the middle of the front edge on top
+grown = plate.fillet_edges([1.0, 3.0], near=top, start=(0.0, 0.0, 8.0))
+bevel = plate.chamfer_edges(3.0, other=1.0, face={"normal": (0.0, 0.0, 1.0)}, near=top)
+```
+
+- **A radius that changes:** the radii are spread evenly along the edge and joined smoothly. Pairs
+  such as `(0.3, 2.0)` put a radius at a share of the length. `start` is a point near the end
+  where the first one belongs.
+- **A chamfer with two lengths:** the first is measured on `face` and `other` on the wall next to it.
+
+Every radius and length can be a parameter. A changing radius is refused on a closed rim without
+corners, and where three such fillets share a corner.
+
+## Write text
+
+Text needs one more package: `pip install 'solidgrad[text]'`. Give it any TrueType or OpenType file:
+
+```python
+label = m.xy(7.5).text("SG-1", 6.0, font="Inter-Bold.otf", x=28.0, y=5.0, halign="center")
+engraved = plate - label.extrude(1.0)
+```
+
+The letters keep the font's own curves, kerning and ligatures. The size, the place and the depth can
+be parameters. Take a font whose license allows this use.
+
+## Cut a cross-section
+
+```python
+cut = program.section(theta, origin=(15.0, 0.0, 0.0), normal=(1.0, 0.0, 0.0))
+cut.area.backward()
+cut.centroid, cut.second_moments                 # exact, with derivatives like the area
+cut.outline                                      # closed lines to draw
+```
+
+The plane can depend on parameters too. A plane that lies on a face is refused, because the area
+jumps there. One that only touches a wall gives an area without a derivative.
+
 ## Measure a solid
 
 ```python

@@ -12,7 +12,7 @@ python validation/occt/validate_revolved_solids.py target/review/revolved.json
 
 | Check | What it does |
 | --- | --- |
-| `occt/gate.py` | Builds 151 parts in SolidGrad and Open CASCADE and compares them. Add `--sweep 50 0` for 50 random variants of each. |
+| `occt/gate.py` | Builds 162 parts in SolidGrad and Open CASCADE and compares them. Add `--sweep 50 0` for 50 random variants of each. |
 | `occt/rolling_ball.py` | Checks three curved fillets without a CAD kernel |
 | `occt/validate_revolved_solids.py` | Checks turned parts and their STEP files |
 | [`idr/`](idr/README.md) | Two programs that IDR depends on |

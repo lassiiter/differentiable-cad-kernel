@@ -89,7 +89,7 @@ impl Ray {
         }
         // Bends are measured with a small error, so they must differ clearly.
         let bend = self.bend - o.bend;
-        let clear = self.blur + o.blur + 1e-6 / size;
+        let clear = self.blur + o.blur + 1e-9 / size;
         if bend.abs() < clear {
             return if (0.5 * bend.abs() * size + gap) * size <= tol.on {
                 // They run side by side.
@@ -1710,7 +1710,7 @@ fn piece(
             }
         }
         // Rounding moves the edge by this much more than it moves the surfaces.
-        if sine(on) * fit::now() < 1e-15 {
+        if sine(on) * fit::now() < 2e-16 {
             return Err(Error::Tangent { at: *p });
         }
     }

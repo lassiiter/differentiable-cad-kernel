@@ -66,6 +66,10 @@ pub struct Junction {
     pub reach: f64,
 }
 
+/// Surfaces that cross at a smaller angle do not say where they meet, because
+/// rounding moves that place by more than the finest fit.
+pub(crate) const LEAST_SINE: f64 = 1e-8;
+
 /// Move `x` onto both surfaces while keeping it in the plane through `through`
 /// with normal `dir`.
 pub fn settle(a: &Surface, b: &Surface, mut x: P, through: &P, dir: &P) -> Option<P> {
@@ -84,7 +88,7 @@ pub fn settle(a: &Surface, b: &Surface, mut x: P, through: &P, dir: &P) -> Optio
         // small angle it moves the point further, along both of them.
         let still = pa.distance.abs().max(pb.distance.abs()) <= 2e-15 * scale;
         let sine = || norm(&cross(&pa.normal, &pb.normal));
-        if len >= 0.5 * last && (len <= 1e-12 * scale || still && sine() > 1e-6) {
+        if len >= 0.5 * last && (len <= 1e-12 * scale || still && sine() > LEAST_SINE) {
             return Some(x);
         }
         last = len;
@@ -110,8 +114,9 @@ pub fn meet(s: [&Surface; 3], mut x: P) -> Result<P> {
 /// `r` of `c`. Then every plane slice across the curve holds at most one curve
 /// point, so the ball contains one arc and no hidden loop.
 pub fn crosses_cleanly(a: &Surface, b: &Surface, c: &P, r: f64) -> bool {
-    let cos = dot(&a.project(c).normal, &b.project(c).normal).abs();
-    let smallest = (1.0 - cos).max(0.0).sqrt();
+    let (na, nb) = (a.project(c).normal, b.project(c).normal);
+    // The root of one less the cosine, which has no digits left at small angles.
+    let smallest = norm(&cross(&na, &nb)) / (1.0 + dot(&na, &nb).abs()).sqrt();
     a.normal_change(c, r).hypot(b.normal_change(c, r)) < 0.3 * smallest
 }
 

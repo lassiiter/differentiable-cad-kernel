@@ -3,7 +3,7 @@
 //! A signed distance changes by at most the distance travelled. That one fact
 //! discards space that cannot hold an intersection.
 
-use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Lookup, Sample};
+use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Lookup, Sample, LEAST_SINE};
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::surface::{Kind, Surface};
@@ -13,6 +13,8 @@ use std::f64::consts::TAU;
 
 /// Smallest box or interval examined, relative to the model size.
 const FLOOR: f64 = 1e-6;
+/// The same in a slice across parallel surfaces, where boxes are cheap.
+const THIN: f64 = 1e-9;
 /// Padding for rounding in otherwise exact bounds, relative to the model size.
 const ROUNDING: f64 = 1e-12;
 
@@ -46,20 +48,22 @@ fn drop_onto(a: &Surface, b: &Surface, mut x: P, limit: f64) -> Option<P> {
     let start = x;
     for _ in 0..30 {
         let (pa, pb) = (a.project(&x), b.project(&x));
-        let c = dot(&pa.normal, &pb.normal);
-        let det = 1.0 - c * c;
-        if det < 1e-14 {
+        // Along the first surface towards the second. This keeps its digits where
+        // the two are nearly parallel.
+        let turn = cross(&pa.normal, &pb.normal);
+        let sine = norm(&turn);
+        if sine < LEAST_SINE {
             return None;
         }
-        let ka = (c * pb.distance - pa.distance) / det;
-        let kb = (c * pa.distance - pb.distance) / det;
-        let step = add(&scale(&pa.normal, &ka), &scale(&pb.normal, &kb));
+        let side = unit(&cross(&turn, &pa.normal));
+        let far = (dot(&pa.normal, &pb.normal) * pa.distance - pb.distance) / sine;
+        let step = along(&scale(&pa.normal, &-pa.distance), far, &side);
         x = add(&x, &step);
         if dist(&x, &start) > limit {
             return None;
         }
         // Rounding moves the point more the flatter the surfaces cross.
-        if norm(&step) < 1e-14 * (1.0 + norm(&x)) / det.sqrt() {
+        if norm(&step) < 1e-14 * (1.0 + norm(&x)) / sine {
             return Some(x);
         }
     }
@@ -292,10 +296,10 @@ fn slice(
         // again only before giving up.
         let depth = (size / r).log2();
         let look = r > 2e-4 * size && depth.rem_euclid(3.0) < 1.0;
-        if (look || r < FLOOR * size) && !line_matters(&c, way, r, bounds, size, matters)? {
+        if (look || r < THIN * size) && !line_matters(&c, way, r, bounds, size, matters)? {
             continue;
         }
-        if r < FLOOR * size {
+        if r < THIN * size {
             let inside = clip(bounds, &c, way).map(|(lo, hi)| 0.5 * (lo + hi));
             let at = along(&c, inside.unwrap_or(0.0), way);
             return Err(Error::Tangent { at });
@@ -482,8 +486,10 @@ pub fn intersect_where(
     if let Some(known) = conics(a, b, size) {
         stack.clear();
         for p in known.iter().flat_map(|c| c.enter(bounds)) {
-            // Take out what rounding leaves.
-            seeds.push(drop_onto(a, b, p, 1e-9 * size).ok_or(Error::Tangent { at: p })?);
+            // Take out what rounding leaves. That is more the flatter they cross.
+            let sine = norm(&cross(&a.project(&p).normal, &b.project(&p).normal));
+            let left = 1e-9_f64.max(1e-15 / sine) * size;
+            seeds.push(drop_onto(a, b, p, left).ok_or(Error::Tangent { at: p })?);
         }
     } else if let Some(way) = &way {
         seeds = slice(a, b, way, bounds, size, &matters)?;

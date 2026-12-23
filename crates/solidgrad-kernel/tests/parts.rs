@@ -2411,6 +2411,29 @@ fn an_edge_can_pass_just_beside_a_rod() {
     }
 }
 
+/// Two walls cross at such a small angle that they are the same but for a hair.
+/// Taken as drawn, one is behind the other up to the crossing and before it after.
+#[test]
+fn walls_can_cross_at_a_tiny_angle() {
+    let straight = |c: [(f64, f64); 4]| c.map(|(x, y)| (x, y, None));
+    for slope in [5e-7, -5e-7, 3e-6, 1e-4] {
+        let base = straight([(0.0, 0.0), (40.0, 0.0), (40.0, 20.0), (0.0, 20.0)]);
+        let base = drawn("base", &base, 0.0, 10.0).unwrap();
+        let y = |x: f64| 20.0 + slope * (x - 20.0);
+        let top = straight([(5.0, y(5.0)), (35.0, y(35.0)), (35.0, 30.0), (5.0, 30.0)]);
+        let top = drawn("top", &top, 2.0, 6.0).unwrap();
+        // The wedge that is empty between the two, or shared by them.
+        let wedge = 6.0 * 0.5 * 15.0 * 15.0 * f64::abs(slope);
+        for (op, want) in [
+            (Op::Union, 8000.0 + 1800.0 - wedge),
+            (Op::Difference, 8000.0 - wedge),
+        ] {
+            let made = with_fit(1.5e-9, || boolean(&base, &top, op)).unwrap();
+            close(made.measure().unwrap().volume.value, want, 1e-12, "walls");
+        }
+    }
+}
+
 /// Two cuts leave a block a wall as wide as a hair, between two arcs. The foot
 /// below it ends in one arc of almost the same size. Where that touches the wall,
 /// the strip of floor between the two is too narrow to be a face.

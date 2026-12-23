@@ -128,7 +128,7 @@ Three curved fillets are also checked by an integral that uses no CAD kernel, an
 
 ## Later fixes
 
-**Table 6.** Designs that build on the earlier samples, before and after fixing what refused them. These
+**Table 7.** Designs that build on the earlier samples, before and after fixing what refused them. These
 samples guided the fixes, so this is a regression test and not an estimate for unseen designs.
 
 | Dataset | Designs | At `5d7e9408` | At `d9d54416` |
@@ -139,7 +139,7 @@ samples guided the fixes, so this is a regression test and not an estimate for u
 | DeepCAD, complex | 1,000 | 984 | 986 |
 | WHUCAD | 1,000 | 902 | 902 |
 
-No design that built before is lost, and Table 4 is unchanged. The fixes concern crossings that almost
+No design that built before is lost, and Table 5 is unchanged. The fixes concern crossings that almost
 touch, the order of faces around an edge, sketch corners that rounding crosses twice, and edges that pass
 just beside a face. None depends on a kind of surface. Several designs that are still refused have
 outlines that cross themselves.

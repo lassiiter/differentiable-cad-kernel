@@ -167,6 +167,7 @@ fn side(x: Var, y: Var, arc: Option<(Var, Var)>) -> Side {
     Side {
         start: [x, y],
         arc: arc.map(|(x, y)| ([x, y], true)),
+        spline: None,
     }
 }
 
@@ -300,9 +301,17 @@ fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
             let line = Side {
                 start: [p(1), p(2)],
                 arc: None,
+                spline: None,
             };
             let start = [p(1), -p(2)];
-            let sides = [Side { start, arc }, line];
+            let sides = [
+                Side {
+                    start,
+                    arc,
+                    spline: None,
+                },
+                line,
+            ];
             let to = fixed([0.0, 0.0, 1.0]);
             let origin = fixed([0.0; 3]);
             let (x, y) = (fixed(X), to.clone());
@@ -336,6 +345,7 @@ fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
             let side = |x: Var, y: Var, c: Option<Point2>| Side {
                 start: [x, y],
                 arc: c.map(|c| (c, true)),
+                spline: None,
             };
             let ring = vec![
                 side(c(0.0), -r.clone(), None),
@@ -706,6 +716,7 @@ fn torus_part(p: &dyn Fn(usize) -> Var) -> Result<Solid> {
     let ring = [Side {
         start: [p(0) + p(1), zero()],
         arc: Some(([p(0), zero()], true)),
+        spline: None,
     }];
     revolve("arch", &frame, &ring, &axis(3), &axis(2), &degrees(&p(2)))
 }

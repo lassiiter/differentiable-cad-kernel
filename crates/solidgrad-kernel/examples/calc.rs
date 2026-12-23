@@ -110,10 +110,12 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                     ring.push(Side {
                         start,
                         arc: Some((centre, true)),
+                        spline: None,
                     });
                     ring.push(Side {
                         start: end,
                         arc: None,
+                        spline: None,
                     });
                 }
                 extrude(&name, &Frame::ground(), &[ring], &[zero(), zero(), h])?

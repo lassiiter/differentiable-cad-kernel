@@ -659,6 +659,7 @@ fn line(x: &Var, y: &Var) -> Side {
     Side {
         start: [x.clone(), y.clone()],
         arc: None,
+        spline: None,
     }
 }
 fn arc(x: &Var, y: &Var, cx: &Var, cy: &Var) -> Side {
@@ -1553,6 +1554,7 @@ fn rounded_profiles_of_one_sketch_unite() {
                 Side {
                     start,
                     arc: Some((c(by), true)),
+                    spline: None,
                 },
                 line(&end[0], &end[1]),
             ]
@@ -1563,6 +1565,7 @@ fn rounded_profiles_of_one_sketch_unite() {
             Side {
                 start: [at(cx + x, round), at(cy + w, 0.0)],
                 arc: Some((c(round), false)),
+                spline: None,
             },
             line(&at(cx + x, 0.0), &at(cy - w, round)),
         ];
@@ -1660,10 +1663,12 @@ fn arcs_that_pass_their_axis_turn_right() {
             let line = |x, z| Side {
                 start: [v(x), v(z)],
                 arc: None,
+                spline: None,
             };
             let arc = Side {
                 start: [v(x), v(-h)],
                 arc: Some(([v(c), v(0.0)], true)),
+                spline: None,
             };
             if x <= 0.0 {
                 continue;
@@ -1695,12 +1700,14 @@ fn a_block_joins_a_part_with_a_bulging_ring() {
     let line = |x, y| Side {
         start: [v(x), v(y)],
         arc: None,
+        spline: None,
     };
     // The last is part of a ball, and has the ball's lowest or highest point.
     for (x, ccw) in [(4.3, true), (4.3, false), (0.0, true)] {
         let arc = Side {
             start: [v(4.0), v(2.0)],
             arc: Some(([v(x), v(3.0)], ccw)),
+            spline: None,
         };
         let sides = [
             line(0.0, 0.0),
@@ -1748,7 +1755,11 @@ fn arcs_that_end_on_their_axis_turn_right() {
             PI * r * (c * c * sin + c * r * (t + 0.5 * sin2) + r * r * (sin - sin.powi(3) / 3.0));
         let center = [v(c), v(0.0)];
         let start = |x, y| [v(x), v(y)];
-        let side = |start, arc| Side { start, arc };
+        let side = |start, arc| Side {
+            start,
+            arc,
+            spline: None,
+        };
         let whole = [
             side(start(0.0, -h), Some((center.clone(), true))),
             side(start(0.0, h), None),
@@ -1810,6 +1821,7 @@ fn regions_without_area_are_dropped() {
     let point = |x: f64, y: f64| Side {
         start: [x.into(), y.into()],
         arc: None,
+        spline: None,
     };
     let flat = vec![point(0.0, 0.0), point(4.0, 0.0)];
     let square = vec![
@@ -1830,6 +1842,7 @@ fn a_wedge_between_plates_stays_open() {
         let side = |p: &[f64; 2]| Side {
             start: p.map(Var::from),
             arc: None,
+            spline: None,
         };
         let up = [0.0.into(), 0.0.into(), height.into()];
         let sides = at.iter().map(side).collect();
@@ -1862,10 +1875,12 @@ fn a_ball_can_be_drawn_on_either_side_of_its_axis() {
         let arc = Side {
             start: [v(0.0), v(0.0)],
             arc: Some(([v(0.0), v(up * 3.0)], ccw)),
+            spline: None,
         };
         let line = Side {
             start: [v(0.0), v(up * 6.0)],
             arc: None,
+            spline: None,
         };
         let ball = turned(&[arc, line], 2.0 * PI);
         let volume = ball.measure().unwrap().volume.value;
@@ -1960,6 +1975,7 @@ fn a_tip_can_stand_on_a_face() {
     let arc = Side {
         start: [0.0.into(), 0.0.into()],
         arc: Some(([(-3.0).into(), 4.0.into()], true)),
+        spline: None,
     };
     let ball = turned(&[arc, line(0.0, 8.0)], 2.0 * PI);
     for part in [cone, ball] {
@@ -2003,6 +2019,7 @@ fn a_face_can_touch_along_a_small_circle() {
     let arc = Side {
         start: [5.0.into(), 0.0.into()],
         arc: Some(([0.3.into(), 0.0.into()], true)),
+        spline: None,
     };
     let sides = [line(0.0, 0.0), arc, line(0.3, 4.7), line(0.0, 4.7)];
     let part = turned(&sides, 2.0 * PI);

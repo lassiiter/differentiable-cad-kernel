@@ -491,7 +491,7 @@ class SolidRef:
 
 
 class Sketch2D:
-    """Fluent 2D sketch profile builder supporting mixed `Line` + `Arc` segments and interior holes."""
+    """Fluent 2D sketch profile builder of lines, arcs, splines and interior holes."""
 
     def __init__(
         self,
@@ -554,6 +554,61 @@ class Sketch2D:
         )
         self._cursor = end
         return self
+
+    def bezier_to(
+        self, x: ScalarLike, y: ScalarLike, *, controls: Sequence[Sequence[ScalarLike]]
+    ) -> "Sketch2D":
+        """Append a Bézier curve from the current cursor to `(x, y)`.
+
+        `controls` are the control points between the two ends: one makes a quadratic
+        curve and two a cubic one.
+        """
+        if not controls:
+            raise ValueError("bezier_to needs at least one control point")
+        return self._curve_to(
+            "bezier", (x, y), controls=[_pt2_dict(p, owner=self._model) for p in controls]
+        )
+
+    def spline_to(
+        self,
+        points: Sequence[Sequence[ScalarLike]],
+        *,
+        start_tangent: Optional[Sequence[ScalarLike]] = None,
+        end_tangent: Optional[Sequence[ScalarLike]] = None,
+    ) -> "Sketch2D":
+        """Append a smooth curve from the current cursor through `points`, ending at the last.
+
+        A tangent is a direction of travel. Only its direction counts. Without one the
+        curve does not bend at that end.
+        """
+        if not points:
+            raise ValueError("spline_to needs at least one point")
+        fields = {"points": [_pt2_dict(p, owner=self._model) for p in points[:-1]]}
+        for name, way in (("start_tangent", start_tangent), ("end_tangent", end_tangent)):
+            if way is not None:
+                fields[name] = _pt2_dict(way, owner=self._model)
+        return self._curve_to("spline", points[-1], **fields)
+
+    def _curve_to(self, kind: str, end: Sequence[ScalarLike], **fields: Any) -> "Sketch2D":
+        if self._cursor is None:
+            raise ValueError(f"Call move_to(x0, y0) before {kind}_to(...)")
+        start = [c.to_dict() for c in self._cursor]
+        self._segments.append(
+            {"kind": kind, "start": start, "end": _pt2_dict(end, owner=self._model), **fields}
+        )
+        self._cursor = (as_expr(end[0], owner=self._model), as_expr(end[1], owner=self._model))
+        return self
+
+    def closed_spline(self, points: Sequence[Sequence[ScalarLike]]) -> "Sketch2D":
+        """Set the outer contour to one smooth closed curve through at least three points."""
+        if len(points) < 3:
+            raise ValueError("closed_spline needs at least three points")
+        return self.move_to(*points[0])._curve_to(
+            "spline",
+            points[0],
+            points=[_pt2_dict(p, owner=self._model) for p in points[1:]],
+            closed=True,
+        )
 
     def close(self) -> "Sketch2D":
         """Close the outer loop back to the starting point with a line segment."""
@@ -630,6 +685,18 @@ class Sketch2D:
         self._holes.append({"points": [_pt2_dict(p, owner=self._model) for p in points]})
         return self
 
+    def hole(self, outline: "Sketch2D") -> "Sketch2D":
+        """Add the closed outline of another sketch as an interior through-hole.
+
+        Only the outline's own 2D coordinates count, not the plane it was drawn on.
+        """
+        if outline._model is not self._model:
+            raise ValueError("Cannot combine sketches of different Model instances")
+        if not outline._segments or outline._holes:
+            raise ValueError("A hole needs an outline without holes of its own")
+        self._holes.append({"segments": list(outline._segments)})
+        return self
+
     def extrude(self, depth_or_dir: ScalarLike | Sequence[ScalarLike]) -> SolidRef:
         """Extrude this 2D sketch (including arcs and holes).
 
@@ -666,7 +733,7 @@ class Sketch2D:
         axis_origin: Optional[Sequence[ScalarLike]] = None,
         axis_dir: Optional[Sequence[ScalarLike]] = None,
     ) -> SolidRef:
-        """Revolve this 2D line profile around `axis_dir` (defaults to the sketch's `y_dir` through `origin`)."""
+        """Revolve this 2D profile around `axis_dir` (defaults to the sketch's `y_dir` through `origin`)."""
         if self._holes:
             raise ValueError("revolve does not support interior sketch holes")
         return self._model._add_node(

@@ -582,6 +582,10 @@ pub trait Path {
     fn at(&self, t: f64) -> Result<Sample>;
     /// Largest turn of the tangent within `r` of `c`.
     fn turn(&self, c: &P, r: f64) -> f64;
+    /// The surfaces that the path runs on.
+    fn walls(&self) -> Option<[&Surface; 2]> {
+        None
+    }
 }
 
 /// A straight probe.
@@ -615,7 +619,13 @@ impl Path for Bound<'_> {
         self.curve.eval(self.a, self.b, t)
     }
     fn turn(&self, c: &P, r: f64) -> f64 {
+        if self.curve.is_straight() {
+            return 0.0;
+        }
         tangent_change(self.a, self.b, c, r)
+    }
+    fn walls(&self) -> Option<[&Surface; 2]> {
+        Some([self.a, self.b])
     }
 }
 
@@ -649,15 +659,26 @@ pub fn crossings(
             continue;
         }
         let slope = dot(&at.tangent, &foot.normal).abs();
-        let bend = path.turn(&at.p, r) + s.normal_change(&at.p, r);
-        if foot.distance.abs() > r * (slope + bend) + near {
+        let (turn, sway) = (path.turn(&at.p, r), s.normal_change(&at.p, r));
+        let bend = turn + sway;
+        // How far the slope may change. A path on a wall that is nearly parallel
+        // to the surface hardly changes its slope, however much it turns, and
+        // neither does one along a cylinder.
+        let mut drift = bend.min(turn + (turn + s.sways(&at.tangent)) * sway);
+        for wall in path.walls().into_iter().flatten() {
+            let n = wall.project(&at.p).normal;
+            let way = dot(&n, &foot.normal).signum();
+            let apart = norm(&sub(&foot.normal, &scale(&n, &way)));
+            drift = drift.min(turn * apart + s.parting_change(wall, &at.p, r));
+        }
+        if foot.distance.abs() > r * (slope + drift) + near {
             // The path stays on one side, however close it passes.
             continue;
         }
         // A path that bends along with the surface keeps its slope much better
         // than that. What is left goes with the square of the bends.
         let least = 4.0 * bend * bend;
-        let mut steady = slope > bend;
+        let mut steady = slope > drift;
         if !steady && bend < 0.05 && slope > least {
             let way = dot(&at.tangent, &foot.normal).signum();
             steady = true;
@@ -667,7 +688,10 @@ pub fn crossings(
             }
         }
         if !steady {
-            if hi - lo < 1e-6 * size {
+            // Smaller parts tell no more where the gap stays the same.
+            let vary = r * (slope + drift);
+            let level = foot.distance.abs() + vary <= near && vary <= 1e-3 * near;
+            if level || hi - lo < 1e-6 * size {
                 hits.push(Hit {
                     t: mid,
                     at,

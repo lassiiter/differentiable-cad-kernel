@@ -15,7 +15,7 @@
 //! add up is given up, and the rate stays withheld.
 
 use crate::boolean::{
-    add_point, contacts, lies_in, starting_on, stretches, strikes, wedges, Carrier, Op,
+    add_point, contacts, lies_in, starting_on, starts, stretches, strikes, wedges, Carrier, Op,
 };
 use crate::curve::Sample;
 use crate::error::{Error, Result};
@@ -821,7 +821,7 @@ impl<'a> Work<'a> {
             ..self.table.clone()
         };
         let mut input = [self.table.clone(), empty];
-        let along = starting_on(&input, rep, self.tol);
+        let along = starting_on(self.shape(rep), &starts(&input), self.tol);
         // Lines along which a face touches the sheet, where there is no edge.
         let mut lines: Vec<([usize; 2], Edge)> = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {

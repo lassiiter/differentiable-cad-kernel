@@ -556,6 +556,15 @@ impl Curve {
         dist(&x, p) > within + slack
     }
 
+    /// Whether this is a straight line.
+    pub(crate) fn is_straight(&self) -> bool {
+        let [m, n] = &self.nodes[..] else {
+            return false;
+        };
+        let way = unit(&sub(&n.p, &m.p));
+        dist(&m.tangent, &way).max(dist(&n.tangent, &way)) < 1e-13
+    }
+
     /// The point of the true curve at `t`.
     pub fn eval(&self, a: &Surface, b: &Surface, t: f64) -> Result<Sample> {
         let (i, t) = self.span(t);
@@ -611,7 +620,10 @@ impl Curve {
         within: f64,
     ) -> Result<Option<(f64, f64)>> {
         let mut best: Option<(f64, f64)> = None;
-        for i in 0..self.nodes.len() - 1 {
+        for (i, around) in self.boxed().1.iter().enumerate() {
+            if !around.touches_ball(p, within) {
+                continue;
+            }
             if let Some(x) = self.nearest_in(i, a, b, p, within)? {
                 if best.is_none_or(|b| x.1 < b.1) {
                     best = Some(x);
@@ -654,6 +666,41 @@ impl Curve {
         }
         let d = dist(&self.eval(a, b, t)?.p, p);
         Ok((d <= within).then_some((t, d)))
+    }
+
+    /// Whether the curve over `range` comes within `within` of `p`, if that is
+    /// clear from the chords of its spans.
+    pub(crate) fn is_near(&self, range: (f64, f64), p: &P, within: f64) -> Option<bool> {
+        let mut clear = Some(false);
+        let laps = if self.closed { 2 } else { 1 };
+        for (w, around) in self.nodes.windows(2).zip(&self.boxed().1) {
+            if !around.touches_ball(p, within) {
+                continue;
+            }
+            let chord = sub(&w[1].p, &w[0].p);
+            let len = norm(&chord);
+            // The span lies as close to its chord as its Bezier points.
+            let side = |n: &Node| norm(&cross(&n.tangent, &chord)) / len;
+            let third = handle(&w[0].tangent, &w[1].tangent, len) / 3.0;
+            let off = side(&w[0]).max(side(&w[1])) * third + self.slack();
+            let foot = dot(&sub(p, &w[0].p), &chord) / (len * len);
+            for lap in 0..laps {
+                let start = w[0].t + lap as f64 * self.length();
+                let of = |t: f64| (t - start) / (w[1].t - w[0].t);
+                let part = (of(range.0).max(0.0), of(range.1).min(1.0));
+                if part.0 > part.1 {
+                    continue;
+                }
+                let d = dist(p, &along(&w[0].p, foot.clamp(part.0, part.1), &chord));
+                if d + 2.0 * off < within {
+                    return Some(true);
+                }
+                if d < within + 2.0 * off {
+                    clear = None;
+                }
+            }
+        }
+        clear
     }
 
     /// The same curve walked the other way.

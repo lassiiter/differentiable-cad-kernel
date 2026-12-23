@@ -642,10 +642,10 @@ impl Solid {
     /// The parameter and distance of the edge point beside `p`, when closer
     /// than `within`.
     pub(crate) fn nearest_on(&self, e: &Edge, p: &P, within: f64) -> Result<Option<(f64, f64)>> {
-        let (c, a, b) = self.bound(e);
-        if !c.surrounds(p, within) || !c.bounds(e.range).touches_ball(p, within) {
+        if !e.curve.surrounds(p, within) || !e.curve.bounds(e.range).touches_ball(p, within) {
             return Ok(None);
         }
+        let (c, a, b) = self.bound(e);
         if let Some((t, d)) = c.nearest(a, b, p, within)? {
             let laps: &[f64] = if c.closed { &[0.0, 1.0] } else { &[0.0] };
             for lap in laps {
@@ -1102,6 +1102,21 @@ impl Solid {
 
     /// Whether face `i` might come within `r` of `c`.
     pub(crate) fn reaches(&self, i: usize, c: &P, r: f64) -> Result<bool> {
+        self.comes_near(i, c, r, |e| Ok(self.nearest_on(e, c, 3.0 * r)?.is_some()))
+    }
+
+    /// The same, where what takes long to tell counts as close.
+    pub(crate) fn may_reach(&self, i: usize, c: &P, r: f64) -> bool {
+        self.comes_near(i, c, r, |_| Ok(true)).unwrap_or(true)
+    }
+
+    fn comes_near(
+        &self,
+        i: usize,
+        c: &P,
+        r: f64,
+        look: impl Fn(&Edge) -> Result<bool>,
+    ) -> Result<bool> {
         let f = &self.faces[i];
         let s = &self.surfaces[f.surface].shape;
         let q = s.project(c);
@@ -1109,13 +1124,43 @@ impl Solid {
             return Ok(false);
         }
         for co in f.loops.iter().flatten() {
-            if self.nearest_on(&self.edges[co.edge], c, 3.0 * r)?.is_some() {
+            let e = &self.edges[co.edge];
+            if !e.curve.surrounds(c, 3.0 * r) {
+                continue;
+            }
+            let near = match e.curve.is_near(e.range, c, 3.0 * r) {
+                Some(near) => near,
+                None => look(e)?,
+            };
+            if near {
                 return Ok(true);
             }
         }
         // No edge is close, so the whole neighbourhood is in or out together.
         let foot = along(c, -q.distance, &q.normal);
-        Ok(f.bounds.touches_ball(&foot, 0.0) && self.is_within(f, &foot)?)
+        Ok(f.bounds.touches_ball(&foot, r) && self.is_within(f, &foot)?)
+    }
+
+    /// Whether face `i` might come within `pad` of a stretch of a curve. Boxes
+    /// say little about long edges and faces with holes, so this looks closer.
+    pub(crate) fn passes(&self, i: usize, c: &Curve, range: (f64, f64), pad: f64) -> bool {
+        let mut open = vec![(range, 0)];
+        while let Some(((lo, hi), depth)) = open.pop() {
+            let part = c.bounds((lo, hi));
+            if part.overlap(&self.faces[i].bounds, pad).is_none() {
+                continue;
+            }
+            let r = 0.5 * part.diagonal() + pad;
+            if !self.may_reach(i, &part.center(), r) {
+                continue;
+            }
+            if depth == 5 {
+                return true;
+            }
+            let mid = 0.5 * (lo + hi);
+            open.extend([((lo, mid), depth + 1), ((mid, hi), depth + 1)]);
+        }
+        false
     }
 
     /// Where a point lies relative to the solid.

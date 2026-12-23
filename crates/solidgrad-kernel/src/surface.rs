@@ -3,7 +3,7 @@
 use crate::error::{Error, Result};
 use crate::scalar::{Jet, Real, Var};
 use crate::spline::{Grid, Tree};
-use crate::vec3::{add, along, cross, dot, norm, scale, sub, Bounds, P, V3};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, Bounds, P, V3};
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::Arc;
 
@@ -739,6 +739,59 @@ impl Surface<f64> {
             }
             Kind::Spline => unreachable!("handled above"),
         }
+    }
+
+    /// How much of a change of the normal can be along `way`. The normal of a
+    /// cylinder has no part along its axis.
+    pub fn sways(&self, way: &P) -> f64 {
+        match self.kind {
+            Kind::Plane => 0.0,
+            Kind::Cylinder => norm(&cross(&self.z, way)),
+            _ => 1.0,
+        }
+    }
+
+    /// Largest change within `r` of `c` of the difference between the normals of
+    /// two surfaces, taken to face the same way. It is small for surfaces that
+    /// nearly coincide, however much each of them bends.
+    pub fn parting_change(&self, other: &Surface, c: &P, r: f64) -> f64 {
+        let each = self.normal_change(c, r) + other.normal_change(c, r);
+        // The normal of a round surface turns by `(1 - zz - nn) / rho` for its
+        // axis `z`, if it has one, and its normal `n`.
+        let round = |s: &Surface| {
+            let w = sub(c, &s.origin);
+            match s.kind {
+                Kind::Cylinder => Some((dot(&w, &s.x).hypot(dot(&w, &s.y)), Some(s.z))),
+                Kind::Sphere => Some((norm(&w), None)),
+                _ => None,
+            }
+        };
+        let (Some((ra, za)), Some((rb, zb))) = (round(self), round(other)) else {
+            return each;
+        };
+        let tilt = match (za, zb) {
+            // The axes may point either way.
+            (Some(a), Some(b)) => dist(&a, &scale(&b, &dot(&a, &b).signum())),
+            (None, None) => 0.0,
+            _ => return each,
+        };
+        let least = ra.min(rb) - r;
+        if least <= 0.0 {
+            return each;
+        }
+        // The difference at `c` bounds that turn, which bounds how far the
+        // difference can grow, which adds to the turn again.
+        let here = dist(&self.project(c).normal, &other.project(c).normal);
+        if here > 1.0 {
+            // They bend away from each other.
+            return each;
+        }
+        let rate = ((ra - rb).abs() + r * here) / (least * least) + 2.0 * (tilt + here) / least;
+        let again = (r / least) * (r / least) + 2.0 * r / least;
+        if again >= 1.0 {
+            return each;
+        }
+        each.min(r * rate / (1.0 - again))
     }
 
     /// Period of `u`, when the surface closes on itself.

@@ -665,7 +665,11 @@ pub fn crossings(
     bounds: &Bounds,
     size: f64,
 ) -> Result<Vec<Hit>> {
-    let near = (10.0 * fit::now()).min(1e-8).max(fit::now()) * size;
+    let near = (10.0 * fit::now())
+        .min(1e-8)
+        .min(fit::clear())
+        .max(fit::now())
+        * size;
     let mut hits: Vec<Hit> = Vec::new();
     let mut stack = vec![(t0, t1)];
     while let Some((lo, hi)) = stack.pop() {

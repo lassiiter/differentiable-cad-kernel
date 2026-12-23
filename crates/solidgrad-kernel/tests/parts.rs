@@ -2373,7 +2373,7 @@ fn equal_arcs_cross_again_on_the_far_side() {
 /// leaves an edge on a part of it, and the next one needs another part.
 #[test]
 fn one_flat_crossing_serves_two_cuts() {
-    for slope in [2e-5, 1e-4] {
+    for slope in [5e-6, 2e-5, 1e-4] {
         let mut part = block("part", [v3(10.0), v3(20.0), v3(4.0)]).unwrap();
         let mut left = 800.0;
         for (name, y, wide) in [("a", 10.0, 4.0), ("b", -1.0, 1.4), ("c", 1.0, 3.0)] {
@@ -2386,6 +2386,27 @@ fn one_flat_crossing_serves_two_cuts() {
             left -= 12.5 * slope.tan() * (y + wide - y.max(0.0));
             let volume = part.measure().unwrap().volume.value;
             close(volume, left, 1e-11, "cuts");
+        }
+    }
+}
+
+/// The upright edge of a block touches a rod, or stands beside it or in it by a hair.
+#[test]
+fn an_edge_can_pass_just_beside_a_rod() {
+    let r = 25.0;
+    for gap in [1e-10, 3e-9, 3e-8, 2e-7, 3e-7, 6e-7] {
+        for q in [r + gap, r - gap] {
+            let rod = cylinder("rod", r.into(), 31.5.into()).unwrap();
+            let (sin, cos) = 0.7_f64.sin_cos();
+            let (x, y) = (q * cos, q * sin);
+            let corners = [(x, y), (x + 9.0, y), (x + 9.0, y + 14.0), (x, y + 14.0)];
+            let block = drawn("block", &corners.map(|(x, y)| (x, y, None)), 0.0, 31.5);
+            let block = block.unwrap();
+            // Too fine to take the two as touching where they do not.
+            let both = with_fit(1.5e-9, || boolean(&rod, &block, Op::Union)).unwrap();
+            let volume = both.measure().unwrap().volume.value;
+            let want = (PI * r * r + 9.0 * 14.0) * 31.5;
+            close(volume, want, 1e-9, "both");
         }
     }
 }

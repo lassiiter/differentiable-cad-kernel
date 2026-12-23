@@ -5,6 +5,7 @@
 //! derivatives once at the end.
 
 use crate::error::{Error, Result};
+use crate::fit;
 use crate::scalar::Var;
 use crate::solid::Solid;
 use crate::surface::{u_rate, Motion, Surface};
@@ -169,6 +170,7 @@ impl Sums {
 
 impl Solid {
     pub fn measure(&self) -> Result<Measure> {
+        let _fit = fit::at_least(self.fit);
         let mut sums = Sums {
             center: self.bounds.center(),
             value: [Total::default(); OUTPUTS],
@@ -263,7 +265,7 @@ impl Solid {
         // A face that is covered in the wrong places leaves a gap.
         let open = norm(&sums.open.map(|t| t.sum + t.lost));
         let area = sums.value[1].sum;
-        if open > OPEN * area {
+        if open > OPEN.max(20.0 * fit::now()) * area {
             return Err(Error::Inconsistent("the faces of a solid leave a gap"));
         }
         Ok(self.finish(sums))

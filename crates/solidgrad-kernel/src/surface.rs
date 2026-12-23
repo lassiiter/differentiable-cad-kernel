@@ -703,6 +703,15 @@ impl Surface<f64> {
         best.1
     }
 
+    /// Whether the surface stays the same when it slides along this unit vector.
+    pub(crate) fn slides(&self, way: &P) -> bool {
+        match self.kind {
+            Kind::Plane => dot(&self.z, way).abs() < 1e-12,
+            Kind::Cylinder => norm(&cross(&self.z, way)) < 1e-12,
+            _ => false,
+        }
+    }
+
     /// Largest change of the projected normal within distance `r` of `q`.
     pub fn normal_change(&self, q: &P, r: f64) -> f64 {
         if let Some((_, tree)) = self.freeform() {

@@ -5,12 +5,14 @@
 
 use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Lookup, Sample};
 use crate::error::{Error, Result};
+use crate::fit;
 use crate::surface::{Kind, Surface};
+use crate::touch;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::f64::consts::TAU;
 
 /// Smallest box or interval examined, relative to the model size.
-const FLOOR: f64 = 1e-5;
+const FLOOR: f64 = 1e-6;
 /// Padding for rounding in otherwise exact bounds, relative to the model size.
 const ROUNDING: f64 = 1e-12;
 
@@ -56,11 +58,21 @@ fn drop_onto(a: &Surface, b: &Surface, mut x: P, limit: f64) -> Option<P> {
         if dist(&x, &start) > limit {
             return None;
         }
-        if norm(&step) < 1e-14 * (1.0 + norm(&x)) {
+        // Rounding moves the point more the flatter the surfaces cross.
+        if norm(&step) < 1e-14 * (1.0 + norm(&x)) / det.sqrt() {
             return Some(x);
         }
     }
     None
+}
+
+/// What there is to find around a point.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Near {
+    Nothing,
+    /// Only a contact line that is known.
+    Known,
+    More,
 }
 
 /// Every branch of the intersection of `a` and `b` that enters `bounds`.
@@ -72,7 +84,7 @@ pub fn intersect(
     size: f64,
     tol: f64,
 ) -> Result<Vec<Curve>> {
-    Ok(intersect_where(a, b, bounds, size, tol, |_, _| Ok(true))?.0)
+    Ok(intersect_where(a, b, bounds, size, tol, |_, _| Ok(Near::More))?.0)
 }
 
 /// Find the junction of two surfaces near `x`, if there is one.
@@ -125,10 +137,10 @@ fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junc
         return Ok(None);
     }
     let gap = b.project(&x).distance.abs();
-    if gap > 1e-7 * size {
+    if gap > (100.0 * fit::now()).min(1e-7).max(3.0 * fit::now()) * size {
         return Ok(None);
     }
-    if gap > 1e-9 * size {
+    if gap > fit::now() * size {
         return Err(Error::Tangent { at: x });
     }
     // The gap between the surfaces is a quadratic form in the tangent plane.
@@ -161,6 +173,127 @@ fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junc
         arms,
         reach: 0.2 * least / (most * most),
     }))
+}
+
+/// The part of the line through `p` along `way` that lies in a box.
+fn clip(bounds: &Bounds, p: &P, way: &P) -> Option<(f64, f64)> {
+    let mut span = (f64::NEG_INFINITY, f64::INFINITY);
+    for i in 0..3 {
+        if way[i].abs() < 1e-15 {
+            if p[i] < bounds.lo[i] || p[i] > bounds.hi[i] {
+                return None;
+            }
+            continue;
+        }
+        let ends = [bounds.lo[i], bounds.hi[i]].map(|x| (x - p[i]) / way[i]);
+        span.0 = span.0.max(ends[0].min(ends[1]));
+        span.1 = span.1.min(ends[0].max(ends[1]));
+    }
+    (span.0 <= span.1).then_some(span)
+}
+
+/// Whether anything along the line through `c` matters within `r` of it.
+fn line_matters(
+    c: &P,
+    way: &P,
+    r: f64,
+    bounds: &Bounds,
+    size: f64,
+    matters: &impl Fn(&P, f64) -> Result<Near>,
+) -> Result<bool> {
+    let far = |t: f64| along(c, t, way);
+    let margin = [0, 1, 2].map(|i| (bounds.lo[i] - r, bounds.hi[i] + r));
+    let wide = Bounds {
+        lo: margin.map(|m| m.0),
+        hi: margin.map(|m| m.1),
+    };
+    let mut open: Vec<(f64, f64)> = clip(&wide, c, way).into_iter().collect();
+    while let Some((lo, hi)) = open.pop() {
+        let (t, reach) = (0.5 * (lo + hi), 0.5 * (hi - lo));
+        if matters(&far(t), reach.hypot(r))? != Near::More {
+            continue;
+        }
+        if reach <= r.max(1e-3 * size) {
+            // Unless a known contact line runs along the whole of it.
+            for t in [lo, t, hi] {
+                if matters(&far(t), r)? != Near::Known {
+                    return Ok(true);
+                }
+            }
+            continue;
+        }
+        open.extend([(lo, t), (t, hi)]);
+    }
+    Ok(false)
+}
+
+/// Points on the lines where two surfaces meet that both slide along `way`.
+/// One slice across it shows them all.
+fn slice(
+    a: &Surface,
+    b: &Surface,
+    way: &P,
+    bounds: &Bounds,
+    size: f64,
+    matters: &impl Fn(&P, f64) -> Result<Near>,
+) -> Result<Vec<P>> {
+    let side = if way[0].abs() < 0.6 {
+        [1.0, 0.0, 0.0]
+    } else {
+        [0.0, 1.0, 0.0]
+    };
+    let x = unit(&cross(&side, way));
+    let y = cross(way, &x);
+    let mid = bounds.center();
+    let mut half = [0.0_f64; 2];
+    for c in bounds.corners() {
+        let d = along(&c, -1.0, &mid);
+        half = [
+            half[0].max(dot(&d, &x).abs()),
+            half[1].max(dot(&d, &y).abs()),
+        ];
+    }
+    let mut out = Vec::new();
+    let mut stack = vec![([0.0; 2], half)];
+    while let Some((at, half)) = stack.pop() {
+        let c = along(&along(&mid, at[0], &x), at[1], &y);
+        let r = half[0].hypot(half[1]);
+        let reach = r + ROUNDING * size;
+        let (pa, pb) = (a.project(&c), b.project(&c));
+        if pa.distance.abs() > reach || pb.distance.abs() > reach || apart(a, b, &c, reach) {
+            continue;
+        }
+        if crosses_cleanly(a, b, &c, 3.0 * r) {
+            let found = drop_onto(a, b, c, 3.0 * r).filter(|q| dist(q, &c) <= 2.0 * r);
+            if let Some(q) = found {
+                if let Some((lo, hi)) = clip(bounds, &q, way) {
+                    out.push(along(&q, 0.5 * (lo + hi), way));
+                }
+            }
+            continue;
+        }
+        // The faces cannot be told apart much closer than this. Look at them
+        // again only before giving up.
+        let depth = (size / r).log2();
+        let look = r > 2e-4 * size && depth.rem_euclid(3.0) < 1.0;
+        if (look || r < FLOOR * size) && !line_matters(&c, way, r, bounds, size, matters)? {
+            continue;
+        }
+        if r < FLOOR * size {
+            let inside = clip(bounds, &c, way).map(|(lo, hi)| 0.5 * (lo + hi));
+            let at = along(&c, inside.unwrap_or(0.0), way);
+            return Err(Error::Tangent { at });
+        }
+        let i = (half[1] > half[0]) as usize;
+        let mut half = half;
+        half[i] *= 0.5;
+        for s in [-1.0, 1.0] {
+            let mut at = at;
+            at[i] += s * half[i];
+            stack.push((at, half));
+        }
+    }
+    Ok(out)
 }
 
 /// A line, or an ellipse from its centre and two half axes.
@@ -221,7 +354,7 @@ impl Conic {
 /// an ellipse that they clearly cross in. `None` for all else.
 fn conics(a: &Surface, b: &Surface, size: f64) -> Option<Vec<Conic>> {
     // Closer than this to being tangent takes a careful look.
-    let (least, gap) = (1e-3 * size, 1e-6 * size);
+    let (least, gap) = (1e-3 * size, (10.0 * fit::now()).max(1e-6) * size);
     let (a, b) = if b.kind == Kind::Plane {
         (b, a)
     } else {
@@ -236,7 +369,8 @@ fn conics(a: &Surface, b: &Surface, size: f64) -> Option<Vec<Conic>> {
         (Kind::Plane, Kind::Plane) => {
             let dir = cross(&a.z, &b.z);
             let sine = norm(&dir);
-            if sine < 1e-3 {
+            // Rounding moves the line by this much more than it moves the planes.
+            if sine * fit::now() < 1e-14 {
                 return None;
             }
             let dir = scale(&dir, &(1.0 / sine));
@@ -296,8 +430,11 @@ fn conics(a: &Surface, b: &Surface, size: f64) -> Option<Vec<Conic>> {
             let ahead = 0.5 * (far * far + a.a * a.a - b.a * b.a) / far;
             let half = (a.a * a.a - ahead * ahead).max(0.0).sqrt();
             let sine = half * far / (a.a * b.a);
-            // This also turns away cylinders around one axis.
-            if !(half >= least && sine >= 1e-3) {
+            // How far they pass each other between the two lines. This also
+            // turns away cylinders around one axis.
+            let deep = (a.a + b.a - far).min(far - (a.a - b.a).abs());
+            let clear = half >= least && sine >= 1e-3 || deep > 2.0 * fit::now() * size;
+            if !(clear && sine > 1e-6) {
                 return None;
             }
             let way = scale(&way, &(1.0 / far));
@@ -318,17 +455,38 @@ pub fn intersect_where(
     bounds: &Bounds,
     size: f64,
     tol: f64,
-    matters: impl Fn(&P, f64) -> Result<bool>,
+    matters: impl Fn(&P, f64) -> Result<Near>,
 ) -> Result<(Vec<Curve>, Vec<Junction>)> {
     let mut seeds: Vec<P> = Vec::new();
     let mut junctions: Vec<Junction> = Vec::new();
     let mut stack = vec![*bounds];
+    // Surfaces that both slide along a line meet in lines like it.
+    let ways = [a.z, b.z, unit(&cross(&a.z, &b.z))];
+    let way = ways.into_iter().find(|z| a.slides(z) && b.slides(z));
     if let Some(known) = conics(a, b, size) {
         stack.clear();
         for p in known.iter().flat_map(|c| c.enter(bounds)) {
             // Take out what rounding leaves.
             seeds.push(drop_onto(a, b, p, 1e-9 * size).ok_or(Error::Tangent { at: p })?);
         }
+    } else if let Some(way) = &way {
+        seeds = slice(a, b, way, bounds, size, &matters)?;
+        stack.clear();
+    }
+    if let Some(way) = way.filter(|_| !seeds.is_empty()) {
+        // Next to a known contact line there is nothing more to find.
+        let r = 0.002 * size / 512.0;
+        let mut kept = Vec::new();
+        for q in seeds {
+            if line_matters(&q, &way, r, bounds, size, &matters)? {
+                // Two lines this close to each other are one contact.
+                if let Some(at) = touch::beside(a, b, &q, size) {
+                    return Err(Error::Tangent { at });
+                }
+                kept.push(q);
+            }
+        }
+        seeds = kept;
     }
     while let Some(cell) = stack.pop() {
         let c = cell.center();
@@ -367,7 +525,7 @@ pub fn intersect_where(
                     }
                 }
             }
-            if !matters(&c, r)? {
+            if matters(&c, r)? != Near::More {
                 continue;
             }
             if r < FLOOR * size {
@@ -396,7 +554,7 @@ pub fn intersect_where(
             let known = Lookup::new(curve);
             let mut left = Vec::new();
             for q in seeds {
-                if !known.holds(a, b, &q, 1e-9 * size)? {
+                if !known.holds(a, b, &q, fit::now() * size)? {
                     left.push(q);
                 }
             }
@@ -406,7 +564,16 @@ pub fn intersect_where(
         let Some(q) = seeds.first() else {
             return Ok((found, junctions));
         };
-        found.push(Curve::trace(a, b, *q, bounds, tol)?);
+        let straight = way.and_then(|way| {
+            let (lo, hi) = clip(bounds, q, &way)?;
+            let margin = 0.1 * size;
+            let ends = [lo - margin, hi + margin].map(|t| along(q, t, &way));
+            Some(Curve::line(a, b, ends[0], ends[1]))
+        });
+        found.push(match straight {
+            Some(curve) => curve,
+            None => Curve::trace(a, b, *q, bounds, tol)?,
+        });
     }
 }
 
@@ -469,7 +636,7 @@ pub fn crossings(
     bounds: &Bounds,
     size: f64,
 ) -> Result<Vec<Hit>> {
-    let near = 1e-8 * size;
+    let near = (10.0 * fit::now()).min(1e-8).max(fit::now()) * size;
     let mut hits: Vec<Hit> = Vec::new();
     let mut stack = vec![(t0, t1)];
     while let Some((lo, hi)) = stack.pop() {
@@ -487,8 +654,20 @@ pub fn crossings(
             // The path stays on one side, however close it passes.
             continue;
         }
-        if slope <= bend {
-            if hi - lo < FLOOR * size {
+        // A path that bends along with the surface keeps its slope much better
+        // than that. What is left goes with the square of the bends.
+        let least = 4.0 * bend * bend;
+        let mut steady = slope > bend;
+        if !steady && bend < 0.05 && slope > least {
+            let way = dot(&at.tangent, &foot.normal).signum();
+            steady = true;
+            for k in [0.0, 0.25, 0.75, 1.0] {
+                let x = path.at(lo + k * (hi - lo))?;
+                steady &= way * dot(&x.tangent, &s.project(&x.p).normal) > least;
+            }
+        }
+        if !steady {
+            if hi - lo < 1e-6 * size {
                 hits.push(Hit {
                     t: mid,
                     at,

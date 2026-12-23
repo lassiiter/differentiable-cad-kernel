@@ -7,6 +7,7 @@
 
 use crate::curve::Curve;
 use crate::error::Result;
+use crate::fit;
 use crate::intersect::{Bound, Path};
 use crate::scalar::Var;
 use crate::solid::{Solid, SurfaceRecord};
@@ -96,10 +97,20 @@ fn settle(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
     None
 }
 
+/// The point beside `x` where two surfaces that cross at a small angle touch as
+/// far as the fit can tell.
+pub(crate) fn beside(a: &Surface, b: &Surface, x: &P, size: f64) -> Option<P> {
+    let sine = norm(&cross(&a.project(x).normal, &b.project(x).normal));
+    if sine > 0.05 {
+        return None;
+    }
+    settle(a, b, *x, size).map(|(at, _)| at)
+}
+
 /// Whether two surfaces are tangent at a point.
 fn touches(a: &Surface, b: &Surface, x: &P, size: f64) -> bool {
     let (pa, pb) = (a.project(x), b.project(x));
-    pa.distance.abs().max(pb.distance.abs()) < 1e-9 * size
+    pa.distance.abs().max(pb.distance.abs()) < fit::now() * size
         && norm(&cross(&pa.normal, &pb.normal)) < 1e-8
 }
 

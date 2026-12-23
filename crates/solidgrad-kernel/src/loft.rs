@@ -139,6 +139,7 @@ pub fn loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool) -> Res
         ));
     }
     let mut frames = Vec::new();
+    let _fit = crate::fit::at_least(crate::fit::FINEST);
     let mut rings: Vec<Vec<V3<Var>>> = Vec::new();
     for (frame, sides) in sections {
         let frame = frame.square()?;
@@ -173,6 +174,7 @@ pub fn loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool) -> Res
             faces: vec![],
             bounds,
             kinks: vec![],
+            fit: crate::fit::now(),
         },
         feature: feature.into(),
     };

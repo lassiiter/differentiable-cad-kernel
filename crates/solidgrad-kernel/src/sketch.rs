@@ -1,8 +1,10 @@
 //! Closed profiles of lines and arcs, and the prisms extruded from them.
 
 use crate::affine::Affine;
+use crate::boolean::{boolean, Op};
 use crate::curve::Curve;
 use crate::error::{Error, Result};
+use crate::fit;
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::solid::{Coedge, Edge, Solid, Vertex};
@@ -10,6 +12,10 @@ use crate::surface::{Kind, Surface, IDENTITY};
 use crate::vec3::{add, cross, dist, dot, norm, scale, Bounds, P, V3};
 use std::f64::consts::TAU;
 use std::sync::Arc;
+
+/// Sides that miss each other by no more than this share of the size touch.
+/// Sketches are often stored with six digits.
+const ROUND: f64 = 5e-6;
 
 /// A point of the sketch plane.
 pub type Point2 = [Var; 2];
@@ -146,6 +152,76 @@ impl Shape {
                 turn <= sweep.abs() + slack / r || turn >= TAU - slack / r
             }
         }
+    }
+
+    /// Distance of a point from the line or circle that this side lies on.
+    fn off(&self, p: [f64; 2]) -> f64 {
+        match self.arc {
+            None => {
+                let d = self.heading(false);
+                ((p[0] - self.a[0]) * d[1] - (p[1] - self.a[1]) * d[0]).abs()
+            }
+            Some((c, r, ..)) => ((p[0] - c[0]).hypot(p[1] - c[1]) - r).abs(),
+        }
+    }
+
+    /// Whether a point lies on the side.
+    fn passes(&self, p: [f64; 2], slack: f64) -> bool {
+        let off = match self.arc {
+            None => {
+                let d = self.heading(false);
+                (p[0] - self.a[0]) * d[1] - (p[1] - self.a[1]) * d[0]
+            }
+            Some((c, r, _, _)) => (p[0] - c[0]).hypot(p[1] - c[1]) - r,
+        };
+        off.abs() <= slack && self.holds(p, slack)
+    }
+
+    fn middle(&self) -> [f64; 2] {
+        match self.arc {
+            None => [0, 1].map(|k| 0.5 * (self.a[k] + self.b[k])),
+            Some((c, r, from, sweep)) => {
+                let (sin, cos) = (from + 0.5 * sweep).sin_cos();
+                [c[0] + r * cos, c[1] + r * sin]
+            }
+        }
+    }
+
+    /// Cut a side in two at a point on it.
+    fn split(&self, p: [f64; 2]) -> [Shape; 2] {
+        let arc = self.arc.map(|(c, r, from, sweep)| {
+            let at = (p[1] - c[1]).atan2(p[0] - c[0]);
+            let turn = ((at - from) * sweep.signum()).rem_euclid(TAU);
+            // A corner at the start can round to just below a full turn.
+            let turn = if turn > sweep.abs() { 0.0 } else { turn };
+            let turn = turn * sweep.signum();
+            [(c, r, from, turn), (c, r, from + turn, sweep - turn)]
+        });
+        [
+            Shape {
+                a: self.a,
+                b: p,
+                arc: arc.map(|a| a[0]),
+            },
+            Shape {
+                a: p,
+                b: self.b,
+                arc: arc.map(|a| a[1]),
+            },
+        ]
+    }
+
+    fn length(&self) -> f64 {
+        match self.arc {
+            None => (self.b[0] - self.a[0]).hypot(self.b[1] - self.a[1]),
+            Some((_, r, _, sweep)) => r * sweep.abs(),
+        }
+    }
+
+    /// How far two sides part between two points where they meet.
+    fn parting(&self, o: &Shape, p: [f64; 2], q: [f64; 2]) -> f64 {
+        let half = [0.5 * (p[0] + q[0]), 0.5 * (p[1] + q[1])];
+        self.off(half).max(o.off(half))
     }
 
     /// Common points of the lines or circles that two sides lie on.
@@ -316,6 +392,22 @@ impl Ring {
         Ring::new(sides, size)
     }
 
+    /// A point on this ring that none of the others passes through, if there is one.
+    fn free_point<'a>(&self, others: impl Iterator<Item = &'a Ring>, size: f64) -> [f64; 2] {
+        let others: Vec<&Ring> = others.collect();
+        let free = |p: &[f64; 2]| {
+            let shapes = others.iter().flat_map(|r| &r.shapes);
+            !shapes.into_iter().any(|s| s.passes(*p, 1e-5 * size))
+        };
+        let halves = self.shapes.iter().map(|s| s.split(s.middle()));
+        let quarters = halves.flat_map(|h| h.map(|s| s.middle()));
+        let middles = self.shapes.iter().map(Shape::middle);
+        middles
+            .chain(quarters)
+            .find(free)
+            .unwrap_or_else(|| self.shapes[0].middle())
+    }
+
     /// Whether a point lies inside, by the total angle the ring turns around it.
     fn contains(&self, p: [f64; 2]) -> bool {
         let past = |s: &Shape| {
@@ -347,38 +439,106 @@ impl Ring {
     }
 }
 
-/// Refuse sides that cross or touch away from the corner they share.
-pub(crate) fn check_rings(rings: &[Ring], size: f64) -> Result<()> {
+/// Two sides that touch without crossing, away from a corner they share.
+struct Touch {
+    /// Ring and side of each.
+    at: [(usize, usize); 2],
+    p: [f64; 2],
+}
+
+/// Find where sides touch, and refuse those that cross.
+fn touches(rings: &[&Ring], size: f64) -> Result<Vec<Touch>> {
     let clear = 1e-7 * size;
+    let round = ROUND * size;
+    let gap = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+    let runs_along = |a: &Ring, b: &Ring| {
+        let holds = |p| b.shapes.iter().any(|s| s.passes(p, clear));
+        (a.shapes.iter()).all(|s| holds(s.a) && holds(s.middle()))
+    };
+    for (i, a) in rings.iter().enumerate() {
+        if rings[i + 1..].iter().any(|b| runs_along(a, b)) {
+            return Err(Error::InvalidInput("a profile has the same loop twice"));
+        }
+    }
+    let mut out = Vec::new();
     let all: Vec<(usize, usize, &Shape)> = rings
         .iter()
         .enumerate()
         .flat_map(|(r, ring)| ring.shapes.iter().enumerate().map(move |(i, s)| (r, i, s)))
         .collect();
     let boxes: Vec<[[f64; 2]; 2]> = all.iter().map(|x| x.2.bounds()).collect();
-    for (k, (r, i, a)) in all.iter().enumerate() {
-        for ((q, j, b), other) in all.iter().zip(&boxes).skip(k + 1) {
+    for (k, &(r, i, a)) in all.iter().enumerate() {
+        for (&(q, j, b), other) in all.iter().zip(&boxes).skip(k + 1) {
             let [lo, hi] = &boxes[k];
-            let gap = |i: usize| lo[i].max(other[0][i]) - hi[i].min(other[1][i]);
-            if gap(0).max(gap(1)) > 1e-5 * size {
+            let apart = |i: usize| lo[i].max(other[0][i]) - hi[i].min(other[1][i]);
+            if apart(0).max(apart(1)) > 1e-5 * size {
                 continue;
             }
-            let n = rings[*r].shapes.len();
-            for p in a.crossings(b) {
+            let n = rings[r].shapes.len();
+            let meet = a.crossings(b);
+            for &p in &meet {
                 if !a.holds(p, clear) || !b.holds(p, clear) {
                     continue;
                 }
-                let near = |c: [f64; 2]| (c[0] - p[0]).hypot(c[1] - p[1]) < 1e-5 * size;
-                let next = r == q && (i + 1 == *j && near(a.b) || (j + 1) % n == *i && near(a.a));
-                if !next {
-                    return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+                // A line that runs into an arc can cross it again next to the
+                // corner because of rounding.
+                let near = |c: [f64; 2]| {
+                    let d = gap(c, p);
+                    let lens = a.parting(b, c, p);
+                    let again = d < 0.05 * size && lens <= round;
+                    d < 1e-5 * size || again && fit::loosen(lens / size)
+                };
+                // Two sides alone share both corners.
+                let shared = [(i + 1 == j, a.b), ((j + 1) % n == i, a.a)];
+                let shared = shared.iter().filter(|x| r == q && x.0).map(|x| x.1);
+                if (shared.min_by(|x, y| gap(*x, p).total_cmp(&gap(*y, p)))).is_some_and(near) {
+                    continue;
+                }
+                let corner = [a.a, a.b, b.a, b.b]
+                    .into_iter()
+                    .find(|c| gap(*c, p) <= round);
+                let lens = match meet[..] {
+                    [p, q] => a.parting(b, p, q),
+                    _ => f64::INFINITY,
+                };
+                let p = match corner {
+                    Some(c) => c,
+                    None if lens <= round && fit::loosen(lens / size) => {
+                        let other = meet[(p == meet[0]) as usize];
+                        [0, 1].map(|k| 0.5 * (p[k] + other[k]))
+                    }
+                    None => {
+                        return Err(Error::InvalidInput("the sides of a profile cross or touch"))
+                    }
+                };
+                let known = |t: &Touch| gap(t.p, p) < 1e-5 * size;
+                if !out.iter().any(known) {
+                    out.push(Touch {
+                        at: [(r, i), (q, j)],
+                        p,
+                    });
                 }
             }
         }
     }
+    Ok(out)
+}
+
+/// Refuse sides that cross or touch away from the corner they share.
+pub(crate) fn check_rings(rings: &[Ring], size: f64) -> Result<()> {
+    let rings: Vec<&Ring> = rings.iter().collect();
+    if !touches(&rings, size)?.is_empty() {
+        return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+    }
+    check_holes(&rings, size)
+}
+
+/// Refuse holes outside the first ring or inside each other.
+fn check_holes(rings: &[&Ring], size: f64) -> Result<()> {
     for (i, ring) in rings.iter().enumerate().skip(1) {
-        let p = ring.shapes[0].a;
-        let inside = |r: &Ring| r.contains(p);
+        let others = rings.iter().enumerate().filter(|(j, _)| *j != i);
+        let p = ring.free_point(others.map(|o| *o.1), size);
+        let inside = |r: &&Ring| r.contains(p);
         if !inside(&rings[0])
             || rings[1..]
                 .iter()
@@ -424,6 +584,7 @@ pub fn extrude(
     rings: &[Vec<Side>],
     along: &V3<Var>,
 ) -> Result<Solid> {
+    let _fit = fit::at_least(fit::FINEST);
     let mut frame = frame.square()?;
     let up = cross(&frame.x, &frame.y);
     let rise = dot(&up, along);
@@ -472,8 +633,173 @@ pub fn extrude(
             shift: frame.origin,
         });
     }
-    check_rings(&clean, size)?;
+    let mut loops: Vec<Loop> = clean
+        .into_iter()
+        .enumerate()
+        .map(|(r, ring)| Loop::new(r, ring))
+        .collect();
+    let prism = |loops: &[Loop]| prism(feature, &frame, &up, &along, loops);
+    // Take loops that touch themselves apart.
+    let touching = loop {
+        let rings: Vec<&Ring> = loops.iter().map(|l| &l.ring).collect();
+        let found = touches(&rings, size)?;
+        let Some(t) = found.iter().find(|t| t.at[0].0 == t.at[1].0) else {
+            break found;
+        };
+        if loops.len() > 1000 {
+            return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+        }
+        let whole = loops.remove(t.at[0].0);
+        loops.extend(whole.split([t.at[0].1, t.at[1].1], t.p, 1e-7 * size));
+    };
+    if touching.is_empty() && loops.iter().filter(|l| l.ring.area() > 0.0).count() == 1 {
+        loops.sort_by_key(|l| l.ring.area() < 0.0);
+        let rings: Vec<&Ring> = loops.iter().map(|l| &l.ring).collect();
+        check_holes(&rings, size)?;
+        return prism(&loops);
+    }
+    // Holes that touch something are cut out one by one.
+    let hole = |l: &Loop| l.ring.area() < 0.0;
+    for (i, h) in loops.iter().enumerate().filter(|(_, l)| hole(l)) {
+        let others = || loops.iter().enumerate().filter(|(j, _)| *j != i);
+        let p = h.ring.free_point(others().map(|(_, l)| &l.ring), size);
+        let around = |l: &Loop| l.ring.contains(p);
+        if !others().any(|(_, l)| !hole(l) && around(l))
+            || others().any(|(_, l)| hole(l) && around(l))
+        {
+            return Err(Error::InvalidInput("a hole is not inside the profile"));
+        }
+    }
+    let mut out: Option<Solid> = None;
+    for part in loops.iter().filter(|l| !hole(l)) {
+        let part = prism(std::slice::from_ref(part))?;
+        out = Some(match out {
+            None => part,
+            Some(all) => boolean(&all, &part, Op::Union)?,
+        });
+    }
+    let mut out = out.ok_or(Error::InvalidInput("a profile encloses no area"))?;
+    for h in loops.into_iter().filter(hole) {
+        out = boolean(&out, &prism(&[h.flipped()])?, Op::Difference)?;
+    }
+    Ok(out)
+}
 
+/// A simple closed loop, with what each side is part of.
+struct Loop {
+    ring: Ring,
+    walls: Vec<Wall>,
+}
+
+/// The whole side that a piece of a loop comes from.
+#[derive(Clone)]
+struct Wall {
+    name: String,
+    corner: String,
+    ends: [Point2; 2],
+}
+
+impl Loop {
+    fn new(r: usize, ring: Ring) -> Self {
+        let n = ring.sides.len();
+        let walls = (0..n)
+            .map(|i| Wall {
+                name: if r == 0 {
+                    format!("side{i}")
+                } else {
+                    format!("hole{r}-side{i}")
+                },
+                corner: format!("corner{i}"),
+                ends: [i, (i + 1) % n].map(|i| ring.sides[i].start.clone()),
+            })
+            .collect();
+        Loop { ring, walls }
+    }
+
+    /// The same loop as the outline of a solid.
+    fn flipped(mut self) -> Self {
+        let n = self.ring.sides.len();
+        self.ring = Ring {
+            sides: (0..n)
+                .rev()
+                .map(|i| Side {
+                    start: self.ring.sides[(i + 1) % n].start.clone(),
+                    arc: self.ring.sides[i].arc.clone().map(|(c, ccw)| (c, !ccw)),
+                })
+                .collect(),
+            shapes: self
+                .ring
+                .shapes
+                .iter()
+                .rev()
+                .map(|s| Shape {
+                    a: s.b,
+                    b: s.a,
+                    arc: s
+                        .arc
+                        .map(|(c, r, from, sweep)| (c, r, from + sweep, -sweep)),
+                })
+                .collect(),
+        };
+        self.walls.reverse();
+        for w in &mut self.walls {
+            w.ends.reverse();
+        }
+        self
+    }
+
+    /// Two loops from one that touches itself at `p` on sides `i` and `j`.
+    fn split(self, [i, j]: [usize; 2], p: [f64; 2], short: f64) -> [Loop; 2] {
+        let n = self.ring.sides.len();
+        let at = |i: usize| self.ring.shapes[i].split(p);
+        let run = |from: usize, to: usize| {
+            let mut out = Loop {
+                ring: Ring {
+                    sides: vec![],
+                    shapes: vec![],
+                },
+                walls: vec![],
+            };
+            let mut k = from;
+            loop {
+                let shape = if k == from {
+                    at(k)[1]
+                } else if k == to {
+                    at(k)[0]
+                } else {
+                    self.ring.shapes[k]
+                };
+                if shape.length() > short {
+                    let start = if k == from {
+                        p.map(Var::from)
+                    } else {
+                        self.ring.sides[k].start.clone()
+                    };
+                    out.ring.sides.push(Side {
+                        start,
+                        arc: self.ring.sides[k].arc.clone(),
+                    });
+                    out.ring.shapes.push(shape);
+                    out.walls.push(self.walls[k].clone());
+                }
+                if k == to {
+                    return out;
+                }
+                k = (k + 1) % n;
+            }
+        };
+        [run(i, j), run(j, i)]
+    }
+}
+
+/// Extrude an outline with holes inside it.
+fn prism(
+    feature: &str,
+    frame: &Frame,
+    up: &V3<Var>,
+    along: &V3<Var>,
+    loops: &[Loop],
+) -> Result<Solid> {
     let zero = || Var::from(0.0);
     let plane = |origin: V3<Var>, x: V3<Var>, z: V3<Var>| Surface {
         kind: Kind::Plane,
@@ -491,7 +817,7 @@ pub fn extrude(
         net: None,
     };
     let down = up.clone().map(|v| -v);
-    let top = add(&frame.origin, &along);
+    let top = add(&frame.origin, along);
     let mut out = Solid {
         surfaces: vec![
             record(
@@ -506,25 +832,21 @@ pub fn extrude(
         faces: vec![],
         bounds: Bounds::empty(),
         kinks: vec![],
+        fit: fit::now(),
     };
     let mut caps = [vec![], vec![]];
-    for (r, ring) in clean.iter().enumerate() {
+    for Loop { ring, walls: made } in loops {
         let n = ring.sides.len();
         // Where this ring's walls, corners and edges start in the solid's lists.
         let walls = out.surfaces.len();
         let mut senses = Vec::new();
         for (i, side) in ring.sides.iter().enumerate() {
-            let role = if r == 0 {
-                format!("side{i}")
-            } else {
-                format!("hole{r}-side{i}")
-            };
-            let at = frame.place(&side.start);
+            let [from, to] = &made[i].ends;
+            let at = frame.place(from);
             let wall = match &side.arc {
                 None => {
-                    let next = &ring.sides[(i + 1) % n].start;
-                    let x = direction(&frame.turn(&sub2(next, &side.start)))?;
-                    let z = direction(&cross(&x, &along))?;
+                    let x = direction(&frame.turn(&sub2(to, from)))?;
+                    let z = direction(&cross(&x, along))?;
                     senses.push(1.0);
                     plane(at, x, z)
                 }
@@ -536,7 +858,7 @@ pub fn extrude(
                         x: frame.x.clone(),
                         y: frame.y.clone(),
                         z: up.clone(),
-                        a: len2(&sub2(&side.start, c)),
+                        a: len2(&sub2(from, c)),
                         b: zero(),
                         cut: 0.0,
                         home: 0.0,
@@ -547,7 +869,7 @@ pub fn extrude(
                     }
                 }
             };
-            out.surfaces.push(record(feature, &role, wall));
+            out.surfaces.push(record(feature, &made[i].name, wall));
         }
         let corners = out.vertices.len();
         let uprights = out.edges.len();
@@ -562,12 +884,11 @@ pub fn extrude(
             if (h[0] * k[1] - h[1] * k[0]).abs() < 1e-3 {
                 // The walls are tangent, so a plane across them fixes the edge.
                 let t = frame.turn(&k.map(Var::from));
-                let across = plane(foot.clone(), direction(&along)?, t);
+                let across = plane(foot.clone(), direction(along)?, t);
                 on = [after, out.surfaces.len()];
-                out.surfaces
-                    .push(record(feature, &format!("corner{i}"), across));
+                out.surfaces.push(record(feature, &made[i].corner, across));
             }
-            let ends = [foot.clone(), add(&foot, &along)].map(|p| p.map(|v| v.v));
+            let ends = [foot.clone(), add(&foot, along)].map(|p| p.map(|v| v.v));
             let [a, b] = on.map(|s| &out.surfaces[s].shape);
             let curve = Curve::line(a, b, ends[0], ends[1]);
             for (cap, p) in ends.into_iter().enumerate() {
@@ -599,7 +920,7 @@ pub fn extrude(
                     Some(_) => {
                         let lift = if cap == 0 { zero() } else { Var::from(1.0) };
                         let start = frame.place(&ring.sides[i].start);
-                        let p = add(&start, &scale(&along, &lift)).map(|v| v.v);
+                        let p = add(&start, &scale(along, &lift)).map(|v| v.v);
                         let h = ring.shapes[i].heading(false);
                         let way = frame.turn(&h.map(Var::from)).map(|v| v.v);
                         let q = (n > 1).then(|| out.vertices[ends[1]].p);

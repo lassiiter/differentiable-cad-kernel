@@ -196,6 +196,12 @@ impl PyCapture {
         }
     }
 
+    /// How closely the parts of the solid had to fit, as a share of its size.
+    #[getter]
+    fn fit(&self) -> f64 {
+        self.inner.fit()
+    }
+
     #[getter]
     fn build_ms(&self) -> f64 {
         self.inner.build_ms()

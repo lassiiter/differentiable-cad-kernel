@@ -528,6 +528,10 @@ pub struct ProgramSpec {
     pub param_names: Vec<String>,
     pub nodes: Vec<NodeOp>,
     pub output: usize,
+    /// How loosely parts may fit together, as a share of their size, if that is
+    /// more than the kernel takes for rounding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fit: Option<f64>,
 }
 
 /// Validated, compiled parametric CAD program ready for native Rust evaluation.
@@ -557,6 +561,11 @@ impl Program {
                 spec.output,
                 spec.nodes.len()
             )));
+        }
+        if spec.fit.is_some_and(|f| !(f > 0.0 && f <= 5e-6)) {
+            return Err(CoreError::InvalidSpec(
+                "fit must be above 0 and at most 5e-6".into(),
+            ));
         }
         // Validate DAG topological ordering and compute transitive parameter dependencies per node.
         let mut node_deps: Vec<BTreeSet<usize>> = Vec::with_capacity(spec.nodes.len());

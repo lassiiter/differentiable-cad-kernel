@@ -279,7 +279,11 @@ pub(crate) struct Built {
 
 /// Build a program's part. A failed check inside the core is an error too.
 pub(crate) fn build(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
-    catch_unwind(AssertUnwindSafe(|| evaluate(program, theta))).unwrap_or_else(|cause| {
+    let make = || match program.spec().fit {
+        Some(fit) => kernel::with_fit(fit, || evaluate(program, theta)),
+        None => evaluate(program, theta),
+    };
+    catch_unwind(AssertUnwindSafe(make)).unwrap_or_else(|cause| {
         let text = cause.downcast_ref::<String>().cloned();
         let text = text.or_else(|| cause.downcast_ref::<&str>().map(|s| s.to_string()));
         Err(CoreError::KernelPanic(text.unwrap_or_default()))

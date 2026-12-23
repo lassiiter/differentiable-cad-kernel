@@ -6,6 +6,7 @@ pub mod error;
 mod evaluate;
 pub mod expr;
 pub mod mass;
+pub mod measured;
 pub mod pick;
 pub mod precision;
 pub mod program;
@@ -14,5 +15,6 @@ pub use capture::{export_step_bytes, Capture, ShapeChange, SurfaceCensus, INTEGR
 pub use error::{CoreError, TopoSig};
 pub use expr::Expr;
 pub use mass::MassProperties;
+pub use measured::Measured;
 pub use precision::{checked_f32_positions, MeshPrecisionError};
 pub use program::{NodeOp, Program, ProgramSpec};

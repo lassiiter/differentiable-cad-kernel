@@ -2248,6 +2248,11 @@ fn blends_do_not_cover_other_parts() {
 /// its centre and whether it turns left.
 type Drawn = (f64, f64, Option<(f64, f64, bool)>);
 fn drawn(name: &str, sides: &[Drawn], z: f64, h: f64) -> Result<Solid> {
+    drawn_within(5e-6, name, sides, z, h)
+}
+
+/// The same with corners and centres moved by no more than `within`.
+fn drawn_within(within: f64, name: &str, sides: &[Drawn], z: f64, h: f64) -> Result<Solid> {
     let side = |&(x, y, arc): &Drawn| Side {
         start: [x, y].map(Var::from),
         arc: arc.map(|(cx, cy, left)| ([cx, cy].map(Var::from), left)),
@@ -2257,7 +2262,7 @@ fn drawn(name: &str, sides: &[Drawn], z: f64, h: f64) -> Result<Solid> {
         ..Frame::ground()
     };
     let ring = sides.iter().map(side).collect();
-    let profile = align(&[vec![ring]], 5e-6).remove(0);
+    let profile = align(&[vec![ring]], within).remove(0);
     extrude(name, &frame, &profile, &[0.0, 0.0, h].map(Var::from))
 }
 
@@ -2502,6 +2507,34 @@ fn a_strip_too_narrow_for_a_face_is_left_out() {
         let half = |up: f64| loose(&|| boolean(&block()?, &cut("a", up)?, Op::Difference));
         let exact = half(1.0) + half(-1.0) - loose(&block) + loose(&foot);
         close(volume(made.unwrap()), exact, 1e-6, "block on its foot");
+    }
+}
+
+/// A short chord and the shallow arc over it enclose next to nothing. Their two corners
+/// are the only places where they meet, though rounding puts the crossings beside them.
+#[test]
+fn a_thin_cap_stays_thin() {
+    for (k, turn) in (0..40).map(|k| (k, 0.7 * k as f64)) {
+        let (r, thick) = (60.0, 1e-6 * 1.4_f64.powi(k % 14));
+        let half = (1.0_f64 - thick / r).acos();
+        let at = |a: f64| (r * (turn + a).cos(), r * (turn + a).sin());
+        let ((ax, ay), (bx, by)) = (at(-half), at(half));
+        // Six digits after the point, as in a file.
+        let six = |x: f64| (x * 1e9).round() / 1e9;
+        let sides = [
+            (six(ax), six(ay), Some((0.0, 0.0, true))),
+            (six(bx), six(by), None),
+        ];
+        let Ok(part) = with_fit(5e-6, || drawn_within(0.0, "cap", &sides, 0.0, 90.0)) else {
+            continue;
+        };
+        let area = r * r * (half - half.sin() * half.cos());
+        let volume = part.measure().unwrap().volume.value;
+        assert!(
+            (volume / 90.0 - area).abs() < 1e-6,
+            "{volume} for {}",
+            90.0 * area
+        );
     }
 }
 

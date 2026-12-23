@@ -306,6 +306,14 @@ fn slice(
         if look && !line_matters(&c, way, r, bounds, size, matters)? {
             continue;
         }
+        if r < FLOOR * size {
+            // Where they touch, rounding alone makes them cross next to it.
+            let gap = |x: &P| a.project(x).distance.abs().max(b.project(x).distance.abs());
+            let at = touch::beside(a, b, &c, size).filter(|x| gap(x) <= ROUNDING * size);
+            if let Some(at) = at {
+                return Err(Error::Tangent { at });
+            }
+        }
         if last {
             let inside = clip(bounds, &c, way).map(|(lo, hi)| 0.5 * (lo + hi));
             let at = along(&c, inside.unwrap_or(0.0), way);

@@ -436,7 +436,9 @@ impl Ring {
             let again = a.crossings(b).into_iter().find(|p| {
                 let d = gap(*p, a.b);
                 let lens = a.parting(b, a.b, *p) / size;
-                let inner = |s: &Shape| s.holds(*p, 0.0) && gap(*p, s.a).min(gap(*p, s.b)) > 0.0;
+                // Two arcs that make a whole ring meet at its other corner too.
+                let inner =
+                    |s: &Shape| s.holds(*p, 0.0) && gap(*p, s.a).min(gap(*p, s.b)) > 1e-5 * size;
                 (1e-5 * size..0.05 * size).contains(&d)
                     && lens <= ROUND
                     && inner(a)
@@ -448,7 +450,13 @@ impl Ring {
                 sides[j].start = common(&self.sides[i], ends(i), &self.sides[j], ends(j), p)?;
             }
         }
-        Ring::new(sides, size)
+        let area = self.area();
+        let out = Ring::new(sides, size)?;
+        // What went is no wider than rounding. An arc must not go round the other way.
+        if (out.area() - area).abs() > 10.0 * ROUND * size * size {
+            return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+        }
+        Ok(out)
     }
 
     pub fn area(&self) -> f64 {

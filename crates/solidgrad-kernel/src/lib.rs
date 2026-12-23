@@ -38,6 +38,7 @@ mod surface;
 mod sweep;
 mod tape;
 mod touch;
+mod unite;
 mod vec3;
 
 pub use affine::Affine;
@@ -64,4 +65,5 @@ pub use sketch::{extrude, polygon, Frame, Point2, Side};
 pub use solid::{Coedge, Edge, Face, Kink, Place, Solid, SurfaceRecord, Tolerance, Vertex};
 pub use surface::{Kind, Placement, Projection, Surface};
 pub use sweep::helix;
+pub use unite::unite;
 pub use vec3::Bounds;

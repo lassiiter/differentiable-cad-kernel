@@ -65,8 +65,10 @@ fn drop_onto(a: &Surface, b: &Surface, mut x: P, limit: f64) -> Option<P> {
         if dist(&x, &start) > limit {
             return None;
         }
-        // Rounding moves the point more the flatter the surfaces cross.
-        if norm(&step) < 1e-14 * (1.0 + norm(&x)) / sine {
+        // Rounding moves the point more the flatter the surfaces cross, and the wider
+        // the circles are that the point is measured from.
+        let far = dist(&x, &a.origin).max(dist(&x, &b.origin));
+        if norm(&step) < 1e-14 * (1.0 + norm(&x) + far) / sine {
             return Some(x);
         }
     }

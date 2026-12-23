@@ -419,7 +419,8 @@ fn share_surfaces(
         .for_each(|v| v.on.iter_mut().for_each(|s| *s += n));
     b.faces.iter_mut().for_each(|f| f.surface += n);
     for theirs in n..a.surfaces.len() {
-        let mut shared: Option<(usize, bool)> = None;
+        // Those of the first solid that are the same, and how far off each is.
+        let mut same: Vec<(usize, bool, f64)> = Vec::new();
         let mut around = None;
         for ours in 0..n {
             let meet = b.faces.iter().filter(|f| f.surface == theirs).any(|g| {
@@ -436,22 +437,29 @@ fn share_surfaces(
                 Some(points) => points,
                 None => around.insert(probes(&b, theirs)?),
             };
-            let Some(same_way) = coincide(&b, ours, theirs, points, tol) else {
-                continue;
-            };
-            kinks.extend(parting(&b, ours, theirs, same_way, true)?);
-            // It can also join surfaces that were apart in the first solid.
-            match shared {
-                Some((one, way)) => {
-                    rename(&mut a, ours, one, way == same_way);
-                    rename(&mut b, ours, one, way == same_way);
-                }
-                None => shared = Some((ours, same_way)),
+            if let Some((same_way, off)) = coincide(&b, ours, theirs, points, tol) {
+                same.push((ours, same_way, off));
             }
         }
-        if let Some((ours, same_way)) = shared {
-            rename(&mut b, theirs, ours, same_way);
+        // The closest one, where that differs by more than rounding.
+        let least = same.iter().map(|x| x.2).fold(f64::INFINITY, f64::min);
+        let close = |x: &&(usize, bool, f64)| x.2 <= 2.0 * least + 1e-3 * tol.on;
+        let Some(&(one, way, _)) = same.iter().find(close) else {
+            continue;
+        };
+        for &(ours, same_way, _) in &same {
+            // It can also join surfaces that were apart in the first solid, unless
+            // edges between surfaces that hardly cross would then be elsewhere.
+            if ours != one {
+                if !stays(&a, ours, one, tol)? {
+                    continue;
+                }
+                rename(&mut a, ours, one, way == same_way);
+                rename(&mut b, ours, one, way == same_way);
+            }
+            kinks.extend(parting(&b, ours, theirs, same_way, true)?);
         }
+        rename(&mut b, theirs, one, way);
     }
     // A face on another surface than before has other coordinates.
     for (new, old, shift) in [(&mut a, first, 0), (&mut b, second, n)] {
@@ -462,6 +470,23 @@ fn share_surfaces(
         }
     }
     Ok(([a, b], kinks))
+}
+
+/// Whether the edges on surface `from` stay where they are on `to` instead.
+fn stays(s: &Solid, from: usize, to: usize, tol: Tolerance) -> Result<bool> {
+    let shape = |i: usize| &s.surfaces[i].shape;
+    for e in s.edges.iter().filter(|e| e.on.contains(&from)) {
+        let other = e.on[(e.on[0] == from) as usize];
+        for k in [0.0, 0.5, 1.0] {
+            let p = s.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?.p;
+            let q = shape(to).project(&p);
+            let sine = norm(&cross(&q.normal, &shape(other).project(&p).normal));
+            if q.distance.abs() > tol.on * sine {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
 }
 
 /// Use surface `to` in place of `from`, which has the same shape.
@@ -513,10 +538,17 @@ fn probes(s: &Solid, surface: usize) -> Result<Vec<P>> {
     Ok(out)
 }
 
-/// Whether two surfaces are the same, and if so whether their normals agree. The
-/// `points` are on the second.
-fn coincide(s: &Solid, ours: usize, theirs: usize, points: &[P], tol: Tolerance) -> Option<bool> {
+/// Whether two surfaces are the same, and if so whether their normals agree and
+/// how far off they are. The `points` are on the second.
+fn coincide(
+    s: &Solid,
+    ours: usize,
+    theirs: usize,
+    points: &[P],
+    tol: Tolerance,
+) -> Option<(bool, f64)> {
     let mut way = None;
+    let mut off = 0.0_f64;
     for p in points {
         let q = s.surfaces[ours].shape.project(p);
         let c = dot(&q.normal, &s.surfaces[theirs].shape.project(p).normal);
@@ -525,8 +557,9 @@ fn coincide(s: &Solid, ours: usize, theirs: usize, points: &[P], tol: Tolerance)
             return None;
         }
         way = Some(c > 0.0);
+        off = off.max(q.distance.abs());
     }
-    way
+    way.map(|way| (way, off))
 }
 
 /// Parameters that move two coincident surfaces apart.

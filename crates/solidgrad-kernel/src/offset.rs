@@ -498,7 +498,7 @@ impl Solid {
                 let Some(room) = self.shared_room(i, j, room) else {
                     continue;
                 };
-                let matters = |c: &P, r: f64| {
+                let matters = |c: &P, r: f64, _: bool| {
                     let both = self.reaches(i, c, r)? && self.reaches(j, c, r)?;
                     Ok(if both { Near::More } else { Near::Nothing })
                 };

@@ -2,6 +2,7 @@
 
 use crate::curve::{Curve, Sample};
 use crate::error::{Error, Result};
+use crate::fit;
 use crate::flush::History;
 use crate::intersect::{crossings, Line};
 use crate::scalar::{Real, Var};
@@ -254,6 +255,8 @@ pub struct Solid {
     /// How the solid was made, if some rate does not exist or may not once
     /// another solid is added.
     pub(crate) history: Option<Arc<History>>,
+    /// How closely its parts fit together, as a share of its size.
+    pub fit: f64,
 }
 
 /// A parameter that moves apart surfaces which now coincide, so that growing
@@ -334,8 +337,8 @@ pub struct Tolerance {
 impl Tolerance {
     pub fn for_size(size: f64) -> Self {
         Tolerance {
-            on: 1e-9 * size,
-            clear: 1e-7 * size,
+            on: fit::now() * size,
+            clear: (3.0 * fit::now()).max(1e-7_f64.min(100.0 * fit::now())) * size,
         }
     }
 }
@@ -891,7 +894,7 @@ impl Solid {
                 if (f >= 0.0) != (g >= 0.0) {
                     out.push(step(last, next));
                 } else if last.rate * next.rate < 0.0
-                    && last.rate * f < 0.0
+                    && (last.rate < 0.0) == (f >= 0.0)
                     && f.abs().min(g.abs()) < (last.rate - next.rate).abs() * (next.t - last.t)
                 {
                     // The span turns back towards the line. Look for a point past
@@ -1033,6 +1036,7 @@ impl Solid {
         outer.sort_by(|a, b| a.0.total_cmp(&b.0));
         let bodies: Vec<Solid> = outer.iter().map(|o| part(&o.1, 1.0)).collect();
         let mut out: Vec<_> = outer.into_iter().map(|o| (o.1, vec![])).collect();
+        let _fit = fit::at_least(self.fit);
         let tol = Tolerance::for_size(self.bounds.diagonal());
         for shell in inner {
             let f = &self.faces[shell[0]];
@@ -1397,6 +1401,7 @@ impl Solid {
     /// `check`, where only some edges, given by index, are new. The others came
     /// unchanged from a solid that was checked.
     pub(crate) fn check_new(&self, new: impl Fn(usize) -> bool) -> Result<()> {
+        let _fit = fit::at_least(self.fit);
         let size = self.bounds.diagonal();
         let mut uses = vec![[0; 2]; self.edges.len()];
         for f in &self.faces {
@@ -1426,19 +1431,19 @@ impl Solid {
             for k in [0.1, 0.5, 0.8] {
                 let p = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?.p;
                 let off = |s: usize| self.surfaces[s].shape.project(&p).distance.abs();
-                if e.between.iter().any(|&s| off(s) > 1e-8 * size) {
+                if e.between.iter().any(|&s| off(s) > 10.0 * fit::now() * size) {
                     return Err(Error::Inconsistent("edge leaves its faces"));
                 }
             }
             let (a, b) = (self.sample(e, e.range.0)?.p, self.sample(e, e.range.1)?.p);
             let ends = e.ends.map_or([a, a], |v| v.map(|i| self.vertices[i].p));
-            if dist(&a, &ends[0]).max(dist(&b, &ends[1])) > 1e-9 * size {
+            if dist(&a, &ends[0]).max(dist(&b, &ends[1])) > 2.0 * fit::now() * size {
                 return Err(Error::Inconsistent("edge misses its vertex"));
             }
         }
         for v in &self.vertices {
             let off = |s: &usize| self.surfaces[*s].shape.project(&v.p).distance.abs();
-            if v.on.iter().map(off).any(|d| d > 1e-9 * size) {
+            if v.on.iter().map(off).any(|d| d > 2.0 * fit::now() * size) {
                 return Err(Error::Inconsistent("vertex misses its surface"));
             }
         }

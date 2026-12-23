@@ -33,6 +33,7 @@ impl Solid {
     /// The distances between faces that do not touch, and between the ends of
     /// edges.
     pub fn gaps(&self) -> Result<Vec<Gap>> {
+        let _fit = crate::fit::at_least(self.fit);
         let mut out = Vec::new();
         let mut spots = Vec::new();
         for e in &self.edges {

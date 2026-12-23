@@ -7,8 +7,9 @@
 
 use crate::curve::{meet, Curve, Junction};
 use crate::error::{Error, Result};
+use crate::fit;
 use crate::flush::{Contact, History, Notes, Spot};
-use crate::intersect::{crossings, intersect_where, Bound, Path};
+use crate::intersect::{crossings, intersect_where, Bound, Near, Path};
 use crate::primitive::CURVE_TOL;
 use crate::solid::{
     Coedge, Edge, Face, Kink, Outline, Place, Solid, Step, SurfaceRecord, Tolerance, Vertex,
@@ -55,10 +56,10 @@ pub(crate) struct Ray {
     bend: f64,
 }
 
-/// Rays closer than this point the same way. Rays that differ by more, but
-/// less than `UNCLEAR_ANGLE`, are refused.
+/// Rays closer than this point the same way.
 const SAME_ANGLE: f64 = 1e-7;
-const UNCLEAR_ANGLE: f64 = 1e-5;
+/// Rays closer than this may belong to faces that touch.
+const UNCLEAR_ANGLE: f64 = 1e-1;
 
 impl Ray {
     /// Position around the curve. Tangent faces are ordered by how they bend.
@@ -74,6 +75,7 @@ impl Ray {
 }
 
 /// One solid around a point of a curve.
+#[derive(Clone)]
 pub(crate) struct Wedges {
     pub rays: Vec<Ray>,
     /// The state when there are no rays.
@@ -106,7 +108,25 @@ struct Piece {
     uses: [(Side, bool); 2],
 }
 
+/// Combine two solids.
+///
+/// Surfaces that almost touch are refused. In parts with rounding noise they were
+/// meant to touch, and `with_fit` accepts that. This tries the finest fit first and
+/// takes a looser one only where it fails. The result says which it took.
 pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
+    let _from = fit::at_least(a.fit.max(b.fit));
+    let mut first = None;
+    for step in fit::steps() {
+        let _at = fit::at_least(step);
+        match boolean_at(a, b, op) {
+            Ok(s) => return Ok(s),
+            Err(e) => first = first.or(Some(e)),
+        }
+    }
+    Err(first.expect("there is always a step"))
+}
+
+fn boolean_at(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
     let size = a.bounds.union(&b.bounds).diagonal();
     let tol = Tolerance::for_size(size);
     let (mut input, kinks) = share_surfaces(a, b, tol)?;
@@ -138,6 +158,7 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
         },
         kinks,
         history: None,
+        fit: fit::now(),
     };
     let mut notes = Notes::default();
     for (on, p) in &pinches {
@@ -195,9 +216,14 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
             out = made;
             break;
         }
-        let count = pieces.len();
+        // Joining removes a piece or the ends of a ring.
+        let count = |p: &[Piece]| {
+            let rings = p.iter().filter(|p| p.edge.ends.is_none()).count();
+            (p.len(), rings)
+        };
+        let before = count(&pieces);
         pieces = join_smooth(&out, pieces, &points, more, tol)?;
-        if pieces.len() == count {
+        if count(&pieces) == before {
             return Err(Error::Inconsistent("edges could not be joined"));
         }
     }
@@ -371,7 +397,10 @@ fn share_surfaces(
             kinks.extend(parting(&b, ours, theirs, same_way, true)?);
             // It can also join surfaces that were apart in the first solid.
             match shared {
-                Some((one, way)) => rename(&mut a, ours, one, way == same_way),
+                Some((one, way)) => {
+                    rename(&mut a, ours, one, way == same_way);
+                    rename(&mut b, ours, one, way == same_way);
+                }
                 None => shared = Some((ours, same_way)),
             }
         }
@@ -446,7 +475,8 @@ fn coincide(s: &Solid, ours: usize, theirs: usize, points: &[P], tol: Tolerance)
     for p in points {
         let q = s.surfaces[ours].shape.project(p);
         let c = dot(&q.normal, &s.surfaces[theirs].shape.project(p).normal);
-        if q.distance.abs() > tol.on || c.abs() < 1.0 - 1e-12 {
+        let turned = (3e2 * fit::now()).powi(2).max(1e-12);
+        if q.distance.abs() > tol.on || c.abs() < 1.0 - turned {
             return None;
         }
         way = Some(c > 0.0);
@@ -543,52 +573,89 @@ pub(crate) fn strikes(
     holds: &dyn Fn(&P) -> Result<bool>,
 ) -> Result<Vec<P>> {
     let mut points = Vec::new();
-    let ends = [path.at(e.range.0)?.p, path.at(e.range.1)?.p];
-    let range = clear_start(path, e, s, tol)?;
+    let whole = clear_start(path, e, s, tol)?;
+    let mut done: Vec<(f64, f64)> = Vec::new();
+    let off = |t: f64| Ok(s.project(&path.at(t)?.p).distance);
     'again: loop {
-        for range in between_contacts(path, range, s, known, size, tol)? {
+        let open = between_contacts(path, whole, s, known, size, tol)?;
+        for range in without(open, &done) {
             for hit in crossings(path, range, s, bounds, size)? {
-                let at = hit.at.p;
-                // An edge may end on a face. That vertex is known already.
-                let ending = ends.iter().any(|p| dist(p, &at) < 1e-5 * size);
-                if !hit.clean && e.ends.is_some() && ending {
+                let cut = |t: f64, end: f64| hit.t == t && t != end;
+                if !hit.clean && (cut(range.0, whole.0) || cut(range.1, whole.1)) {
+                    // The path leaves a known vertex.
                     continue;
                 }
+                let at = hit.at.p;
                 // Two crossings with no more than rounding between them are
                 // one contact.
                 let slope = dot(&hit.at.tangent, &s.project(&at).normal);
-                let dips = hit.clean && slope.abs() < 1e-2 && {
-                    let turn = graze(path, hit.t, s, size)?;
-                    let deep = |t| Ok(s.project(&path.at(t)?.p).distance.abs());
-                    turn.map(deep).transpose()?.is_some_and(|d| d <= tol.on)
+                let turn = if !hit.clean || slope.abs() < 1e-2 {
+                    graze(path, hit.t, s, size)?
+                } else {
+                    None
                 };
-                if hit.clean && !dips {
+                let gap = turn.map(off).transpose()?;
+                if hit.clean && gap.is_none_or(|d: f64| d.abs() > tol.on) {
                     if holds(&at)? {
                         points.push(meet([path.a, path.b, s], at)?);
                     }
                     continue;
                 }
+                // An edge may end on a face. That vertex is known already.
+                let ending = |t: f64| -> Result<bool> {
+                    let far = (t - hit.t).abs();
+                    Ok(far < 1e-5 * size
+                        || far < 1e-2 * size
+                            && off(t)?.abs() <= tol.on
+                            && off(0.5 * (t + hit.t))?.abs() <= tol.on)
+                };
+                let (from, to) = e.range;
+                if e.ends.is_some() && (ending(from)? || ending(to)?) {
+                    continue;
+                }
                 let what = "an edge grazes a face";
-                let Some(t) = graze(path, hit.t, s, size)? else {
+                let (Some(t), Some(gap)) = (turn, gap) else {
                     return Err(Error::Touching { what, at });
                 };
-                let at = path.at(t)?.p;
-                if !holds(&at)? {
+                let touch = path.at(t)?.p;
+                if gap.abs() > tol.on {
+                    // It stays on one side after all, or it goes through and
+                    // comes back. The gap grows away from here.
+                    let step = 1e-5 * size;
+                    let grows = off(t + step)?.abs().min(off(t - step)?.abs());
+                    if grows <= gap.abs() {
+                        return Err(Error::Touching { what, at });
+                    }
+                    done.push((hit.t - step, hit.t + step));
+                    continue 'again;
+                }
+                if !holds(&touch)? {
                     continue;
                 }
                 // The path touches the face there and turns back.
-                if s.project(&at).distance.abs() > tol.on
-                    || known.iter().any(|p| dist(p, &at) <= tol.on)
-                {
+                if known.iter().any(|p| dist(p, &touch) <= tol.on) {
                     return Err(Error::Touching { what, at });
                 }
-                points.push(at);
-                known.push(at);
+                points.push(touch);
+                known.push(touch);
                 continue 'again;
             }
         }
         return Ok(points);
     }
+}
+
+/// What is left of some ranges without others.
+fn without(mut open: Vec<(f64, f64)>, gone: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    for g in gone {
+        let cut = |r: (f64, f64)| [(r.0, r.1.min(g.0)), (r.0.max(g.1), r.1)];
+        open = open
+            .into_iter()
+            .flat_map(cut)
+            .filter(|r| r.0 < r.1)
+            .collect();
+    }
+    open
 }
 
 /// Cut out the surroundings of known vertices where a path touches a surface
@@ -610,9 +677,39 @@ fn between_contacts(
         let Some((t, d)) = path.curve.nearest(path.a, path.b, p, tol.clear)? else {
             continue;
         };
+        if d > tol.on {
+            continue;
+        }
         let x = path.curve.eval(path.a, path.b, t)?;
         let slope = |x: &crate::curve::Sample| dot(&x.tangent, &s.project(&x.p).normal);
-        if d > tol.on || slope(&x).abs() > 1e-7 {
+        let laps: &[f64] = if path.curve.closed {
+            &[-1.0, 0.0, 1.0]
+        } else {
+            &[0.0]
+        };
+        let laps = laps.iter().map(|l| l * path.curve.length());
+        // As long as the path stays on the surface it is at the same vertex.
+        let [from, to] = [-1.0, 1.0].map(|way| -> Result<f64> {
+            let mut far = tol.on;
+            loop {
+                let u = t + way * far;
+                let end = path.curve.length();
+                if !path.curve.closed && !(0.0..=end).contains(&u) {
+                    return Ok(u);
+                }
+                let off = s.project(&path.curve.eval(path.a, path.b, u)?.p).distance;
+                if off.abs() > tol.on {
+                    return Ok(u);
+                }
+                if far > 0.05 * size {
+                    return Err(Error::Tangent { at: *p });
+                }
+                far *= 1.25;
+            }
+        });
+        let (from, to) = (from?, to?);
+        cuts.extend(laps.clone().map(|l| (from + l, to + l)));
+        if slope(&x).abs() > 1e-7 {
             continue;
         }
         let h = 1e-4 * size;
@@ -627,15 +724,30 @@ fn between_contacts(
         }
         let bend = (path.turn(p, h) + s.normal_change(p, h)) / h;
         if growth < 1e-3 * bend || growth == 0.0 {
-            return Err(Error::Tangent { at: *p });
+            // Next to a junction the bound on the bend says nothing. Go by how
+            // the gap grows instead.
+            let mut last = [0.0; 2];
+            for k in 0..24 {
+                let step = tol.on.max(1e-6 * size) * 1.5_f64.powi(k);
+                for (i, way) in [1.0, -1.0].into_iter().enumerate() {
+                    let u = t + way * step;
+                    if !path.curve.closed && !(0.0..=path.curve.length()).contains(&u) {
+                        continue;
+                    }
+                    let x = path.curve.eval(path.a, path.b, u)?;
+                    let gap = s.project(&x.p).distance.abs();
+                    if gap <= last[i] && step > h {
+                        return Err(Error::Tangent { at: *p });
+                    }
+                    last[i] = gap;
+                }
+            }
+            let reach = tol.on.max(1e-6 * size) * 1.5_f64.powi(23);
+            cuts.extend(laps.map(|l| (t + l - reach, t + l + reach)));
+            continue;
         }
         let reach = 0.2 * growth / (bend * bend);
-        for lap in [-1.0, 0.0, 1.0] {
-            let t = t + lap * path.curve.length();
-            if lap == 0.0 || path.curve.closed {
-                cuts.push((t - reach, t + reach));
-            }
-        }
+        cuts.extend(laps.map(|l| (t + l - reach, t + l + reach)));
     }
     cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut out = Vec::new();
@@ -710,7 +822,11 @@ fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<
             if fa.surface == fb.surface || room.is_none() {
                 continue;
             }
-            let room = fa.bounds.overlap(&fb.bounds, 1e-3 * size).unwrap();
+            // The bounds of a face can reach beyond those of its solid.
+            let room = fa.bounds.overlap(&fb.bounds, 1e-3 * size);
+            let Some(room) = room.and_then(|r| both.as_ref()?.overlap(&r, 0.0)) else {
+                continue;
+            };
             let on = [fa.surface, fb.surface];
             let (curves, met) = loop {
                 for s in on {
@@ -796,15 +912,16 @@ fn trace_pair(
     let matters = |c: &P, r: f64| {
         for (e, reach) in seams {
             if r < 0.5 * reach && input[0].nearest_on(e, c, reach - r)?.is_some() {
-                return Ok(false);
+                return Ok(Near::Known);
             }
         }
         // Checking the faces costs more than splitting a box, so check
         // now and then only.
         let level = (0.002 * size / r).log2();
-        Ok(level < 0.0
+        let more = level < 0.0
             || level.rem_euclid(3.0) >= 1.0
-            || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?)
+            || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?;
+        Ok(if more { Near::More } else { Near::Nothing })
     };
     intersect_where(sa, sb, room, size, CURVE_TOL * size, matters)
 }
@@ -880,7 +997,8 @@ pub(crate) fn contacts(
             let x = table.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
             let (qa, qb) = (a.project(&x.p), b.project(&x.p));
             let off = qa.distance.abs().max(qb.distance.abs());
-            if off > tol.on || norm(&cross(&qa.normal, &qb.normal)) > 1e-9 {
+            let sine = norm(&cross(&qa.normal, &qb.normal));
+            if off > tol.on || sine > 0.1 {
                 continue 'edges;
             }
             // Compare how the surfaces bend across the edge.
@@ -894,7 +1012,14 @@ pub(crate) fn contacts(
             let flip = dot(&qa.normal, &qb.normal).signum();
             let apart = (bend(a) - flip * bend(b)).abs();
             let most = (a.normal_change(&x.p, h) + b.normal_change(&x.p, h)) / h;
-            if apart < 1e-3 * most {
+            // Surfaces that cross at a small angle meet again. Either that is far
+            // away, or between the two curves they do not part.
+            let again = 2.0 * sine / apart.max(1e-9 / size);
+            if sine > 1e-8 && sine < 1e-3 && again > 0.1 * size {
+                reach = reach.min(0.5 * again);
+                continue;
+            }
+            if apart < 1e-3 * most || sine * sine > 2.0 * apart * tol.on {
                 continue 'edges;
             }
             reach = reach.min(0.2 * apart / (most * most));
@@ -996,6 +1121,7 @@ pub(crate) fn stretches(c: &Carrier, tol: Tolerance) -> Vec<Stretch> {
 
 /// Work out what the result looks like along one stretch, and record an edge
 /// if there is one.
+#[allow(clippy::too_many_arguments)]
 fn examine(
     input: &[Solid; 2],
     op: Op,
@@ -1036,21 +1162,33 @@ fn examine(
         }
     }
     let mut last = Error::Inconsistent("nothing to classify");
+    let mut best = None;
+    let mut fewest = usize::MAX;
     for k in [0.5, 0.37, 0.71, 0.13] {
         let x = out.sample(&edge, s.range.0 + k * (s.range.1 - s.range.0))?;
         match wedges_at(input, c, &x.p, &x.tangent, tol) {
             Ok(None) => return Ok(()),
             Ok(Some(w)) => {
-                let (p, t) = (&x.p, &x.tangent);
-                return record(
-                    input, op, edge, c.touching, s.ends, w, p, t, out, pieces, notes,
-                );
+                // A solid can touch itself here by chance, so look elsewhere too.
+                let rays = w.iter().map(|w| w.rays.len().max(2)).sum();
+                if rays < fewest {
+                    (best, fewest) = (Some((w, x)), rays);
+                }
+                if fewest == 4 {
+                    break;
+                }
             }
             Err(e @ Error::Touching { .. }) => last = e,
             Err(e) => return Err(e),
         }
     }
-    Err(last)
+    let Some((w, x)) = best else {
+        return Err(last);
+    };
+    let (p, t) = (&x.p, &x.tangent);
+    record(
+        input, op, edge, c.touching, s.ends, w, p, t, tol, out, pieces, notes,
+    )
 }
 
 /// Describe both solids around a point. `None` if a section curve has left one
@@ -1091,8 +1229,10 @@ pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> R
     let ray = |surface: usize, normal: P, dir: P| {
         let dir = unit(&dir);
         let step = 1e-4 * s.bounds.diagonal();
-        let ahead = along(p, step, &dir);
-        let q = s.surfaces[surface].shape.project(&ahead);
+        let shape = &s.surfaces[surface].shape;
+        let foot = shape.project(p);
+        let ahead = along(&along(p, -foot.distance, &foot.normal), step, &dir);
+        let q = shape.project(&ahead);
         let rise = -q.distance * dot(&q.normal, &cross(t, &dir));
         Ray {
             bend: 2.0 * rise / (step * step),
@@ -1104,34 +1244,44 @@ pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> R
         }
     };
     let mut rays = Vec::new();
-    match place {
-        Place::Inside | Place::Outside => {}
-        Place::Face(i) => {
-            let n = s.outward(&s.faces[i], p);
-            if dot(&n, t).abs() > 1e-6 {
+    if !matches!(place, Place::Inside | Place::Outside) {
+        // Where the solid touches itself, several faces and edges run together.
+        for (i, f) in s.faces.iter().enumerate() {
+            let shape = &s.surfaces[f.surface].shape;
+            if place != Place::Face(i)
+                && (shape.project(p).distance.abs() > tol.on
+                    || s.place_on_face(i, p, tol)? != Place::Face(i))
+            {
+                continue;
+            }
+            let n = s.outward(f, p);
+            if dot(&n, t).abs() > fit::now().sqrt().max(1e-6) {
                 return Err(Error::Inconsistent("curve crosses a face unmarked"));
             }
             let d = cross(&n, t);
-            rays.push(ray(s.faces[i].surface, n, d));
-            rays.push(ray(s.faces[i].surface, n, scale(&d, &-1.0)));
+            rays.push(ray(f.surface, n, d));
+            rays.push(ray(f.surface, n, scale(&d, &-1.0)));
         }
-        Place::Edge(_) => {
-            // Where the solid touches itself, several edges run together.
-            for (e, edge) in s.edges.iter().enumerate() {
-                let Some((at, _)) = s.nearest_on(edge, p, tol.on)? else {
-                    continue;
-                };
-                let along = s.sample(edge, at)?.tangent;
-                if dot(&along, t).abs() < 1.0 - 1e-9 {
-                    return Err(Error::Inconsistent("curve crosses an edge unmarked"));
+        for (e, edge) in s.edges.iter().enumerate() {
+            let Some((at, _)) = s.nearest_on(edge, p, tol.on)? else {
+                continue;
+            };
+            let along = s.sample(edge, at)?.tangent;
+            let sine = norm(&cross(&along, t));
+            if sine > 4e-5 {
+                if sine < 0.1 {
+                    // It touches an edge here. Another place is easier to read.
+                    let what = "an edge grazes an edge";
+                    return Err(Error::Touching { what, at: *p });
                 }
-                let between = |f: &&Face| edge.between.contains(&f.surface);
-                for f in s.faces.iter().filter(between) {
-                    for c in f.loops.iter().flatten().filter(|c| c.edge == e) {
-                        let n = s.outward(f, p);
-                        let way = if c.forward { 1.0 } else { -1.0 };
-                        rays.push(ray(f.surface, n, scale(&cross(&n, &along), &way)));
-                    }
+                return Err(Error::Inconsistent("curve crosses an edge unmarked"));
+            }
+            let between = |f: &&Face| edge.between.contains(&f.surface);
+            for f in s.faces.iter().filter(between) {
+                for c in f.loops.iter().flatten().filter(|c| c.edge == e) {
+                    let n = s.outward(f, p);
+                    let way = if c.forward { 1.0 } else { -1.0 };
+                    rays.push(ray(f.surface, n, scale(&cross(&n, &along), &way)));
                 }
             }
         }
@@ -1146,15 +1296,77 @@ pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> R
 impl Wedges {
     /// Whether there is material just after a ray's position.
     fn after(&self, at: &Ray) -> bool {
-        let before = self
-            .rays
-            .iter()
-            .rev()
-            .find(|r| r.order(at) != Ordering::Greater);
-        before
-            .or(self.rays.last())
-            .map_or(self.full, |r| r.material_after)
+        let n = self.rays.len();
+        let (up_to, _) = self.count(at);
+        // Rays that coincide are in no order, but each of them goes into the
+        // material or out of it. Count from one that stands alone.
+        let alone = self.rays.iter().find(|r| self.count(r).1 == 1);
+        match alone.or(self.rays.first()) {
+            None => self.full,
+            Some(r) => {
+                let between = up_to + n - self.count(r).0;
+                r.material_after == between.is_multiple_of(2)
+            }
+        }
     }
+
+    /// How many rays come up to the position of `at`, and how many are there.
+    fn count(&self, at: &Ray) -> (usize, usize) {
+        let order = |r: &Ray| r.order(at);
+        let up_to = self.rays.iter().filter(|r| order(r) != Ordering::Greater);
+        let there = self.rays.iter().filter(|r| order(r) == Ordering::Equal);
+        (up_to.count(), there.count())
+    }
+}
+
+/// Give faces that touch along a line the same direction there, so that they are
+/// ordered by how they bend.
+///
+/// Two faces that start out at an angle and bend back towards each other enclose
+/// a lens. If it is no thicker than the tolerance they touch.
+fn align(w: &mut [Wedges; 2], p: &P, size: f64, tol: Tolerance) -> Result<()> {
+    let mut all: Vec<&mut Ray> = w.iter_mut().flat_map(|w| &mut w.rays).collect();
+    all.sort_by(|a, b| a.angle.total_cmp(&b.angle));
+    for i in 1..all.len() {
+        let (before, rest) = all.split_at_mut(i);
+        let b = &mut *rest[0];
+        let (first, was) = (before[i - 1].angle, b.angle);
+        for a in before.iter().rev() {
+            let gap = was - a.angle;
+            if gap > UNCLEAR_ANGLE {
+                break;
+            }
+            if a.surface == b.surface {
+                if gap < SAME_ANGLE {
+                    b.angle = a.angle;
+                }
+                continue;
+            }
+            // Bends are measured with a small error, so they must differ clearly.
+            let bend = a.bend - b.bend;
+            let clear = 1e-2 * (a.bend.abs() + b.bend.abs()) + 1e-6 / size;
+            if bend.abs() < clear {
+                if (0.5 * bend.abs() * size + gap) * size <= tol.on {
+                    // They run side by side.
+                    (b.angle, b.bend) = (a.angle, a.bend);
+                } else if gap < 1e-5 {
+                    return Err(Error::Tangent { at: *p });
+                }
+                continue;
+            }
+            let lens = 0.5 * gap * gap / bend.abs();
+            if lens <= tol.on || gap <= SAME_ANGLE {
+                b.angle = a.angle;
+            } else if bend > 0.0 && lens < tol.clear {
+                return Err(Error::Tangent { at: *p });
+            }
+        }
+        // Directions between the two are the same as well.
+        if b.angle < first {
+            b.angle = first;
+        }
+    }
+    Ok(())
 }
 
 /// Combine the wedges of both solids and keep the edge if one results.
@@ -1168,32 +1380,21 @@ fn record(
     mut w: [Wedges; 2],
     p: &P,
     t: &P,
+    tol: Tolerance,
     out: &mut Solid,
     pieces: &mut Vec<Piece>,
     notes: &mut Notes,
 ) -> Result<()> {
     // Bring directions just below a full turn next to those just above zero.
     for w in &mut w {
-        for r in w.rays.iter_mut().filter(|r| r.angle > TAU - SAME_ANGLE) {
+        for r in w.rays.iter_mut().filter(|r| r.angle > TAU - UNCLEAR_ANGLE) {
             r.angle -= TAU;
         }
-        w.rays.sort_by(Ray::order);
     }
+    align(&mut w, p, input[0].bounds.diagonal(), tol)?;
+    w.iter_mut().for_each(|w| w.rays.sort_by(Ray::order));
     let mut all: Vec<Ray> = w.iter().flat_map(|w| w.rays.iter().copied()).collect();
     all.sort_by(Ray::order);
-    for (i, a) in all.iter().enumerate() {
-        for b in &all[i + 1..] {
-            let gap = (a.angle - b.angle).abs();
-            if gap > UNCLEAR_ANGLE || a.surface == b.surface {
-                continue;
-            }
-            // Bends are measured with a small error, so they must differ clearly.
-            let clear = 1e-2 * (a.bend.abs() + b.bend.abs()) + 1e-6 / input[0].bounds.diagonal();
-            if gap > SAME_ANGLE || (a.bend - b.bend).abs() < clear {
-                return Err(Error::Tangent { at: *p });
-            }
-        }
-    }
     let rays = all.clone();
     all.dedup_by(|b, a| a.order(b) == Ordering::Equal);
     let state = |at: &Ray| op.apply(w[0].after(at), w[1].after(at));
@@ -1287,7 +1488,8 @@ fn piece(
                 }
             }
         }
-        if sine(on) < 1e-3 {
+        // Rounding moves the edge by this much more than it moves the surfaces.
+        if sine(on) * fit::now() < 1e-15 {
             return Err(Error::Tangent { at: *p });
         }
     }
@@ -1370,6 +1572,13 @@ fn note_uncovered(out: &mut Solid, contacts: &[Contact], tol: Tolerance) -> Resu
 }
 
 impl Piece {
+    /// The sides of surfaces that meet here.
+    fn sides(&self) -> [Side; 2] {
+        let mut s = self.uses.map(|u| u.0);
+        s.sort();
+        s
+    }
+
     fn reversed(&self) -> Piece {
         let e = &self.edge;
         let len = e.curve.length();
@@ -1466,11 +1675,6 @@ fn join_at(
     told: bool,
     tol: Tolerance,
 ) -> Result<()> {
-    let sides = |p: &Piece| {
-        let mut s = p.uses.map(|u| u.0);
-        s.sort();
-        s
-    };
     match *at {
         [i] if pieces[i].edge.ends == Some([v, v]) && !pieces[i].edge.pinned(0) => {
             let e = &pieces[i].edge;
@@ -1481,7 +1685,7 @@ fn join_at(
                 pieces[i].from = None;
             }
         }
-        [i, j] if sides(&pieces[i]) == sides(&pieces[j]) => {
+        [i, j] if pieces[i].sides() == pieces[j].sides() => {
             let start = |p: &Piece| p.edge.ends.unwrap()[0] == v;
             let a = if start(&pieces[i]) {
                 pieces[i].reversed()
@@ -1711,14 +1915,12 @@ fn assemble(
         let (Some(i), Some(j), None) = (ids.next(), ids.next(), ids.next()) else {
             continue;
         };
-        let (a, b) = (&out.edges[i], &out.edges[j]);
         let leaving = |k: usize| -> Result<P> {
             let (e, end) = (&out.edges[fan[k].0], fan[k].1);
             let t = [e.range.0, e.range.1][end];
             Ok(scale(&out.sample(e, t)?.tangent, &[1.0, -1.0][end]))
         };
-        let same = a.between == b.between || a.between == [b.between[1], b.between[0]];
-        if same && dot(&leaving(0)?, &leaving(1)?) < -1.0 + 1e-9 {
+        if pieces[i].sides() == pieces[j].sides() && dot(&leaving(0)?, &leaving(1)?) < -1.0 + 1e-9 {
             let pieces = [i, j].map(|i| pieces[i].id);
             more.push(Fan {
                 at: places[&v],
@@ -2053,7 +2255,7 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
                     };
                     let back = scale(&heading(&arriving, true)?, &-1.0);
                     let mut turns = sort(back, &|c| heading(c, false))?;
-                    if unclear(&turns, UNCLEAR_ANGLE) {
+                    if unclear(&turns, 1e-5) {
                         turns = sort(near(&arriving, true)?, &|c| near(c, false))?;
                         // An edge that runs straight back lies on the far side of
                         // a line along which the solid touches itself.

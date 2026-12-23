@@ -160,6 +160,7 @@ impl Solid {
         if by.len() != self.faces.len() {
             return Err(Error::InvalidInput("an offset needs a distance per face"));
         }
+        let _fit = crate::fit::at_least(self.fit);
         let size = self.bounds.diagonal();
         let tol = CURVE_TOL * size;
         for e in &self.edges {
@@ -385,6 +386,7 @@ impl Solid {
         let f = &self.faces[i];
         let foot = self.surfaces[f.surface].shape.project(p);
         let q = along(p, -foot.distance, &foot.normal);
+        let _fit = crate::fit::at_least(self.fit);
         let tol = Tolerance::for_size(self.bounds.diagonal());
         let mut best = f64::INFINITY;
         if self.place_on_face(i, &q, tol)? != Place::Outside {

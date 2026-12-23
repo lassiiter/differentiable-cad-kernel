@@ -1388,3 +1388,223 @@ fn touching_rods_are_all_kept() {
         close(volume, (n + 1) as f64 * one, 1e-12, "touching rods");
     }
 }
+
+/// Two rods of one radius whose axes are a little apart. Their walls cross at a
+/// very small angle, or count as one wall where a loose fit is allowed. Otherwise
+/// they are refused or right.
+#[test]
+fn nearly_equal_rods_unite() {
+    for apart in [1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-10] {
+        let rod = |name: &str| cylinder(name, 5.0.into(), 8.0.into()).unwrap();
+        let shift = [apart.into(), 0.0.into(), 0.0.into()];
+        let moved = rod("b").moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+        // The crescent that one adds to the other.
+        let half = 0.5 * apart;
+        let crescent = 2.0 * (25.0 * (half / 5.0_f64).asin() + half * (25.0 - half * half).sqrt());
+        for (op, area) in [
+            (Op::Union, 25.0 * PI + crescent),
+            (Op::Intersection, 25.0 * PI - crescent),
+        ] {
+            if let Ok(made) = boolean(&rod("a"), &moved, op) {
+                assert_eq!(made.fit, 1e-9);
+                let v = made.measure().unwrap().volume.value;
+                close(v, 8.0 * area, 1e-8, "nearly equal rods, finest fit");
+            } else {
+                assert!(apart < 1e-4, "{apart}");
+            }
+            let made = with_fit(5e-6, || boolean(&rod("a"), &moved, op)).unwrap();
+            let m = made.measure().unwrap();
+            // A fit of f can move a wall by f times the size.
+            let slack = (4.0 * made.fit).max(1e-12);
+            close(m.volume.value, 8.0 * area, slack, "nearly equal rods");
+            assert!(made.fit <= (0.2 * apart).max(1e-9), "{apart}: {}", made.fit);
+        }
+    }
+}
+
+fn turning_back(from: &[Var; 2], center: &[Var; 2]) -> Side {
+    Side {
+        arc: Some((center.clone(), false)),
+        ..line(&from[0], &from[1])
+    }
+}
+
+/// Drawings are often rounded to six digits, so that a line that runs into an arc
+/// crosses it again next to the corner. Such a part is built if that is allowed.
+#[test]
+fn rounded_drawings_are_built() {
+    let slot = |round: f64| {
+        let at = |v: f64| Var::from((v / round).round() * round);
+        let (x, y) = (at(10.0 / 3.0 * 0.6), at(10.0 / 3.0 * 0.8));
+        let [cx, cy] = [at(1.0 / 3.0), at(1.0 / 7.0)];
+        let add = |a: &Var, b: &Var| a.clone() + b.clone();
+        let far = [at(20.0 * 0.8), at(-20.0 * 0.6)];
+        let one = [add(&cx, &x), add(&cy, &y)];
+        let two = [add(&one[0], &far[0]), add(&one[1], &far[1])];
+        let end = [add(&cx, &far[0]), add(&cy, &far[1])];
+        let three = [add(&end[0], &-x.clone()), add(&end[1], &-y.clone())];
+        let four = [add(&cx, &-x), add(&cy, &-y)];
+        let sides = vec![
+            line(&one[0], &one[1]),
+            turning_back(&two, &end),
+            line(&three[0], &three[1]),
+            turning_back(&four, &[cx, cy]),
+        ];
+        let up = [0.0.into(), 0.0.into(), 2.0.into()];
+        extrude("slot", &Frame::ground(), &[sides], &up)
+    };
+    let r = 10.0_f64 / 3.0;
+    let exact = 2.0 * (PI * r * r + 2.0 * r * 20.0);
+    for round in [1e-12, 1e-8, 1e-6, 1e-5] {
+        let slot = with_fit(5e-6, || slot(round)).unwrap();
+        // Used by itself and together with a part that shares its arc.
+        let v = slot.measure().unwrap().volume.value;
+        close(v, exact, 1e-9 + round, "rounded slot");
+        let disc = cylinder("disc", r.into(), 3.0.into()).unwrap();
+        let shift = [(1.0 / 3.0).into(), (1.0 / 7.0).into(), 0.0.into()];
+        let disc = disc.moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+        let both = with_fit(5e-6, || boolean(&slot, &disc, Op::Union)).unwrap();
+        let v = both.measure().unwrap().volume.value;
+        close(v, exact + PI * r * r, 1e-9 + 2.0 * round, "slot and disc");
+        assert!(both.fit <= 5e-6);
+    }
+}
+
+/// A loose fit has to be allowed, and does not carry over to the next part.
+#[test]
+fn a_loose_fit_stays_with_its_part() {
+    let rod = |x: f64| {
+        let shift = [x.into(), 0.0.into(), 0.0.into()];
+        let rod = cylinder("rod", 5.0.into(), 8.0.into()).unwrap();
+        rod.moved([0.0, 0.0, 1.0], 0.0.into(), shift)
+    };
+    let two = |x: f64| boolean(&rod(0.0), &rod(x), Op::Union);
+    assert!(two(1e-6).is_err());
+    let loose = with_fit(1e-6, || two(1e-6)).unwrap();
+    assert!(loose.fit > 1e-9 && loose.fit <= 1e-6);
+    assert!(two(1e-6).is_err());
+    let exact = with_fit(1e-6, || two(3.0)).unwrap();
+    assert_eq!(exact.fit, 1e-9);
+    let on = boolean(&loose, &rod(3.0), Op::Union).unwrap();
+    assert_eq!(on.fit, loose.fit);
+    assert_eq!(rod(0.0).fit, 1e-9);
+}
+
+/// A round hole that touches the outline exactly at a corner of the outline, at its
+/// own start or at its middle.
+#[test]
+fn a_hole_can_touch_a_corner() {
+    let c = |x: f64, y: f64| [Var::from(x), Var::from(y)];
+    for turned in [1.0, -1.0] {
+        let outline = polygon(&[
+            c(turned * 5.0, -5.0),
+            c(turned * 5.0, 0.0),
+            c(turned * 5.0, 5.0),
+            c(turned * -5.0, 5.0),
+            c(turned * -5.0, -5.0),
+        ]);
+        let at = |x: f64| -> Vec<Side> {
+            vec![arc(&(x + 2.0).into(), &0.0.into(), &x.into(), &0.0.into())]
+        };
+        let up = [0.0.into(), 0.0.into(), 2.0.into()];
+        let part = extrude("p", &Frame::ground(), &[outline, at(3.0 * turned)], &up).unwrap();
+        let v = part.measure().unwrap().volume.value;
+        close(v, 2.0 * (100.0 - 4.0 * PI), 1e-12, "hole at a corner");
+    }
+}
+
+/// A disc and a web that ends in its rim, as two profiles of one sketch. Rounding
+/// each number by itself opens slivers between them, and `align` closes those.
+#[test]
+fn rounded_profiles_of_one_sketch_unite() {
+    let (r, far, w) = (10.0_f64 / 3.0, 20.0, 10.0_f64 / 7.0);
+    let x = (r * r - w * w).sqrt();
+    let web = (far - x) * 2.0 * w - r * r * (w / r).asin() + x * w;
+    let exact = 2.0 * (PI * r * r + web);
+    for round in [1e-7, 1e-6, 1e-5] {
+        let at = |v: f64, by: f64| Var::from(((v + by) / round).round() * round);
+        let [cx, cy] = [1.0 / 3.0, 1.0 / 7.0];
+        let c = |by: f64| [at(cx, by), at(cy, -by)];
+        // The disc is cut in two by a line, so that its corners are rounded too.
+        let half = |by: f64, up: f64| {
+            let start = [at(cx + up * r, by), at(cy, by)];
+            let end = [at(cx - up * r, -by), at(cy, by)];
+            vec![
+                Side {
+                    start,
+                    arc: Some((c(by), true)),
+                },
+                line(&end[0], &end[1]),
+            ]
+        };
+        let web = vec![
+            line(&at(cx + far, 0.0), &at(cy - w, 0.0)),
+            line(&at(cx + far, 0.0), &at(cy + w, 0.0)),
+            Side {
+                start: [at(cx + x, round), at(cy + w, 0.0)],
+                arc: Some((c(round), false)),
+            },
+            line(&at(cx + x, 0.0), &at(cy - w, round)),
+        ];
+        let drawn = [vec![half(0.0, 1.0)], vec![half(round, -1.0)], vec![web]];
+        let up = [0.0.into(), 0.0.into(), 2.0.into()];
+        let mut whole: Option<Solid> = None;
+        for (k, p) in align(&drawn, 5e-6).iter().enumerate() {
+            let next = extrude(&format!("p{k}"), &Frame::ground(), p, &up).unwrap();
+            whole = Some(match whole {
+                None => next,
+                Some(all) => boolean(&all, &next, Op::Union).unwrap(),
+            });
+        }
+        let whole = whole.unwrap();
+        assert_eq!(whole.fit, 1e-9);
+        let v = whole.measure().unwrap().volume.value;
+        close(v, exact, 2.0 * round, "disc and web");
+    }
+    // Exact profiles stay as they are.
+    let square = |x: f64| -> Vec<Side> {
+        [[x, 0.0], [x + 1.0, 0.0], [x + 1.0, 1.0], [x, 1.0]]
+            .map(|p| line(&p[0].into(), &p[1].into()))
+            .to_vec()
+    };
+    let drawn = [vec![square(0.0)], vec![square(1.0)]];
+    for (a, b) in align(&drawn, 1e-6).iter().zip(&drawn) {
+        for (a, b) in a[0].iter().zip(&b[0]) {
+            assert_eq!([a.start[0].v, a.start[1].v], [b.start[0].v, b.start[1].v]);
+        }
+    }
+}
+
+/// Two half plates whose edges are in line but for a very small angle. They share
+/// the corner line, and the finest fit takes them as they are.
+#[test]
+fn walls_almost_in_line_can_share_an_edge() {
+    let c = |x: f64, y: f64| [Var::from(x), Var::from(y)];
+    let up = [0.0.into(), 0.0.into(), 2.0.into()];
+    for tilt in [1e-4, 1e-5, 1e-6, 1e-7] {
+        let left = polygon(&[c(-9.0, 0.0), c(0.0, 0.0), c(0.0, 3.0), c(-9.0, 3.0)]);
+        let right = polygon(&[c(0.0, 0.0), c(9.0, 9.0 * tilt), c(9.0, 3.0), c(0.0, 3.0)]);
+        let [a, b] = [left, right].map(|p| extrude("half", &Frame::ground(), &[p], &up).unwrap());
+        let both = boolean(&a, &b, Op::Union).unwrap();
+        let v = both.measure().unwrap().volume.value;
+        close(v, 2.0 * (54.0 - 40.5 * tilt), 1e-12, "tilted halves");
+        assert_eq!((both.fit, both.faces.len()), (1e-9, 7));
+    }
+}
+
+/// Two circles through a point of each other's rim leave a hole that touches the
+/// wall within a hair. The two crossings count as one contact.
+#[test]
+fn a_hairline_overlap_is_a_contact() {
+    let hole = |over: f64| {
+        let ring = |r: f64, x: f64| vec![arc(&(x + r).into(), &0.0.into(), &x.into(), &0.0.into())];
+        let up = [0.0.into(), 0.0.into(), 2.0.into()];
+        let disc = extrude("disc", &Frame::ground(), &[ring(12.0, 0.0)], &up).unwrap();
+        let hole = extrude("hole", &Frame::ground(), &[ring(5.0, 7.0 + over)], &up).unwrap();
+        with_fit(1e-6, || boolean(&disc, &hole, Op::Difference)).unwrap()
+    };
+    for over in [0.0, 1e-9, 1e-7, 1e-6, -1e-6] {
+        let v = hole(over).measure().unwrap().volume.value;
+        close(v, 2.0 * PI * (144.0 - 25.0), 1e-5, "touching hole");
+    }
+}

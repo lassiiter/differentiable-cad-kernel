@@ -1048,8 +1048,16 @@ class Model:
             }
         )
 
-    def compile(self, output: SolidRef) -> "CompiledProgram":
-        """Compile a single output `SolidRef` into a differentiable `CompiledProgram`."""
+    def compile(self, output: SolidRef, *, fit: Optional[float] = None) -> "CompiledProgram":
+        """Compile a single output `SolidRef` into a differentiable `CompiledProgram`.
+
+        Surfaces that miss each other by almost nothing are refused, because a
+        result with or without the gap could be the wrong one. Imported or rounded
+        dimensions often leave such gaps where faces were meant to meet. `fit`
+        allows that: gaps up to this share of the part's size, at most 5e-6, then
+        count as closed where the part cannot be built otherwise. Values and
+        gradients can be off by about that share. `handle.fit` tells what was used.
+        """
         if output._model is not self:
             raise ValueError("Output SolidRef must belong to this Model")
         spec = {
@@ -1058,18 +1066,24 @@ class Model:
             "nodes": self._nodes,
             "output": output.node_id,
         }
+        if fit is not None:
+            if not 0. < fit <= 5e-6:
+                raise ValueError("fit must be above 0 and at most 5e-6")
+            spec["fit"] = float(fit)
         spec_json = json.dumps(spec)
         rust_prog = _solidgrad.Program.from_json(spec_json)
         return CompiledProgram(rust_prog, list(self._params), spec_json)
 
-    def compile_many(self, outputs: dict[str, SolidRef]) -> dict[str, "CompiledProgram"]:
+    def compile_many(
+        self, outputs: dict[str, SolidRef], *, fit: Optional[float] = None
+    ) -> dict[str, "CompiledProgram"]:
         """Compile multiple named parts sharing ONE parameter vector `theta`.
 
         Because dead DAG nodes are skipped per output in Rust, each compiled part
         evaluates only its own ancestors while sharing identical parameter indices
         (ideal for multi-link articulated assemblies).
         """
-        return {name: self.compile(ref) for name, ref in outputs.items()}
+        return {name: self.compile(ref, fit=fit) for name, ref in outputs.items()}
 
 
 @dataclass(frozen=True)

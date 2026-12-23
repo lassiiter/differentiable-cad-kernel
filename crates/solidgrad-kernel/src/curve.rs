@@ -1,6 +1,7 @@
 //! The curve where two surfaces meet.
 
 use crate::error::{Error, Result};
+use crate::fit;
 use crate::surface::Surface;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::collections::HashMap;
@@ -37,6 +38,9 @@ pub struct Curve {
     /// Whether each end is a `Junction`. The surfaces are tangent there and
     /// cannot fix the curve's direction, so the stored node does.
     pub pinned: [bool; 2],
+    /// Whether the first and last span only follow the surfaces to within the
+    /// tolerance, because these pass a junction without quite meeting there.
+    pub loose: [bool; 2],
     pub(crate) boxes: Boxes,
 }
 
@@ -136,6 +140,19 @@ fn hermite(a: &Node, b: &Node, s: f64) -> (P, P) {
     (add(&b.p, &mix(w)), scale(&mix(d), &(1.0 / chord)))
 }
 
+/// Whether a span stays on both surfaces to within the tolerance.
+fn follows(a: &Surface, b: &Surface, p: &Node, q: &Node, bounds: &Bounds) -> bool {
+    let on = fit::now() * bounds.diagonal();
+    (1..8).all(|k| {
+        let x = hermite(p, q, k as f64 / 8.0).0;
+        a.project(&x)
+            .distance
+            .abs()
+            .max(b.project(&x).distance.abs())
+            <= on
+    })
+}
+
 impl Curve {
     /// The straight edge between two points of both surfaces.
     pub fn line(a: &Surface, b: &Surface, p: P, q: P) -> Curve {
@@ -157,6 +174,7 @@ impl Curve {
             tolerance: 0.0,
             min_sine: norm(&n),
             pinned: [p, q].map(|p| a.is_tip(&p) || b.is_tip(&p)),
+            loose: [false; 2],
             boxes: Default::default(),
         }
     }
@@ -180,6 +198,7 @@ impl Curve {
             tolerance: 0.0,
             min_sine: f64::INFINITY,
             pinned: [false; 2],
+            loose: [false; 2],
             boxes: Default::default(),
         };
         let place = |curve: &Curve, t: f64| -> Result<(Node, f64)> {
@@ -235,6 +254,7 @@ impl Curve {
             tolerance: 0.0,
             min_sine: f64::INFINITY,
             pinned: [false; 2],
+            loose: [false; 2],
             boxes: Default::default(),
         };
         let (first, sine) = curve.node(a, b, seed, 0.0);
@@ -249,6 +269,9 @@ impl Curve {
             // on one way around and close on the other.
             if !curve.closed {
                 curve.nodes.extend_from_slice(&ahead[1..]);
+            }
+            if curve.nodes.len() < 2 {
+                return Err(Error::Tangent { at: seed });
             }
             let start = curve.nodes[0].t;
             curve.nodes.iter_mut().for_each(|n| n.t -= start);
@@ -281,6 +304,7 @@ impl Curve {
             tolerance: 0.0,
             min_sine: f64::INFINITY,
             pinned: [true, false],
+            loose: [false; 2],
             boxes: Default::default(),
         };
         // Start inside the reach, where no other curve can be mistaken for it.
@@ -291,9 +315,11 @@ impl Curve {
                 let (next, sine) = curve.node(a, b, p, dist(&p, &from.p));
                 let near = dist(&p, &guess) <= 0.2 * step;
                 let gap = curve.gap(a, b, &first, &next);
-                if near && gap <= tol {
+                let loose = gap > tol && follows(a, b, &first, &next, bounds);
+                if near && (gap <= tol || loose) {
+                    curve.loose[0] = loose;
                     curve.nodes.push(next);
-                    curve.tolerance = gap;
+                    curve.tolerance = if loose { 0.0 } else { gap };
                     curve.min_sine = sine;
                     break;
                 }
@@ -345,10 +371,14 @@ impl Curve {
                 return Err(Error::Tangent { at: from.p });
             }
             if let Some((next, gap)) = self.arrive(a, b, &from, stops) {
-                if gap <= tol {
+                let loose = gap > tol && follows(a, b, &from, &next, bounds);
+                if gap <= tol || loose {
                     self.nodes.push(next);
-                    self.tolerance = self.tolerance.max(gap);
                     self.pinned[1] = true;
+                    self.loose[1] = loose;
+                    if !loose {
+                        self.tolerance = self.tolerance.max(gap);
+                    }
                     return Ok(());
                 }
             }
@@ -534,8 +564,9 @@ impl Curve {
         let (x, dx) = hermite(m, n, s);
         // Next to a junction the stored curve is closer than the surfaces,
         // which are nearly parallel, can place the point.
-        let start = i == 0 && self.pinned[0] && s < 1e-4;
-        let end = i + 2 == self.nodes.len() && self.pinned[1] && s > 1.0 - 1e-4;
+        let start = i == 0 && (self.loose[0] || self.pinned[0] && s < 1e-4);
+        let last = i + 2 == self.nodes.len();
+        let end = last && (self.loose[1] || self.pinned[1] && s > 1.0 - 1e-4);
         if start || end {
             let speed = norm(&dx);
             let tangent = scale(&dx, &(1.0 / speed));
@@ -637,6 +668,7 @@ impl Curve {
             nodes: self.nodes.iter().rev().map(flip).collect(),
             sign: -self.sign,
             pinned: [self.pinned[1], self.pinned[0]],
+            loose: [self.loose[1], self.loose[0]],
             boxes: Default::default(),
             ..*self
         }
@@ -664,6 +696,7 @@ impl Curve {
             nodes,
             closed,
             pinned,
+            loose: [0, 1].map(|i| pinned[i] && like.loose[i]),
             boxes: Default::default(),
             ..*like
         }

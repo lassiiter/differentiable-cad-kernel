@@ -198,6 +198,10 @@ impl Capture {
     pub fn signature(&self) -> TopoSig {
         self.signature
     }
+    /// How closely the parts of the solid had to fit, as a share of its size.
+    pub fn fit(&self) -> f64 {
+        self.built.part.solid.fit
+    }
     pub fn build_ms(&self) -> f64 {
         self.build_ms
     }

@@ -73,6 +73,7 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
         return Err(Error::InvalidInput("a profile encloses no area"));
     }
     let ring = [ring];
+    let _fit = crate::fit::at_least(crate::fit::FINEST);
     check_rings(&ring, size)?;
     let [ring] = ring;
     let on_axis = |r: f64| r.abs() <= 1e-9 * size;
@@ -85,6 +86,7 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
         bounds: Bounds::empty(),
         kinks: vec![],
         history: None,
+        fit: crate::fit::now(),
     };
     // The surface of each side, unless the side lies on the axis.
     let mut place: Vec<Option<usize>> = Vec::new();

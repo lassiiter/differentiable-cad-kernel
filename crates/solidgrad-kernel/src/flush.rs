@@ -19,7 +19,8 @@ use crate::boolean::{
 };
 use crate::curve::Sample;
 use crate::error::{Error, Result};
-use crate::intersect::{intersect_where, Bound};
+use crate::fit;
+use crate::intersect::{intersect_where, Bound, Near};
 use crate::measure::{gauss, strip, Row, Sums, OUTPUTS, PAIRS};
 use crate::primitive::CURVE_TOL;
 use crate::scalar::Var;
@@ -369,6 +370,7 @@ impl<'a> Work<'a> {
                 bounds,
                 kinks: vec![],
                 history: None,
+                fit: fit::now(),
             },
             first,
             drive,
@@ -838,11 +840,13 @@ impl<'a> Work<'a> {
                         for (e, reach) in &seams {
                             let near = || input[0].nearest_on(e, c, reach - r);
                             if r < 0.5 * reach && near()?.is_some() {
-                                return Ok(false);
+                                return Ok(Near::Known);
                             }
                         }
                         let level = (0.002 * size / r).log2();
-                        Ok(level < 0.0 || level.rem_euclid(3.0) >= 1.0 || leaf.reaches(i, c, r)?)
+                        let more =
+                            level < 0.0 || level.rem_euclid(3.0) >= 1.0 || leaf.reaches(i, c, r)?;
+                        Ok(if more { Near::More } else { Near::Nothing })
                     };
                     match intersect_where(shape, other, &room, size, tol, matters) {
                         Err(Error::Tangent { at }) if lines.len() < 100 => {
@@ -1136,6 +1140,7 @@ impl<'a> Work<'a> {
 
     /// Visit Gauss points along a seam with the sheet's coordinates there and
     /// the step in `u`.
+    #[allow(clippy::type_complexity)]
     fn walk(
         &self,
         shape: &Surface,

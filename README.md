@@ -209,7 +209,7 @@ core that `solidgrad-kernel` replaced. They have not been repeated.
 
 | Limit | Effect today |
 |---|---|
-| Near misses | Gaps between about 1e-9 and 1e-7 of the part's size are refused, because they cannot be told from contact. |
+| Near misses | Gaps between about 1e-9 and 1e-7 of the part's size are refused, because they cannot be told from contact. For rounded dimensions, `compile(part, fit=1e-6)` allows such gaps to count as closed. |
 | Contact without crossing | Parts may meet at a point or along a line. A few such contacts are still refused, such as some on a ring's flat top. Rates that contact makes undefined raise an error. |
 | Blends | More than three edges at a corner, some mixes of sizes at one corner, and a radius that removes a wall or an edge are refused. |
 | Freeform surfaces | No weights and no pinched sides. Loft sections have straight sides. |

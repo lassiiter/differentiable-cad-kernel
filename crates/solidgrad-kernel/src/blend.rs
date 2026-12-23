@@ -10,7 +10,7 @@ use crate::ball;
 use crate::boolean::{boolean, Op};
 use crate::curve::{meet, settle, Curve, Sample};
 use crate::error::{Error, Result};
-use crate::intersect::intersect_where;
+use crate::intersect::{intersect_where, Near};
 use crate::measure::{gauss, slopes};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
@@ -2167,7 +2167,10 @@ fn joint(
     near.include(&q, 0.6 * len);
     let near = near.overlap(room, 0.2 * len).unwrap_or(near);
     let middle = scale(&add(&p, &q), &0.5);
-    let matters = |c: &P, r: f64| Ok(dist(c, &middle) < 0.75 * len + r);
+    let matters = |c: &P, r: f64| {
+        let within = dist(c, &middle) < 0.75 * len + r;
+        Ok(if within { Near::More } else { Near::Nothing })
+    };
     let (curves, _) = intersect_where(a, b, &near, size, CURVE_TOL * size, matters)?;
     for curve in curves {
         let place = |x: &P| curve.nearest(a, b, x, 1e-7 * size);
@@ -2249,6 +2252,7 @@ impl Solid {
         if edges.iter().any(|e| *e >= self.edges.len()) {
             return Err(Error::InvalidInput("there is no such edge"));
         }
+        let _fit = crate::fit::at_least(self.fit);
         let mut solid = self.clone();
         let mut left = self.continued(edges)?;
         let mut round = 0;
@@ -2284,6 +2288,7 @@ impl Solid {
     /// the third stays sharp, the two blends run into each other. If all three
     /// are, the largest goes first and the ball of the others rolls along it.
     pub fn blended_each(&self, feature: &str, sets: &[(Vec<usize>, Shape)]) -> Result<Solid> {
+        let _fit = crate::fit::at_least(self.fit);
         let mut order: Vec<usize> = (0..sets.len()).collect();
         order.sort_by(|a, b| sets[*b].1.size().v.total_cmp(&sets[*a].1.size().v));
         let mut at: Vec<Vec<(usize, usize)>> = vec![vec![]; self.vertices.len()];

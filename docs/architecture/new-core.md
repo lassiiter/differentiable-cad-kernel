@@ -396,6 +396,67 @@ taken for the same edge. They are now compared in three points.
 The tests are `holes_can_be_cut_one_by_one`, `blocks_that_just_miss_stay_apart`,
 `numbers_do_not_depend_on_how_close_a_cut_is` and `touching_rods_are_all_kept`.
 
+## Results: rounded real designs
+
+Designs in public data sets are drawn numbers rounded to six or seven digits. A line that
+should end on an arc misses it by a little, and two walls that should be one lie side by side.
+The core refuses such near misses, because it cannot know what was meant.
+
+- **`with_fit(limit, make)`** lets the caller say that they were meant to meet. Gaps up to
+  `limit`, a share of the part's size and at most 5e-6, then count as closed, but only where the
+  part cannot be built otherwise. Values and rates can be off by about that share.
+  `Solid::fit` says what was used. In Python it is `model.compile(part, fit=1e-6)` and
+  `handle.fit`. **Nothing changes without it**: a near miss is still refused.
+- **`align(profiles, within)`** puts the profiles of one sketch back together before they are
+  extruded: corners that are almost one, arcs that almost share a circle, and corners that almost
+  lie on a side. It gives the profiles back as drawn if an area would change by more than that.
+
+Checked on the 1,500 designs from the section above and on 2,000 fresh ones, drawn before any
+of this was run on them. "Complex" means at least four profiles and an arc or a circle. The
+limit was 20 seconds a design.
+
+| Designs that build | Before | Now, strict | Now, looser fit allowed |
+| --- | --- | --- | --- |
+| Known, random | 923 of 1,000 | 930 of 1,000 | 992 of 1,000 |
+| Known, complex | 295 of 500 | 311 of 500 | 493 of 500 |
+| Fresh, random | not run | 928 of 1,000 | 992 of 1,000 |
+| Fresh, complex | not run | 666 of 1,000 | 976 of 1,000 |
+
+The last column includes the strict ones. The strict numbers use the same rule as
+"before", which is the core with fast large parts, under the same limit.
+
+- **Volumes.** Of the 1,485 known designs that build, 1,470 match the reference to 1e-6 and 15 to
+  1e-3, some of them no closer because the reference is not. Of the 1,968 fresh ones, 1,933 match
+  Open CASCADE to 1e-6 and 11 to 1e-3. For the other 24 it has no usable answer. Ray sampling or
+  polygons agree with all 24, to about 1e-3 or as closely as the sampling can tell.
+- **Fresh is no longer unseen.** Once run, the fresh designs showed faults that were then fixed.
+  At first 987 random and 951 complex ones were built.
+- **Areas are not settled.** In about 170 fresh designs Open CASCADE's area is larger than this
+  core's at equal volume, which would fit faces it leaves inside the part. An independent
+  check of those areas is not finished.
+- **Half circles stored the wrong way.** In 23 of the 3,500 designs a half circle bulges into the
+  profile where it should bulge out. The start and end of a half circle do not tell. In 19 of
+  them the part fails as stored, and in 4 its box is wrong. Turned back, all 23 build and agree with
+  rays or polygons.
+  Four are among the known 15 that fail, so with the data corrected 1,489 of 1,500 build. The table
+  counts designs as stored.
+- **Still failing.** 15 known and 32 fresh designs: near misses in several steps, a few that take
+  longer than the limit, and the invalid profiles above.
+- **Two parts lose rates.** Two of the 1,210 known designs that built before now join walls that are 2e-7
+  apart in angle, with the looser fit. Their values move by at most 5e-8, and some rates are withheld.
+
+**Faults found and fixed on the way:**
+
+- A union of several equal rods that touch each other could lose one rod without an error.
+- A hole that touches the outline at a corner was refused as being outside.
+- Two walls that are almost in line and share an edge were refused.
+- A hole whose rim passes the wall by a hair was cut inconsistently.
+
+The tests are `touching_rods_are_all_kept`, `nearly_equal_rods_unite`, `rounded_drawings_are_built`,
+`a_loose_fit_stays_with_its_part`, `rounded_profiles_of_one_sketch_unite`,
+`walls_almost_in_line_can_share_an_edge`, `a_hole_can_touch_a_corner`,
+`a_hairline_overlap_is_a_contact` and `tests/modeling/test_fit.py`.
+
 ## Results: retiring the old core
 
 The 17 old Rust packages are gone. Python runs on `solidgrad-kernel` alone, through

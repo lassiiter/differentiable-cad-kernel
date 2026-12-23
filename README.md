@@ -170,7 +170,6 @@ The [user guide](docs/guide.md) covers sketch constraints, measuring, fitting, o
 
 ## Limitations
 
-- **One known incorrect result.** Hollowing a part with an inside corner next to a slanted, opened wall can give a volume about 1% too small, without an error.
 - **Near misses.** Gaps between about $10^{-9}$ and $10^{-7}$ of the part's size are refused unless a looser fit is allowed.
 - **Blends.** Some corners are refused, such as those where more than three rounded edges meet.
 - **Freeform surfaces.** Surfaces with a side pinched to a point are refused.

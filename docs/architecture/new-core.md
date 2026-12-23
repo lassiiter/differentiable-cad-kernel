@@ -216,6 +216,10 @@ edges between them. Their dimensions carry derivatives, so none of them has a de
 **Sketch curves.** The side of a sketch can be a B-spline of any degree. Extruding it gives an exact freeform wall.
 If it is revolved, swept or slanted, it is handled by the same code as other freeform faces.
 
+**Profiles side by side.** Drawings often divide one region into several profiles that share sides. `unite` joins them in
+the sketch, where a shared side disappears, so no walls have to be joined in space. Profiles that overlap, or whose
+shared sides separate when a dimension changes, stay apart.
+
 **Lofts.** Corresponding sides of the sections are first written on common knots. A ruled loft joins the
 control points of neighboring sections by straight lines. A smooth loft interpolates each row of control
 points with a cubic curve of continuous curvature, spaced by the distance between the sections. Arcs in
@@ -297,7 +301,11 @@ The same procedure applies to all walls, whichever operation created them.
 **Offsets.** An offset moves every face along its normal and preserves the topology. Freeform faces are fitted
 again. An offset that would remove an edge is refused.
 
-**Shells.** A shell subtracts the inward offset, extended outwards through the open faces.
+**Shells.** A shell subtracts the inward offset, extended outwards through the open faces. An open face at the bottom
+of a slot or a pocket has walls beside it that the extension would cut, so there the offset ends on the face.
+
+**Edges of chamfers.** Two faces that cross define their common edge themselves. Only where they are tangent does the
+perpendicular surface of the blend define it, and that surface does not move with the offset.
 
 **Moved faces and draft.** The selected faces are given new surfaces, and edges and vertices follow to
 where those meet. For a draft angle,
@@ -373,10 +381,7 @@ shorter step.
 
 ## Limitations
 
-**One known incorrect result.** Hollowing a part with an inside corner next
-to a slanted, opened wall can give a volume about 1% too small, without an error.
-
-**Unsupported cases.** The following are refused, or their derivatives withheld.
+The following are refused, or their derivatives withheld.
 
 - Some exact contacts. In a random test of small parts on a whole-number grid 7% were
   refused. Most are a ring that touches a flat face along a circle or at an edge.

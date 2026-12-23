@@ -54,7 +54,7 @@ fn moved(s: &SurfaceRecord, u: f64, v: f64, by: &Var) -> V3<Var> {
 
 /// A surface moved along its normal, which freeform ones follow to about
 /// eleven digits.
-fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<Var>> {
+pub(crate) fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<Var>> {
     let Some(net) = &s.shape.net else {
         return s.source.offset(by);
     };

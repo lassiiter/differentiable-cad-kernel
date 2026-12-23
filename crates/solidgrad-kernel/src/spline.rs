@@ -6,16 +6,18 @@
 //! the point returned is the closest on the whole surface and not only locally.
 
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
+/// The highest degree of a surface.
+pub(crate) const MOST: usize = 25;
 /// How far a surface continues past its edges, as a share of its extent.
-const MARGIN: f64 = 0.1;
+pub(crate) const MARGIN: f64 = 0.1;
 /// Pieces are divided until their normals fit in a cone this narrow (radians).
 const CONE: f64 = 0.15;
 /// Pieces are also divided until their tangents turn less than this in all.
 const FAN: f64 = 0.15;
-/// And until they are shorter than this share of their radius of curvature.
-const LONG: f64 = 0.5;
+/// And until they are thinner than this share of their radius of curvature.
+const THICK: f64 = 0.1;
 /// Points are too far for a sure answer beyond this share of the radius of
 /// curvature, past which the closest point could change.
 const FAR: f64 = 0.5;
@@ -31,12 +33,21 @@ pub struct Grid {
     pub closed: bool,
     /// How far the surface goes on past its open ends, as a share of its length.
     pub margin: f64,
+    /// How strongly each pole pulls, if they do not all pull alike. Positive.
+    pub weights: Option<Arc<Vec<f64>>>,
 }
 
 /// Basis functions that are not zero at a parameter, with two derivatives.
 struct Basis {
     first: usize,
-    b: Vec<[f64; 3]>,
+    count: usize,
+    b: [[f64; 3]; MOST + 1],
+}
+
+impl Basis {
+    fn all(&self) -> &[[f64; 3]] {
+        &self.b[..self.count]
+    }
 }
 
 impl Grid {
@@ -54,6 +65,7 @@ impl Grid {
             knots,
             closed: false,
             margin: MARGIN,
+            weights: None,
         }
     }
 
@@ -69,6 +81,7 @@ impl Grid {
             knots,
             closed: false,
             margin: MARGIN,
+            weights: None,
         }
     }
 
@@ -105,6 +118,7 @@ impl Grid {
             knots: [full(0), full(1)],
             closed,
             margin: MARGIN,
+            weights: None,
         }
     }
 
@@ -144,7 +158,7 @@ impl Grid {
         let mut rows = vec![vec![0.0; 2 * n]; n];
         for (i, t) in nodes.iter().enumerate() {
             let b = self.basis(k, *t);
-            for (j, w) in b.b.iter().enumerate() {
+            for (j, w) in b.all().iter().enumerate() {
                 rows[i][(b.first + j) % n] += w[0];
             }
             rows[i][n + i] = 1.0;
@@ -179,12 +193,77 @@ impl Grid {
             knots: [around.collect(), vec![0.0, 0.0, 1.0, 1.0]],
             closed: true,
             margin: MARGIN,
+            weights: None,
         };
         let angles: Vec<f64> = (0..count + degree).map(|i| grid.greville(0, i)).collect();
         let start = grid.basis(0, 0.0);
-        let near = start.b.iter().zip(&angles[start.first..]);
+        let near = start.all().iter().zip(&angles[start.first..]);
         let mean: f64 = near.map(|(b, t)| b[0] * t.cos()).sum();
         (grid, angles, 1.0 / mean)
+    }
+
+    /// Whether the weights stay positive over the margin too.
+    pub(crate) fn pulls(&self) -> bool {
+        let Some(w) = &self.weights else {
+            return true;
+        };
+        let all: Vec<P> = w.iter().map(|w| [*w, 0.0, 0.0]).collect();
+        let cells = [0, 1].map(|k| self.cells(k));
+        cells[0].windows(2).all(|u| {
+            cells[1].windows(2).all(|v| {
+                let net = self.bezier([(u[0], u[1]), (v[0], v[1])], &all);
+                net.iter().flatten().all(|w| w[0] > 0.0)
+            })
+        })
+    }
+
+    /// Bézier control points of the part over `rect`, row by row in `v`.
+    fn bezier(&self, rect: [(f64, f64); 2], poles: &[P]) -> Vec<Vec<P>> {
+        let g = self;
+        let mid = rect.map(|(a, b)| 0.5 * (a + b));
+        let spans = [0, 1].map(|k| g.span(k, mid[k]));
+        // De Boor's recurrence with a different argument at each level.
+        let blossom = |k: usize, c: &[P], m: usize| -> P {
+            let (p, s, knots) = (g.degree[k], spans[k], &g.knots[k]);
+            let mut c = c.to_vec();
+            for d in 1..=p {
+                let t = if d <= m { rect[k].1 } else { rect[k].0 };
+                for i in (d..=p).rev() {
+                    let (lo, hi) = (knots[s + i - p], knots[s + i + 1 - d]);
+                    let w = (t - lo) / (hi - lo);
+                    c[i] = add(&scale(&c[i - 1], &(1.0 - w)), &scale(&c[i], &w));
+                }
+            }
+            c[p]
+        };
+        let [p, q] = g.degree;
+        let row = g.count(0);
+        let rows: Vec<Vec<P>> = (0..=q)
+            .map(|j| {
+                let at = (spans[1] - q + j) * row + spans[0] - p;
+                (0..=p)
+                    .map(|m| blossom(0, &poles[at..=at + p], m))
+                    .collect()
+            })
+            .collect();
+        (0..=q)
+            .map(|m| {
+                (0..=p)
+                    .map(|i| {
+                        let column: Vec<P> = rows.iter().map(|r| r[i]).collect();
+                        blossom(1, &column, m)
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// Distinct knots, with the ends of the margin for those of the domain.
+    fn cells(&self, k: usize) -> Vec<f64> {
+        let mut b = self.breaks(k);
+        let n = b.len() - 1;
+        (b[0], b[n]) = self.reach(k);
+        b
     }
 
     /// `t` brought into the domain, if the surface is closed that way.
@@ -201,6 +280,10 @@ impl Grid {
         let mut out = self.clone();
         let (a, b) = (self.knots[0][0], self.knots[0][self.knots[0].len() - 1]);
         out.knots[0] = self.knots[0].iter().rev().map(|t| a + b - t).collect();
+        if let Some(w) = &mut out.weights {
+            let rows = Arc::make_mut(w).chunks_mut(self.count(0));
+            rows.for_each(|row| row.reverse());
+        }
         out
     }
 
@@ -218,14 +301,15 @@ impl Grid {
     /// The domain with its margin. A polynomial piece cannot be trusted far
     /// beyond its own knots, so short pieces at the ends make for less margin.
     pub fn reach(&self, k: usize) -> (f64, f64) {
-        let breaks = self.breaks(k);
-        let n = breaks.len() - 1;
-        let (a, b) = (breaks[0], breaks[n]);
+        let inside = &self.knots[k][self.degree[k]..=self.count(k)];
+        let (a, b) = (inside[0], inside[inside.len() - 1]);
         if k == 0 && self.closed {
             return (a, b);
         }
+        let next = *inside.iter().find(|t| **t > a).unwrap();
+        let last = *inside.iter().rfind(|t| **t < b).unwrap();
         let pad = |span: f64| (self.margin * (b - a)).min(2.0 * span);
-        (a - pad(breaks[1] - a), b + pad(b - breaks[n - 1]))
+        (a - pad(next - a), b + pad(b - last))
     }
 
     /// Average knots. Poles placed evenly by these give an evenly spaced map.
@@ -244,7 +328,7 @@ impl Grid {
         let t = self.wrap(k, t);
         let (p, s, knots) = (self.degree[k], self.span(k, t), &self.knots[k]);
         // Each entry is a value with two derivatives.
-        let mut b = vec![[0.0; 3]; p + 1];
+        let mut b = [[0.0; 3]; MOST + 1];
         b[0][0] = 1.0;
         for d in 1..=p {
             let mut carry = [0.0; 3];
@@ -261,7 +345,11 @@ impl Grid {
             }
             b[d] = carry;
         }
-        Basis { first: s - p, b }
+        Basis {
+            first: s - p,
+            count: p + 1,
+            b,
+        }
     }
 
     /// Each pole that matters at `(u, v)` with its weight in the position and
@@ -275,17 +363,40 @@ impl Grid {
     pub fn weights2(&self, u: f64, v: f64) -> Vec<(usize, [f64; 6])> {
         let (a, b) = (self.basis(0, u), self.basis(1, v));
         let row = self.count(0);
-        let mut out = Vec::with_capacity(a.b.len() * b.b.len());
-        for (j, y) in b.b.iter().enumerate() {
-            for (i, x) in a.b.iter().enumerate() {
+        let mut out = Vec::with_capacity(a.count * b.count);
+        for (j, y) in b.all().iter().enumerate() {
+            for (i, x) in a.all().iter().enumerate() {
                 let at = (b.first + j) * row + a.first + i;
                 let w = |i: usize, j: usize| x[i] * y[j];
                 let w = [w(0, 0), w(1, 0), w(0, 1), w(2, 0), w(1, 1), w(0, 2)];
                 out.push((at, w));
             }
         }
+        let Some(pull) = &self.weights else {
+            return out;
+        };
+        let mut sum = [0.0; 6];
+        for (i, w) in &mut out {
+            for (w, s) in w.iter_mut().zip(&mut sum) {
+                *w *= pull[*i];
+                *s += *w;
+            }
+        }
+        out.iter_mut().for_each(|(_, w)| *w = shares(w, &sum));
         out
     }
+}
+
+/// A quotient with its derivatives in `u`, `v`, `uu`, `uv` and `vv`, from those of
+/// both parts.
+fn shares(a: &[f64; 6], b: &[f64; 6]) -> [f64; 6] {
+    let r = a[0] / b[0];
+    let ru = (a[1] - r * b[1]) / b[0];
+    let rv = (a[2] - r * b[2]) / b[0];
+    let ruu = (a[3] - 2.0 * ru * b[1] - r * b[3]) / b[0];
+    let ruv = (a[4] - ru * b[2] - rv * b[1] - r * b[4]) / b[0];
+    let rvv = (a[5] - 2.0 * rv * b[2] - r * b[5]) / b[0];
+    [r, ru, rv, ruu, ruv, rvv]
 }
 
 /// Position with first and second derivatives.
@@ -302,6 +413,11 @@ struct Local {
 struct Piece {
     rect: [(f64, f64); 2],
     bounds: Bounds,
+    /// A box that follows a leaf's own directions. A long slanted leaf fills little of
+    /// `bounds`.
+    slab: Option<([P; 3], Bounds)>,
+    /// The same for its sides at the start and end of `u` and of `v`.
+    sides: [Bounds; 4],
     axis: P,
     /// Half-angle of the normal cone, or more than a right angle if unknown.
     cone: f64,
@@ -325,12 +441,78 @@ pub struct Foot {
 #[derive(Debug)]
 pub struct Tree {
     grid: Grid,
+    /// Each times its weight, if there are weights.
     poles: Vec<P>,
     pieces: Vec<Piece>,
     /// The piece that holds all others.
     root: usize,
     /// The last answer, since callers often repeat a question.
     last: Mutex<Option<(P, Foot)>>,
+}
+
+/// Bézier control points row by row.
+type Net = Vec<Vec<P>>;
+
+/// Rows for columns.
+fn turned(net: &Net) -> Net {
+    let column = |i: usize| net.iter().map(|r| r[i]).collect();
+    (0..net[0].len()).map(column).collect()
+}
+
+/// The control points of the derivative along the rows.
+fn slope(net: &Net) -> Net {
+    let row = |r: &Vec<P>| {
+        let n = r.len() as f64 - 1.0;
+        let step = |w: &[P]| scale(&sub(&w[1], &w[0]), &n);
+        r.windows(2).map(step).collect()
+    };
+    net.iter().map(row).collect()
+}
+
+/// The control points of a net times the first numbers of another.
+fn product(a: &Net, b: &Net) -> Net {
+    let choose = |n: usize, k: usize| (0..k).fold(1.0, |c, i| c * (n - i) as f64 / (i + 1) as f64);
+    let share =
+        |[m, n]: [usize; 2], [i, j]: [usize; 2]| choose(m, i) * choose(n, j) / choose(m + n, i + j);
+    let ([m, n], [p, q]) = ([a.len() - 1, a[0].len() - 1], [b.len() - 1, b[0].len() - 1]);
+    let mut out = vec![vec![[0.0; 3]; n + q + 1]; m + p + 1];
+    for (i, k) in (0..=m).flat_map(|i| (0..=p).map(move |k| (i, k))) {
+        let c = share([m, p], [i, k]);
+        for (j, l) in (0..=n).flat_map(|j| (0..=q).map(move |l| (j, l))) {
+            let at = &mut out[i + k][j + l];
+            *at = along(at, c * share([n, q], [j, l]) * b[k][l][0], &a[i][j]);
+        }
+    }
+    out
+}
+
+/// The control points of both tangents of a patch over the unit square. With
+/// weights, a point is `net / pull`, and its tangents are given times `pull` squared.
+/// That keeps them free of division and of where the patch is.
+fn tangents(net: &Net, pull: Option<&Net>) -> [Net; 2] {
+    let Some(pull) = pull else {
+        return [slope(net), turned(&slope(&turned(net)))];
+    };
+    let middle = scale(&net[0][0], &(1.0 / pull[0][0][0]));
+    let shift = |(r, w): (&Vec<P>, &Vec<P>)| {
+        r.iter()
+            .zip(w)
+            .map(|(p, w)| along(p, -w[0], &middle))
+            .collect()
+    };
+    let net: Net = net.iter().zip(pull).map(shift).collect();
+    let along_rows = |net: &Net, pull: &Net| -> Net {
+        let mut out = product(&slope(net), pull);
+        let less = product(net, &slope(pull));
+        for (a, b) in out.iter_mut().flatten().zip(less.iter().flatten()) {
+            *a = sub(a, b);
+        }
+        out
+    };
+    [
+        along_rows(&net, pull),
+        turned(&along_rows(&turned(&net), &turned(pull))),
+    ]
 }
 
 /// Control points of both halves of a Bézier curve.
@@ -346,7 +528,22 @@ fn halves(mut c: Vec<P>) -> (Vec<P>, Vec<P>) {
     (low, c)
 }
 
+/// How far a point is from a box.
+fn off(b: &Bounds, q: &P) -> f64 {
+    let d: P = std::array::from_fn(|i| (b.lo[i] - q[i]).max(q[i] - b.hi[i]).max(0.0));
+    norm(&d)
+}
+
 impl Piece {
+    /// How far a point is from the piece, at least.
+    fn gap(&self, q: &P) -> f64 {
+        let own = self
+            .slab
+            .as_ref()
+            .map_or(0.0, |(to, b)| off(b, &to.map(|t| dot(&t, q))));
+        off(&self.bounds, q).max(own)
+    }
+
     /// A cone that holds the normals of two pieces.
     fn hull(&self, other: &Piece) -> (P, f64) {
         let axis = unit(&add(&self.axis, &other.axis));
@@ -356,7 +553,13 @@ impl Piece {
 }
 
 impl Tree {
-    pub fn new(grid: Grid, poles: Vec<P>) -> Self {
+    pub fn new(grid: Grid, mut poles: Vec<P>) -> Self {
+        // Weights are divided like poles.
+        let pull: Option<Vec<P>> =
+            (grid.weights.as_ref()).map(|all| all.iter().map(|w| [*w, 0.0, 0.0]).collect());
+        for (p, w) in poles.iter_mut().zip(pull.iter().flatten()) {
+            *p = scale(p, &w[0]);
+        }
         let mut tree = Tree {
             grid,
             poles,
@@ -364,19 +567,17 @@ impl Tree {
             root: 0,
             last: Mutex::new(None),
         };
-        let cells = [0, 1].map(|k| {
-            let mut b = tree.grid.breaks(k);
-            let n = b.len() - 1;
-            (b[0], b[n]) = tree.grid.reach(k);
-            b
-        });
+        let cells = [0, 1].map(|k| tree.grid.cells(k));
         let mut rows = Vec::new();
         for v in cells[1].windows(2) {
             let row = cells[0]
                 .windows(2)
                 .map(|u| {
                     let rect = [(u[0], u[1]), (v[0], v[1])];
-                    tree.divide(rect, tree.bezier(rect), 0)
+                    let net = tree.grid.bezier(rect, &tree.poles);
+                    let pull = pull.as_ref().map(|w| tree.grid.bezier(rect, w));
+                    let ways = tangents(&net, pull.as_ref());
+                    tree.divide(rect, net, pull, ways, 0)
                 })
                 .collect();
             rows.push(tree.gather(row, 0));
@@ -399,6 +600,8 @@ impl Tree {
                     let piece = Piece {
                         rect,
                         bounds: p.bounds.union(&q.bounds),
+                        slab: None,
+                        sides: [Bounds::empty(); 4],
                         axis,
                         cone,
                         curvature: p.curvature.max(q.curvature),
@@ -416,146 +619,150 @@ impl Tree {
         self.pieces[self.root].bounds
     }
 
-    /// Bézier control points of the part over `rect`, row by row in `v`.
-    fn bezier(&self, rect: [(f64, f64); 2]) -> Vec<Vec<P>> {
-        let g = &self.grid;
-        let mid = rect.map(|(a, b)| 0.5 * (a + b));
-        let spans = [0, 1].map(|k| g.span(k, mid[k]));
-        // De Boor's recurrence with a different argument at each level.
-        let blossom = |k: usize, c: &[P], m: usize| -> P {
-            let (p, s, knots) = (g.degree[k], spans[k], &g.knots[k]);
-            let mut c = c.to_vec();
-            for d in 1..=p {
-                let t = if d <= m { rect[k].1 } else { rect[k].0 };
-                for i in (d..=p).rev() {
-                    let (lo, hi) = (knots[s + i - p], knots[s + i + 1 - d]);
-                    let w = (t - lo) / (hi - lo);
-                    c[i] = add(&scale(&c[i - 1], &(1.0 - w)), &scale(&c[i], &w));
-                }
+    /// A box around what lies over these ranges of `u` and `v`.
+    pub(crate) fn bounds_over(&self, part: [(f64, f64); 2]) -> Bounds {
+        let mut out = Bounds::empty();
+        let mut todo = vec![self.root];
+        while let Some(i) = todo.pop() {
+            let p = &self.pieces[i];
+            let apart = |k: usize| p.rect[k].1 < part[k].0 || p.rect[k].0 > part[k].1;
+            match p.parts {
+                _ if apart(0) || apart(1) => {}
+                Some(parts) => todo.extend(parts),
+                None => out = out.union(&p.bounds),
             }
-            c[p]
-        };
-        let [p, q] = g.degree;
-        let row = g.count(0);
-        let rows: Vec<Vec<P>> = (0..=q)
-            .map(|j| {
-                let at = (spans[1] - q + j) * row + spans[0] - p;
-                (0..=p)
-                    .map(|m| blossom(0, &self.poles[at..=at + p], m))
-                    .collect()
-            })
-            .collect();
-        (0..=q)
-            .map(|m| {
-                (0..=p)
-                    .map(|i| {
-                        let column: Vec<P> = rows.iter().map(|r| r[i]).collect();
-                        blossom(1, &column, m)
-                    })
-                    .collect()
-            })
-            .collect()
+        }
+        out
     }
 
-    fn divide(&mut self, rect: [(f64, f64); 2], net: Vec<Vec<P>>, depth: usize) -> usize {
-        let mut bounds = Bounds::empty();
-        net.iter().flatten().for_each(|p| bounds.include(p, 0.0));
-        let flip = |net: &[Vec<P>]| -> Vec<Vec<P>> {
-            (0..net[0].len())
-                .map(|i| net.iter().map(|r| r[i]).collect())
-                .collect()
+    /// `ways` holds both tangents as `tangents` gives them.
+    fn divide(
+        &mut self,
+        rect: [(f64, f64); 2],
+        whole: Net,
+        pull: Option<Net>,
+        ways: [Net; 2],
+        depth: usize,
+    ) -> usize {
+        let weight = |i: usize| {
+            pull.as_ref()
+                .map_or(1.0, |w| w[i / w[0].len()][i % w[0].len()][0])
         };
-        let slope = |net: &[Vec<P>]| -> Vec<Vec<P>> {
-            net.iter()
-                .map(|r| {
-                    let n = (r.len() - 1) as f64;
-                    r.windows(2)
-                        .map(|w| scale(&sub(&w[1], &w[0]), &n))
-                        .collect()
-                })
-                .collect()
-        };
-        // Derivatives over the unit square, by their control vectors.
-        let flat = |n: Vec<Vec<P>>| -> Vec<P> { n.into_iter().flatten().collect() };
-        let (du, dv) = (slope(&net), slope(&flip(&net)));
-        let twice = |n: &[Vec<P>]| {
-            if n[0].len() > 1 {
-                flat(slope(n))
-            } else {
-                vec![]
-            }
-        };
-        let (duu, dvv, duv) = (twice(&du), twice(&dv), flat(slope(&flip(&du))));
-        let (du, dv) = (flat(du), flat(dv));
-        let fan = |d: &[P]| -> (P, f64, f64) {
-            let axis = unit(&d.iter().fold([0.0; 3], |s, x| add(&s, x)));
-            let least = d
+        let points = || {
+            whole
                 .iter()
-                .map(|x| dot(x, &axis))
-                .fold(f64::INFINITY, f64::min);
+                .flatten()
+                .enumerate()
+                .map(|(i, p)| scale(p, &(1.0 / weight(i))))
+        };
+        let mut bounds = Bounds::empty();
+        points().for_each(|p| bounds.include(&p, 0.0));
+        let heaviest = pull
+            .iter()
+            .flatten()
+            .flatten()
+            .map(|w| w[0])
+            .reduce(f64::max)
+            .unwrap_or(1.0);
+        let flat = |n: Net| -> Vec<P> { n.into_iter().flatten().collect() };
+        let [duu, dvu] = [0, 1].map(|k| flat(slope(&ways[k])));
+        let [duv, dvv] = [0, 1].map(|k| flat(slope(&turned(&ways[k]))));
+        let fan = |d: &Net| -> (P, f64, f64) {
+            let d = || d.iter().flatten();
+            let axis = unit(&d().fold([0.0; 3], |s, x| add(&s, x)));
+            let least = d().map(|x| dot(x, &axis)).fold(f64::INFINITY, f64::min);
             let sine = |x: &P| norm(&cross(x, &axis)) / norm(x);
-            let widest = d.iter().map(sine).fold(0.0, f64::max);
+            let widest = d().map(sine).fold(0.0, f64::max);
             (axis, least, if least > 0.0 { widest } else { 1.0 })
         };
-        let ((tu, a, wu), (tv, b, wv)) = (fan(&du), fan(&dv));
-        // The normal is a mean of the products of the control tangents. Those
-        // of a flat piece agree, however much its tangents fan out.
-        let normals: Vec<P> = du
-            .iter()
-            .flat_map(|x| dv.iter().map(move |y| cross(x, y)))
-            .collect();
-        let (axis, least, widest) = fan(&normals);
-        let spread = if least > 0.0 { widest } else { 1.0 };
+        let ((tu, a, wu), (tv, b, wv)) = (fan(&ways[0]), fan(&ways[1]));
+        let axis = unit(&cross(&tu, &tv));
         let turn = wu.asin() + wv.asin();
         let (mut cone, mut curvature) = (2.0, f64::INFINITY);
+        // The tangents cross at an angle at least this far from none and half a turn.
+        let lean = (dot(&tu, &tv).abs().acos() - turn).max(0.0);
+        // A plane that holds two directions which leave another plane by little
+        // is tilted by little, however much they fan out inside it.
+        let lift = |d: &Net| {
+            let sine = |x: &P| dot(x, &axis).abs() / norm(x);
+            d.iter().flatten().map(sine).fold(0.0, f64::max)
+        };
+        let spread = (lift(&ways[0]) + lift(&ways[1])) / lean.sin();
         if spread < 1.0 && a > 0.0 && b > 0.0 {
             cone = spread.asin();
+            // Along the normal, the slope of a tangent times a function is that
+            // of the tangent alone, times the function.
             let most = |d: &[P]| {
                 let along_normal = |x: &P| dot(x, &axis).abs() + spread * norm(x);
-                d.iter().map(along_normal).fold(0.0, f64::max)
+                d.iter().map(along_normal).fold(0.0, f64::max) * heaviest * heaviest
             };
-            let lean = (dot(&tu, &tv).abs().acos() - turn).max(0.0).cos();
-            let (l, m, n) = (
-                most(&duu) / (a * a),
-                most(&duv) / (a * b),
-                most(&dvv) / (b * b),
-            );
-            curvature = (l.max(n) + m) / (1.0 - lean);
+            let twist = most(&duv).min(most(&dvu));
+            let (l, m, n) = (most(&duu) / (a * a), twist / (a * b), most(&dvv) / (b * b));
+            curvature = (l.max(n) + m) / (1.0 - lean.cos());
         }
+        // Along the longer side, across, and out.
+        let [x, y] = [0, 1].map(|k| ways[k].iter().flatten().map(norm).fold(0.0, f64::max));
+        let ahead = if x > y { tu } else { tv };
+        let ahead = unit(&along(&ahead, -dot(&ahead, &axis), &axis));
+        let own = [ahead, cross(&axis, &ahead), axis];
+        let mut sides = [Bounds::empty(); 4];
+        let slab = (cone < 1.0).then(|| {
+            let mut b = Bounds::empty();
+            let (m, n) = (whole[0].len(), whole.len());
+            for (i, p) in points().enumerate() {
+                let p = own.map(|t| dot(&t, &p));
+                b.include(&p, 0.0);
+                let on = [i % m == 0, i % m == m - 1, i < m, i / m == n - 1];
+                let on = sides.iter_mut().zip(on).filter(|s| s.1);
+                on.for_each(|s| s.0.include(&p, 0.0));
+            }
+            (own, b)
+        });
         let at = self.pieces.len();
         self.pieces.push(Piece {
             rect,
             bounds,
+            slab,
+            sides,
             axis,
             cone,
             curvature,
             parts: None,
         });
-        // A long box around a slanted piece says little about where it is.
-        let long = bounds.diagonal() * curvature.min(1e300) > LONG;
+        // Even so, a thick box says little about where the piece is.
+        let long = slab.is_some_and(|(_, b)| (b.hi[2] - b.lo[2]) * curvature > THICK);
         if (cone > CONE || turn > FAN || long) && depth < 24 {
-            // Split across the direction in which the tangents change most.
-            let most = |d: &[P]| d.iter().map(norm).fold(0.0, f64::max);
-            let (x, y, twist) = (most(&du), most(&dv), most(&duv));
-            let bend = [most(&duu) / x + twist / y, most(&dvv) / y + twist / x];
+            // Split across the direction in which the tangents change most. What only
+            // makes them longer does not matter.
             let k = if cone > CONE || turn > FAN {
-                (bend[1] > bend[0]) as usize
+                let turns =
+                    |d: &[P], t: &P| d.iter().map(|d| norm(&cross(d, t))).fold(0.0, f64::max);
+                let bend = |du: &[P], dv: &[P]| turns(du, &tu) / x + turns(dv, &tv) / y;
+                (bend(&duv, &dvv) > bend(&duu, &dvu)) as usize
             } else {
-                (y > x) as usize
+                let swell = |d: &[P]| d.iter().map(|d| dot(d, &axis).abs()).fold(0.0, f64::max);
+                (swell(&dvv) > swell(&duu)) as usize
             };
             let mid = 0.5 * (rect[k].0 + rect[k].1);
             let (mut low, mut high) = (rect, rect);
             low[k].1 = mid;
             high[k].0 = mid;
-            let (a, b) = if k == 0 {
-                net.into_iter().map(halves).unzip()
-            } else {
-                let (a, b): (Vec<_>, Vec<_>) = flip(&net).into_iter().map(halves).unzip();
-                (flip(&a), flip(&b))
+            let part = |net: Net| -> (Net, Net) {
+                if k == 0 {
+                    return net.into_iter().map(halves).unzip();
+                }
+                let (a, b): (Vec<_>, Vec<_>) = turned(&net).into_iter().map(halves).unzip();
+                (turned(&a), turned(&b))
             };
+            let ((a, b), (wa, wb)) = (part(whole), pull.map(part).unzip());
+            let [mut us, mut vs] = ways;
+            // Tangents belong to the whole range of a piece.
+            let own = if k == 0 { &mut us } else { &mut vs };
+            own.iter_mut().flatten().for_each(|d| *d = scale(d, &0.5));
+            let ((ua, ub), (va, vb)) = (part(us), part(vs));
             let parts = [
-                self.divide(low, a, depth + 1),
-                self.divide(high, b, depth + 1),
+                self.divide(low, a, wa, [ua, va], depth + 1),
+                self.divide(high, b, wb, [ub, vb], depth + 1),
             ];
             self.pieces[at].parts = Some(parts);
             // A wide cone may still follow from its parts.
@@ -574,16 +781,39 @@ impl Tree {
         let (a, b) = (self.grid.basis(0, u), self.grid.basis(1, v));
         let row = self.grid.count(0);
         let mut s = [[[0.0; 3]; 3]; 3];
-        for (j, y) in b.b.iter().enumerate() {
+        let mut pull = [[0.0; 3]; 3];
+        for (j, y) in b.all().iter().enumerate() {
             let at = (b.first + j) * row + a.first;
             for m in 0..3 {
                 let mut c = [0.0; 3];
-                for (x, p) in a.b.iter().zip(&self.poles[at..]) {
+                for (x, p) in a.all().iter().zip(&self.poles[at..]) {
                     c = along(&c, x[m], p);
                 }
                 for n in 0..3 - m {
                     s[m][n] = along(&s[m][n], y[n], &c);
                 }
+            }
+            for (x, w) in a
+                .all()
+                .iter()
+                .zip(self.grid.weights.iter().flat_map(|w| &w[at..]))
+            {
+                for m in 0..3 {
+                    for n in 0..3 - m {
+                        pull[m][n] += x[m] * y[n] * w;
+                    }
+                }
+            }
+        }
+        if self.grid.weights.is_some() {
+            const ORDER: [(usize, usize); 6] = [(0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2)];
+            let sum = ORDER.map(|(m, n)| pull[m][n]);
+            for k in 0..3 {
+                let part = shares(&ORDER.map(|(m, n)| s[m][n][k]), &sum);
+                ORDER
+                    .iter()
+                    .zip(part)
+                    .for_each(|((m, n), x)| s[*m][*n][k] = x);
             }
         }
         Local {
@@ -636,13 +866,17 @@ impl Tree {
     }
 
     /// Closest distance to the outer rim along the sides of a piece on it, and
-    /// where on the rim that is.
-    fn rim(&self, q: &P, piece: &Piece) -> (f64, [f64; 2]) {
+    /// where on the rim that is. Leaves out sides farther than `within`.
+    fn rim(&self, q: &P, piece: &Piece, within: f64) -> (f64, [f64; 2]) {
         let mut best = (f64::INFINITY, [0.5; 2]);
         for k in self.grid.closed as usize..2 {
             let ends = self.grid.reach(k);
-            for (side, end) in [(piece.rect[k].0, ends.0), (piece.rect[k].1, ends.1)] {
-                if side != end {
+            let sides = [(piece.rect[k].0, ends.0), (piece.rect[k].1, ends.1)];
+            for (i, (side, end)) in sides.into_iter().enumerate() {
+                let far = |(to, _): &([P; 3], Bounds)| {
+                    off(&piece.sides[2 * k + i], &to.map(|t| dot(&t, q))) > within
+                };
+                if side != end || piece.slab.as_ref().is_some_and(far) {
                     continue;
                 }
                 let (lo, hi) = piece.rect[1 - k];
@@ -666,11 +900,6 @@ impl Tree {
             }
         }
         best
-    }
-
-    fn gap(b: &Bounds, q: &P) -> f64 {
-        let d: P = std::array::from_fn(|i| (b.lo[i] - q[i]).max(q[i] - b.hi[i]).max(0.0));
-        norm(&d)
     }
 
     pub fn foot(&self, q: &P) -> Foot {
@@ -697,7 +926,7 @@ impl Tree {
             }
             let piece = &self.pieces[i];
             if let Some(parts) = piece.parts {
-                let mut next = parts.map(|k| (Self::gap(&self.pieces[k].bounds, q), k));
+                let mut next = parts.map(|k| (self.pieces[k].gap(q), k));
                 if next[0].0 < next[1].0 {
                     next.swap(0, 1);
                 }
@@ -728,7 +957,7 @@ impl Tree {
             if far {
                 open = open.min(gap);
             } else if !found.as_ref().is_some_and(inside) {
-                let (d, at) = self.rim(q, piece);
+                let (d, at) = self.rim(q, piece, near.min(open));
                 if d < open {
                     open = d;
                     closest = (0.0, at[0], at[1]);
@@ -795,7 +1024,7 @@ impl Tree {
         let mut todo = vec![self.root];
         while let Some(i) = todo.pop() {
             let p = &self.pieces[i];
-            if Self::gap(&p.bounds, q) > range {
+            if p.gap(q) > range {
                 continue;
             }
             // Look closer unless all of the piece is in range.
@@ -807,7 +1036,7 @@ impl Tree {
             if steep(p) {
                 return UNKNOWN;
             }
-            if self.rim(q, p).0 <= range {
+            if self.rim(q, p, range).0 <= range {
                 return UNKNOWN;
             }
             curvature = curvature.max(p.curvature);
@@ -852,6 +1081,18 @@ impl Tree {
 mod tests {
     use super::*;
 
+    /// The same net with uneven weights.
+    fn weighted(amplitude: f64) -> Tree {
+        let even = wavy(amplitude);
+        let mut draw = draws(11);
+        let weights = even.poles.iter().map(|_| 0.6 + draw()).collect();
+        let grid = Grid {
+            weights: Some(Arc::new(weights)),
+            ..even.grid
+        };
+        Tree::new(grid, even.poles)
+    }
+
     fn wavy(amplitude: f64) -> Tree {
         let grid = Grid::uniform([3, 3], [6, 5]);
         let mut poles = Vec::new();
@@ -878,8 +1119,8 @@ mod tests {
     /// Against the nearest of many points of the surface.
     #[test]
     fn closest_points_are_closest() {
-        for amplitude in [0.0, 3.0, 12.0] {
-            let tree = wavy(amplitude);
+        let even = [0.0, 3.0, 12.0].map(|a| (a, wavy(a)));
+        for (amplitude, tree) in even.into_iter().chain([(6.0, weighted(6.0))]) {
             let [a, b] = [0, 1].map(|k| tree.grid.reach(k));
             let n = 300;
             let mut cloud = Vec::new();
@@ -927,7 +1168,12 @@ mod tests {
     /// The bound on the normal's turn holds for nearby queries.
     #[test]
     fn normals_turn_no_more_than_the_bound() {
-        let tree = wavy(6.0);
+        for tree in [wavy(6.0), weighted(6.0)] {
+            turns_no_more(&tree);
+        }
+    }
+
+    fn turns_no_more(tree: &Tree) {
         let mut draw = draws(3);
         let mut bounded = 0;
         for _ in 0..3000 {
@@ -953,5 +1199,43 @@ mod tests {
         }
         println!("{bounded} of 3000 bounded");
         assert!(bounded > 300);
+    }
+
+    /// Weights make an exact ball, and the bounds on how it bends are close.
+    #[test]
+    fn a_weighted_net_is_a_ball() {
+        let c = std::f64::consts::FRAC_1_SQRT_2;
+        // A quarter turn, by a quarter of the way up and stopping short of the pole.
+        let arc = |to: f64| {
+            let half = 0.5 * to;
+            let far = 1.0 / half.cos();
+            let at = |t: f64, r: f64| [r * t.cos(), r * t.sin()];
+            ([at(0.0, 1.0), at(half, far), at(to, 1.0)], half.cos())
+        };
+        let ((around, w), (up, x)) = (arc(2.0 * c.acos()), arc(1.0));
+        let (mut poles, mut weights) = (vec![], vec![]);
+        for (j, q) in up.iter().enumerate() {
+            for (i, p) in around.iter().enumerate() {
+                poles.push([5.0 * p[0] * q[0], 5.0 * p[1] * q[0], 5.0 * q[1]]);
+                weights.push([1.0, w, 1.0][i] * [1.0, x, 1.0][j]);
+            }
+        }
+        let grid = Grid {
+            weights: Some(Arc::new(weights)),
+            ..Grid::uniform([2, 2], [3, 3])
+        };
+        let tree = Tree::new(grid.clone(), poles.clone());
+        let leaves = tree.pieces.iter().filter(|p| p.parts.is_none());
+        let worst = leaves.map(|p| p.curvature).fold(0.0, f64::max);
+        println!("{} pieces, curvature {worst}", tree.pieces.len());
+        assert!(worst >= 0.2 && worst < 0.5);
+        for q in [[3.0, 2.0, 1.0], [4.0, 4.0, 2.5]] {
+            let f = tree.foot(&q);
+            assert!(f.sure && (f.distance - (norm(&q) - 5.0)).abs() < 1e-13);
+            assert!(dist(&f.normal, &unit(&q)) < 1e-13);
+            let sum = |s: P, (i, w): (usize, [f64; 6])| along(&s, w[3], &poles[i]);
+            let bend = grid.weights2(f.u, f.v).into_iter().fold([0.0; 3], sum);
+            assert!(dist(&bend, &tree.local(f.u, f.v).suu) < 1e-12);
+        }
     }
 }

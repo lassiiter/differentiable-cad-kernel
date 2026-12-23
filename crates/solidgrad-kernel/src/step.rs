@@ -66,15 +66,27 @@ impl Writer {
             };
             knots[k].iter().map(count).collect::<Vec<_>>().join(",")
         });
-        self.put(format!(
-            "B_SPLINE_SURFACE_WITH_KNOTS('',{},{},({}),.UNSPECIFIED.,.F.,.F.,.F.,({}),({}),({}),({}),.UNSPECIFIED.)",
-            n.grid.degree[0],
-            n.grid.degree[1],
-            net.join(","),
+        let [p, q] = n.grid.degree;
+        let form = format!("{p},{q},({}),.UNSPECIFIED.,.F.,.F.,.F.", net.join(","));
+        let knots = format!(
+            "({}),({}),({}),({}),.UNSPECIFIED.",
             repeats[0],
             repeats[1],
             numbers(&knots[0]),
             numbers(&knots[1]),
+        );
+        let Some(w) = &n.grid.weights else {
+            return self.put(format!("B_SPLINE_SURFACE_WITH_KNOTS('',{form},{knots})"));
+        };
+        let column = |i: usize| w[i..].iter().step_by(row).copied().collect::<Vec<f64>>();
+        let weights: Vec<String> = (0..row)
+            .map(|i| format!("({})", numbers(&column(i))))
+            .collect();
+        self.put(format!(
+            "(BOUNDED_SURFACE() B_SPLINE_SURFACE({form}) B_SPLINE_SURFACE_WITH_KNOTS({knots}) \
+             GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE(({})) \
+             REPRESENTATION_ITEM('') SURFACE())",
+            weights.join(","),
         ))
     }
     /// The circle of a turned arc at `u`, with the lower pole first.

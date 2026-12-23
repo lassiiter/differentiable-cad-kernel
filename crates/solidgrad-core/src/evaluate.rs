@@ -97,6 +97,11 @@ impl Values<'_> {
         Ok(())
     }
 
+    fn points(&mut self, points: &[[Expr; 2]]) -> Result<Vec<Point2>, CoreError> {
+        let point = |p: &[Expr; 2]| self.all([&p[0], &p[1]]);
+        points.iter().map(point).collect()
+    }
+
     fn sides(
         &mut self,
         points: &[[Expr; 2]],
@@ -108,30 +113,18 @@ impl Values<'_> {
                     "a sketch loop requires segments or at least 3 vertices".into(),
                 ));
             }
-            let points: Vec<Point2> = points
-                .iter()
-                .map(|p| self.all([&p[0], &p[1]]))
-                .collect::<Result<_, _>>()?;
-            return Ok(kernel::polygon(&points));
+            return Ok(kernel::polygon(&self.points(points)?));
         }
         let mut sides = Vec::new();
         let mut ends: Vec<Point2> = Vec::new();
         for s in segments {
-            let (start, end, arc) = match s {
-                SegmentSpec::Line { start, end } => (start, end, None),
-                SegmentSpec::Arc {
-                    start,
-                    end,
-                    center,
-                    ccw,
-                } => (start, end, Some((center, *ccw))),
-            };
+            let (start, end) = s.ends();
             let start = self.all([&start[0], &start[1]])?;
             let end = self.all([&end[0], &end[1]])?;
-            let arc = match arc {
-                None => None,
-                Some((c, ccw)) => {
-                    let c = self.all([&c[0], &c[1]])?;
+            let side = match s {
+                SegmentSpec::Line { .. } => Side::line(start),
+                SegmentSpec::Arc { center, ccw, .. } => {
+                    let c = self.all([&center[0], &center[1]])?;
                     let reach = |p: &Point2| {
                         let [x, y] = [0, 1].map(|i| p[i].clone() - c[i].clone());
                         (x.clone() * x + y.clone() * y).sqrt()
@@ -141,10 +134,35 @@ impl Values<'_> {
                         &reach(&end),
                         "an arc's ends are not on one circle",
                     )?;
-                    Some((c, ccw))
+                    Side::arc(start, c, *ccw)
+                }
+                SegmentSpec::Bezier { controls, .. } => Side::bezier(start, self.points(controls)?),
+                SegmentSpec::Spline {
+                    points,
+                    start_tangent,
+                    end_tangent,
+                    closed,
+                    ..
+                } => {
+                    let mut way = |w: &Option<[Expr; 2]>| match w {
+                        Some([x, y]) => self.all([x, y]).map(Some),
+                        None => Ok(None),
+                    };
+                    let ways = [way(start_tangent)?, way(end_tangent)?];
+                    let mut through = vec![start];
+                    through.extend(self.points(points)?);
+                    if !closed {
+                        through.push(end.clone());
+                    }
+                    let made = if *closed {
+                        Side::around(&through)
+                    } else {
+                        Side::through(&through, ways)
+                    };
+                    made.map_err(|e| CoreError::CadBuild(format!("sketch profile: {e}")))?
                 }
             };
-            sides.push(Side { start, arc });
+            sides.push(side);
             ends.push(end);
         }
         for (i, end) in ends.iter().enumerate() {

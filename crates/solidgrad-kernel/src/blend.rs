@@ -1061,15 +1061,12 @@ impl Rail<'_> {
             _ => None,
         };
         let ring = vec![
+            Side::line([zero(), zero()]),
+            Side::line([t, zero()]),
             Side {
-                start: [zero(), zero()],
-                arc: None,
+                arc,
+                ..Side::line(far)
             },
-            Side {
-                start: [t, zero()],
-                arc: None,
-            },
-            Side { start: far, arc },
         ];
         let half = 0.5 * (self.core.1 - self.core.0) + longer * width;
         let frame = Frame {

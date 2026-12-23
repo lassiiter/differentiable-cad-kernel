@@ -187,6 +187,31 @@ impl Grid {
         (grid, angles, 1.0 / mean)
     }
 
+    /// A closed surface as an open one whose first and last poles agree.
+    pub fn opened(&self, poles: &[P]) -> (Self, Vec<P>) {
+        let count = |t: &f64| self.knots[0].iter().filter(|x| *x == t).count();
+        let around: Vec<(f64, usize)> = self.breaks(0).iter().map(|t| (*t, count(t))).collect();
+        let mut out = Grid::between([self.degree[0], 1], [&around, &[(0.0, 1), (1.0, 1)]], false);
+        (out.degree[1], out.knots[1]) = (self.degree[1], self.knots[1].clone());
+        out.margin = self.margin;
+        let (nodes, solve) = (out.nodes(0), out.fit(0));
+        let mix = |terms: &mut dyn Iterator<Item = (f64, &P)>| -> P {
+            terms.fold([0.0; 3], |sum, (w, p)| along(&sum, w, p))
+        };
+        let mut made = Vec::new();
+        for row in poles.chunks(self.count(0)) {
+            let at = |t: &f64| {
+                let b = self.basis(0, *t);
+                mix(&mut b.b.iter().map(|w| w[0]).zip(&row[b.first..]))
+            };
+            let points: Vec<P> = nodes.iter().map(at).collect();
+            let from = made.len();
+            made.extend((solve.iter()).map(|w| mix(&mut w.iter().copied().zip(&points))));
+            *made.last_mut().unwrap() = made[from];
+        }
+        (out, made)
+    }
+
     /// `t` brought into the domain, if the surface is closed that way.
     fn wrap(&self, k: usize, t: f64) -> f64 {
         if k == 1 || !self.closed {
@@ -262,6 +287,43 @@ impl Grid {
             b[d] = carry;
         }
         Basis { first: s - p, b }
+    }
+
+    /// The first pole that matters at `t` in one direction, and the weights of it and
+    /// those after it in the point and in two derivatives.
+    pub fn row(&self, k: usize, t: f64) -> (usize, Vec<[f64; 3]>) {
+        let b = self.basis(k, t);
+        (b.first, b.b)
+    }
+
+    /// Bézier control points of a curve on the knots of one direction, for the stretch
+    /// between two neighbouring knots.
+    pub fn controls<const N: usize>(
+        &self,
+        k: usize,
+        from: f64,
+        to: f64,
+        poles: &[[f64; N]],
+    ) -> Vec<[f64; N]> {
+        let (p, s, knots) = (
+            self.degree[k],
+            self.span(k, 0.5 * (from + to)),
+            &self.knots[k],
+        );
+        let control = |m: usize| {
+            // De Boor's recurrence with a different argument at each level.
+            let mut c = poles[s - p..=s].to_vec();
+            for d in 1..=p {
+                let t = if d <= m { to } else { from };
+                for i in (d..=p).rev() {
+                    let (lo, hi) = (knots[s + i - p], knots[s + i + 1 - d]);
+                    let w = (t - lo) / (hi - lo);
+                    c[i] = std::array::from_fn(|x| (1.0 - w) * c[i - 1][x] + w * c[i][x]);
+                }
+            }
+            c[p]
+        };
+        (0..=p).map(control).collect()
     }
 
     /// Each pole that matters at `(u, v)` with its weight in the position and

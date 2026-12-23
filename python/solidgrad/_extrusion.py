@@ -73,6 +73,8 @@ def _section(loops, p, vec):
                                                ((edge[1] == 0) & (edge[0] > 0))))
             spans = (a[1] > p[..., 1]) != (b[1] > p[..., 1])
             inside ^= spans & (left == (edge[1] > 0))
+            if s["kind"] not in ("line", "arc"):
+                raise ValueError("extrusion_distance supports lines and circular arcs only")
             if s["kind"] == "line":
                 t = (((p-a) @ edge) / length2).clamp(0., 1.)
                 distances.append(_norm((p-a) - t[..., None]*edge))

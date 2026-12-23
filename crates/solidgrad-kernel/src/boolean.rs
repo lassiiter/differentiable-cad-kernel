@@ -2432,7 +2432,12 @@ fn defining(
 
 /// Join coedges end to start into closed loops. Where several start at one
 /// vertex, the next is the first one met when turning through the face.
-fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<Vec<Vec<Coedge>>> {
+pub(crate) fn link(
+    out: &Solid,
+    coedges: &[Coedge],
+    surface: usize,
+    sense: f64,
+) -> Result<Vec<Vec<Coedge>>> {
     let end = |c: &Coedge, last: bool| {
         out.edges[c.edge]
             .ends
@@ -2557,7 +2562,7 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
 
 /// Divide a set of loops on one surface into connected faces. `known` gives
 /// coedges as they were followed across the surface before.
-fn split_face<'a>(
+pub(crate) fn split_face<'a>(
     out: &mut Solid,
     whole: Face,
     known: impl Fn(&Coedge) -> Option<&'a crate::solid::Side>,

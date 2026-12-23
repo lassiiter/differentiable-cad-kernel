@@ -12,7 +12,7 @@ use std::sync::Arc;
 /// Stored curve tolerance relative to model size.
 pub(crate) const CURVE_TOL: f64 = 1e-8;
 
-fn frame(kind: Kind, origin: V3<Var>, x: P, z: P, a: Var, b: Var) -> Surface<Var> {
+pub(crate) fn frame(kind: Kind, origin: V3<Var>, x: P, z: P, a: Var, b: Var) -> Surface<Var> {
     let y = crate::vec3::cross(&z, &x);
     Surface {
         kind,

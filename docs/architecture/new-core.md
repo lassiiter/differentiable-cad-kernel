@@ -10,7 +10,8 @@ the evaluation and the [user guide](../guide.md) for the Python API.
 **Contents.** [Overview](#overview) · [Representation](#representation) ·
 [Error-bounded decisions](#error-bounded-decisions) · [Derivatives](#derivatives) ·
 [Boolean operations](#boolean-operations) · [Contact and one-sided derivatives](#contact-and-one-sided-derivatives) ·
-[Tolerances](#tolerances) · [Construction](#construction) · [Fillets and chamfers](#fillets-and-chamfers) ·
+[Tolerances](#tolerances) · [Construction](#construction) · [Reading STEP files](#reading-step-files) ·
+[Fillets and chamfers](#fillets-and-chamfers) ·
 [Offsets, shells and draft](#offsets-shells-and-draft) · [Meshing](#meshing) · [Distances](#distances) ·
 [Cross-sections](#cross-sections) · [Python interface](#python-interface) · [Limitations](#limitations) · [References](#references)
 
@@ -41,6 +42,8 @@ point is found by discarding pieces that are too far away, so it is the closest 
 not only locally. Where this cannot be guaranteed, the surface returns a lower bound on the distance and marks its
 normal as unknown, and the caller divides further. The surface continues up to 10% past its edges, so that
 its neighbors cross it cleanly. It continues less where a curve that starts slowly would turn back over itself.
+Control points can have weights $w$. The cone of normals is then bounded from the tangents times $w^2$, which are
+again polynomials.
 
 **Edges and vertices.** An edge is defined by its two surfaces. A cubic Hermite curve with a measured tolerance
 is stored as an approximation. To evaluate the edge, a point of this curve is solved back onto both
@@ -248,6 +251,27 @@ rotation is spread evenly, so that the ends meet.
 - **Parameterization.** Points of a wall keep their share of each stretch between two given points of the
   path. With a share of the whole length, they would slide whenever one given point moves.
 
+## Reading STEP files
+
+A STEP file stores faces, each with a surface and an outline of curves. The curves are only as exact as the
+program that wrote them, often $10^{-3}$ to $10^{-6}$ mm. The surfaces are taken as they are, and everything else is
+computed again from them.
+
+- **Edges.** An edge is where the surfaces of its two faces meet. The curve in the file only selects a part of
+  that intersection. Seams, and edges between two faces on one surface, are dropped. Where two faces are
+  tangent, the curve gives a third surface that crosses both along the edge.
+- **Vertices.** A vertex is where three of the surfaces around it meet. If these cross at a small angle, a
+  plane across the edge keeps the vertex near the point in the file.
+- **Sides.** The outline of a face and its stated direction should agree on where the material is, but files
+  break this rule. If they disagree, the neighboring faces decide. On a sphere or a torus the stated direction does.
+- **Tolerance.** The usual tolerance is tried first, then looser ones up to $5 \times 10^{-6}$ of the size of the
+  part. A solid whose surfaces miss each other by more is refused.
+- **Checks.** Every edge needs exactly two faces, and every solid passes the same checks as a constructed one. Each
+  solid is read or refused by itself, with the number of the entity at fault.
+
+Units, assemblies, repeated parts and mirrored placements are followed. A solid that was read has no parameters
+of its own, but later operations on it carry derivatives.
+
 ## Fillets and chamfers
 
 A fillet is the surface left by a rolling ball. The formulation is closely related to offsetting [4].
@@ -379,7 +403,7 @@ to a slanted, opened wall can give a volume about 1% too small, without an error
   refused. Most are a ring that touches a flat face along a circle or at an edge.
 - A fillet that has to roll from one wall onto the next, and equal pipes whose four
   fillets narrow to a point.
-- Freeform surfaces with weights or pinched sides, and two features that share one
+- Freeform surfaces with a side pinched to a point, and two features that share one
   freeform face. Loft sections with different numbers of corners.
 - Shells and offsets of walls that are tangent on only a part of their common edge.
 - Sweeps with a corner next to an arc or a curve, sweeps around a closed path that twist or
@@ -394,7 +418,8 @@ to a slanted, opened wall can give a volume about 1% too small, without an error
 - Moved faces and draft angles that add or remove an edge, and draft angles on balls and rings.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
-- Reading STEP files.
+- In STEP files: solids made of flat facets only, open sheets, freeform surfaces that are pinched or
+  that close both ways, and faces that touch along an edge at almost no angle.
 - Part of a turn of an arc that ends on its axis, and a cut exactly along the axis of a surface
   with poles.
 - Rates to either side where balls, rings or freeform faces lie on each other, and where

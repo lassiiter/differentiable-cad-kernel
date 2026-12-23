@@ -484,7 +484,7 @@ fn evaluate(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
     let mut names = BTreeMap::new();
     for i in 0..spec.nodes.len() {
         let part = if program.is_reachable(i) {
-            let part = operate(i, &spec.nodes, &mut values, &done, &names)?;
+            let part = operate(i, program, &mut values, &done, &names)?;
             name_faces(i, &part.solid, &mut names);
             Some(part)
         } else {
@@ -505,11 +505,12 @@ fn evaluate(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
 
 fn operate(
     i: usize,
-    nodes: &[NodeOp],
+    program: &Program,
     at: &mut Values,
     done: &[Option<Part>],
     names: &BTreeMap<String, String>,
 ) -> Result<Part, CoreError> {
+    let nodes = &program.spec().nodes;
     let fail = |e: kernel::Error| CoreError::CadBuild(format!("node {i}: {e}"));
     let get = |k: usize| done[k].as_ref().expect("inputs are built first");
     let name = |op: &str| format!("n{i}.{op}");
@@ -540,6 +541,27 @@ fn operate(
         Ok(out)
     };
     match &nodes[i] {
+        NodeOp::Step { .. } => {
+            let (solid, at) = program.read(i)?.clone();
+            let at = at.map(Var::from);
+            Ok(Part { solid, at })
+        }
+        NodeOp::Place {
+            target,
+            turn,
+            scale,
+            shift,
+        } => {
+            let [a, b, c] = turn;
+            let mix = |i: usize, j: usize| b[i] * c[j] - b[j] * c[i];
+            let volume = a[0] * mix(1, 2) + a[1] * mix(2, 0) + a[2] * mix(0, 1);
+            Ok(get(*target).placed(&Placement {
+                turn: turn.map(|r| r.map(Var::from)),
+                mirror: volume < 0.0,
+                scale: (*scale).into(),
+                shift: shift.map(Var::from),
+            }))
+        }
         NodeOp::Cube { sx, sy, sz } => made(kernel::block(&name("cube"), at.all([sx, sy, sz])?)),
         NodeOp::Cylinder { radius, height, .. } => {
             let [r, h] = at.all([radius, height])?;

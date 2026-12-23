@@ -27,7 +27,7 @@ reverse mode ([source](docs/figures/teaser.py)).
 > same equations. Discrete decisions use error bounds, and what cannot be decided is refused rather
 > than approximated. With a tolerance suited to rounded input, SolidGrad correctly rebuilds 98.8% of
 > 4,379 previously unseen designs with a verifiable answer, and none of them was found wrong. The
-> kernel is written in Rust, works with PyTorch, and exports to STEP, OpenUSD, MJCF and URDF.
+> kernel is written in Rust, works with PyTorch, reads STEP, and exports to STEP, OpenUSD, MJCF and URDF.
 
 ## Contributions
 
@@ -62,6 +62,19 @@ itself, independently of any mesh. For a fixed function $f$ over a solid $\Omega
 Setting $f = 1$ gives the volume, and higher powers of position give the moments and inertia.
 Construction steps use automatic differentiation. See [Method](docs/architecture/new-core.md) for
 the representation, the error-bounded decisions, Booleans and blends.
+
+## Capabilities
+
+Every modeling and measuring operation carries derivatives with respect to its dimensions. The links lead to examples.
+
+| Area | Operations |
+| --- | --- |
+| [Sketches](docs/guide.md#constrain-a-sketch) | Lines, arcs, Bézier curves and splines, with 16 kinds of geometric constraint |
+| [Solids](docs/guide.md#draw-curves-and-loft-between-sections) | Extrusions, revolves, ruled and smooth lofts, [sweeps](docs/guide.md#sweep-along-a-path) along lines, arcs and splines, and Booleans |
+| [Changing faces](docs/guide.md#change-faces) | Fillets, chamfers, shells, face offsets, moved faces and draft angles |
+| [Selection](docs/guide.md#pick-faces-and-edges) | Faces and edges chosen by type, direction, size or position, again at every build |
+| [Measurement](docs/guide.md#measure-distances) | Volume, area, inertia, distances, wall thickness, bounding boxes and signed distance |
+| [STEP input](docs/guide.md#read-a-step-file) | Solids from a file, which have no parameters of their own but can be modified with new ones |
 
 ## Results
 
@@ -160,15 +173,17 @@ The [user guide](docs/guide.md) covers sketch constraints, measuring, fitting, o
 - **One known incorrect result.** Hollowing a part with an inside corner next to a slanted, opened wall can give a volume about 1% too small, without an error.
 - **Near misses.** Gaps between about $10^{-9}$ and $10^{-7}$ of the part's size are refused unless a looser fit is allowed.
 - **Blends.** Some corners are refused, such as those where more than three rounded edges meet.
-- **Freeform surfaces.** Rational (NURBS) weights and pinched sides are not supported.
-- **Scope.** STEP files can be written but not read, and derivatives are first order.
+- **Freeform surfaces.** Surfaces with a side pinched to a point are refused.
+- **STEP input.** Open sheets and solids made only of flat facets are refused. Of 3,153 solids in 666 public files, 2,914 are read and 200 are open sheets ([details](docs/results.md#reading-step-files)).
+- **Scope.** Derivatives are first order.
 
 The [full list](docs/architecture/new-core.md#limitations) is in the method description.
 
 ## Reproducibility
 
-[Validation](validation/README.md) describes the comparison of 151 parts with Open CASCADE, which
-generates its own geometry. The public designs in Table 1 are not redistributed here for licensing
+[Validation](validation/README.md) describes the comparison of 187 parts with Open CASCADE, which
+generates its own geometry. 170 are correct, 5 are close, 11 have no comparable Open CASCADE result and are checked
+by rebuilding, 1 is refused, and none is wrong. The public designs in Table 1 are not redistributed here for licensing
 reasons. [Contributing](CONTRIBUTING.md) explains how to run the test suite.
 
 ```

@@ -85,8 +85,10 @@ pub fn settle(a: &Surface, b: &Surface, mut x: P, through: &P, dir: &P) -> Optio
             return Some(x);
         }
         // Rounding keeps the steps from shrinking. Where the surfaces cross at a
-        // small angle it moves the point further, along both of them.
-        let still = pa.distance.abs().max(pb.distance.abs()) <= 2e-15 * scale;
+        // small angle it moves the point further, along both of them. The point itself
+        // is rounded by its distance from zero, however close the surfaces' origins are.
+        let rounding = 2e-15 * (scale + norm(&x));
+        let still = pa.distance.abs().max(pb.distance.abs()) <= rounding;
         let sine = || norm(&cross(&pa.normal, &pb.normal));
         if len >= 0.5 * last && (len <= 1e-12 * scale || still && sine() > LEAST_SINE) {
             return Some(x);
@@ -811,5 +813,31 @@ impl<'a> Lookup<'a> {
             }
         }
         Ok(false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::surface::Kind;
+
+    #[test]
+    fn walls_at_a_small_angle_settle_far_from_zero() {
+        // Coordinates in the thousands are rounded by more than the distances from the planes'
+        // own origins, which are next to the point.
+        for i in 0..2000 {
+            let turn = 0.37 * i as f64;
+            let p = [2300.0 + turn.sin(), 680.0 + turn.cos(), 7.8];
+            let wall = |angle: f64| {
+                let normal = [angle.cos(), angle.sin(), 0.0];
+                let from = add(&p, &[-normal[1], normal[0], 0.0]);
+                Surface::framed_by(Kind::Plane, from, &[0.0, 0.0, 1.0], &normal, [0.0; 3])
+            };
+            let (a, b) = (wall(turn), wall(turn + 1e-5));
+            let start = add(&p, &[1e-4, -2e-4, 0.0]);
+            let x = settle(&a, &b, start, &p, &[0.0, 0.0, 1.0]).unwrap();
+            let off = [&a, &b].map(|s| s.project(&x).distance.abs());
+            assert!(off[0].max(off[1]) < 5e-12, "{i}: {off:?}");
+        }
     }
 }

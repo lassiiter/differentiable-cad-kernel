@@ -1,8 +1,10 @@
 //! Programs: parametric CAD models as a list of operations.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
+use solidgrad_kernel::{read_solid, ReadError, Solid};
 
 use crate::error::CoreError;
 use crate::expr::{collect_vec3, Expr, SOLVED};
@@ -272,6 +274,22 @@ pub enum NodeOp {
         sy: Expr,
         sz: Expr,
         offsets: [Expr; 4],
+    },
+    /// A solid of a STEP file, close to where the file has it.
+    Step {
+        /// A file with the solid and its units, which have these numbers in it.
+        text: String,
+        solid: u64,
+        #[serde(default)]
+        units: Option<u64>,
+    },
+    /// Turned, scaled and shifted by fixed numbers.
+    Place {
+        target: usize,
+        /// Rows of a rotation or a mirror image.
+        turn: [[f64; 3]; 3],
+        scale: f64,
+        shift: [f64; 3],
     },
     Cube {
         sx: Expr,
@@ -623,6 +641,7 @@ impl NodeOp {
                 turns.collect_params(used);
             }
             NodeOp::Union { .. } | NodeOp::Difference { .. } | NodeOp::Intersection { .. } => {}
+            NodeOp::Step { .. } | NodeOp::Place { .. } => {}
             NodeOp::Fillet { radius, .. } => radius.collect_params(used),
             NodeOp::Chamfer { distance, .. } => distance.collect_params(used),
             NodeOp::Shell { thickness, .. } => thickness.collect_params(used),
@@ -812,7 +831,12 @@ pub struct Program {
     reachable: Vec<bool>,
     /// Constraint systems that the output depends on.
     solved: Vec<bool>,
+    /// The solids of STEP files, by node, once they have been read.
+    read: Vec<OnceLock<Result<ReadSolid, ReadError>>>,
 }
+
+/// A solid close to the origin, and where that origin is.
+type ReadSolid = (Solid, [f64; 3]);
 
 /// The slots that each constraint system reads from outside itself, by system,
 /// and the system that finds each solved value.
@@ -915,6 +939,7 @@ impl Program {
                 | NodeOp::Draft { target, .. }
                 | NodeOp::LinearPattern { target, .. }
                 | NodeOp::CircularPattern { target, .. }
+                | NodeOp::Place { target, .. }
                 | NodeOp::Translate { target, .. }
                 | NodeOp::Rotate { target, .. }
                 | NodeOp::RotateAxis { target, .. }
@@ -962,7 +987,18 @@ impl Program {
                 });
             }
         }
+        for node in &spec.nodes {
+            if let NodeOp::Place { turn, scale, .. } = node {
+                let dot = |i: usize, j: usize| (0..3).map(|k| turn[i][k] * turn[j][k]).sum::<f64>();
+                let off = |i: usize, j: usize| (dot(i, j) - (i == j) as u8 as f64).abs();
+                let square = (0..9).all(|k| off(k / 3, k % 3) < 1e-6);
+                if !square || !(*scale > 0.0 && scale.is_finite()) {
+                    return Err(CoreError::InvalidSpec("a part is placed stretched".into()));
+                }
+            }
+        }
         Ok(Self {
+            read: spec.nodes.iter().map(|_| OnceLock::new()).collect(),
             spec,
             used_params,
             reachable,
@@ -974,6 +1010,23 @@ impl Program {
         let spec: ProgramSpec =
             serde_json::from_str(json).map_err(|e| CoreError::InvalidSpec(e.to_string()))?;
         Self::from_spec(spec)
+    }
+
+    /// The solid of a STEP node.
+    pub(crate) fn read(&self, node: usize) -> Result<&ReadSolid, CoreError> {
+        let NodeOp::Step { text, solid, units } = &self.spec.nodes[node] else {
+            unreachable!("only STEP nodes are read")
+        };
+        let read = || {
+            read_solid(text, *solid, *units).map(|(mut made, at)| {
+                for s in &mut made.surfaces {
+                    s.name = format!("n{node}.{}", s.name.replace('/', ":"));
+                }
+                (made, at)
+            })
+        };
+        let made = self.read[node].get_or_init(read).as_ref();
+        made.map_err(|e| CoreError::CadBuild(format!("node {node}: {e}")))
     }
 
     pub fn num_params(&self) -> usize {

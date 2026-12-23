@@ -36,6 +36,7 @@ from .expr import (
     tan,
 )
 from .section import Section
+from .step import StepPart, read_step
 from .optim import OptimizeResult, StepRecord, TrustRegionAdam, clamp_bounds
 from .sim import (
     Assembly,
@@ -92,6 +93,7 @@ __all__ = [
     "ShapeChange",
     "Sketch2D",
     "SolidRef",
+    "StepPart",
     "StepRecord",
     "SweepPath",
     "TopologyChangedError",
@@ -119,6 +121,7 @@ __all__ = [
     "maximum",
     "minimum",
     "radians",
+    "read_step",
     "rodrigues_matrix",
     "rpy_to_matrix_torch",
     "sin",

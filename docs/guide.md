@@ -13,6 +13,22 @@ program = m.compile(plate)
 theta = program.initial_theta(dtype=torch.float64)
 ```
 
+## Read a STEP file
+
+```python
+model = sg.Model()
+radius = model.param("radius", 2.0)
+parts = sg.read_step("bracket.step")             # every solid, with its name
+bracket = model.add(parts[0])
+drilled = model.compile(bracket - model.cylinder(radius, 50.0))
+```
+
+An added solid stands where the file has it, in millimetres. It can be moved, cut, joined, rounded and
+measured like any other. It has no dimensions of its own, so gradients are for what you add to it.
+
+`part.problem()` tells why a solid cannot be read, or gives `None`. Surfaces and curves that do not
+belong to a solid are left out.
+
 ## Constrain a sketch
 
 Draw points roughly, then say what must hold. The solved points have exact derivatives in every

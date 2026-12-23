@@ -48,8 +48,8 @@ impl Writer {
         } else {
             ((*n.grid).clone(), n.poles.clone())
         };
-        let row = grid.count(0);
         let around = if n.grid.closed { ".T." } else { ".F." };
+        let row = grid.count(0);
         let poles: Vec<usize> = poles.iter().map(|p| self.point(p)).collect();
         // STEP lists poles by `u` first.
         let net: Vec<String> = (0..row)
@@ -67,15 +67,27 @@ impl Writer {
             let count = |x: &f64| grid.knots[k].iter().filter(|y| *y == x).count().to_string();
             knots[k].iter().map(count).collect::<Vec<_>>().join(",")
         });
-        self.put(format!(
-            "B_SPLINE_SURFACE_WITH_KNOTS('',{},{},({}),.UNSPECIFIED.,{around},.F.,.F.,({}),({}),({}),({}),.UNSPECIFIED.)",
-            grid.degree[0],
-            grid.degree[1],
-            net.join(","),
+        let [p, q] = grid.degree;
+        let form = format!("{p},{q},({}),.UNSPECIFIED.,{around},.F.,.F.", net.join(","));
+        let knots = format!(
+            "({}),({}),({}),({}),.UNSPECIFIED.",
             repeats[0],
             repeats[1],
             numbers(&knots[0]),
             numbers(&knots[1]),
+        );
+        let Some(w) = &grid.weights else {
+            return self.put(format!("B_SPLINE_SURFACE_WITH_KNOTS('',{form},{knots})"));
+        };
+        let column = |i: usize| w[i..].iter().step_by(row).copied().collect::<Vec<f64>>();
+        let weights: Vec<String> = (0..row)
+            .map(|i| format!("({})", numbers(&column(i))))
+            .collect();
+        self.put(format!(
+            "(BOUNDED_SURFACE() B_SPLINE_SURFACE({form}) B_SPLINE_SURFACE_WITH_KNOTS({knots}) \
+             GEOMETRIC_REPRESENTATION_ITEM() RATIONAL_B_SPLINE_SURFACE(({})) \
+             REPRESENTATION_ITEM('') SURFACE())",
+            weights.join(","),
         ))
     }
     /// The circle of a turned arc at `u`, with the lower pole first.

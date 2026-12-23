@@ -2819,7 +2819,7 @@ impl Solid {
     }
 
     /// The least entry, which must be the only one.
-    pub(crate) fn nearest(&self, mut near: Vec<(f64, usize)>, tie: &'static str) -> Result<usize> {
+    pub fn nearest(&self, mut near: Vec<(f64, usize)>, tie: &'static str) -> Result<usize> {
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         match near[..] {
             [] => Err(Error::InvalidInput("the solid has nothing to choose from")),
@@ -2849,7 +2849,8 @@ impl Solid {
         Ok(out)
     }
 
-    pub(crate) fn distance_to_edge(&self, i: usize, p: &P) -> Result<f64> {
+    /// How far a point is from an edge.
+    pub fn distance_to_edge(&self, i: usize, p: &P) -> Result<f64> {
         let e = &self.edges[i];
         let (lo, hi) = e.range;
         let far = |t: f64| Ok(dist(&self.sample(e, t)?.p, p));

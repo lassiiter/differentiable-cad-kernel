@@ -17,6 +17,40 @@ impl Dual {
     }
 }
 
+/// Expressions are read at slots. A slot below this is a parameter. The rest are
+/// the solved values of constraint systems, in order.
+pub const SOLVED: usize = 1 << (usize::BITS - 2);
+
+/// Where an expression is evaluated.
+#[derive(Clone, Copy, Debug)]
+pub struct At<'a> {
+    pub params: &'a [f64],
+    /// Values found by constraint systems.
+    pub solved: &'a [f64],
+}
+
+impl<'a> From<&'a [f64]> for At<'a> {
+    fn from(params: &'a [f64]) -> Self {
+        At {
+            params,
+            solved: &[],
+        }
+    }
+}
+
+impl At<'_> {
+    fn param(&self, index: usize) -> Result<f64, CoreError> {
+        let len = self.params.len();
+        let v = self.params.get(index).copied();
+        v.ok_or(CoreError::ParamIndexOutOfBounds { index, len })
+    }
+
+    fn solved(&self, index: usize) -> Result<f64, CoreError> {
+        let v = self.solved.get(index).copied();
+        v.ok_or_else(|| CoreError::InvalidSpec(format!("sketch value {index} is not solved")))
+    }
+}
+
 /// Scalar expression tree evaluated natively in Rust for zero-GIL probe builds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
@@ -25,6 +59,10 @@ pub enum Expr {
         value: f64,
     },
     Param {
+        index: usize,
+    },
+    /// A value that a constraint system finds.
+    Solved {
         index: usize,
     },
     Neg {
@@ -108,15 +146,12 @@ impl Expr {
         Self::Param { index }
     }
 
-    pub fn eval(&self, theta: &[f64]) -> Result<f64, CoreError> {
+    pub fn eval<'a>(&self, theta: impl Into<At<'a>>) -> Result<f64, CoreError> {
+        let theta: At = theta.into();
         let val = match self {
             Expr::Const { value } => *value,
-            Expr::Param { index } => {
-                *theta.get(*index).ok_or(CoreError::ParamIndexOutOfBounds {
-                    index: *index,
-                    len: theta.len(),
-                })?
-            }
+            Expr::Param { index } => theta.param(*index)?,
+            Expr::Solved { index } => theta.solved(*index)?,
             Expr::Neg { a } => -a.eval(theta)?,
             Expr::Add { a, b } => a.eval(theta)? + b.eval(theta)?,
             Expr::Sub { a, b } => a.eval(theta)? - b.eval(theta)?,
@@ -174,20 +209,27 @@ impl Expr {
         Ok(val)
     }
 
-    /// Forward-mode dual evaluation returning `(value, d value / d theta[param_idx])`.
+    /// Forward-mode dual evaluation returning the value and its derivative in one
+    /// slot: a parameter, or from `SOLVED` on a solved value.
     ///
     /// Returns `Ok(None)` at non-differentiable kinks (e.g. exact `Min`/`Max`/`Clamp`
     /// tie with differing branch slopes, `Abs(0)` with nonzero slope, `Sqrt(0)` with
     /// nonzero slope, or `Pow(0, p)` with `p < 1`) so callers can cleanly fall back.
-    pub fn eval_dual(&self, theta: &[f64], param_idx: usize) -> Result<Option<Dual>, CoreError> {
+    pub fn eval_dual<'a>(
+        &self,
+        theta: impl Into<At<'a>>,
+        param_idx: usize,
+    ) -> Result<Option<Dual>, CoreError> {
+        let theta: At = theta.into();
         let res = match self {
             Expr::Const { value } => Dual::new(*value, 0.0),
             Expr::Param { index } => {
-                let v = *theta.get(*index).ok_or(CoreError::ParamIndexOutOfBounds {
-                    index: *index,
-                    len: theta.len(),
-                })?;
+                let v = theta.param(*index)?;
                 Dual::new(v, if *index == param_idx { 1.0 } else { 0.0 })
+            }
+            Expr::Solved { index } => {
+                let own = SOLVED + *index == param_idx;
+                Dual::new(theta.solved(*index)?, if own { 1.0 } else { 0.0 })
             }
             Expr::Neg { a } => {
                 let Some(da) = a.eval_dual(theta, param_idx)? else {
@@ -471,9 +513,13 @@ impl Expr {
         Ok(Some(res))
     }
 
+    /// The slots an expression reads.
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
         match self {
             Expr::Const { .. } => {}
+            Expr::Solved { index } => {
+                used.insert(SOLVED + *index);
+            }
             Expr::Param { index } => {
                 used.insert(*index);
             }

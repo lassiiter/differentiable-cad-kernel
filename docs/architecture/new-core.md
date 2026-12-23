@@ -209,6 +209,10 @@ separately from its shape, so a part far from the origin is as accurate as one n
 Every capture can give gradients. Asking for a gradient that does not exist raises an error
 that names the parameter and the two sides that part.
 
+Sketch constraints are solved here too, before any node is built, by
+[one method for every equation](../decisions/0004-sketch-constraints.md). The geometry
+core only sees the solved coordinates and their derivatives.
+
 A capture can be tried at other dimensions with the same triangles. If the part is then
 connected differently, or a triangle would turn over, that is an error and the optimizer
 takes a shorter step.

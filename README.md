@@ -127,7 +127,7 @@ mp["mass"].backward()                           # theta.grad: how the mass chang
 sg.export_part(cup, "out/cup", name="cup", density=1100.0)   # USD, MJCF, URDF and STEP
 ```
 
-The [user guide](docs/guide.md) covers measuring, fitting, one-sided rates and mesh precision.
+The [user guide](docs/guide.md) covers sketch constraints, measuring, fitting, one-sided rates and mesh precision.
 
 ## Limitations
 

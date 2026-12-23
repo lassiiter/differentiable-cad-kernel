@@ -13,6 +13,43 @@ program = m.compile(plate)
 theta = program.initial_theta(dtype=torch.float64)
 ```
 
+## Constrain a sketch
+
+Draw points roughly, then say what must hold. The solved points have exact derivatives in every
+dimension. This is a belt around two circles:
+
+```python
+b = sg.Model()
+big, small, gap = b.param("big", 3.0), b.param("small", 1.5), b.param("gap", 8.0)
+s = b.constraints()
+o, e = (0, 0), s.point(7, 0)                     # a plain pair stays where it is
+p1, p2, p3, p4 = s.point(0, -3), s.point(7, -1), s.point(7, 1), s.point(0, 3)
+low, high = s.line(p1, p2), s.line(p3, p4)
+right, left = s.arc(p2, p3, center=e), s.arc(p4, p1, center=o)
+for line in (low, high):
+    s.tangent(line, right)
+    s.tangent(line, left)
+s.radius(left, big)
+s.radius(right, small)
+s.distance(o, e, gap)
+s.horizontal(s.line(o, e))
+belt = b.compile(b.xy().sketch().outline([low, right, high, left]).extrude(2))
+
+sizes = belt.initial_theta()
+belt.integrals(sizes)[0].backward()              # d(volume)/d(big, small, gap)
+belt.freedom(sizes)                              # what the constraints leave open
+```
+
+- **Constraints:** `horizontal`, `vertical`, `parallel`, `perpendicular`, `angle`, `collinear`, `tangent`,
+  `equal`, `length`, `radius`, `distance`, `on`, `coincident`, `concentric`, `midpoint` and `symmetric`.
+  `zero(expression)` takes any other equation, and `value(guess)` adds any other unknown.
+- **What is left open** stays as close as possible to the drawing, which also decides between mirror images.
+- **Conflicts:** constraints that rule each other out raise `sg.CadBuildError` with their names.
+- **Large changes:** if a dimension will move a lot, use it in the drawn positions too. Otherwise the
+  sketch can jump to another solution.
+
+The [design note](decisions/0004-sketch-constraints.md) explains the method and its limits.
+
 ## Cut holes
 
 Subtract a cylinder with `stock - tool`. The hole can go through, stop inside, run at an

@@ -755,6 +755,7 @@ impl<'a> Work<'a> {
             ..self.table.clone()
         };
         let mut input = [self.table.clone(), empty];
+        let every: Vec<(usize, usize)> = (0..input[0].edges.len()).map(|e| (0, e)).collect();
         // Lines along which a face touches the sheet, where there is no edge.
         let mut lines: Vec<([usize; 2], Edge)> = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
@@ -768,7 +769,7 @@ impl<'a> Work<'a> {
                 let reach = wide.union(&room);
                 let other = self.shape(on[1]);
                 let (found, met) = loop {
-                    let seams = contacts(&input, &lines, on, size, self.tol)?;
+                    let seams = contacts(&input, &every, &lines, on, size, self.tol)?;
                     let matters = |c: &P, r: f64| {
                         for (e, reach) in &seams {
                             let near = || input[0].nearest_on(e, c, reach - r);

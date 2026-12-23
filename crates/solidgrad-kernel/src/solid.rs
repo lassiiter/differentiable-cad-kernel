@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::flush::History;
 use crate::intersect::{crossings, Line};
 use crate::scalar::{Real, Var};
-use crate::surface::{u_rate, Placement, Surface};
+use crate::surface::{u_rate, Kind, Placement, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::f64::consts::TAU;
 use std::sync::{Arc, OnceLock};
@@ -82,6 +82,25 @@ impl Clone for Kept {
     }
 }
 
+impl Kept {
+    /// The same outline, for a copy that keeps the face as it is.
+    pub fn share(&self) -> Kept {
+        self.0
+            .get()
+            .map_or_else(Kept::default, |o| o.clone().into())
+    }
+
+    pub fn get(&self) -> Option<&Outline> {
+        self.0.get().map(|o| &**o)
+    }
+}
+
+impl From<Arc<Outline>> for Kept {
+    fn from(outline: Arc<Outline>) -> Self {
+        Kept(outline.into())
+    }
+}
+
 /// Coedges followed across a surface.
 #[derive(Debug)]
 pub(crate) struct Outline {
@@ -96,6 +115,33 @@ pub(crate) struct Outline {
 }
 
 impl Outline {
+    pub fn sides(&self) -> &[Side] {
+        &self.sides
+    }
+
+    /// The outline of a face bounded by some of the coedges, given by place.
+    /// Not for a surface on which `v` starts again.
+    pub fn part(&self, sides: impl Iterator<Item = usize>) -> Outline {
+        Outline {
+            sides: sides.map(|i| self.sides[i].clone()).collect(),
+            wraps: vec![],
+            ..*self
+        }
+    }
+
+    /// The same outline where the edges have new numbers.
+    pub fn renumbered(&self, to: impl Fn(usize) -> usize) -> Outline {
+        let side = |s: &Side| Side {
+            edge: to(s.edge),
+            ..s.clone()
+        };
+        Outline {
+            sides: self.sides.iter().map(side).collect(),
+            wraps: self.wraps.clone(),
+            ..*self
+        }
+    }
+
     fn past_home(&self, u: f64) -> f64 {
         let (length, repeats) = self.around;
         if repeats {
@@ -165,20 +211,24 @@ impl Outline {
 
     /// Places in `u` where the outline has marks, in order.
     pub fn stops(&self) -> Vec<f64> {
-        let marks = self.sides.iter().flat_map(|s| &s.marks);
+        let marks = self.sides.iter().flat_map(|s| s.marks.iter());
         let mut out: Vec<f64> = marks.map(|m| self.turned(m.u)).collect();
         out.sort_by(f64::total_cmp);
         out
     }
 }
 
-#[derive(Debug)]
-struct Side {
-    edge: usize,
+#[derive(Clone, Debug)]
+pub(crate) struct Side {
+    pub edge: usize,
     /// `1` when the face lies on the side of increasing `v` as `u` grows.
     way: f64,
     corners: [P; 2],
-    marks: Vec<Mark>,
+    marks: Arc<Vec<Mark>>,
+    /// The side meets no line of constant `u` outside this range.
+    across: (f64, f64),
+    /// `u` and `v` halfway between marks, kept once they are known.
+    middles: OnceLock<Arc<Vec<[f64; 2]>>>,
 }
 
 /// A point of an edge in the coordinates of a surface.
@@ -310,6 +360,15 @@ pub(crate) struct Rung {
     pub coedge: usize,
 }
 
+/// A stretch of a face boundary that crosses a line of constant `u` once.
+pub(crate) struct Step {
+    pub coedge: usize,
+    pub up: f64,
+    /// Limits on the `v` where it crosses.
+    pub within: (f64, f64),
+    ends: [Mark; 2],
+}
+
 impl Solid {
     pub fn bound(&self, e: &Edge) -> (Arc<Curve>, &Surface, &Surface) {
         (
@@ -342,6 +401,9 @@ impl Solid {
         }
         if s.is_tube() {
             spans = self.split_at_cut(e, s, spans)?;
+        }
+        if s.kind == Kind::Cylinder && self.runs_along(e, &s.z) {
+            return Ok(spans);
         }
         let mut out = vec![spans[0]];
         for w in spans.windows(2) {
@@ -377,6 +439,16 @@ impl Solid {
             }
         }
         Ok(out)
+    }
+
+    /// Whether an edge is a straight line this way between simple surfaces.
+    fn runs_along(&self, e: &Edge, way: &P) -> bool {
+        let simple = |i: &usize| {
+            let kind = self.surfaces[*i].shape.kind;
+            matches!(kind, Kind::Plane | Kind::Cylinder)
+        };
+        let mut nodes = e.curve.nodes.iter();
+        e.on.iter().all(simple) && nodes.all(|n| norm(&cross(&n.tangent, way)) < 1e-12)
     }
 
     /// Divide spans where the edge crosses a line on which `s` is less smooth.
@@ -506,7 +578,8 @@ impl Solid {
     /// Turn the coordinates of closed-up surfaces so that no edge runs near a
     /// pole. The shape and its derivatives do not change. What faces know in
     /// those coordinates, their outline and base, is worked out again.
-    pub(crate) fn clear_poles(&mut self) -> Result<()> {
+    /// Returns which surfaces were turned.
+    pub(crate) fn clear_poles(&mut self) -> Result<Vec<bool>> {
         let mut moved = vec![false; self.surfaces.len()];
         for (i, moved) in moved.iter_mut().enumerate() {
             let s = &self.surfaces[i].shape;
@@ -560,13 +633,16 @@ impl Solid {
                 self.faces[i].base = self.base_of(&self.faces[i])?;
             }
         }
-        Ok(())
+        Ok(moved)
     }
 
     /// The parameter and distance of the edge point beside `p`, when closer
     /// than `within`.
     pub(crate) fn nearest_on(&self, e: &Edge, p: &P, within: f64) -> Result<Option<(f64, f64)>> {
         let (c, a, b) = self.bound(e);
+        if !c.surrounds(p, within) || !c.bounds(e.range).touches_ball(p, within) {
+            return Ok(None);
+        }
         if let Some((t, d)) = c.nearest(a, b, p, within)? {
             let laps: &[f64] = if c.closed { &[0.0, 1.0] } else { &[0.0] };
             for lap in laps {
@@ -577,6 +653,9 @@ impl Solid {
             }
         }
         for t in [e.range.0, e.range.1] {
+            if c.far(t, p, within) {
+                continue;
+            }
             let d = dist(&c.eval(a, b, t)?.p, p);
             if d <= within {
                 return Ok(Some((t, d)));
@@ -585,10 +664,43 @@ impl Solid {
         Ok(None)
     }
 
+    /// Whether the middle of edge `a`, or an end of it, lies along edge `b` and
+    /// not at an end of that.
+    pub(crate) fn lies_along(&self, a: usize, b: usize, tol: Tolerance) -> Result<bool> {
+        let (a, b) = (&self.edges[a], &self.edges[b]);
+        let ends = |e: &Edge| {
+            e.ends
+                .iter()
+                .flatten()
+                .map(|&v| self.vertices[v].p)
+                .collect()
+        };
+        let (mut mine, theirs): (Vec<P>, Vec<P>) = (ends(a), ends(b));
+        mine.retain(|p| theirs.iter().all(|q| dist(p, q) > tol.on));
+        mine.push(self.sample(a, 0.5 * (a.range.0 + a.range.1))?.p);
+        for p in &mine {
+            if self.nearest_on(b, p, tol.on)?.is_some() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// Follow a set of coedges across a surface.
     pub(crate) fn outline(&self, s: &Surface, sense: f64, coedges: &[Coedge]) -> Result<Outline> {
+        self.outline_with(s, sense, coedges, |_| None)
+    }
+
+    /// `outline`, given what is `known` of coedges from an earlier solid.
+    pub(crate) fn outline_with<'a>(
+        &self,
+        s: &Surface,
+        sense: f64,
+        coedges: &[Coedge],
+        known: impl Fn(usize) -> Option<&'a Side>,
+    ) -> Result<Outline> {
         let mut out = Vec::new();
-        for c in coedges {
+        for (i, c) in coedges.iter().enumerate() {
             let e = &self.edges[c.edge];
             // Edges that share a vertex, and both ends of a closed edge, must
             // agree on which side of a line it is.
@@ -597,15 +709,33 @@ impl Solid {
                 None => [self.sample(e, e.range.0)?.p; 2],
             };
             let way = sense * if c.forward { 1.0 } else { -1.0 };
+            if let Some(old) = known(i).filter(|old| old.corners == corners) {
+                out.push(Side {
+                    edge: c.edge,
+                    way,
+                    ..old.clone()
+                });
+                continue;
+            }
             let mut side = Side {
                 edge: c.edge,
                 way,
                 corners,
-                marks: vec![],
+                marks: Default::default(),
+                across: (f64::NEG_INFINITY, f64::INFINITY),
+                middles: OnceLock::new(),
             };
-            for t in self.spans_on(e, s)? {
-                let mark = self.mark(s, &side, t)?;
-                side.marks.push(mark);
+            let marks = self.spans_on(e, s)?.into_iter();
+            let marks = marks.map(|t| self.mark(s, &side, t));
+            side.marks = Arc::new(marks.collect::<Result<_>>()?);
+            if s.period().is_none() {
+                let turn = |w: &[Mark]| (w[0].rate - w[1].rate).abs() * (w[1].t - w[0].t);
+                let bulge = side.marks.windows(2).map(turn).fold(0.0, f64::max);
+                let us = side.marks.iter().map(|m| m.u);
+                let (lo, hi) = us.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), u| {
+                    (lo.min(u), hi.max(u))
+                });
+                side.across = (lo - bulge, hi + bulge);
             }
             out.push(side);
         }
@@ -633,6 +763,25 @@ impl Solid {
             home: s.home,
             around: (s.u_ends().1 - s.u_ends().0, s.period().is_some()),
         })
+    }
+
+    /// Points of a side in surface coordinates, in the direction of the edge.
+    pub(crate) fn followed(&self, s: &Surface, side: &Side) -> Result<Vec<[f64; 2]>> {
+        let middles = match side.middles.get() {
+            Some(known) => known.clone(),
+            None => {
+                let e = &self.edges[side.edge];
+                let pairs = side.marks.windows(2);
+                let made = pairs.map(|w| self.place_in(s, e, 0.5 * (w[0].t + w[1].t)));
+                let made = Arc::new(made.collect::<Result<Vec<_>>>()?);
+                side.middles.get_or_init(|| made).clone()
+            }
+        };
+        let mut out = vec![[side.marks[0].u, side.marks[0].v]];
+        for (m, middle) in side.marks[1..].iter().zip(middles.iter()) {
+            out.extend([*middle, [m.u, m.v]]);
+        }
+        Ok(out)
     }
 
     fn mark(&self, s: &Surface, side: &Side, t: f64) -> Result<Mark> {
@@ -694,33 +843,39 @@ impl Solid {
 
     /// Boundary points of an outline on the line `u = u0`.
     pub(crate) fn rungs(&self, s: &Surface, outline: &Outline, u0: f64) -> Result<Vec<Rung>> {
+        let steps = self.steps(s, outline, u0)?;
+        let rungs = steps.iter().map(|x| self.rung(s, outline, u0, x));
+        let mut out = rungs.collect::<Result<Vec<_>>>()?;
+        out.sort_by(|a, b| a.v.total_cmp(&b.v));
+        Ok(out)
+    }
+
+    /// Where the boundary crosses the line `u = u0`, roughly. That is cheap to
+    /// tell from the marks, and `rung` finds the exact place.
+    pub(crate) fn steps(&self, s: &Surface, outline: &Outline, u0: f64) -> Result<Vec<Step>> {
+        let off = |m: &Mark| s.u_delta(m.u, u0);
+        // Here `v` changes no faster than the distance along the edge.
+        let even = matches!(s.kind, Kind::Plane | Kind::Cylinder);
         let mut out = Vec::new();
-        for (i, side) in outline.sides.iter().enumerate() {
-            let look = |t: f64| self.mark(s, side, t);
-            let off = |m: &Mark| s.u_delta(m.u, u0);
-            let mut push = |a: Mark, b: Mark| -> Result<()> {
-                let (mut fa, mut fb) = (off(&a), off(&b));
-                let (mut v, mut a, mut b) = (a.v, a.t, b.t);
-                let up = side.way * if fb >= 0.0 { 1.0 } else { -1.0 };
-                for k in 0..80 {
-                    let mut t = b - fb * (b - a) / (fb - fa);
-                    if k % 3 == 2 || !(t > a && t < b) {
-                        t = 0.5 * (a + b);
-                    }
-                    let m = look(t)?;
-                    let f = off(&m);
-                    v = m.v;
-                    if (f >= 0.0) == (fa >= 0.0) {
-                        (a, fa) = (t, f);
-                    } else {
-                        (b, fb) = (t, f);
-                    }
-                    if f == 0.0 || b - a < 1e-14 * (1.0 + b.abs()) {
-                        break;
-                    }
+        for (coedge, side) in outline.sides.iter().enumerate() {
+            if u0 < side.across.0 || u0 > side.across.1 {
+                continue;
+            }
+            let step = |a: Mark, b: Mark| {
+                let up = side.way * if off(&b) >= 0.0 { 1.0 } else { -1.0 };
+                // An edge is slightly longer than its parameter says.
+                let spread = if even {
+                    0.55 * (b.t - a.t)
+                } else {
+                    f64::INFINITY
+                };
+                let middle = 0.5 * (a.v + b.v);
+                Step {
+                    coedge,
+                    up,
+                    within: (middle - spread, middle + spread),
+                    ends: [a, b],
                 }
-                out.push(Rung { v, up, coedge: i });
-                Ok(())
             };
             for w in side.marks.windows(2) {
                 let (last, next) = (w[0], w[1]);
@@ -729,32 +884,72 @@ impl Solid {
                     continue;
                 }
                 if (f >= 0.0) != (g >= 0.0) {
-                    push(last, next)?;
+                    out.push(step(last, next));
                 } else if last.rate * next.rate < 0.0
                     && last.rate * f < 0.0
                     && f.abs().min(g.abs()) < (last.rate - next.rate).abs() * (next.t - last.t)
                 {
-                    // The span turns back towards the line. Find how close it
-                    // comes, and count both crossings if it goes past.
-                    let (mut a, mut b) = (last.t, next.t);
+                    // The span turns back towards the line. Look for a point past
+                    // it, and count both crossings if there is one.
+                    let (mut a, mut b) = (last, next);
                     for _ in 0..60 {
-                        let m = 0.5 * (a + b);
-                        if look(m)?.rate * last.rate > 0.0 {
+                        let m = self.mark(s, side, 0.5 * (a.t + b.t))?;
+                        if (off(&m) >= 0.0) != (f >= 0.0) {
+                            out.extend([step(last, m), step(m, next)]);
+                            break;
+                        }
+                        if m.rate * last.rate > 0.0 {
                             a = m;
                         } else {
                             b = m;
                         }
-                    }
-                    let peak = look(a)?;
-                    if (off(&peak) >= 0.0) != (f >= 0.0) {
-                        push(last, peak)?;
-                        push(peak, next)?;
+                        // The rate falls to zero in between, so little is left.
+                        let most = a.rate.abs().max(b.rate.abs()) * (b.t - a.t);
+                        if off(&a).abs().min(off(&b).abs()) > 2.0 * most {
+                            break;
+                        }
                     }
                 }
             }
         }
-        out.sort_by(|a, b| a.v.total_cmp(&b.v));
         Ok(out)
+    }
+
+    /// Exactly where a step crosses the line `u = u0`.
+    pub(crate) fn rung(
+        &self,
+        s: &Surface,
+        outline: &Outline,
+        u0: f64,
+        step: &Step,
+    ) -> Result<Rung> {
+        let off = |m: &Mark| s.u_delta(m.u, u0);
+        let side = &outline.sides[step.coedge];
+        let [a, b] = &step.ends;
+        let (mut fa, mut fb) = (off(a), off(b));
+        let (mut v, mut a, mut b) = (a.v, a.t, b.t);
+        for k in 0..80 {
+            let mut t = b - fb * (b - a) / (fb - fa);
+            if k % 3 == 2 || !(t > a && t < b) {
+                t = 0.5 * (a + b);
+            }
+            let m = self.mark(s, side, t)?;
+            let f = off(&m);
+            v = m.v;
+            if (f >= 0.0) == (fa >= 0.0) {
+                (a, fa) = (t, f);
+            } else {
+                (b, fb) = (t, f);
+            }
+            if f == 0.0 || b - a < 1e-14 * (1.0 + b.abs()) {
+                break;
+            }
+        }
+        Ok(Rung {
+            v,
+            up: step.up,
+            coedge: step.coedge,
+        })
     }
 
     /// The outline of a face, worked out once.
@@ -883,8 +1078,12 @@ impl Solid {
         let s = &self.surfaces[f.surface].shape;
         let q = s.project(p);
         let outline = self.outline_of(f)?;
-        let below = self.rungs(s, &outline, q.u)?;
-        let sum: f64 = below.iter().filter(|r| r.v < q.v).map(|r| r.up).sum();
+        let mut sum = 0.0;
+        for step in self.steps(s, &outline, q.u)? {
+            let below = step.within.1 < q.v
+                || step.within.0 < q.v && self.rung(s, &outline, q.u, &step)?.v < q.v;
+            sum += if below { step.up } else { 0.0 };
+        }
         match sum + outline.base_at(f.base, q.u) {
             0.0 => Ok(false),
             1.0 => Ok(true),
@@ -916,6 +1115,9 @@ impl Solid {
             return Ok(Place::Outside);
         }
         for (i, f) in self.faces.iter().enumerate() {
+            if !f.bounds.touches_ball(p, tol.clear) {
+                continue;
+            }
             let d = self.surfaces[f.surface].shape.project(p).distance.abs();
             if d > tol.clear {
                 continue;
@@ -1035,9 +1237,11 @@ impl Solid {
     /// would split, because more than three surfaces meet there and part.
     pub fn vertex_rate(&self, i: usize) -> Result<Vec<Option<P>>> {
         let v = &self.vertices[i];
-        let feet: Vec<_> = v.on.iter().map(|&s| self.normal_rate(s, &v.p)).collect();
+        let count = self.parameters();
+        let feet = v.on.iter().map(|&s| self.normal_rate_in(s, &v.p, count));
+        let feet: Vec<_> = feet.collect();
         let junction = norm(&cross(&feet[0].0, &feet[1].0)) < 1e-6;
-        (0..self.parameters())
+        (0..count)
             .map(|k| {
                 if junction {
                     return self.junction_rate(v, k);
@@ -1103,10 +1307,11 @@ impl Solid {
     /// there then reconnect, and area changes at an unbounded rate.
     pub(crate) fn note_split(&mut self, vertex: usize) {
         let v = &self.vertices[vertex];
-        let [(na, ra), (nb, rb)] = [0, 1].map(|i| self.normal_rate(v.on[i], &v.p));
-        if norm(&cross(&na, &nb)) > 1e-6 {
+        let normal = |i: usize| self.surfaces[v.on[i]].shape.project(&v.p).normal;
+        if norm(&cross(&normal(0), &normal(1))) > 1e-6 {
             return;
         }
+        let [(na, ra), (nb, rb)] = self.normal_rates([v.on[0], v.on[1]], &v.p);
         let flip = dot(&na, &nb).signum();
         let between = [0, 1].map(|i| self.surfaces[v.on[i]].name.clone());
         for (k, (a, b)) in ra.iter().zip(&rb).enumerate() {
@@ -1123,14 +1328,18 @@ impl Solid {
 
     /// Number of design parameters.
     pub fn parameters(&self) -> usize {
-        let count = |s: &SurfaceRecord| {
-            (0..s.source.size())
-                .map(|i| s.source.param(i).d.len())
-                .max()
+        self.parameters_of(0..self.surfaces.len())
+    }
+
+    /// Number of design parameters that these surfaces know of.
+    fn parameters_of(&self, surfaces: impl IntoIterator<Item = usize>) -> usize {
+        let count = |s: usize| {
+            let source = &self.surfaces[s].source;
+            (0..source.size()).map(|i| source.param(i).d.len()).max()
         };
         // A parameter can part faces of which none is left.
         let parting = self.kinks.iter().map(|k| k.parameter + 1);
-        let moving = self.surfaces.iter().filter_map(count);
+        let moving = surfaces.into_iter().filter_map(count);
         moving.chain(parting).max().unwrap_or(0)
     }
 
@@ -1140,7 +1349,13 @@ impl Solid {
         self.normal_rate_in(s, p, self.parameters())
     }
 
-    /// The same for this many parameters.
+    /// The same for a few surfaces, for as many parameters as they know of.
+    pub(crate) fn normal_rates<const N: usize>(&self, on: [usize; N], p: &P) -> [(P, Vec<f64>); N] {
+        let count = self.parameters_of(on);
+        on.map(|s| self.normal_rate_in(s, p, count))
+    }
+
+    /// The same for one surface, for this many parameters.
     pub(crate) fn normal_rate_in(&self, s: usize, p: &P, count: usize) -> (P, Vec<f64>) {
         let rec = &self.surfaces[s];
         let q = rec.shape.project(p);
@@ -1168,6 +1383,12 @@ impl Solid {
 
     /// Check that the parts fit together into a closed surface.
     pub fn check(&self) -> Result<()> {
+        self.check_new(|_| true)
+    }
+
+    /// `check`, where only some edges, given by index, are new. The others came
+    /// unchanged from a solid that was checked.
+    pub(crate) fn check_new(&self, new: impl Fn(usize) -> bool) -> Result<()> {
         let size = self.bounds.diagonal();
         let mut uses = vec![[0; 2]; self.edges.len()];
         for f in &self.faces {
@@ -1193,7 +1414,7 @@ impl Solid {
         if uses.iter().any(|u| *u != [1, 1]) {
             return Err(Error::Inconsistent("edge is not shared by two faces"));
         }
-        for e in &self.edges {
+        for (_, e) in self.edges.iter().enumerate().filter(|e| new(e.0)) {
             for k in [0.1, 0.5, 0.8] {
                 let p = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?.p;
                 let off = |s: usize| self.surfaces[s].shape.project(&p).distance.abs();

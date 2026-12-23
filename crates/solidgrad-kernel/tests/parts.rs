@@ -1226,3 +1226,101 @@ fn corners_of_mixed_fillets_are_right() {
     close(m.volume.value, volume, 1e-7, "two edges");
     check_gradients("mitre_of_two_sizes", &[a, b]);
 }
+
+/// A plate drilled one hole at a time is the same as one made with its holes. A
+/// cut leaves the edges that it does not come near as they were.
+#[test]
+fn holes_can_be_cut_one_by_one() {
+    let p = Var::parameters(&[60.0, 50.0, 4.0, 1.5]);
+    let c = |v: f64| Var::from(v);
+    let zero = || c(0.0);
+    let outline = polygon(&[
+        [zero(), zero()],
+        [p[0].clone(), zero()],
+        [p[0].clone(), p[1].clone()],
+        [zero(), p[1].clone()],
+    ]);
+    let hole = |x: f64, y: f64| vec![arc(&(c(x) + p[3].clone()), &c(y), &c(x), &c(y))];
+    let at: Vec<[f64; 2]> = (0..30)
+        .map(|k| [5.0 + 10.0 * (k % 6) as f64, 5.0 + 10.0 * (k / 6) as f64])
+        .collect();
+    let up = [zero(), zero(), p[2].clone()];
+    let mut part = extrude(
+        "plate",
+        &Frame::ground(),
+        std::slice::from_ref(&outline),
+        &up,
+    )
+    .unwrap();
+    let mut whole = vec![outline];
+    for (k, [x, y]) in at.into_iter().enumerate() {
+        whole.push(hole(x, y));
+        let below = Frame {
+            origin: [zero(), zero(), c(-1.0)],
+            ..Frame::ground()
+        };
+        let through = [zero(), zero(), p[2].clone() + c(2.0)];
+        let tool = extrude(&format!("hole{k}"), &below, &[hole(x, y)], &through).unwrap();
+        let next = boolean(&part, &tool, Op::Difference).unwrap();
+        assert_eq!(next.edges.len(), part.edges.len() + 2);
+        for e in &part.edges {
+            let kept = |new: &&Edge| std::sync::Arc::ptr_eq(&new.curve, &e.curve);
+            assert!(next.edges.iter().any(|new| kept(&new)));
+        }
+        part = next;
+    }
+    let whole = extrude("plate", &Frame::ground(), &whole, &up).unwrap();
+    // A groove through a row of holes, and a step that takes a corner off.
+    let cuts = [
+        [[-1.0, 14.0, 2.0], [62.0, 2.0, 3.0]],
+        [[42.0, 32.0, 1.0], [20.0, 20.0, 9.0]],
+    ];
+    let [part, whole] = [part, whole].map(|mut s| {
+        for (k, [from, size]) in cuts.into_iter().enumerate() {
+            let tool = block(&format!("cut{k}"), size.map(c)).unwrap();
+            let tool = tool.moved([0.0, 0.0, 1.0], zero(), from.map(c));
+            s = boolean(&s, &tool, Op::Difference).unwrap();
+        }
+        s
+    });
+    assert_eq!(part.faces.len(), whole.faces.len());
+    assert_eq!(part.euler(), whole.euler());
+    let [part, whole] = [part, whole].map(|s| outputs(&s.measure().unwrap()));
+    for (a, b) in part.iter().zip(&whole) {
+        close(a.value, b.value, 1e-12, "value");
+        for (x, y) in a.gradient.iter().zip(&b.gradient) {
+            close(x.unwrap(), y.unwrap(), 1e-11, "rate");
+        }
+    }
+}
+
+/// Two blocks almost touch where an edge of one passes the face of the other.
+#[test]
+fn blocks_that_just_miss_stay_apart() {
+    let c = |v: f64| Var::from(v);
+    let prism = |name: &str, from: f64, to: f64, corners: [[f64; 2]; 4]| {
+        let frame = Frame {
+            origin: [c(0.0), c(from), c(0.0)],
+            x: [c(1.0), c(0.0), c(0.0)],
+            y: [c(0.0), c(0.0), c(1.0)],
+        };
+        let up = [c(0.0), c(to - from), c(0.0)];
+        extrude(name, &frame, &[polygon(&corners.map(|p| p.map(c)))], &up).unwrap()
+    };
+    let low = prism(
+        "low",
+        0.0,
+        12.0,
+        [[-9.0, 35.0], [6.0, 35.0], [4.0, 40.0], [-7.0, 40.0]],
+    );
+    let high = prism(
+        "high",
+        -2.0,
+        9.0,
+        [[-4.0, 44.0], [2.0, 44.0], [4.3, 40.0], [-6.4, 40.26]],
+    );
+    let [a, b] = [&low, &high].map(|s| s.measure().unwrap().volume.value);
+    let both = boolean(&low, &high, Op::Union).unwrap();
+    assert_eq!(both.faces.len(), 12);
+    close(both.measure().unwrap().volume.value, a + b, 1e-13, "volume");
+}

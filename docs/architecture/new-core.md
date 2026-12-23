@@ -355,6 +355,35 @@ The tests are `rounded_torus_ends_match_an_independent_integral`,
 `hollow_torus_parts_match_their_closed_forms`, `finished_cut_balls_do_not_depend_on_their_tilt`
 and `rounded_cut_balls_are_meshed_whole`.
 
+## Results: large parts
+
+Each cut used to look at the whole part again, so a part with many cuts took time that grew
+with the square of their number. Three changes ended that:
+
+- **What a cut does not come near is kept.** An edge or a face whose box no face of the other
+  solid touches stays or goes as a whole, along with how it was followed across its surface.
+- **Lines and ellipses are found directly.** Two planes, a plane with a cylinder or a ball, and
+  parallel cylinders need no search unless they are close to tangent. Cylinders and balls that
+  are almost one are told apart by how far their axes or centres differ, not box by box.
+- **Exact points are worked out last.** Stored curves and boxes rule most candidates out first.
+
+Checked on 1,500 real designs from a public data set, 1,000 random ones and 500 complex ones:
+
+| | Before | Now |
+| --- | --- | --- |
+| Time for all, four at once | 5,757 s | 64 s |
+| Not done after 100 s | 41 | 0 |
+| Slowest that builds | over 100 s | 2.6 s |
+| Built | 1,210 | 1,221 |
+
+- The 1,210 designs that built before have the same faces, edges and undefined rates, and
+  values within 3e-13. The 11 new ones agree with Open CASCADE's volume.
+- Of 210 timed designs, 198 now build and measure faster than in Open CASCADE, up from 173.
+  In total they take 4.0 s against 13.3 s.
+- The slowest that are left are refusals, up to 14 s, where a plane grazes a thin cylinder.
+
+The tests are `holes_can_be_cut_one_by_one` and `blocks_that_just_miss_stay_apart`.
+
 ## Results: retiring the old core
 
 The 17 old Rust packages are gone. Python runs on `solidgrad-kernel` alone, through

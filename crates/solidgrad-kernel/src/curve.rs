@@ -4,6 +4,7 @@ use crate::error::{Error, Result};
 use crate::surface::Surface;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 /// Position, unit tangent and speed along a path.
 #[derive(Clone, Copy, Debug)]
@@ -36,6 +37,18 @@ pub struct Curve {
     /// Whether each end is a `Junction`. The surfaces are tangent there and
     /// cannot fix the curve's direction, so the stored node does.
     pub pinned: [bool; 2],
+    pub(crate) boxes: Boxes,
+}
+
+/// Boxes around a curve and around each of its spans, kept once they are known. A
+/// copy starts without them, since a curve is copied in order to change it.
+#[derive(Debug, Default)]
+pub(crate) struct Boxes(OnceLock<(Bounds, Vec<Bounds>)>);
+
+impl Clone for Boxes {
+    fn clone(&self) -> Self {
+        Boxes::default()
+    }
 }
 
 /// A point where two surfaces are tangent. Their curves cross there, or the
@@ -144,6 +157,7 @@ impl Curve {
             tolerance: 0.0,
             min_sine: norm(&n),
             pinned: [p, q].map(|p| a.is_tip(&p) || b.is_tip(&p)),
+            boxes: Default::default(),
         }
     }
 
@@ -166,6 +180,7 @@ impl Curve {
             tolerance: 0.0,
             min_sine: f64::INFINITY,
             pinned: [false; 2],
+            boxes: Default::default(),
         };
         let place = |curve: &Curve, t: f64| -> Result<(Node, f64)> {
             let (p, way) = at(t)?;
@@ -220,6 +235,7 @@ impl Curve {
             tolerance: 0.0,
             min_sine: f64::INFINITY,
             pinned: [false; 2],
+            boxes: Default::default(),
         };
         let (first, sine) = curve.node(a, b, seed, 0.0);
         curve.nodes.push(first);
@@ -265,6 +281,7 @@ impl Curve {
             tolerance: 0.0,
             min_sine: f64::INFINITY,
             pinned: [true, false],
+            boxes: Default::default(),
         };
         // Start inside the reach, where no other curve can be mistaken for it.
         let mut step = 0.5 * from.reach;
@@ -434,6 +451,81 @@ impl Curve {
         (i.clamp(1, self.nodes.len() - 1) - 1, t)
     }
 
+    /// How far the curve may be from the stored spans. This is generous, because
+    /// the gap is only measured at a few places.
+    fn slack(&self) -> f64 {
+        10.0 * self.tolerance + 1e-9 * self.length()
+    }
+
+    /// A box around the part of a span over a range. A cubic lies within the
+    /// hull of its Bezier points.
+    fn hull(&self, w: &[Node], (from, to): (f64, f64)) -> Bounds {
+        let mut out = Bounds::empty();
+        for (t, way) in [(from, to - from), (to, from - to)] {
+            let (x, dx) = hermite(&w[0], &w[1], (t - w[0].t) / (w[1].t - w[0].t));
+            out.include(&x, self.slack());
+            out.include(&along(&x, way / 3.0, &dx), self.slack());
+        }
+        out
+    }
+
+    /// Boxes around the whole curve and around each span.
+    fn boxed(&self) -> &(Bounds, Vec<Bounds>) {
+        self.boxes.0.get_or_init(|| {
+            let pairs = self.nodes.windows(2);
+            let spans: Vec<Bounds> = pairs.map(|w| self.hull(w, (w[0].t, w[1].t))).collect();
+            let whole = spans.iter().fold(Bounds::empty(), |a, b| a.union(b));
+            (whole, spans)
+        })
+    }
+
+    /// Whether the box around the whole curve comes this close to `p`.
+    pub(crate) fn surrounds(&self, p: &P, within: f64) -> bool {
+        self.boxed().0.touches_ball(p, within)
+    }
+
+    /// A box around the part of the curve over `range`.
+    pub(crate) fn bounds(&self, range: (f64, f64)) -> Bounds {
+        let end = self.length();
+        let (whole, spans) = self.boxed();
+        if range.1 - range.0 >= end * (1.0 - 1e-9) {
+            return *whole;
+        }
+        let mut out = Bounds::empty();
+        for lap in [0.0, end] {
+            let (from, to) = (range.0 - lap, range.1 - lap);
+            let first = self.nodes.partition_point(|n| n.t < from).max(1) - 1;
+            for (w, b) in self.nodes[first..].windows(2).zip(&spans[first..]) {
+                if w[0].t > to {
+                    break;
+                }
+                let part = (from.max(w[0].t), to.min(w[1].t));
+                if part == (w[0].t, w[1].t) {
+                    out = out.union(b);
+                } else if part.0 <= part.1 {
+                    out = out.union(&self.hull(w, part));
+                }
+            }
+            if !self.closed {
+                break;
+            }
+        }
+        out
+    }
+
+    /// A point of the stored span at `t`, and how far the curve may be from it.
+    pub(crate) fn roughly(&self, t: f64) -> (P, f64) {
+        let (i, t) = self.span(t);
+        let (m, n) = (&self.nodes[i], &self.nodes[i + 1]);
+        (hermite(m, n, (t - m.t) / (n.t - m.t)).0, self.slack())
+    }
+
+    /// Whether the curve at `t` is clearly further than `within` from `p`.
+    pub(crate) fn far(&self, t: f64, p: &P, within: f64) -> bool {
+        let (x, slack) = self.roughly(t);
+        dist(&x, p) > within + slack
+    }
+
     /// The point of the true curve at `t`.
     pub fn eval(&self, a: &Surface, b: &Surface, t: f64) -> Result<Sample> {
         let (i, t) = self.span(t);
@@ -526,6 +618,9 @@ impl Curve {
             }
         }
         let t = w[0].t + s * (w[1].t - w[0].t);
+        if self.far(t, p, within) {
+            return Ok(None);
+        }
         let d = dist(&self.eval(a, b, t)?.p, p);
         Ok((d <= within).then_some((t, d)))
     }
@@ -542,6 +637,7 @@ impl Curve {
             nodes: self.nodes.iter().rev().map(flip).collect(),
             sign: -self.sign,
             pinned: [self.pinned[1], self.pinned[0]],
+            boxes: Default::default(),
             ..*self
         }
     }
@@ -568,6 +664,7 @@ impl Curve {
             nodes,
             closed,
             pinned,
+            boxes: Default::default(),
             ..*like
         }
     }

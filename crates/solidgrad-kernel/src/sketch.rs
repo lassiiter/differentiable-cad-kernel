@@ -120,6 +120,17 @@ impl Shape {
         }
     }
 
+    /// The corners of a box around the side, with room to spare around an arc.
+    fn bounds(&self) -> [[f64; 2]; 2] {
+        match self.arc {
+            None => [
+                [0, 1].map(|i| self.a[i].min(self.b[i])),
+                [0, 1].map(|i| self.a[i].max(self.b[i])),
+            ],
+            Some((c, r, ..)) => [c.map(|x| x - r), c.map(|x| x + r)],
+        }
+    }
+
     /// Whether a point of this side's line or circle belongs to the side.
     pub fn holds(&self, p: [f64; 2], slack: f64) -> bool {
         match self.arc {
@@ -307,6 +318,14 @@ impl Ring {
 
     /// Whether a point lies inside, by the total angle the ring turns around it.
     fn contains(&self, p: [f64; 2]) -> bool {
+        let past = |s: &Shape| {
+            let [lo, hi] = s.bounds();
+            [lo[0] > p[0], lo[1] > p[1], hi[0] < p[0], hi[1] < p[1]]
+        };
+        let sides: Vec<[bool; 4]> = self.shapes.iter().map(past).collect();
+        if (0..4).any(|k| sides.iter().all(|s| s[k])) {
+            return false;
+        }
         let mut turn = 0.0;
         for s in &self.shapes {
             let steps = if s.arc.is_some() { 64 } else { 1 };
@@ -336,8 +355,14 @@ pub(crate) fn check_rings(rings: &[Ring], size: f64) -> Result<()> {
         .enumerate()
         .flat_map(|(r, ring)| ring.shapes.iter().enumerate().map(move |(i, s)| (r, i, s)))
         .collect();
+    let boxes: Vec<[[f64; 2]; 2]> = all.iter().map(|x| x.2.bounds()).collect();
     for (k, (r, i, a)) in all.iter().enumerate() {
-        for (q, j, b) in &all[k + 1..] {
+        for ((q, j, b), other) in all.iter().zip(&boxes).skip(k + 1) {
+            let [lo, hi] = &boxes[k];
+            let gap = |i: usize| lo[i].max(other[0][i]) - hi[i].min(other[1][i]);
+            if gap(0).max(gap(1)) > 1e-5 * size {
+                continue;
+            }
             let n = rings[*r].shapes.len();
             for p in a.crossings(b) {
                 if !a.holds(p, clear) || !b.holds(p, clear) {

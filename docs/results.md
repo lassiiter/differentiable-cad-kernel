@@ -126,9 +126,27 @@ CASCADE in shape, volume, area, gradients and STEP output.
 
 Three curved fillets are also checked by an integral that uses no CAD kernel, and it agrees with SolidGrad.
 
+## Later fixes
+
+**Table 7.** Designs that build on the earlier samples, before and after fixing what refused them. These
+samples guided the fixes, so this is a regression test and not an estimate for unseen designs.
+
+| Dataset | Designs | At `5d7e9408` | At `d9d54416` |
+| --- | ---: | ---: | ---: |
+| Fusion 360 Gallery | 1,000 | 998 | 999 |
+| Fusion 360 Gallery, complex | 500 | 488 | 499 |
+| DeepCAD | 1,000 | 995 | 995 |
+| DeepCAD, complex | 1,000 | 984 | 986 |
+| WHUCAD | 1,000 | 902 | 902 |
+
+No design that built before is lost, and Table 5 is unchanged. The fixes concern crossings that almost
+touch, the order of faces around an edge, sketch corners that rounding crosses twice, and edges that pass
+just beside a face. None depends on a kind of surface. Several designs that are still refused have
+outlines that cross themselves.
+
 ## Full record
 
-The [full test log](https://github.com/lassiiter/solidgrad/blob/5d7e94088/docs/architecture/new-core.md)
+The [full test log](https://github.com/lassiiter/solidgrad/blob/d9d5441693000fdca876022b14c7c87e4c377b92/docs/architecture/new-core.md)
 records every round, including the faults that were found and fixed. Studies of the kernel that this
 one replaced are in the [old documentation](https://github.com/lassiiter/solidgrad/tree/5d7e94088/docs)
 and the [benchmark archive](https://github.com/lassiiter/solidgrad-benchmarks).

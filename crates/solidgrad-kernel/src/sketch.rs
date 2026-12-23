@@ -524,6 +524,43 @@ impl Shape {
     }
 }
 
+/// The point near `p` that two sides have in common, with its derivatives.
+fn common(
+    a: &Side,
+    ends: [&Point2; 2],
+    b: &Side,
+    others: [&Point2; 2],
+    p: [f64; 2],
+) -> Result<Point2> {
+    // How far `p` is off a line or circle, and which way is off.
+    let off = |s: &Side, ends: [&Point2; 2]| -> ([f64; 2], Var) {
+        let from = |c: &Point2| [0, 1].map(|k| Var::from(p[k]) - c[k].clone());
+        match &s.arc {
+            Some((c, _)) => {
+                let (w, r) = (from(c), len2(&sub2(ends[0], c)));
+                let len = len2(&w);
+                ([w[0].v / len.v, w[1].v / len.v], len - r)
+            }
+            None => {
+                let d = sub2(ends[1], ends[0]);
+                let (w, len) = (from(ends[0]), len2(&d));
+                let gap = (w[0].clone() * d[1].clone() - w[1].clone() * d[0].clone()) / len.clone();
+                ([d[1].v / len.v, -d[0].v / len.v], gap)
+            }
+        }
+    };
+    let ((m, f), (n, g)) = (off(a, ends), off(b, others));
+    let det = m[0] * n[1] - m[1] * n[0];
+    if det.abs() < 1e-9 {
+        return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+    }
+    let share = |x: f64, y: f64| f.clone() * Var::from(x / det) + g.clone() * Var::from(y / det);
+    Ok([
+        Var::from(p[0]) - share(n[1], -m[1]),
+        Var::from(p[1]) - share(-n[0], m[0]),
+    ])
+}
+
 /// A closed profile, cleaned: sides that continue each other are one side.
 pub(crate) struct Ring {
     pub sides: Vec<Side>,
@@ -633,6 +670,45 @@ impl Ring {
             Some(whole) => Ring::new(whole.halved(), size),
             None => Ok(self),
         }
+    }
+
+    /// Where a line runs into an arc almost along it, rounding can make them cross again
+    /// next to their corner. What lies between the two crossings is then inside out. The
+    /// other crossing becomes the corner, so every side stays on its line or circle.
+    fn trimmed(self, size: f64) -> Result<Self> {
+        let gap = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+        let n = self.shapes.len();
+        let mut sides = self.sides.clone();
+        for i in (0..n).filter(|_| n > 1) {
+            let j = (i + 1) % n;
+            let (a, b) = (&self.shapes[i], &self.shapes[j]);
+            if a.spline.is_some() || b.spline.is_some() {
+                continue;
+            }
+            let again = a.crossings(b).into_iter().find(|p| {
+                let d = gap(*p, a.b);
+                let lens = a.parting(b, a.b, *p) / size;
+                // Two arcs that make a whole ring meet at its other corner too.
+                let inner =
+                    |s: &Shape| s.holds(*p, 0.0) && gap(*p, s.a).min(gap(*p, s.b)) > 1e-5 * size;
+                (1e-5 * size..0.05 * size).contains(&d)
+                    && lens <= ROUND
+                    && inner(a)
+                    && inner(b)
+                    && (lens <= fit::now() || fit::loosen(lens))
+            });
+            if let Some(p) = again {
+                let ends = |k: usize| [&self.sides[k].start, &self.sides[(k + 1) % n].start];
+                sides[j].start = common(&self.sides[i], ends(i), &self.sides[j], ends(j), p)?;
+            }
+        }
+        let area = self.area();
+        let out = Ring::new(sides, size)?;
+        // What went is no wider than rounding. An arc must not go round the other way.
+        if (out.area() - area).abs() > 10.0 * ROUND * size * size {
+            return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+        }
+        Ok(out)
     }
 
     pub fn area(&self) -> f64 {
@@ -886,7 +962,7 @@ pub fn extrude(
             .any(|v| v.d.iter().any(|d| d.abs() > 1e-12));
     let mut clean = Vec::new();
     for (i, r) in rings.iter().enumerate() {
-        let ring = Ring::new(r.clone(), size)?;
+        let ring = Ring::new(r.clone(), size)?.trimmed(size)?;
         let ccw = ring.area() > 0.0;
         clean.push(if ccw == (i == 0) {
             ring

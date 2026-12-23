@@ -115,25 +115,42 @@ fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<Var>> {
             let m = s.shape.motion(u, v);
             dist(&p, &along(&m.p, by.v, &s.shape.normal_motion(u, v).n))
         };
-        // Halve the strips in which the fit is poor.
+        // Halve the strips in which the fit is poor. On a line through nodes of the other
+        // direction only the fit in this direction counts.
+        let nodes = [0, 1].map(|k| fitted.grid.nodes(k));
         let mut worst: f64 = 0.0;
         let mut next = knots.clone();
-        for k in 0..2 {
-            next[k] = vec![knots[k][0]];
-            for w in knots[k].windows(2) {
-                let mut far: f64 = 0.0;
-                for x in knots[1 - k].windows(2) {
-                    for share in [0.23, 0.5, 0.77] {
-                        let t = w[0].0 + share * (w[1].0 - w[0].0);
-                        let other = x[0].0 + 0.41 * (x[1].0 - x[0].0);
-                        far = far.max(if k == 0 { off(t, other) } else { off(other, t) });
+        let poor = |k: usize, w: &[(f64, usize)], on_nodes: bool| -> f64 {
+            let mut far: f64 = 0.0;
+            for x in knots[1 - k].windows(2) {
+                let mut other = x[0].0 + 0.41 * (x[1].0 - x[0].0);
+                if on_nodes {
+                    let away = |t: &f64| (t - other).abs();
+                    let near = nodes[1 - k]
+                        .iter()
+                        .min_by(|a, b| away(a).total_cmp(&away(b)));
+                    other = near.copied().unwrap_or(other);
+                }
+                for share in [0.23, 0.5, 0.77] {
+                    let t = w[0].0 + share * (w[1].0 - w[0].0);
+                    far = far.max(if k == 0 { off(t, other) } else { off(other, t) });
+                }
+            }
+            far
+        };
+        for on_nodes in [true, false] {
+            for k in 0..2 {
+                next[k] = vec![knots[k][0]];
+                for w in knots[k].windows(2) {
+                    worst = worst.max(poor(k, w, false));
+                    if poor(k, w, on_nodes) > 0.5e-11 * size {
+                        next[k].push((0.5 * (w[0].0 + w[1].0), 1));
                     }
+                    next[k].push(w[1]);
                 }
-                worst = worst.max(far);
-                if far > 1e-11 * size {
-                    next[k].push((0.5 * (w[0].0 + w[1].0), 1));
-                }
-                next[k].push(w[1]);
+            }
+            if next != knots {
+                break;
             }
         }
         if worst <= 1e-11 * size {

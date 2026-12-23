@@ -7,6 +7,7 @@ These compare SolidGrad with Open CASCADE and with formulas. Install the
 cargo build --release -p solidgrad-kernel --example calc
 python validation/occt/gate.py target/review/gate
 python validation/occt/rolling_ball.py
+python validation/occt/distances.py --pairs 200 --seed 0
 python validation/occt/validate_revolved_solids.py target/review/revolved.json
 ```
 
@@ -14,6 +15,7 @@ python validation/occt/validate_revolved_solids.py target/review/revolved.json
 | --- | --- |
 | `occt/gate.py` | Builds 162 parts in SolidGrad and Open CASCADE and compares them. Add `--sweep 50 0` for 50 random variants of each. |
 | `occt/rolling_ball.py` | Checks three curved fillets without a CAD kernel |
+| `occt/distances.py` | Places random pairs of parts and compares distances, bounding boxes and inside tests, with their rates |
 | `occt/validate_revolved_solids.py` | Checks turned parts and their STEP files |
 | [`idr/`](idr/README.md) | Two programs that IDR depends on |
 | [`adocct/`](adocct/README.md) | Optional comparison with adOCCT, on Linux |

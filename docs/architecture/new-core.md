@@ -216,6 +216,18 @@ a gradient rule.
   segments for a fillet, and by much more where a cut grazes a wall. Losses on volume,
   centroid or inertia should use the solid's own measurements.
 
+## Distances
+
+- Every distance is a shortest line between two features: faces, edges or corners. The
+  bounding box is the distance to planes beyond the part, and a wall is a line through the material.
+- A tree of mesh pieces gives the candidates, nearest first. Each piece carries an allowance for
+  how far the exact surface can be from it. The allowance is estimated, not proven.
+- Newton steps then make the line square to both exact surfaces, and it counts only if its ends
+  lie on the trimmed faces.
+- At a shortest line, sliding an end changes nothing to first order. So its rate is how fast
+  the two features move apart along it. If equally short lines have different rates, or the
+  length is zero, the rate is withheld.
+
 ## Python
 
 A part carries its place

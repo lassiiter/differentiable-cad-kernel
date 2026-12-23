@@ -218,7 +218,7 @@ fn radians(v: Var) -> Var {
 fn none() -> Vec3 {
     [0.0; 3].map(Var::from)
 }
-fn shift(by: Vec3) -> Placement {
+pub(crate) fn shift(by: Vec3) -> Placement {
     Placement::rotation(&[0.0, 0.0, 1.0].map(Var::from), &0.0.into(), by)
 }
 
@@ -255,7 +255,7 @@ fn swing(origin: &Vec3, axis: &Vec3, angle: &Var) -> Placement {
         .then(&shift(origin.clone()))
 }
 
-fn sum(a: &Vec3, b: &Vec3, sign: f64) -> Vec3 {
+pub(crate) fn sum(a: &Vec3, b: &Vec3, sign: f64) -> Vec3 {
     std::array::from_fn(|k| a[k].clone() + b[k].clone() * Var::from(sign))
 }
 
@@ -299,7 +299,7 @@ impl Part {
     }
 
     /// A point given in world coordinates.
-    fn local(&self, p: [f64; 3]) -> [f64; 3] {
+    pub fn local(&self, p: [f64; 3]) -> [f64; 3] {
         std::array::from_fn(|k| p[k] - self.at[k].v)
     }
 }

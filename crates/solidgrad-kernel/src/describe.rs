@@ -100,13 +100,13 @@ impl Solid {
     pub fn describe_edges(&self) -> Result<Vec<EdgeInfo>> {
         let _fit = fit::at_least(self.fit);
         let size = self.bounds.diagonal();
-        let sharp = self.sharp_edges()?;
         let mut sides = vec![[usize::MAX; 2]; self.edges.len()];
         for (i, f) in self.faces.iter().enumerate() {
             for c in f.loops.iter().flatten() {
                 sides[c.edge][!c.forward as usize] = i;
             }
         }
+        let folds = self.folds(&sides)?;
         let rule = crate::measure::gauss(8);
         let mut out = Vec::new();
         for (i, e) in self.edges.iter().enumerate() {
@@ -127,26 +127,33 @@ impl Solid {
                 .collect::<Result<Vec<_>>>()?;
             let (kind, direction, radius) =
                 path(&row.iter().map(|s| s.p).collect::<Vec<_>>(), size);
-            let fold = if !sharp.contains(&i) {
-                Fold::Smooth
-            } else {
-                let [a, b] = sides[i].map(|f| self.outward(&self.faces[f], &row[4].p));
-                if dot(&cross(&a, &row[4].tangent), &b) < 0.0 {
-                    Fold::Convex
-                } else {
-                    Fold::Concave
-                }
-            };
             out.push(EdgeInfo {
                 faces: sides[i],
                 kind,
-                fold,
+                fold: folds[i],
                 length,
                 center: along(&start, 1.0 / length, &moment),
                 direction,
                 radius,
                 ends: e.ends.map(|v| v.map(|i| self.vertices[i].p)),
             });
+        }
+        Ok(out)
+    }
+
+    /// How the material lies at each edge, given the faces that have it on
+    /// their left as it runs forward and backward.
+    pub(crate) fn folds(&self, sides: &[[usize; 2]]) -> Result<Vec<Fold>> {
+        let mut out = vec![Fold::Smooth; self.edges.len()];
+        for i in self.sharp_edges()? {
+            let e = &self.edges[i];
+            let mid = self.sample(e, 0.5 * (e.range.0 + e.range.1))?;
+            let [a, b] = sides[i].map(|f| self.outward(&self.faces[f], &mid.p));
+            out[i] = if dot(&cross(&a, &mid.tangent), &b) < 0.0 {
+                Fold::Convex
+            } else {
+                Fold::Concave
+            };
         }
         Ok(out)
     }

@@ -45,9 +45,9 @@ fn mesh_error(e: kernel::Error) -> CoreError {
 /// The solid and mesh of a program at one parameter vector.
 pub struct Capture {
     program: Arc<Program>,
-    theta: Vec<f64>,
+    pub(crate) theta: Vec<f64>,
     segments: (u32, u32),
-    built: Built,
+    pub(crate) built: Built,
     mesh: Mesh,
     signature: TopoSig,
     measure: OnceLock<Result<Measure, kernel::Error>>,

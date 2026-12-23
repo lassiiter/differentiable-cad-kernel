@@ -120,7 +120,7 @@ and twelve have curved sketch sides or curved lofts.
 | Outcome | Parts |
 | --- | ---: |
 | Correct | 170 |
-| Close: Open CASCADE's fitted fillet or bevel differs by up to $10^{-5}$ | 6 |
+| Close: Open CASCADE's fitted fillet or bevel differs by up to $10^{-4}$ | 6 |
 | No comparable Open CASCADE result, checked by rebuilding | 11 |
 | Refused | 0 |
 | Wrong | 0 |

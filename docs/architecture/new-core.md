@@ -154,7 +154,7 @@ g(t) \approx \tfrac{1}{2} \, t^{\top} H \, t,
 ```
 
 where $H$ is the difference between the curvatures of the two surfaces. The kernel solves for the point and
-makes it a vertex. The curves through it leave in the directions where $t^{\top} H \, t = 0$. If there are
+makes it a vertex. The curves through it leave in the directions where $t^{\top} H t = 0$. If there are
 none, the solids touch only at that point, and the topology does not change.
 
 **Line and point contact.** Surfaces can touch along a line, and an edge can graze a face. Neither contact
@@ -163,8 +163,8 @@ moves with the parameters. Crossings that are no further apart than the toleranc
 of one solid only touches the other solid, it is placed by examining its surroundings.
 
 **One-sided derivatives.** Where faces are flush, increasing and decreasing a parameter can give different
-rates. For two solids that are joined by a union and share a face region $R$ on the same side, with normal velocities $v_1$
-and $v_2$, the region contributes
+rates. Suppose that a union joins two solids that share a face region $R$, facing the same way, with normal
+velocities $v_1$ and $v_2$. The region then contributes
 
 ```math
 \frac{dV}{dp^{+}} = \int_{R} \max(v_1, v_2) \, dA, \qquad
@@ -202,8 +202,8 @@ Tolerances are relative to the size of the model. Points within $10^{-9}$ coinci
 $10^{-7}$ apart do not. Anything in between is refused.
 
 **Looser fit.** Drawings with rounded dimensions contain many such near misses.
-`model.compile(part, fit=1e-6)` in Python, or `with_fit(limit, make)` in Rust, lets gaps up to a limit count as closed, but
-only where the part cannot be built otherwise. The limit is at most $5 \times 10^{-6}$ of the size of the part.
+`model.compile(part, fit=1e-6)` in Python, or `with_fit(limit, make)` in Rust, lets gaps up to a limit
+count as closed, but only where the part cannot be built otherwise. The limit is at most $5 \times 10^{-6}$ of the size of the part.
 Values and derivatives can be off by about that share, and `handle.fit` reports what was used.
 
 ## Construction
@@ -227,7 +227,8 @@ undecided at the end is refused.
 
 **Sweeps.** A sweep carries an outline along lines, arcs and cubic curves. The frame of the outline follows
 the path without rotating about it, as in Bishop's frame [3]. Along a cubic with unit tangent $t(s)$, the
-frame is turned from $t_0 = t(0)$ to $t(s)$ by the smallest rotation. The twist that this would introduce is corrected by the angle
+frame is turned from $t_0 = t(0)$ to $t(s)$ by the smallest rotation. The twist that this
+would introduce is corrected by the angle
 
 ```math
 \theta(s) = \int_0^s \frac{t_0 \cdot (t \times t')}{1 + t_0 \cdot t} \, ds.
@@ -249,14 +250,9 @@ rotation is spread evenly, so that the ends meet.
 A fillet is the surface left by a rolling ball. The formulation is closely related to offsetting [4].
 
 1. **Path.** The center $c$ of a ball of radius $r$ stays at distance $r$ from both walls,
-
-   ```math
-   d_1(c) = d_2(c) = r,
-   ```
-
-   measured towards the side of the ball. This is an ordinary intersection of two offset surfaces, so the
+   $d_1(c) = d_2(c) = r$, measured towards the side of the ball. This is an ordinary intersection of two offset surfaces, so the
    walls can be of any type. A chamfer uses the edge itself.
-2. **Contact points.** The ball touches wall $i$ at $x_i = c - r \, n_i(c)$. These points and their
+2. **Contact points.** The ball touches wall $i$ at $x_i = c - r n_i(c)$. These points and their
    derivatives follow from the implicit rule used for edges.
 3. **Blend surface.** If the walls are straight or turn about one axis, the blend is an exact cylinder, plane,
    torus or cone. Otherwise a spline is fitted to the arcs until it is within $10^{-11}$ of the size of the part.
@@ -295,8 +291,8 @@ must not cross in a loop that meets no edge, and separate parts and cavities mus
 
 ## Meshing
 
-**Vertex placement.** Mesh points on an edge divide its length into equal fractions. Points inside a face are midpoints in
-the coordinates of the surface. Both rules are smooth, so every mesh point has a derivative, which is the
+**Vertex placement.** Mesh points on an edge divide its length into equal fractions. Points inside a face
+are midpoints in the coordinates of the surface. Both rules are smooth, so every mesh point has a derivative, which is the
 derivative of rebuilding the mesh.
 
 **Forward and reverse mode.** The derivatives are stored as one list of linear steps. Read forwards, it gives
@@ -326,8 +322,8 @@ of a line through the material.
 far the exact surface can be from it. This allowance is estimated, not proven. Newton's method then makes the
 line perpendicular to both exact features. The line counts only if its ends lie on the trimmed faces.
 
-**Derivative.** Let the line run from $a$ to $b$ in the unit direction $m$. Sliding an end along its feature does not change
-the length to first order, so
+**Derivative.** Let the line run from $a$ to $b$ in the unit direction $m$. Sliding an end along its
+feature does not change the length to first order, so
 
 ```math
 \frac{\partial}{\partial p} \lVert b - a \rVert = m \cdot \left( \frac{\partial b}{\partial p} - \frac{\partial a}{\partial p} \right),
@@ -342,7 +338,7 @@ the derivative is withheld.
 accurate as one near it.
 
 **Undefined gradients.** Every capture can provide gradients. Requesting a gradient that does not exist raises an
-error that names the parameter and gives the rates on both sides.
+error that names the parameter and the two sides that separate.
 
 **Sketch constraints.** Constraints are solved before any geometry is built, by
 [one method for every equation](../decisions/0004-sketch-constraints.md). The geometry core receives

@@ -32,7 +32,7 @@ pub struct Grid {
     /// first poles of each row are then repeated at its end.
     pub closed: bool,
     /// How far the surface goes on past its open ends, as a share of its length.
-    pub margin: f64,
+    pub margin: [f64; 2],
     /// How strongly each pole pulls, if they do not all pull alike. Positive.
     pub weights: Option<Arc<Vec<f64>>>,
 }
@@ -64,7 +64,7 @@ impl Grid {
             degree,
             knots,
             closed: false,
-            margin: MARGIN,
+            margin: [MARGIN; 2],
             weights: None,
         }
     }
@@ -80,7 +80,7 @@ impl Grid {
             degree: [degree; 2],
             knots,
             closed: false,
-            margin: MARGIN,
+            margin: [MARGIN; 2],
             weights: None,
         }
     }
@@ -117,7 +117,7 @@ impl Grid {
             degree,
             knots: [full(0), full(1)],
             closed,
-            margin: MARGIN,
+            margin: [MARGIN; 2],
             weights: None,
         }
     }
@@ -192,7 +192,7 @@ impl Grid {
             degree: [degree, 1],
             knots: [around.collect(), vec![0.0, 0.0, 1.0, 1.0]],
             closed: true,
-            margin: MARGIN,
+            margin: [MARGIN; 2],
             weights: None,
         };
         let angles: Vec<f64> = (0..count + degree).map(|i| grid.greville(0, i)).collect();
@@ -347,8 +347,18 @@ impl Grid {
         }
         let next = *inside.iter().find(|t| **t > a).unwrap();
         let last = *inside.iter().rfind(|t| **t < b).unwrap();
-        let pad = |span: f64| (self.margin * (b - a)).min(2.0 * span);
+        let pad = |span: f64| (self.margin[k] * (b - a)).min(2.0 * span);
         (a - pad(next - a), b + pad(b - last))
+    }
+
+    /// Whether a coordinate lies in the outer half of the margin.
+    pub fn runs_out(&self, k: usize, t: f64) -> bool {
+        if k == 0 && self.closed {
+            return false;
+        }
+        let breaks = self.breaks(k);
+        let ((lo, hi), (a, b)) = (self.reach(k), (breaks[0], breaks[breaks.len() - 1]));
+        t - lo < 0.48 * (a - lo) || hi - t < 0.48 * (hi - b)
     }
 
     /// Average knots. Poles placed evenly by these give an evenly spaced map.
@@ -374,12 +384,12 @@ impl Grid {
             for i in 0..d {
                 let (lo, hi) = (knots[s + 1 + i - d], knots[s + 1 + i]);
                 let w = 1.0 / (hi - lo);
-                let old = b[i];
-                let ramp = |x: f64, slope: f64| -> [f64; 3] {
-                    std::array::from_fn(|m| x * old[m] + m as f64 * slope * old[m.max(1) - 1])
+                let [x, y, z] = b[i];
+                let ramp = |s: f64, slope: f64| -> [f64; 3] {
+                    [s * x, s * y + slope * x, s * z + 2.0 * slope * y]
                 };
                 let (up, down) = (ramp((t - lo) * w, w), ramp((hi - t) * w, -w));
-                b[i] = std::array::from_fn(|m| carry[m] + down[m]);
+                b[i] = [carry[0] + down[0], carry[1] + down[1], carry[2] + down[2]];
                 carry = up;
             }
             b[d] = carry;

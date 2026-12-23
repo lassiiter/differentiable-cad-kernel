@@ -547,9 +547,9 @@ fn with_margin(mut grid: Grid) -> Grid {
         let n = b.len() - 1;
         0.2 * (b[1] - b[0]).min(b[n] - b[n - 1]) / (b[n] - b[0])
     });
-    grid.margin = share.fold(MARGIN, f64::min);
-    while !grid.pulls() && grid.margin > 1e-6 {
-        grid.margin *= 0.5;
+    grid.margin = [share.fold(MARGIN, f64::min); 2];
+    while !grid.pulls() && grid.margin[0] > 1e-6 {
+        grid.margin = grid.margin.map(|m| 0.5 * m);
     }
     grid
 }

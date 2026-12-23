@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional, Sequence
@@ -12,11 +13,12 @@ import torch
 from . import _solidgrad
 from .autograd import (
     BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta,
-    _PlateInertia, _Integrals, _PlateIntegral, _capture_for_forward,
+    _AtPoints, _Integrals, _Measured, _PlateInertia, _PlateIntegral, _capture_for_forward,
 )
 from .constraints import Arc, Constraints, Freedom, Line
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
+from .pick import Edge, EdgePick, Face, FacePick, _record
 from .step import StepPart
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
@@ -110,6 +112,14 @@ class SolidRef:
     def _expr(self, val: ScalarLike) -> dict[str, Any]:
         return as_expr(val, owner=self._model).to_dict()
 
+    def faces(self) -> FacePick:
+        """All faces, to narrow down for `shell_open` or `CompiledProgram.faces`."""
+        return FacePick(self)
+
+    def edges(self) -> EdgePick:
+        """All edges, to narrow down for a fillet, a chamfer or `CompiledProgram.edges`."""
+        return EdgePick(self)
+
     def union(self, other: "SolidRef") -> "SolidRef":
         """Exact B-rep Boolean union (`self | other`)."""
         self._check_same_model(other)
@@ -159,11 +169,12 @@ class SolidRef:
     def shell_open(
         self,
         thickness: ScalarLike,
-        open_faces: Sequence[dict[str, Any]],
+        open_faces: FacePick | Sequence[FacePick | dict[str, Any]],
     ) -> "SolidRef":
         """Hollow the solid inward by `thickness` while removing the selected `open_faces`.
 
-        Each entry in `open_faces` is a dict containing at least one of:
+        `open_faces` is a pick such as `part.faces().farthest((0, 0, 1))`, or a
+        list. Each entry in a list is a pick or a dict containing at least one of:
         - `"name"`: persistent face name (e.g. `"n0:top"` for a cube at node 0),
         - `"point"`: 3-vector on the face (may use `Expr`),
         - `"normal"`: finite nonzero outward 3-vector (may use `Expr`).
@@ -173,10 +184,15 @@ class SolidRef:
         planar face within 1e-8 in unit direction. A stale name needs a
         point for fallback.
         """
+        if isinstance(open_faces, FacePick):
+            open_faces = [open_faces]
         if not open_faces:
             raise ValueError("shell_open requires at least one open_faces selector")
         encoded = []
         for idx, f in enumerate(open_faces):
+            if isinstance(f, FacePick):
+                encoded.append({"pick": f._of(self)})
+                continue
             if not isinstance(f, dict):
                 raise TypeError(f"open_faces[{idx}] must be a dict, got {type(f).__name__}")
             unknown = set(f.keys()) - _VALID_OPEN_FACE_KEYS
@@ -203,6 +219,86 @@ class SolidRef:
                 "target": self._node_id,
                 "thickness": self._expr(thickness),
                 "open_faces": encoded,
+            }
+        )
+
+    def _picked(self, faces: FacePick) -> list[dict[str, Any]]:
+        if not isinstance(faces, FacePick):
+            raise TypeError(f"faces must be a FacePick, got {type(faces).__name__}")
+        return faces._of(self)
+
+    def offset(self, distance: ScalarLike, faces: Optional[FacePick] = None) -> "SolidRef":
+        """Move all faces, or those that `faces` picks, outward by `distance`.
+
+        A negative distance moves them inward, and a picked hole gets smaller
+        when it is positive. The other faces grow or shrink to fit. Sharp edges
+        stay sharp. A move that would remove a face, or push one through
+        another, raises a build error.
+        """
+        node: dict[str, Any] = {
+            "op": "offset_faces",
+            "target": self._node_id,
+            "distance": self._expr(distance),
+        }
+        if faces is not None:
+            node["faces"] = self._picked(faces)
+        return self._model._add_node(node)
+
+    def move_faces(
+        self,
+        faces: FacePick,
+        by: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+        *,
+        axis: Sequence[ScalarLike] = (0.0, 0.0, 1.0),
+        angle_deg: ScalarLike = 0.0,
+        origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+    ) -> "SolidRef":
+        """Move the faces that `faces` picks by the vector `by`, as in
+        `part.move_faces(part.faces().holes(), (5, 0, 0))`.
+
+        The faces first turn by `angle_deg` about `axis` through `origin`. All
+        other faces stay on their surfaces and grow or shrink to fit. A face
+        that joins a moved one smoothly must be picked too, unless it only
+        slides along itself. A move that would remove a face, or push one
+        through another, raises a build error.
+        """
+        return self._model._add_node(
+            {
+                "op": "move_faces",
+                "target": self._node_id,
+                "faces": self._picked(faces),
+                "by": _vec3_dict(by, owner=self._model),
+                "axis": _vec3_dict(axis, owner=self._model),
+                "angle_deg": self._expr(angle_deg),
+                "origin": _vec3_dict(origin, owner=self._model),
+            }
+        )
+
+    def draft(
+        self,
+        faces: FacePick,
+        angle_deg: ScalarLike,
+        *,
+        pull: Sequence[ScalarLike] = (0.0, 0.0, 1.0),
+        neutral: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+    ) -> "SolidRef":
+        """Give the walls that `faces` picks a draft angle, so that the part
+        slides out of a mould along `pull`.
+
+        The outline stays as it is in the plane through the point `neutral`,
+        square to `pull`. With a positive angle the part gets slimmer along
+        `pull` from there, and holes get wider. The angle is between the wall
+        and `pull`, whatever it was before. Walls can be flat, round or freeform.
+        Walls that join smoothly need the angle together.
+        """
+        return self._model._add_node(
+            {
+                "op": "draft",
+                "target": self._node_id,
+                "faces": self._picked(faces),
+                "angle_deg": self._expr(angle_deg),
+                "pull": _vec3_dict(pull, owner=self._model),
+                "neutral": _vec3_dict(neutral, owner=self._model),
             }
         )
 
@@ -267,6 +363,7 @@ class SolidRef:
     def edge_blend(
         self,
         size: ScalarLike,
+        edges: Optional[EdgePick] = None,
         *,
         shape: ScalarLike = 1.0,
         near: Optional[Sequence[ScalarLike]] = None,
@@ -277,6 +374,7 @@ class SolidRef:
         """Selective edge blend (`shape=1.0` fillet, `shape=0.0` chamfer) on a queried edge subset.
 
         Pass at most one selector:
+        - `edges`: a pick such as `part.edges().concave()`, without smooth edges,
         - `near=(x, y, z)`: single edge nearest a 3D point,
         - `direction=(dx, dy, dz)`: all edges parallel to `direction` (within `tol_deg`),
         - `named=(face_a, face_b)`: edge between two persistent named faces,
@@ -305,11 +403,15 @@ class SolidRef:
         selective plane-plane fillets/miter chains, and falls back to `Solid::edge_blend`
         for chamfers, drilled faces with holes, and circular revolved rims.
         """
-        selectors = sum(x is not None for x in (near, direction, named))
+        selectors = sum(x is not None for x in (edges, near, direction, named))
         if selectors > 1:
-            raise ValueError("Specify at most one of 'near', 'direction', or 'named'")
-        if near is not None:
-            query: dict[str, Any] = {"kind": "near", "point": _vec3_dict(near, owner=self._model)}
+            raise ValueError("Specify at most one of 'edges', 'near', 'direction', or 'named'")
+        if edges is not None:
+            if not isinstance(edges, EdgePick):
+                raise TypeError(f"edges must be an EdgePick, got {type(edges).__name__}")
+            query: dict[str, Any] = {"kind": "picked", "pick": edges._of(self)}
+        elif near is not None:
+            query = {"kind": "near", "point": _vec3_dict(near, owner=self._model)}
         elif direction is not None:
             query = {
                 "kind": "direction",
@@ -335,6 +437,7 @@ class SolidRef:
     def fillet_edges(
         self,
         radius: ScalarLike,
+        edges: Optional[EdgePick] = None,
         *,
         near: Optional[Sequence[ScalarLike]] = None,
         direction: Optional[Sequence[ScalarLike]] = None,
@@ -343,12 +446,13 @@ class SolidRef:
     ) -> "SolidRef":
         """Selective circular fillet of `radius` on queried edges (supports concave L-brackets and drilled plates)."""
         return self.edge_blend(
-            radius, shape=1.0, near=near, direction=direction, tol_deg=tol_deg, named=named
+            radius, edges, shape=1.0, near=near, direction=direction, tol_deg=tol_deg, named=named
         )
 
     def chamfer_edges(
         self,
         distance: ScalarLike,
+        edges: Optional[EdgePick] = None,
         *,
         near: Optional[Sequence[ScalarLike]] = None,
         direction: Optional[Sequence[ScalarLike]] = None,
@@ -357,7 +461,7 @@ class SolidRef:
     ) -> "SolidRef":
         """Selective planar chamfer of `distance` on queried edges."""
         return self.edge_blend(
-            distance, shape=0.0, near=near, direction=direction, tol_deg=tol_deg, named=named
+            distance, edges, shape=0.0, near=near, direction=direction, tol_deg=tol_deg, named=named
         )
 
     def linear_pattern(
@@ -637,6 +741,150 @@ class Sketch2D:
                 "angle_deg": as_expr(angle_deg, owner=self._model).to_dict(),
             }
         )
+
+    def sweep(
+        self,
+        path: "SweepPath",
+        *,
+        scale: ScalarLike | Sequence[ScalarLike] | Sequence[tuple[ScalarLike, ScalarLike]] = 1.0,
+        twist_deg: ScalarLike = 0.0,
+    ) -> SolidRef:
+        """Carry this sketch, with its holes, along `path`.
+
+        The sketch rides on the path with its own point `(0, 0)`, wherever its plane was
+        placed, and is turned square to the start of the path by the smallest turn. So
+        only the directions of the sketch plane matter, and it has to face roughly along
+        the start of the path. From there the outline follows every bend without turning
+        about the path.
+
+        `twist_deg` turns it about the path, evenly from start to end. `scale` changes its
+        size: a number is the size at the end, a list has sizes at even shares of the
+        length, and a list of `(share, size)` pairs places them. A smooth curve goes
+        through three or more sizes.
+
+        Raises `CadBuildError` when built if the path bends more sharply than the outline
+        is wide, or if the sweep runs into itself.
+        """
+        if not isinstance(path, SweepPath) or path._model is not self._model:
+            raise ValueError("sweep needs a path from the same solidgrad.Model")
+        if not self._segments:
+            raise ValueError("Cannot sweep an empty Sketch2D")
+        if not path._steps:
+            raise ValueError("Cannot sweep along an empty path")
+        if isinstance(scale, (list, tuple)):
+            sizes = list(scale)
+            if len(sizes) < 2:
+                raise ValueError("scale needs a size for the start and one for the end")
+            if not all(isinstance(s, (list, tuple)) for s in sizes):
+                sizes = [(i / (len(sizes) - 1), s) for i, s in enumerate(sizes)]
+        elif isinstance(scale, (int, float)) and scale == 1:
+            sizes = []
+        else:
+            sizes = [(0.0, 1.0), (1.0, scale)]
+        node: dict[str, Any] = {
+            "op": "sweep",
+            "profile": _profile_dict(
+                owner=self._model,
+                origin=self._origin,
+                x_dir=self._x_dir,
+                y_dir=self._y_dir,
+                segments=self._segments,
+            ),
+            "path": path._to_dict(),
+            "twist_deg": as_expr(twist_deg, owner=self._model).to_dict(),
+            "sizes": [_pt2_dict(s, owner=self._model) for s in sizes],
+        }
+        if self._holes:
+            node["holes"] = list(self._holes)
+        return self._model._add_node(node)
+
+
+class SweepPath:
+    """A path in space for `Sketch2D.sweep`, made of lines, arcs and smooth curves."""
+
+    def __init__(self, model: "Model", start: Sequence[ScalarLike]) -> None:
+        self._model = model
+        self._start = _vec3_dict(start, owner=model)
+        self._cursor = self._start
+        self._steps: list[dict[str, Any]] = []
+        self._closed = False
+
+    def _add(self, step: dict[str, Any], end: list[dict[str, Any]]) -> "SweepPath":
+        if self._closed:
+            raise ValueError("The path is closed already")
+        self._steps.append(step)
+        self._cursor = end
+        return self
+
+    def line_to(
+        self,
+        x: ScalarLike,
+        y: ScalarLike,
+        z: ScalarLike,
+        *,
+        radius: Optional[ScalarLike] = None,
+    ) -> "SweepPath":
+        """Go straight to a point. `radius` rounds the corner there if another line follows.
+
+        Without a radius two lines meet in a mitre, as in a picture frame.
+        """
+        to = _vec3_dict((x, y, z), owner=self._model)
+        step: dict[str, Any] = {"kind": "line", "to": to}
+        if radius is not None:
+            step["radius"] = as_expr(radius, owner=self._model).to_dict()
+        return self._add(step, to)
+
+    def arc_to(
+        self,
+        x: ScalarLike,
+        y: ScalarLike,
+        z: ScalarLike,
+        *,
+        through: Optional[Sequence[ScalarLike]] = None,
+    ) -> "SweepPath":
+        """Follow a circular arc to a point.
+
+        The arc passes `through` a point. Without one it goes on smoothly from the line or
+        arc before it.
+        """
+        to = _vec3_dict((x, y, z), owner=self._model)
+        step: dict[str, Any] = {"kind": "arc", "to": to}
+        if through is not None:
+            step["through"] = _vec3_dict(through, owner=self._model)
+        return self._add(step, to)
+
+    def curve_to(
+        self,
+        *points: Sequence[ScalarLike],
+        start_dir: Optional[Sequence[ScalarLike]] = None,
+        end_dir: Optional[Sequence[ScalarLike]] = None,
+    ) -> "SweepPath":
+        """Follow a smooth curve through all `points` and end at the last one.
+
+        The curve leaves in the direction `start_dir` and arrives in the direction
+        `end_dir`. Without them it goes on smoothly from a line or an arc beside it.
+        """
+        if not points:
+            raise ValueError("curve_to needs at least one point")
+        encoded = [_vec3_dict(p, owner=self._model) for p in points]
+        step: dict[str, Any] = {"kind": "curve", "points": encoded}
+        if start_dir is not None:
+            step["start_dir"] = _vec3_dict(start_dir, owner=self._model)
+        if end_dir is not None:
+            step["end_dir"] = _vec3_dict(end_dir, owner=self._model)
+        return self._add(step, encoded[-1])
+
+    def close(self) -> "SweepPath":
+        """Join the end to the start, by a straight line unless they are one point already."""
+        if not self._steps:
+            raise ValueError("Cannot close an empty path")
+        if self._cursor != self._start:
+            self._add({"kind": "line", "to": self._start}, self._start)
+        self._closed = True
+        return self
+
+    def _to_dict(self) -> dict[str, Any]:
+        return {"start": self._start, "steps": list(self._steps), "closed": self._closed}
 
 
 class Frame:
@@ -1030,6 +1278,10 @@ class Model:
         ]
         return self._add_node({"op": "loft", "profiles": encoded, "closed": bool(closed)})
 
+    def path(self, start: Sequence[ScalarLike] = (0.0, 0.0, 0.0)) -> SweepPath:
+        """Start a path in space for `Sketch2D.sweep`."""
+        return SweepPath(self, start)
+
     def sweep_circle(
         self,
         profile_radius: ScalarLike,
@@ -1119,7 +1371,7 @@ class Model:
             spec["fit"] = float(fit)
         spec_json = json.dumps(spec)
         rust_prog = _solidgrad.Program.from_json(spec_json)
-        return CompiledProgram(rust_prog, list(self._params), spec_json)
+        return CompiledProgram(rust_prog, list(self._params), spec_json, output)
 
     def compile_many(
         self, outputs: dict[str, SolidRef], *, fit: Optional[float] = None
@@ -1148,6 +1400,18 @@ class ShapeChange:
     between: tuple[str, str]
 
 
+@dataclass(frozen=True)
+class Distance:
+    """A distance and where it was measured."""
+
+    # Connected to theta, for a loss.
+    value: torch.Tensor
+    # Both ends of the shortest line. One of them if several are equally short.
+    points: tuple[tuple[float, float, float], tuple[float, float, float]]
+    # The faces at each end. An edge or a corner has the names of all its faces.
+    between: tuple[str, str]
+
+
 def _name_changes(program: "CompiledProgram", theta: Sequence[float], found: Any) -> list[ShapeChange]:
     names = program.param_names
     return [ShapeChange(k, names[k], by, theta[k] + by, (a, b)) for k, by, a, b in found]
@@ -1161,7 +1425,9 @@ class CompiledProgram:
         rust_program: _solidgrad.Program,
         params: list[ParamSpec],
         spec_json: str,
+        part: Optional[SolidRef] = None,
     ) -> None:
+        self._part = part
         self._rust = rust_program
         self._params = params
         self._spec_json = spec_json
@@ -1446,7 +1712,7 @@ class CompiledProgram:
         together can differ from the sum of moving each. `None` where a value
         jumps, as area does when a gap opens, or where the rate is not known.
         """
-        handle = pre_captured if pre_captured is not None else self.capture(theta, circle_segments=3)
+        handle = self._measured(theta, pre_captured)
         way = way.detach().cpu().tolist() if isinstance(way, torch.Tensor) else list(way)
         return handle.integral_slope(way)
 
@@ -1466,8 +1732,146 @@ class CompiledProgram:
         nothing yet.
         """
         vals = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else [float(x) for x in theta]
-        handle = pre_captured if pre_captured is not None else self.capture(vals, circle_segments=3)
+        handle = self._measured(vals, pre_captured)
         return _name_changes(self, vals, handle.shape_changes(located))
+
+    def faces(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        pick: Optional[FacePick] = None,
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> list[Face]:
+        """The faces of the part at `theta`, or those that `pick` finds, with
+        their names, kinds, areas, places and edges. Plain numbers without
+        gradients."""
+        found = self._measured(theta, pre_captured).faces_json(self._steps(pick))
+        return [_record(Face, f) for f in json.loads(found)]
+
+    def edges(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        pick: Optional[EdgePick] = None,
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> list[Edge]:
+        """The edges of the part at `theta`, or those that `pick` finds. Plain
+        numbers without gradients."""
+        found = self._measured(theta, pre_captured).edges_json(self._steps(pick))
+        return [_record(Edge, e) for e in json.loads(found)]
+
+    def distance(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        other: "CompiledProgram",
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+        other_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> Distance:
+        """The shortest distance to another part of the same model, such as one
+        of `compile_many`. Zero if they touch or overlap.
+
+        Measured on the exact surfaces. `value` has the derivative in `theta`.
+        Backward raises `DiffError` where a dimension has none, as when a shaft
+        sits exactly in the middle of its hole and either way brings it closer,
+        or when the parts touch. The volume of `a & b` can part overlapping ones.
+        """
+        if self._part is None or other._part is None or self._part._model is not other._part._model:
+            raise ValueError("both parts must belong to the same solidgrad.Model")
+        handles = self._measured(theta, pre_captured), other._measured(theta, other_captured)
+        return self._distance(theta, handles[0].distance(handles[1]))
+
+    def thinnest_wall(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        *,
+        opening_deg: float = 30.0,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> Optional[Distance]:
+        """The least thickness of the part, and where it is.
+
+        That is the shortest line through material that is square to the surface
+        at both ends, such as across a plate, a tube's wall or a rod. Sides that
+        open by up to `opening_deg` count as a wall too, measured where they are
+        closest. If they meet there, as on a knife, the thickness is zero.
+        Wider corners do not count. `None` if the part has no opposite sides.
+        `value` has the derivative in `theta`, as in `distance`.
+        """
+        if not 0. <= opening_deg < 90.:
+            raise ValueError("opening_deg must be from 0 to below 90")
+        found = self._measured(theta, pre_captured).thinnest(math.radians(opening_deg))
+        return None if found is None else self._distance(theta, found)
+
+    def bounding_box(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> torch.Tensor:
+        """The least and the greatest x, y and z, as two rows, with derivatives.
+
+        Exact for curved faces too.
+        """
+        found = self._measured(theta, pre_captured).extent()
+        flat = [found[axis][side] for side in (0, 1) for axis in (0, 1, 2)]
+        return self._rated(theta, flat).reshape(2, 3)
+
+    def signed_distance(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        points: torch.Tensor | Sequence[Sequence[float]],
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> torch.Tensor:
+        """The distance of each point `(..., 3)` from the part's surface, negative
+        inside, with derivatives in `theta` and in the points.
+
+        Works for any part, on its exact surfaces. Zero on the surface, where
+        there is no derivative.
+        """
+        if not isinstance(points, torch.Tensor):
+            points = torch.tensor(points, dtype=torch.float64)
+        if points.ndim < 1 or points.shape[-1] != 3:
+            raise ValueError(f"points must have shape (..., 3), got {tuple(points.shape)}")
+        flat = points.reshape(-1, 3)
+        rows = flat.detach().to(device="cpu", dtype=torch.float64).tolist()
+        found = self._measured(theta, pre_captured).signed_distances(rows)
+        out = self._rated(theta, found)
+        if points.requires_grad:
+            out = out + _AtPoints.apply(flat, [f[4] for f in found]).to(out)
+        return out.reshape(points.shape[:-1])
+
+    def contains(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        points: torch.Tensor | Sequence[Sequence[float]],
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> torch.Tensor:
+        """Whether each point `(..., 3)` is in the part or on its surface."""
+        with torch.no_grad():
+            return self.signed_distance(theta, points, pre_captured=pre_captured) <= 0
+
+    def _rated(self, theta: Any, found: Sequence[Any]) -> torch.Tensor:
+        if not isinstance(theta, torch.Tensor):
+            theta = torch.tensor([float(x) for x in theta], dtype=torch.float64)
+        return _Measured.apply(theta, [f[0] for f in found], [f[3] for f in found], self.param_names)
+
+    def _distance(self, theta: Any, found: Any) -> Distance:
+        ends = tuple(tuple(p) for p in found[1])
+        return Distance(self._rated(theta, [found])[0], ends, tuple(found[2]))
+
+    def _steps(self, pick: Optional[FacePick | EdgePick]) -> str:
+        if pick is None:
+            return "[]"
+        if self._part is None:
+            raise ValueError("this program does not know its part, so it takes no pick")
+        return json.dumps(pick._of(self._part))
+
+    def _measured(self, theta: Any, handle: Any) -> Any:
+        """A capture for exact values, for which a coarse mesh will do."""
+        # With fewer sides the mesh of a ring can fold.
+        return handle if handle is not None else self.capture(theta, circle_segments=8)
 
     def export_step(
         self,

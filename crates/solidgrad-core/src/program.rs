@@ -8,6 +8,7 @@ use solidgrad_kernel::{read_solid, ReadError, Solid};
 
 use crate::error::CoreError;
 use crate::expr::{collect_vec3, Expr, SOLVED};
+use crate::pick::{EdgePick, FacePick};
 
 /// One 2D segment in a sketch profile (`line` or circular `arc`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -104,6 +105,66 @@ impl ProfileSpec {
     }
 }
 
+/// One step of a `PathSpec`, from where the last one ended.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum StepSpec {
+    Line {
+        to: [Expr; 3],
+        /// Rounds the corner to the line that follows.
+        #[serde(default)]
+        radius: Option<Expr>,
+    },
+    /// Without a middle point the arc goes straight on from the step before.
+    Arc {
+        to: [Expr; 3],
+        #[serde(default)]
+        through: Option<[Expr; 3]>,
+    },
+    Curve {
+        points: Vec<[Expr; 3]>,
+        #[serde(default)]
+        start_dir: Option<[Expr; 3]>,
+        #[serde(default)]
+        end_dir: Option<[Expr; 3]>,
+    },
+}
+
+/// A path in space for `NodeOp::Sweep`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PathSpec {
+    pub start: [Expr; 3],
+    pub steps: Vec<StepSpec>,
+    #[serde(default)]
+    pub closed: bool,
+}
+
+impl PathSpec {
+    pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        collect_vec3(&self.start, used);
+        for step in &self.steps {
+            match step {
+                StepSpec::Line { to, radius } => {
+                    collect_vec3(to, used);
+                    radius.iter().for_each(|r| r.collect_params(used));
+                }
+                StepSpec::Arc { to, through } => {
+                    collect_vec3(to, used);
+                    through.iter().for_each(|p| collect_vec3(p, used));
+                }
+                StepSpec::Curve {
+                    points,
+                    start_dir,
+                    end_dir,
+                } => {
+                    let all = points.iter().chain(start_dir).chain(end_dir);
+                    all.for_each(|p| collect_vec3(p, used));
+                }
+            }
+        }
+    }
+}
+
 /// Edge selector query for selective `EdgeBlend` (fillets / chamfers on edge subsets).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -121,6 +182,10 @@ pub enum EdgeQuerySpec {
         face_a: String,
         face_b: String,
     },
+    /// Sharp edges among these.
+    Picked {
+        pick: EdgePick,
+    },
 }
 
 fn default_tol_deg() -> Expr {
@@ -132,6 +197,7 @@ impl EdgeQuerySpec {
         match self {
             EdgeQuerySpec::All | EdgeQuerySpec::Named { .. } => {}
             EdgeQuerySpec::Near { point } => collect_vec3(point, used),
+            EdgeQuerySpec::Picked { pick } => pick.collect_params(used),
             EdgeQuerySpec::Direction { axis, tol_deg } => {
                 collect_vec3(axis, used);
                 tol_deg.collect_params(used);
@@ -149,10 +215,16 @@ pub struct FaceRefSpec {
     pub point: Option<[Expr; 3]>,
     #[serde(default)]
     pub normal: Option<[Expr; 3]>,
+    /// All faces that this finds. The other fields then count for nothing.
+    #[serde(default)]
+    pub pick: Option<FacePick>,
 }
 
 impl FaceRefSpec {
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        if let Some(pick) = &self.pick {
+            pick.collect_params(used);
+        }
         if let Some(p) = &self.point {
             collect_vec3(p, used);
         }
@@ -245,6 +317,17 @@ pub enum NodeOp {
         #[serde(default)]
         closed: bool,
     },
+    /// Any outline along any path. `sizes` are shares of the path's length, each with
+    /// the size of the outline there.
+    Sweep {
+        profile: ProfileSpec,
+        #[serde(default)]
+        holes: Vec<HoleLoopSpec>,
+        path: PathSpec,
+        twist_deg: Expr,
+        #[serde(default)]
+        sizes: Vec<[Expr; 2]>,
+    },
     SweepCircle {
         profile_radius: Expr,
         #[serde(default = "default_profile_segments")]
@@ -296,6 +379,34 @@ pub enum NodeOp {
         target: usize,
         thickness: Expr,
         open_faces: Vec<FaceRefSpec>,
+    },
+    /// Move faces along their outward normals. Without a pick, all of them.
+    OffsetFaces {
+        target: usize,
+        distance: Expr,
+        #[serde(default)]
+        faces: Option<FacePick>,
+    },
+    /// Turn faces about an axis through `origin`, then shift them.
+    MoveFaces {
+        target: usize,
+        faces: FacePick,
+        by: [Expr; 3],
+        #[serde(default = "default_axis")]
+        axis: [Expr; 3],
+        #[serde(default = "default_angle")]
+        angle_deg: Expr,
+        #[serde(default = "default_origin")]
+        origin: [Expr; 3],
+    },
+    /// Lean walls by an angle from `pull`, about the plane square to it through
+    /// `neutral`.
+    Draft {
+        target: usize,
+        faces: FacePick,
+        angle_deg: Expr,
+        pull: [Expr; 3],
+        neutral: [Expr; 3],
     },
     Translate {
         target: usize,
@@ -360,6 +471,14 @@ fn default_origin() -> [Expr; 3] {
         Expr::constant(0.0),
         Expr::constant(0.0),
     ]
+}
+
+fn default_axis() -> [Expr; 3] {
+    [0.0, 0.0, 1.0].map(Expr::constant)
+}
+
+fn default_angle() -> Expr {
+    Expr::constant(0.0)
 }
 
 fn default_segments() -> u32 {
@@ -438,6 +557,19 @@ impl NodeOp {
                     p.collect_params(used);
                 }
             }
+            NodeOp::Sweep {
+                profile,
+                holes,
+                path,
+                twist_deg,
+                sizes,
+            } => {
+                profile.collect_params(used);
+                holes.iter().for_each(|h| h.collect_params(used));
+                path.collect_params(used);
+                twist_deg.collect_params(used);
+                sizes.iter().flatten().for_each(|e| e.collect_params(used));
+            }
             NodeOp::SweepCircle {
                 profile_radius,
                 path_center,
@@ -478,6 +610,40 @@ impl NodeOp {
                 for f in open_faces {
                     f.collect_params(used);
                 }
+            }
+            NodeOp::OffsetFaces {
+                distance, faces, ..
+            } => {
+                distance.collect_params(used);
+                if let Some(faces) = faces {
+                    faces.collect_params(used);
+                }
+            }
+            NodeOp::MoveFaces {
+                faces,
+                by,
+                axis,
+                angle_deg,
+                origin,
+                ..
+            } => {
+                faces.collect_params(used);
+                angle_deg.collect_params(used);
+                for v in [by, axis, origin] {
+                    collect_vec3(v, used);
+                }
+            }
+            NodeOp::Draft {
+                faces,
+                angle_deg,
+                pull,
+                neutral,
+                ..
+            } => {
+                faces.collect_params(used);
+                angle_deg.collect_params(used);
+                collect_vec3(pull, used);
+                collect_vec3(neutral, used);
             }
             NodeOp::Translate { x, y, z, .. } | NodeOp::Scale { x, y, z, .. } => {
                 x.collect_params(used);
@@ -692,6 +858,9 @@ impl Program {
                 | NodeOp::EdgeBlend { target, .. }
                 | NodeOp::Shell { target, .. }
                 | NodeOp::ShellOpen { target, .. }
+                | NodeOp::OffsetFaces { target, .. }
+                | NodeOp::MoveFaces { target, .. }
+                | NodeOp::Draft { target, .. }
                 | NodeOp::LinearPattern { target, .. }
                 | NodeOp::CircularPattern { target, .. }
                 | NodeOp::Place { target, .. }

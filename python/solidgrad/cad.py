@@ -14,6 +14,7 @@ from .autograd import (
     BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta,
     _PlateInertia, _Integrals, _PlateIntegral, _capture_for_forward,
 )
+from .constraints import Arc, Constraints, Freedom, Line
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
 
@@ -569,6 +570,13 @@ class Sketch2D:
         we, he = as_expr(w, owner=self._model), as_expr(h, owner=self._model)
         return self.move_to(x, y).line_to(x + we, y).line_to(x + we, y + he).line_to(x, y + he).close()
 
+    def circle(self, cx: ScalarLike, cy: ScalarLike, r: ScalarLike) -> "Sketch2D":
+        """Set the outer contour to a circle."""
+        x, y = as_expr(cx, owner=self._model), as_expr(cy, owner=self._model)
+        re = as_expr(r, owner=self._model)
+        start = self.move_to(x + re, y)
+        return start.arc_to(x - re, y, center=(x, y)).arc_to(x + re, y, center=(x, y))
+
     def rounded_rect(
         self,
         x0: ScalarLike,
@@ -633,6 +641,27 @@ class Sketch2D:
         self._holes.append({"segments": list(outline._segments)})
         return self
 
+    def outline(self, sides: Sequence[Line | Arc]) -> "Sketch2D":
+        """Set the outer loop to lines and arcs that follow each other, such as those of `Model.constraints`."""
+        self._segments = [side.to_dict() for side in sides]
+        self._start = self._cursor = tuple(sides[0].start)
+        return self
+
+    def outline_hole(self, sides: Sequence[Line | Arc]) -> "Sketch2D":
+        """Add an interior through-hole loop of lines and arcs that follow each other."""
+        self._holes.append({"segments": [side.to_dict() for side in sides]})
+        return self
+
+    def _profile(self) -> dict[str, Any]:
+        """The outer loop in its plane, as a program stores it."""
+        return _profile_dict(
+            owner=self._model,
+            origin=self._origin,
+            x_dir=self._x_dir,
+            y_dir=self._y_dir,
+            segments=self._segments,
+        )
+
     def extrude(self, depth_or_dir: ScalarLike | Sequence[ScalarLike]) -> SolidRef:
         """Extrude this 2D sketch (including arcs and holes).
 
@@ -649,13 +678,7 @@ class Sketch2D:
             direction = (nx * d, ny * d, nz * d)
         node: dict[str, Any] = {
             "op": "extrude",
-            "profile": _profile_dict(
-                owner=self._model,
-                origin=self._origin,
-                x_dir=self._x_dir,
-                y_dir=self._y_dir,
-                segments=self._segments,
-            ),
+            "profile": self._profile(),
             "direction": _vec3_dict(direction, owner=self._model),
         }
         if self._holes:
@@ -675,13 +698,7 @@ class Sketch2D:
         return self._model._add_node(
             {
                 "op": "revolve",
-                "profile": _profile_dict(
-                    owner=self._model,
-                    origin=self._origin,
-                    x_dir=self._x_dir,
-                    y_dir=self._y_dir,
-                    segments=self._segments,
-                ),
+                "profile": self._profile(),
                 "axis_origin": _vec3_dict(
                     axis_origin if axis_origin is not None else self._origin, owner=self._model
                 ),
@@ -760,6 +777,8 @@ class Model:
         self._params: list[ParamSpec] = []
         self._param_by_name: dict[str, int] = {}
         self._nodes: list[dict[str, Any]] = []
+        self._constraints: list[Constraints] = []
+        self._num_solved = 0
 
     def param(
         self,
@@ -988,6 +1007,16 @@ class Model:
         """Start a fluent 2D `Sketch2D` (lines, arcs, and holes) on the specified plane."""
         return Sketch2D(self, origin=origin, x_dir=x_dir, y_dir=y_dir)
 
+    def constraints(self) -> Constraints:
+        """Start a sketch whose points are found from constraints such as "these lines are parallel"."""
+        out = Constraints(self)
+        self._constraints.append(out)
+        return out
+
+    def _solved(self) -> Expr:
+        self._num_solved += 1
+        return Expr({"op": "solved", "index": self._num_solved - 1}, owner=self)
+
     def extrude(
         self,
         points: Sequence[Sequence[ScalarLike]],
@@ -1036,22 +1065,40 @@ class Model:
 
     def loft(
         self,
-        profiles: Sequence[dict[str, Any]],
+        profiles: Sequence["Sketch2D | dict[str, Any]"],
         *,
         closed: bool = False,
+        smooth: bool = False,
     ) -> SolidRef:
-        """Ruled loft across a sequence of `{"points": [...], "origin": ..., "x_dir": ..., "y_dir": ...}` profiles."""
-        encoded = [
-            _profile_dict(
-                p["points"],
-                owner=self,
-                origin=p.get("origin", (0.0, 0.0, 0.0)),
-                x_dir=p.get("x_dir", (1.0, 0.0, 0.0)),
-                y_dir=p.get("y_dir", (0.0, 1.0, 0.0)),
+        """Join sections, each a sketch or `{"points": [...], "origin": ..., "x_dir": ..., "y_dir": ...}`.
+
+        Each side of a section runs to the side with the same number in the next one, so
+        all need equally many. A circle or one closed smooth curve goes with any number.
+        The walls are straight from section to section, or with `smooth` one curved wall
+        through all of them. A `closed` loft returns to its first section.
+        """
+        encoded = []
+        for p in profiles:
+            if isinstance(p, Sketch2D):
+                if p._model is not self:
+                    raise ValueError("Cannot combine sketches of different Model instances")
+                if p._holes:
+                    raise ValueError("loft does not support interior sketch holes")
+                encoded.append(p._profile())
+                continue
+            encoded.append(
+                _profile_dict(
+                    p["points"],
+                    owner=self,
+                    origin=p.get("origin", (0.0, 0.0, 0.0)),
+                    x_dir=p.get("x_dir", (1.0, 0.0, 0.0)),
+                    y_dir=p.get("y_dir", (0.0, 1.0, 0.0)),
+                )
             )
-            for p in profiles
-        ]
-        return self._add_node({"op": "loft", "profiles": encoded, "closed": bool(closed)})
+        node: dict[str, Any] = {"op": "loft", "profiles": encoded, "closed": bool(closed)}
+        if smooth:
+            node["smooth"] = True
+        return self._add_node(node)
 
     def sweep_circle(
         self,
@@ -1133,6 +1180,9 @@ class Model:
             "nodes": self._nodes,
             "output": output.node_id,
         }
+        systems = [c.to_dict() for c in self._constraints]
+        if systems:
+            spec["systems"] = systems
         if fit is not None:
             if not 0. < fit <= 5e-6:
                 raise ValueError("fit must be above 0 and at most 5e-6")
@@ -1275,7 +1325,7 @@ class CompiledProgram:
         """
         from ._extrusion import extrusion_distance
 
-        return extrusion_distance(json.loads(self.spec_json), theta, points)
+        return extrusion_distance(json.loads(self.spec_json), theta, points, self._rust)
 
     def forward_with_normals(
         self,
@@ -1432,6 +1482,25 @@ class CompiledProgram:
             torch.is_grad_enabled(),
         )
         return _Integrals.apply(theta, handle)
+
+    def freedom(self, theta: torch.Tensor | Sequence[float]) -> list[Freedom]:
+        """What the constraints leave open, for each `Model.constraints` that the part uses."""
+        vals = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else list(theta)
+        return [Freedom(*f) for f in self._rust.solved(vals)[3]]
+
+    def values(self, theta: torch.Tensor, exprs: Sequence[ScalarLike]) -> torch.Tensor:
+        """Expressions evaluated at `theta`, such as the coordinates of solved points.
+
+        The result is differentiable. Solved values must belong to constraints
+        that the part uses.
+        """
+        from ._extrusion import _scalar, with_solved
+
+        at = theta.double()
+        if json.loads(self.spec_json).get("systems"):
+            at = with_solved(self._rust, at)
+        out = [_scalar(as_expr(e).to_dict(), at) for e in exprs]
+        return torch.stack(out) if out else at[:0]
 
     def slope(
         self,

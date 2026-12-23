@@ -16,6 +16,11 @@ fn measure(ring: &[Side]) -> Q {
     let (mut area, mut length) = (0.0, 0.0);
     for (i, side) in ring.iter().enumerate() {
         let (a, b) = (value(&side.start), value(&ring[(i + 1) % ring.len()].start));
+        if let Ok(Some(curve)) = side.flat(b) {
+            area += 0.5 * curve.area();
+            length += curve.length();
+            continue;
+        }
         area += 0.5 * (a[0] * b[1] - a[1] * b[0]);
         length += off(a, b);
         if let Some((c, ccw)) = &side.arc {
@@ -215,7 +220,7 @@ pub fn align(profiles: &[Vec<Vec<Side>>], within: f64) -> Vec<Vec<Vec<Side>>> {
         }
     }
     for (r, ring) in rings.iter().enumerate() {
-        for i in (0..ring.len()).filter(|&i| ring[i].arc.is_none()) {
+        for i in (0..ring.len()).filter(|&i| ring[i].is_straight()) {
             let ends = [corner[r][i], corner[r][(i + 1) % ring.len()]];
             let [a, b] = ends.map(|k| corners[k]);
             let l = off(a, b);
@@ -287,9 +292,13 @@ pub fn align(profiles: &[Vec<Vec<Side>>], within: f64) -> Vec<Vec<Vec<Side>>> {
     for (r, ring) in rings.iter_mut().enumerate() {
         let n = corner[r].len();
         let mut i = 0;
-        ring.retain(|_| {
+        ring.retain(|side| {
             i += 1;
-            n < 2 || corner[r][i - 1] != corner[r][i % n] || long.contains(&(r, i - 1))
+            // A curve can return to where it starts.
+            side.spline.is_some()
+                || n < 2
+                || corner[r][i - 1] != corner[r][i % n]
+                || long.contains(&(r, i - 1))
         });
     }
     // Corners that change places turn a short arc into nearly a full circle.

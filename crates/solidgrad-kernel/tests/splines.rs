@@ -235,3 +235,28 @@ fn outlines_that_cross_are_refused() {
     let ring = vec![cusp, Side::line(at(2.0, 0.0)), Side::line(at(1.0, -1.0))];
     assert!(error(&[ring]).contains("cusp"));
 }
+
+#[test]
+fn profiles_with_curved_sides_are_put_back_together() {
+    // A plate over an arch, drawn a little off, and a corner that is near the chord of
+    // the arch but not on it.
+    let off = 2e-6;
+    let hill = |x: f64, y: f64| Side::bezier(at(x, y), vec![at(2.0, 6.0)]);
+    let low = vec![Side::line(at(0.0, 0.0)), hill(4.0, off)];
+    let high = polygon(&[at(4.0 + off, 0.0), at(8.0, 0.0), at(8.0, 9.0), at(4.0, 9.0)]);
+    let egg = vec![Side::around(&egg(&[c(1.0), c(0.7), c(0.0)], 7)).unwrap()];
+    let bump = polygon(&[at(2.0, off), at(3.0, 0.5), at(1.0, 0.5)]);
+    let drawn = [vec![low], vec![high], vec![egg], vec![bump]];
+    let made = align(&drawn, 1e-6);
+    let start = |p: usize, i: usize| [0, 1].map(|k| made[p][0][i].start[k].v);
+    assert_eq!(start(0, 1), start(1, 0));
+    assert_eq!(made[2][0][0].start[0].v, drawn[2][0][0].start[0].v);
+    // The straight side takes the corner on it. The curved one has the same ends.
+    let (a, b, p) = (start(0, 0), start(0, 1), start(3, 0));
+    let aside = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+    assert!(aside.abs() < 1e-9, "{aside}");
+    assert_eq!(
+        made.iter().map(|p| p[0].len()).collect::<Vec<_>>(),
+        [2, 4, 1, 3]
+    );
+}

@@ -12,34 +12,62 @@ use solidgrad_kernel::{
 };
 
 use crate::error::CoreError;
-use crate::expr::Expr;
+use crate::expr::{At, Expr, SOLVED};
 use crate::program::{
     EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, ProfileSpec, Program, SegmentSpec,
 };
+use crate::solve::{solve, Solved};
 
 type Vec3 = [Var; 3];
 
 /// Evaluates expressions together with their derivatives.
-struct Values<'a> {
-    theta: &'a [f64],
+pub(crate) struct Values<'a> {
+    theta: At<'a>,
+    /// Derivatives of the solved values in every parameter.
+    rates: &'a [Vec<f64>],
     /// Parameters at a corner of some expression, where it has no derivative.
-    kinks: BTreeSet<usize>,
+    pub kinks: BTreeSet<usize>,
 }
 
-impl Values<'_> {
-    fn get(&mut self, e: &Expr) -> Result<Var, CoreError> {
+impl<'a> Values<'a> {
+    pub fn new(theta: &'a [f64], solved: &'a Solved) -> Self {
+        Values {
+            theta: At {
+                params: theta,
+                solved: &solved.values,
+            },
+            rates: &solved.rates,
+            kinks: solved.kinks.clone(),
+        }
+    }
+
+    pub fn get(&mut self, e: &Expr) -> Result<Var, CoreError> {
         let mut used = BTreeSet::new();
         e.collect_params(&mut used);
         let v = e.eval(self.theta)?;
         if used.is_empty() {
             return Ok(v.into());
         }
-        let mut d = vec![0.0; self.theta.len()];
+        let mut d = vec![0.0; self.theta.params.len()];
         for k in used {
-            match e.eval_dual(self.theta, k)? {
-                Some(x) if x.dual.is_finite() => d[k] = x.dual,
-                _ => {
-                    self.kinks.insert(k);
+            let slope = e.eval_dual(self.theta, k)?.map(|x| x.dual);
+            let slope = slope.filter(|x| x.is_finite());
+            if k < SOLVED {
+                match slope {
+                    Some(x) => d[k] += x,
+                    None => {
+                        self.kinks.insert(k);
+                    }
+                }
+                continue;
+            }
+            for (p, rate) in self.rates[k - SOLVED].iter().enumerate() {
+                match slope {
+                    Some(x) => d[p] += x * rate,
+                    None if *rate != 0.0 => {
+                        self.kinks.insert(p);
+                    }
+                    None => {}
                 }
             }
         }
@@ -316,10 +344,8 @@ fn evaluate(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
             got: theta.len(),
         });
     }
-    let mut values = Values {
-        theta,
-        kinks: BTreeSet::new(),
-    };
+    let solved = solve(program, theta)?;
+    let mut values = Values::new(theta, &solved);
     let mut done: Vec<Option<Part>> = Vec::new();
     let mut names = BTreeMap::new();
     for i in 0..spec.nodes.len() {
@@ -595,7 +621,16 @@ fn operate(
                 &home,
             )
         }
-        NodeOp::Loft { profiles, closed } => {
+        NodeOp::Loft {
+            profiles,
+            closed,
+            smooth,
+        } => {
+            let join = if *smooth {
+                kernel::smooth_loft
+            } else {
+                kernel::loft
+            };
             let mut sections: Vec<_> = profiles
                 .iter()
                 .map(|p| {
@@ -607,7 +642,7 @@ fn operate(
             for (frame, _) in &mut sections {
                 frame.origin = sum(&frame.origin, &home, -1.0);
             }
-            part(kernel::loft(&name("loft"), &sections, *closed), &home)
+            part(join(&name("loft"), &sections, *closed), &home)
         }
         NodeOp::SweepHelix {
             profile_radius,

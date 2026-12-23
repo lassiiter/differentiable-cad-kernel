@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use SolidGrad in your research, please cite it as below."
+type: software
+title: "SolidGrad: A Natively Differentiable CAD Kernel"
+authors:
+  - family-names: Lassiter
+    given-names: Tristan
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/lassiiter/solidgrad"

@@ -123,7 +123,7 @@ impl Side {
         self.start.iter().chain(arc).chain(poles)
     }
 
-    fn is_straight(&self) -> bool {
+    pub(crate) fn is_straight(&self) -> bool {
         self.arc.is_none() && self.spline.is_none()
     }
 
@@ -190,7 +190,7 @@ impl Side {
     }
 
     /// The freeform course of the side in plain numbers.
-    fn flat(&self, end: [f64; 2]) -> Result<Option<Arc<Flat>>> {
+    pub(crate) fn flat(&self, end: [f64; 2]) -> Result<Option<Arc<Flat>>> {
         let Some(s) = &self.spline else {
             return Ok(None);
         };

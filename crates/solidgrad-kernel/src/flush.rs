@@ -15,7 +15,8 @@
 //! add up is given up, and the rate stays withheld.
 
 use crate::boolean::{
-    add_point, contacts, lies_in, starting_on, starts, stretches, strikes, wedges, Carrier, Op,
+    add_point, contacts, lies_in, runs_out, starting_on, starts, stretches, strikes, wedges,
+    Carrier, Op,
 };
 use crate::curve::Sample;
 use crate::error::{Error, Result};
@@ -838,8 +839,10 @@ impl<'a> Work<'a> {
                     let seams = contacts(&input, &along, &lines, on, size, self.tol)?;
                     let matters = |c: &P, r: f64| {
                         for (e, reach) in &seams {
-                            let near = || input[0].nearest_on(e, c, reach - r);
-                            if r < 0.5 * reach && near()?.is_some() {
+                            if r < 0.5 * reach
+                                && input[0].nearest_on(e, c, reach - r)?.is_some()
+                                && !runs_out(&input[0], e, c, r, size)?
+                            {
                                 return Ok(Near::Known);
                             }
                         }

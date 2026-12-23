@@ -2243,3 +2243,195 @@ fn blends_do_not_cover_other_parts() {
         );
     }
 }
+
+/// A solid of height `h` from `z` up, over sides given as a start and, for an arc,
+/// its centre and whether it turns left.
+type Drawn = (f64, f64, Option<(f64, f64, bool)>);
+fn drawn(name: &str, sides: &[Drawn], z: f64, h: f64) -> Result<Solid> {
+    let side = |&(x, y, arc): &Drawn| Side {
+        start: [x, y].map(Var::from),
+        arc: arc.map(|(cx, cy, left)| ([cx, cy].map(Var::from), left)),
+    };
+    let frame = Frame {
+        origin: [0.0, 0.0, z].map(Var::from),
+        ..Frame::ground()
+    };
+    let ring = sides.iter().map(side).collect();
+    let profile = align(&[vec![ring]], 5e-6).remove(0);
+    extrude(name, &frame, &profile, &[0.0, 0.0, h].map(Var::from))
+}
+
+/// Union, difference and intersection of two solids share out the same volume.
+fn shares_out(a: &Solid, b: &Solid, common: f64, tol: f64) {
+    let volume = |op| boolean(a, b, op).unwrap().measure().unwrap().volume.value;
+    let [va, vb] = [a, b].map(|s| s.measure().unwrap().volume.value);
+    close(volume(Op::Intersection), common, tol, "common");
+    close(volume(Op::Union), va + vb - common, tol, "union");
+    close(volume(Op::Difference), va - common, tol, "difference");
+}
+
+/// Two sides that should be tangent to an arc's ends can cross it again right
+/// beside the corner. What lies between the crossings is rounding.
+#[test]
+fn a_sketch_corner_can_cross_twice() {
+    let r = 15.0;
+    let bar = drawn(
+        "bar",
+        &[
+            (20.0, 0.0, None),
+            (20.0, r, None),
+            (0.0, r, Some((0.0, 0.0, true))),
+            (-r, 0.0, None),
+        ],
+        0.0,
+        10.0,
+    );
+    let bar = bar.unwrap();
+    let whole = 10.0 * (20.0 * r + 0.25 * PI * r * r);
+    for d in [0.05, 0.005, 0.0014, 1e-5] {
+        for (z, h) in [(-1.0, 12.0), (0.0, 10.0), (3.0, 12.0)] {
+            // The arc bulges out of the bar, and out of the square around it.
+            let corner = [
+                (-r, 0.0, Some((-d, d, false))),
+                (0.0, r, None),
+                (-r, r, None),
+            ];
+            let cut = with_fit(5e-6, || {
+                boolean(&bar, &drawn("tool", &corner, z, h)?, Op::Difference)
+            });
+            let volume = cut.unwrap().measure().unwrap().volume.value;
+            close(volume, whole, 1e-9, "bar");
+        }
+    }
+}
+
+/// A slab hugs a rod with an arc of almost the same size. At the edge where both
+/// start, the slab's flat side touches the rod while its arc leaves at an angle.
+#[test]
+fn a_slab_can_hug_a_rod() {
+    let r = 20.0;
+    for (cx, cy) in [(7e-4, 4e-4), (3e-3, 1.6e-3), (1.5e-2, 8e-3)] {
+        let q = f64::hypot(r + cx, cy);
+        let (y, x) = (-0.25, cx + (q * q - (0.25 + cy) * (0.25 + cy)).sqrt());
+        let sides = [
+            (-r, -26.0, None),
+            (x, -26.0, None),
+            (x, y, Some((cx, cy, false))),
+            (-r, 0.0, None),
+        ];
+        let rod = cylinder("rod", r.into(), 33.0.into()).unwrap();
+        // Between the two crossings the slab's arc runs inside the rod.
+        let apart = f64::hypot(cx, cy);
+        let height = |r: f64, q: f64| (apart * apart + r * r - q * q) / (2.0 * apart);
+        let chord = (r * r - height(r, q).powi(2)).sqrt();
+        // The area between two arcs over that chord, summed across it.
+        let n = 2000;
+        let gap = |i: usize| {
+            let (sin, cos) = (PI * (i as f64 + 0.5) / n as f64).sin_cos();
+            let s = chord * cos;
+            let bulge = |r: f64| (r * r - s * s).sqrt();
+            // Both measured from the rod's centre.
+            (bulge(r) - (apart + bulge(q)))
+                .abs()
+                .min((bulge(r) - (bulge(q) - apart)).abs())
+                * chord
+                * sin
+        };
+        let area = (0..n).map(gap).sum::<f64>() * PI / n as f64;
+        for (z, h) in [(0.0, 33.0), (5.0, 20.0)] {
+            let slab = drawn("slab", &sides, z, h).unwrap();
+            shares_out(&rod, &slab, area * h, 1e-7);
+        }
+    }
+}
+
+/// Two arcs of one size, a hair apart, cross at one edge and again far from it.
+#[test]
+fn equal_arcs_cross_again_on_the_far_side() {
+    let r = 9.0;
+    for (cx, cy) in [(-3e-5, 1.2e-4), (-3e-4, 1.2e-3)] {
+        // The second circle passes through the leftmost point of the first.
+        let q = f64::hypot(r + cx, cy);
+        let sides = [
+            (-r, 0.0, None),
+            (-r, -12.0, None),
+            (cx + q, -12.0, None),
+            (cx + q, cy, Some((cx, cy, true))),
+        ];
+        let rod = cylinder("rod", r.into(), 7.0.into()).unwrap();
+        let slab = drawn("slab", &sides, 0.0, 7.0).unwrap();
+        let both = boolean(&rod, &slab, Op::Union).unwrap();
+        let common = boolean(&rod, &slab, Op::Intersection).unwrap();
+        let [a, b, both, common] =
+            [&rod, &slab, &both, &common].map(|s| s.measure().unwrap().volume.value);
+        close(both + common, a + b, 1e-10, "shared out");
+        assert!(both > a.max(b));
+    }
+}
+
+/// Two planes a tiny angle apart cross in a line. A first cut
+/// leaves an edge on a part of it, and the next one needs another part.
+#[test]
+fn one_flat_crossing_serves_two_cuts() {
+    for slope in [2e-5, 1e-4] {
+        let mut part = block("part", [v3(10.0), v3(20.0), v3(4.0)]).unwrap();
+        let mut left = 800.0;
+        for (name, y, wide) in [("a", 10.0, 4.0), ("b", -1.0, 1.4), ("c", 1.0, 3.0)] {
+            let tool = block(name, [v3(40.0), v3(wide), v3(5.0)]).unwrap();
+            let shift = [-20.0, y, 0.0].map(Var::from);
+            let tool = tool.moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+            let shift = [5.0, 0.0, 4.0].map(Var::from);
+            let tool = tool.moved([0.0, 1.0, 0.0], slope.into(), shift);
+            part = boolean(&part, &tool, Op::Difference).unwrap();
+            left -= 12.5 * slope.tan() * (y + wide - y.max(0.0));
+            let volume = part.measure().unwrap().volume.value;
+            close(volume, left, 1e-11, "cuts");
+        }
+    }
+}
+
+/// Two cuts leave a block a wall as wide as a hair, between two arcs. The foot
+/// below it ends in one arc of almost the same size. Where that touches the wall,
+/// the strip of floor between the two is too narrow to be a face.
+#[test]
+fn a_strip_too_narrow_for_a_face_is_left_out() {
+    let (r, x) = (2.0, 1.5);
+    for (a, off) in [
+        (0.0015, 5e-6),
+        (0.0029, 1.2e-5),
+        (0.0061, 6e-5),
+        (0.0077, 9e-6),
+    ] {
+        let y = a + (r * r + a * a - (x - r) * (x - r)).sqrt();
+        // Through the same far points, and past the wall by a hair.
+        let c = (x * x + y * y) / (2.0 * x) - off;
+        let cut = |name: &str, up: f64| {
+            let sides = [
+                (6.0, up * 3.0, None),
+                (x, up * y, Some((r, up * a, up > 0.0))),
+                (0.0, 0.0, None),
+                (0.0, up * 3.0, None),
+            ];
+            drawn(name, &sides, 0.0, 8.0)
+        };
+        let corners = [(0.0, -3.0), (9.0, -3.0), (9.0, 3.0), (0.0, 3.0)];
+        let block = || drawn("block", &corners.map(|(x, y)| (x, y, None)), 0.0, 8.0);
+        let sides = [
+            (6.0, -3.0, None),
+            (6.0, 3.0, None),
+            (x, y, Some((c, 0.0, true))),
+            (x, -y, None),
+        ];
+        let foot = || drawn("foot", &sides, -5.0, 5.0);
+        let made = with_fit(5e-6, || {
+            let one = boolean(&block()?, &cut("a", 1.0)?, Op::Difference)?;
+            let both = boolean(&one, &foot()?, Op::Union)?;
+            boolean(&both, &cut("b", -1.0)?, Op::Difference)
+        });
+        let volume = |s: Solid| s.measure().unwrap().volume.value;
+        let loose = |f: &dyn Fn() -> Result<Solid>| volume(with_fit(5e-6, f).unwrap());
+        let half = |up: f64| loose(&|| boolean(&block()?, &cut("a", up)?, Op::Difference));
+        let exact = half(1.0) + half(-1.0) - loose(&block) + loose(&foot);
+        close(volume(made.unwrap()), exact, 1e-6, "block on its foot");
+    }
+}

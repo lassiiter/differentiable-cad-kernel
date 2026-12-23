@@ -48,7 +48,7 @@ lofts, sweeps, Booleans, fillets, chamfers, shells, freeform tops, meshes and th
 The work now is to build what is still refused, without ever adding a wrong answer:
 
 1. Fix any wrong shape first.
-2. Then fix the refusals that real designs run into. See [what is not covered](docs/architecture/new-core.md#not-covered-yet)
+2. Then fix the refusals that real designs run into. See [what is not covered](docs/architecture/new-core.md#limitations)
    and the [results](docs/results.md).
 
 ## 4. Progress gate
@@ -95,4 +95,4 @@ permanent regression tests, and record the tested revision at each handoff.
 3. Implement the most general fix that is justified, with a permanent test.
 4. Run the gate, nearby variants and the regression suites.
 5. Update the [results](docs/results.md) and the list of
-   [what is not covered](docs/architecture/new-core.md#not-covered-yet).
+   [what is not covered](docs/architecture/new-core.md#limitations).

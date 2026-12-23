@@ -89,11 +89,13 @@ impl Ray {
         }
         // Bends are measured with a small error, so they must differ clearly.
         let bend = self.bend - o.bend;
-        if bend.abs() < self.blur + o.blur + 1e-6 / size {
+        let clear = self.blur + o.blur + 1e-6 / size;
+        if bend.abs() < clear {
             return if (0.5 * bend.abs() * size + gap) * size <= tol.on {
                 // They run side by side.
                 Ok(Ordering::Equal)
-            } else if gap < 1e-5 {
+            } else if gap < 1e-5_f64.min(2.0 * clear * size) {
+                // How they bend could outweigh the angle within the size.
                 Err(Error::Tangent { at: *p })
             } else {
                 Ok(Ordering::Less)

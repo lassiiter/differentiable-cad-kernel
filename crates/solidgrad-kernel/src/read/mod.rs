@@ -14,7 +14,7 @@ mod form;
 mod parts;
 mod path;
 
-pub use parts::{read_step, Part};
+pub use parts::{list_step, read_solid, read_step, Listed, Part};
 
 use crate::error::Error;
 use std::fmt;

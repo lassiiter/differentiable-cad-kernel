@@ -48,7 +48,7 @@ pub use loft::loft;
 pub use measure::{Measure, Quantity};
 pub use mesh::{Mesh, MeshRates};
 pub use primitive::{block, cone, cylinder, sphere, terrain};
-pub use read::{read_step, Part, ReadError};
+pub use read::{list_step, read_solid, read_step, Listed, Part, ReadError};
 pub use revolve::{revolve, torus};
 pub use scalar::{Jet, Real, Var};
 pub use sketch::{extrude, polygon, Frame, Point2, Side};

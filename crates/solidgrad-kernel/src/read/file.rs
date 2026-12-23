@@ -1,7 +1,7 @@
 //! The records of a STEP file (ISO 10303-21).
 
 use super::{fail, ReadResult};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// A value in a record.
 #[derive(Clone, Debug, PartialEq)]
@@ -225,6 +225,29 @@ impl<'a> File<'a> {
             Some(records) => Ok(Entity { id, records }),
             None => fail(Some(id), "an entity cannot be read"),
         }
+    }
+
+    /// A file with these entities and all that they refer to.
+    pub fn cut(&self, roots: impl Iterator<Item = u64>) -> String {
+        let mut todo: Vec<u64> = roots.collect();
+        let mut kept: HashSet<u64> = HashSet::new();
+        while let Some(id) = todo.pop() {
+            let Some(&(from, end)) = self.at.get(&id) else {
+                continue;
+            };
+            if kept.insert(id) {
+                // A number sign in a text at worst keeps too much.
+                let parts = self.text[from..end].split('#').skip(1);
+                let digits = |t: &str| t.bytes().take_while(u8::is_ascii_digit).count();
+                todo.extend(parts.filter_map(|t| t[..digits(t)].parse::<u64>().ok()));
+            }
+        }
+        let mut out = String::from("ISO-10303-21;\nDATA;\n");
+        for id in self.order.iter().filter(|id| kept.contains(id)) {
+            let (from, end) = self.at[id];
+            out += &format!("#{id}={};\n", self.text[from..end].trim());
+        }
+        out + "ENDSEC;\nEND-ISO-10303-21;\n"
     }
 
     /// The type of an entity with one record, without reading the rest.

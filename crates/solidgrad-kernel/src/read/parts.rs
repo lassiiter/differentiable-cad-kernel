@@ -22,6 +22,27 @@ pub struct Part {
     pub place: Placement,
 }
 
+/// One solid of a file as `list_step` finds it, with its shape still to be read.
+#[derive(Clone, Debug)]
+pub struct Listed {
+    pub name: String,
+    /// A STEP file with this solid alone. All uses of a solid share it.
+    pub text: Arc<str>,
+    /// The number of the solid in it, and of the units that its lengths have.
+    pub solid: u64,
+    pub units: Option<u64>,
+    /// Where it stands, in millimetres.
+    pub place: Placement,
+}
+
+/// One use of a solid.
+struct Use {
+    name: String,
+    solid: u64,
+    units: Option<u64>,
+    place: Move,
+}
+
 /// A turn, a scale and a shift.
 #[derive(Clone, Copy)]
 struct Move {
@@ -86,8 +107,7 @@ struct Tree<'a> {
     holds: HashMap<u64, Vec<(u64, Move)>>,
     /// Names of the products that they show.
     names: HashMap<u64, String>,
-    built: HashMap<u64, (Result<Arc<Solid>, ReadError>, P)>,
-    out: Vec<Part>,
+    out: Vec<Use>,
 }
 
 /// Every solid of a STEP file.
@@ -96,12 +116,55 @@ struct Tree<'a> {
 /// says so itself, and the others are there all the same.
 pub fn read_step(text: &str) -> Result<Vec<Part>, ReadError> {
     let file = File::new(text)?;
+    let mut built: HashMap<u64, (Result<Arc<Solid>, ReadError>, P)> = HashMap::new();
+    let part = |u: Use| {
+        let made = built
+            .entry(u.solid)
+            .or_insert_with(|| match build(&file, u.solid, u.units) {
+                Ok((solid, at)) => (Ok(Arc::new(solid)), at),
+                Err(e) => (Err(e), [0.0; 3]),
+            });
+        let (solid, shift) = made.clone();
+        Part {
+            name: u.name,
+            solid,
+            place: Move { shift, ..STAY }.then(&u.place).placement(),
+        }
+    };
+    Ok(uses(&file)?.into_iter().map(part).collect())
+}
+
+/// Every solid of a STEP file by name and place, without reading its shape.
+pub fn list_step(text: &str) -> Result<Vec<Listed>, ReadError> {
+    let file = File::new(text)?;
+    let mut cut: HashMap<u64, Arc<str>> = HashMap::new();
+    let listed = |u: Use| {
+        let roots = [Some(u.solid), u.units];
+        let text = cut
+            .entry(u.solid)
+            .or_insert_with(|| file.cut(roots.into_iter().flatten()).into());
+        Listed {
+            name: u.name,
+            text: text.clone(),
+            solid: u.solid,
+            units: u.units,
+            place: u.place.placement(),
+        }
+    };
+    Ok(uses(&file)?.into_iter().map(listed).collect())
+}
+
+/// One solid by its number, close to the origin, and where that origin is in the file.
+pub fn read_solid(text: &str, solid: u64, units: Option<u64>) -> Result<(Solid, P), ReadError> {
+    build(&File::new(text)?, solid, units)
+}
+
+fn uses(file: &File) -> ReadResult<Vec<Use>> {
     let mut tree = Tree {
-        file: &file,
+        file,
         same: HashMap::new(),
         holds: HashMap::new(),
         names: HashMap::new(),
-        built: HashMap::new(),
         out: vec![],
     };
     tree.connect()?;
@@ -130,7 +193,7 @@ pub fn read_step(text: &str) -> Result<Vec<Part>, ReadError> {
         // Solids that no shape lists.
         for id in &file.order {
             if is_solid(file.kind(*id)) {
-                tree.solid(*id, None, "", &STAY)?;
+                tree.uses(*id, None, "", &STAY)?;
             }
         }
     }
@@ -231,72 +294,15 @@ impl Tree<'_> {
     }
 
     /// The units in which a representation gives its numbers.
-    fn space(&self, shape: u64) -> ReadResult<Space<'_>> {
-        let mut out = Space {
-            file: self.file,
-            length: 1.0,
-            angle: 1.0,
-            center: [0.0; 3],
-        };
-        let e = self.file.get(shape)?;
-        let Some(Value::Ref(context)) = e.values().get(2) else {
-            return Ok(out);
-        };
-        let context = self.file.get(*context)?;
-        let Ok(units) = context.part("GLOBAL_UNIT_ASSIGNED_CONTEXT") else {
-            return Ok(out);
-        };
-        for unit in units.first().unwrap_or(&Value::Nothing).links(context.id)? {
-            let u = self.file.get(unit)?;
-            if u.has("LENGTH_UNIT") {
-                out.length = 1e3 * self.unit(unit, 0)?;
-            } else if u.has("PLANE_ANGLE_UNIT") {
-                out.angle = self.unit(unit, 0)?;
-            }
-        }
-        Ok(out)
+    fn units(&self, shape: u64) -> ReadResult<Option<u64>> {
+        Ok(match self.file.get(shape)?.values().get(2) {
+            Some(Value::Ref(context)) => Some(*context),
+            _ => None,
+        })
     }
 
-    /// A unit in metres or radians.
-    fn unit(&self, id: u64, depth: usize) -> ReadResult<f64> {
-        let u = self.file.get(id)?;
-        if let Ok(si) = u.part("SI_UNIT") {
-            let prefix = si.first().map_or("", Value::word);
-            let powers = [
-                ("", 0),
-                ("KILO", 3),
-                ("HECTO", 2),
-                ("DECA", 1),
-                ("DECI", -1),
-                ("CENTI", -2),
-                ("MILLI", -3),
-                ("MICRO", -6),
-                ("NANO", -9),
-            ];
-            return match powers.iter().find(|p| p.0 == prefix) {
-                Some(p) => Ok(10_f64.powi(p.1)),
-                None => fail(Some(id), format!("the unit prefix {prefix} is not known")),
-            };
-        }
-        if let (Ok(own), true) = (u.part("CONVERSION_BASED_UNIT"), depth < 8) {
-            let measure = self
-                .file
-                .get(own.get(1).unwrap_or(&Value::Nothing).link(id)?)?;
-            // Of several types, the one with the values is not the last.
-            let values = measure.records.iter().map(|r| &r.1).find(|v| v.len() == 2);
-            let Some([value, unit]) = values.map(|v| &v[..]) else {
-                return fail(Some(id), "a unit has no size");
-            };
-            let size = value.number(id)? * self.unit(unit.link(id)?, depth + 1)?;
-            // Many files round the size of a degree.
-            let degree = PI / 180.0;
-            return Ok(if (size - degree).abs() < 1e-5 * degree {
-                degree
-            } else {
-                size
-            });
-        }
-        fail(Some(id), "a unit cannot be read")
+    fn space(&self, shape: u64) -> ReadResult<Space<'_>> {
+        space(self.file, self.units(shape)?)
     }
 
     fn visit(
@@ -316,7 +322,7 @@ impl Tree<'_> {
             for item in e.links(1)? {
                 let kind = self.file.kind(item).to_ascii_uppercase();
                 if is_solid(&kind) || kind == "SHELL_BASED_SURFACE_MODEL" {
-                    self.solid(item, Some(*m), &name, place)?;
+                    self.uses(item, Some(*m), &name, place)?;
                 } else if kind == "MAPPED_ITEM" {
                     let e = self.file.get(item)?;
                     let map = self.file.get(e.link(1)?)?;
@@ -364,100 +370,147 @@ impl Tree<'_> {
         Ok((Axes { at, x, y, z }, size))
     }
 
-    fn solid(
+    fn uses(
         &mut self,
-        id: u64,
+        solid: u64,
         shape: Option<u64>,
         product: &str,
         place: &Move,
     ) -> ReadResult<()> {
-        if !self.built.contains_key(&id) {
-            let made = self.build(id, shape);
-            let made = match made {
-                Ok((solid, at)) => (Ok(Arc::new(solid)), at),
-                Err(e) => (Err(e), [0.0; 3]),
-            };
-            self.built.insert(id, made);
-        }
-        let (solid, at) = self.built[&id].clone();
-        let own = self.file.get(id)?.text(0);
-        let name = [product.trim(), own.trim()]
-            .into_iter()
-            .find(|n| !n.is_empty());
-        self.out.push(Part {
-            name: name.unwrap_or("part").into(),
+        let own = self.file.get(solid)?.text(0);
+        let mut names = [product.trim(), own.trim()].into_iter();
+        self.out.push(Use {
+            name: names.find(|n| !n.is_empty()).unwrap_or("part").into(),
             solid,
-            place: Move { shift: at, ..STAY }.then(place).placement(),
+            units: shape.map(|s| self.units(s)).transpose()?.flatten(),
+            place: *place,
         });
         Ok(())
     }
+}
 
-    /// A solid and where its origin is in the file.
-    fn build(&self, id: u64, shape: Option<u64>) -> ReadResult<(Solid, P)> {
-        let e = self.file.get(id)?;
-        let mut space = match shape {
-            Some(s) => self.space(s)?,
-            None => Space {
-                file: self.file,
-                length: 1.0,
-                angle: 1.0,
-                center: [0.0; 3],
-            },
-        };
-        if e.name() == "FACETED_BREP" {
-            return fail(
-                Some(id),
-                "faces given by their corners alone cannot be read yet",
-            );
-        }
-        let (outer, inner) = match e.name() {
-            "SHELL_BASED_SURFACE_MODEL" => (e.links(1)?, vec![]),
-            "BREP_WITH_VOIDS" => (vec![e.link(1)?], e.links(2)?),
-            _ => (vec![e.link(1)?], vec![]),
-        };
-        space.center = self.middle(&space, outer[0])?;
-        let mut out: Option<Solid> = None;
-        let shells = outer
-            .iter()
-            .map(|s| (s, false))
-            .chain(inner.iter().map(|s| (s, true)));
-        for (k, (shell, cavity)) in shells.enumerate() {
-            let feature = if k == 0 {
-                "step".into()
-            } else {
-                format!("step{}", k + 1)
-            };
-            let made = space.shell(*shell)?.solid(&feature, cavity)?;
-            match &mut out {
-                None => out = Some(made),
-                Some(all) => all.append(made),
-            }
-        }
-        match out {
-            Some(s) => Ok((s, space.center)),
-            None => fail(Some(id), "a solid has no faces"),
+fn space<'a>(file: &'a File<'a>, units: Option<u64>) -> ReadResult<Space<'a>> {
+    let mut out = Space {
+        file,
+        length: 1.0,
+        angle: 1.0,
+        center: [0.0; 3],
+    };
+    let Some(context) = units else {
+        return Ok(out);
+    };
+    let context = file.get(context)?;
+    let Ok(units) = context.part("GLOBAL_UNIT_ASSIGNED_CONTEXT") else {
+        return Ok(out);
+    };
+    for unit in units.first().unwrap_or(&Value::Nothing).links(context.id)? {
+        let u = file.get(unit)?;
+        if u.has("LENGTH_UNIT") {
+            out.length = 1e3 * size_of(file, unit, 0)?;
+        } else if u.has("PLANE_ANGLE_UNIT") {
+            out.angle = size_of(file, unit, 0)?;
         }
     }
+    Ok(out)
+}
 
-    /// A point close to a shell that is far from the origin, or else the origin.
-    fn middle(&self, space: &Space, shell: u64) -> ReadResult<P> {
-        let mut b = Bounds::empty();
-        let mut any = false;
-        for f in self.file.get(shell)?.links(1).unwrap_or_default() {
-            let face = self.file.get(f)?;
-            for bound in face.links(1).unwrap_or_default() {
-                let ring = self.file.get(self.file.get(bound)?.link(1)?)?;
-                for o in ring.links(1).unwrap_or_default() {
-                    let edge = self.file.get(self.file.get(o)?.link(3)?)?;
-                    b.include(&space.vertex(edge.link(1)?)?, 0.0);
-                    any = true;
-                }
+/// A unit in metres or radians.
+fn size_of(file: &File, id: u64, depth: usize) -> ReadResult<f64> {
+    let u = file.get(id)?;
+    if let Ok(si) = u.part("SI_UNIT") {
+        let prefix = si.first().map_or("", Value::word);
+        let powers = [
+            ("", 0),
+            ("KILO", 3),
+            ("HECTO", 2),
+            ("DECA", 1),
+            ("DECI", -1),
+            ("CENTI", -2),
+            ("MILLI", -3),
+            ("MICRO", -6),
+            ("NANO", -9),
+        ];
+        return match powers.iter().find(|p| p.0 == prefix) {
+            Some(p) => Ok(10_f64.powi(p.1)),
+            None => fail(Some(id), format!("the unit prefix {prefix} is not known")),
+        };
+    }
+    if let (Ok(own), true) = (u.part("CONVERSION_BASED_UNIT"), depth < 8) {
+        let measure = file.get(own.get(1).unwrap_or(&Value::Nothing).link(id)?)?;
+        // Of several types, the one with the values is not the last.
+        let values = measure.records.iter().map(|r| &r.1).find(|v| v.len() == 2);
+        let Some([value, unit]) = values.map(|v| &v[..]) else {
+            return fail(Some(id), "a unit has no size");
+        };
+        let size = value.number(id)? * size_of(file, unit.link(id)?, depth + 1)?;
+        // Many files round the size of a degree.
+        let degree = PI / 180.0;
+        return Ok(if (size - degree).abs() < 1e-5 * degree {
+            degree
+        } else {
+            size
+        });
+    }
+    fail(Some(id), "a unit cannot be read")
+}
+
+/// A solid and where its origin is in the file.
+fn build(file: &File, id: u64, units: Option<u64>) -> ReadResult<(Solid, P)> {
+    let e = file.get(id)?;
+    let mut space = space(file, units)?;
+    if e.name() == "FACETED_BREP" {
+        return fail(
+            Some(id),
+            "faces given by their corners alone cannot be read yet",
+        );
+    }
+    let (outer, inner) = match e.name() {
+        "SHELL_BASED_SURFACE_MODEL" => (e.links(1)?, vec![]),
+        "BREP_WITH_VOIDS" => (vec![e.link(1)?], e.links(2)?),
+        _ => (vec![e.link(1)?], vec![]),
+    };
+    space.center = middle(&space, outer[0])?;
+    let mut out: Option<Solid> = None;
+    let shells = outer
+        .iter()
+        .map(|s| (s, false))
+        .chain(inner.iter().map(|s| (s, true)));
+    for (k, (shell, cavity)) in shells.enumerate() {
+        let feature = if k == 0 {
+            "step".into()
+        } else {
+            format!("step{}", k + 1)
+        };
+        let made = space.shell(*shell)?.solid(&feature, cavity)?;
+        match &mut out {
+            None => out = Some(made),
+            Some(all) => all.append(made),
+        }
+    }
+    match out {
+        Some(s) => Ok((s, space.center)),
+        None => fail(Some(id), "a solid has no faces"),
+    }
+}
+
+/// A point close to a shell that is far from the origin, or else the origin.
+fn middle(space: &Space, shell: u64) -> ReadResult<P> {
+    let mut b = Bounds::empty();
+    let mut any = false;
+    for f in space.file.get(shell)?.links(1).unwrap_or_default() {
+        let face = space.file.get(f)?;
+        for bound in face.links(1).unwrap_or_default() {
+            let ring = space.file.get(space.file.get(bound)?.link(1)?)?;
+            for o in ring.links(1).unwrap_or_default() {
+                let edge = space.file.get(space.file.get(o)?.link(3)?)?;
+                b.include(&space.vertex(edge.link(1)?)?, 0.0);
+                any = true;
             }
         }
-        let c = b.center();
-        let far = any && norm(&c) > b.diagonal();
-        Ok(if far { c } else { [0.0; 3] })
     }
+    let c = b.center();
+    let far = any && norm(&c) > b.diagonal();
+    Ok(if far { c } else { [0.0; 3] })
 }
 
 impl Solid {

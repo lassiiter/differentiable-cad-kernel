@@ -111,7 +111,7 @@ class _Pen:
             away = net - net[0]
             off = np.abs(along[0] * away[:, 1] - along[1] * away[:, 0]) / length
             share = away @ along / length**2
-            if off.max() < 1e-9 * length and share.min() >= 0.0 and share.max() <= 1.0:
+            if off.max() < 1e-9 * length and share.min() > -1e-9 and share.max() < 1.0 + 1e-9:
                 return [], end
         for i, tip, inner in ((1, start, net[2:]), (-2, net[-1], net[-3::-1])):
             if len(controls) and np.array_equal(net[i], tip):

@@ -110,3 +110,28 @@ def test_what_has_no_answer_is_refused():
     other = sg.Model().param("q", 1.0)
     with pytest.raises(ValueError, match="different"):
         program.section(theta, origin=(0, 0, other))
+
+
+def test_a_plane_can_follow_a_constrained_point():
+    m = sg.Model()
+    w, h = m.param("w", 30.0), m.param("h", 20.0)
+    k = m.constraints()
+    a, b, c = k.point(0.0, 0.0), k.point(28.0, 1.0), k.point(1.0, 19.0)
+    k.coincident(a, (0.0, 0.0))
+    foot, side = k.line(a, b), k.line(a, c)
+    k.horizontal(foot)
+    k.vertical(side)
+    k.length(foot, w)
+    k.length(side, h)
+    loose = m.constraints()
+    apart = loose.point(3.0, 4.0)
+    part = m.xy().sketch().outline([foot, k.line(b, c), k.line(c, a)]).extrude(5.0)
+    program = m.compile(part)
+    theta = program.initial_theta().double().detach().requires_grad_(True)
+    # Halfway along the foot of the triangle, it is half as high.
+    area = program.section(theta, origin=(b.x * 0.5, 0.0, 0.0), normal=(1.0, 0.0, 0.0)).area
+    area.backward()
+    assert area.item() == pytest.approx(50.0, rel=1e-12)
+    assert theta.grad.tolist() == pytest.approx([0.0, 2.5], abs=1e-10)
+    with pytest.raises(sg.SolidGradError, match="not solved"):
+        program.section(theta, origin=(apart.x, 0.0, 0.0), normal=(1.0, 0.0, 0.0))

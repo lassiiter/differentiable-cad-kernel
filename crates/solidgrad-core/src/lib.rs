@@ -8,6 +8,8 @@ pub mod expr;
 pub mod mass;
 pub mod precision;
 pub mod program;
+mod second;
+mod solve;
 
 pub use capture::{export_step_bytes, Capture, Cut, ShapeChange, SurfaceCensus, CUT, INTEGRALS};
 pub use error::{CoreError, TopoSig};
@@ -15,3 +17,4 @@ pub use expr::Expr;
 pub use mass::MassProperties;
 pub use precision::{checked_f32_positions, MeshPrecisionError};
 pub use program::{NodeOp, PlaneSpec, Program, ProgramSpec};
+pub use solve::{solve, Freedom, Solved};

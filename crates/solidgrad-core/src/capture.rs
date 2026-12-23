@@ -314,7 +314,7 @@ impl Capture {
 
     /// Cut the part by a plane.
     pub fn section(&self, at: &PlaneSpec, segments: usize) -> Result<Cut, CoreError> {
-        let (mut frame, kinks) = plane(&self.theta, at)?;
+        let (mut frame, kinks) = plane(&self.theta, &self.built.solved, at)?;
         let part = &self.built.part;
         frame.origin = sum(&frame.origin, &part.at, -1.0);
         let cut = part.solid.section(&frame, segments);

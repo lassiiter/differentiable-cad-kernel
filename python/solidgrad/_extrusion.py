@@ -19,6 +19,9 @@ def _scalar(e, theta):
     op = e["op"]
     if op == "param":
         return theta[e["index"]]
+    if op == "solved":
+        # Solved values follow the parameters, last one first.
+        return theta[-1 - e["index"]]
     if op == "const":
         return theta.new_tensor(e["value"])
     if op == "atan2":
@@ -32,6 +35,33 @@ def _scalar(e, theta):
             raise ValueError("invalid clamp interval")
         return torch.clamp(a, lo, hi)
     return _BINARY[op](a, _scalar(e["b"], theta))
+
+
+class _Solved(torch.autograd.Function):
+    """The values that constraint systems find."""
+
+    @staticmethod
+    def forward(ctx, theta, program):
+        values, rates, ctx.corners, _ = program.solved(theta.detach().cpu().tolist())
+        ctx.names = program.param_names
+        # Values the part does not depend on are left out of its solution.
+        rates = [r or [0.] * len(theta) for r in rates]
+        ctx.rates = theta.new_tensor(rates, dtype=torch.float64)
+        return theta.new_tensor(values, dtype=torch.float64)
+
+    @staticmethod
+    def backward(ctx, grad):
+        if ctx.corners:
+            name = ctx.names[ctx.corners[0]]
+            raise _solidgrad.DiffError(
+                f"parameter {name} has no derivative, because the sketch constraints "
+                "do not all hold on both sides of its value")
+        return grad.double() @ ctx.rates, None
+
+
+def with_solved(program, theta):
+    """`theta` with solved values behind it, as `_scalar` reads them."""
+    return torch.cat([theta, _Solved.apply(theta, program).flip(0)])
 
 
 def _cross(a, b):
@@ -123,7 +153,7 @@ def _normal_depth(profile, direction, vec, frame):
     return (vec(direction) @ frame)[2]
 
 
-def extrusion_distance(spec, theta, points):
+def extrusion_distance(spec, theta, points, program):
     if theta.shape != (spec["num_params"],) or points.ndim < 1 or points.shape[-1] != 3:
         raise ValueError("expected theta of shape (num_params,) and points of shape (..., 3)")
     if theta.device != points.device:
@@ -133,6 +163,8 @@ def extrusion_distance(spec, theta, points):
     if not torch.isfinite(points).all() or not torch.isfinite(theta).all():
         raise ValueError("nonfinite input")
     theta, p = theta.double(), points.double()
+    if spec.get("systems"):
+        theta = with_solved(program, theta)
 
     def vec(items):
         v = torch.stack([_scalar(e, theta) for e in items])

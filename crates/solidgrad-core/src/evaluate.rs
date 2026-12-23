@@ -12,34 +12,62 @@ use solidgrad_kernel::{
 };
 
 use crate::error::CoreError;
-use crate::expr::Expr;
+use crate::expr::{At, Expr, SOLVED};
 use crate::program::{
     EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, PlaneSpec, ProfileSpec, Program, SegmentSpec,
 };
+use crate::solve::{solve, Solved};
 
 type Vec3 = [Var; 3];
 
 /// Evaluates expressions together with their derivatives.
-struct Values<'a> {
-    theta: &'a [f64],
+pub(crate) struct Values<'a> {
+    theta: At<'a>,
+    /// Derivatives of the solved values in every parameter.
+    rates: &'a [Vec<f64>],
     /// Parameters at a corner of some expression, where it has no derivative.
-    kinks: BTreeSet<usize>,
+    pub kinks: BTreeSet<usize>,
 }
 
-impl Values<'_> {
-    fn get(&mut self, e: &Expr) -> Result<Var, CoreError> {
+impl<'a> Values<'a> {
+    pub fn new(theta: &'a [f64], solved: &'a Solved) -> Self {
+        Values {
+            theta: At {
+                params: theta,
+                solved: &solved.values,
+            },
+            rates: &solved.rates,
+            kinks: solved.kinks.clone(),
+        }
+    }
+
+    pub fn get(&mut self, e: &Expr) -> Result<Var, CoreError> {
         let mut used = BTreeSet::new();
         e.collect_params(&mut used);
         let v = e.eval(self.theta)?;
         if used.is_empty() {
             return Ok(v.into());
         }
-        let mut d = vec![0.0; self.theta.len()];
+        let mut d = vec![0.0; self.theta.params.len()];
         for k in used {
-            match e.eval_dual(self.theta, k)? {
-                Some(x) if x.dual.is_finite() => d[k] = x.dual,
-                _ => {
-                    self.kinks.insert(k);
+            let slope = e.eval_dual(self.theta, k)?.map(|x| x.dual);
+            let slope = slope.filter(|x| x.is_finite());
+            if k < SOLVED {
+                match slope {
+                    Some(x) => d[k] += x,
+                    None => {
+                        self.kinks.insert(k);
+                    }
+                }
+                continue;
+            }
+            for (p, rate) in self.rates[k - SOLVED].iter().enumerate() {
+                match slope {
+                    Some(x) => d[p] += x * rate,
+                    None if *rate != 0.0 => {
+                        self.kinks.insert(p);
+                    }
+                    None => {}
                 }
             }
         }
@@ -243,12 +271,23 @@ fn unit(v: &Vec3, what: &str) -> Result<Vec3, CoreError> {
 /// smoothly with the normal.
 pub(crate) fn plane(
     theta: &[f64],
+    solved: &Solved,
     spec: &PlaneSpec,
 ) -> Result<(Frame, BTreeSet<usize>), CoreError> {
-    let mut at = Values {
-        theta,
-        kinks: BTreeSet::new(),
-    };
+    let mut at = Values::new(theta, solved);
+    let mut used = BTreeSet::new();
+    let ways = [Some(&spec.origin), Some(&spec.normal), spec.x_dir.as_ref()];
+    for e in ways.into_iter().flatten().flatten() {
+        e.collect_params(&mut used);
+    }
+    let known = |k: usize| solved.values.get(k).is_some_and(|x| x.is_finite());
+    if used.iter().any(|k| *k >= SOLVED && !known(*k - SOLVED)) {
+        return Err(CoreError::InvalidSpec(
+            "a plane uses a constrained value that the part does not depend on, \
+             so it was not solved"
+                .into(),
+        ));
+    }
     let origin = at.vec3(&spec.origin)?;
     let z = unit(&at.vec3(&spec.normal)?, "a plane's normal")?;
     let turn = match &spec.x_dir {
@@ -365,6 +404,7 @@ impl Part {
 pub(crate) struct Built {
     pub part: Part,
     pub kinks: BTreeSet<usize>,
+    pub solved: Solved,
 }
 
 /// Build a program's part. A failed check inside the core is an error too.
@@ -388,10 +428,8 @@ fn evaluate(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
             got: theta.len(),
         });
     }
-    let mut values = Values {
-        theta,
-        kinks: BTreeSet::new(),
-    };
+    let solved = solve(program, theta)?;
+    let mut values = Values::new(theta, &solved);
     let mut done: Vec<Option<Part>> = Vec::new();
     let mut names = BTreeMap::new();
     for i in 0..spec.nodes.len() {
@@ -409,7 +447,8 @@ fn evaluate(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
         .expect("the output is reachable");
     Ok(Built {
         part,
-        kinks: values.kinks,
+        kinks: std::mem::take(&mut values.kinks),
+        solved,
     })
 }
 

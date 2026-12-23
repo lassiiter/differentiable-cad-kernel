@@ -4,7 +4,7 @@ use crate::error::{Error, Result};
 use crate::scalar::{Jet, Real, Var};
 use crate::spline::{Grid, Tree};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
-use std::f64::consts::{FRAC_PI_2, TAU};
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::sync::Arc;
 
 /// Numbers that define a surface with a frame: the frame and three dimensions.
@@ -803,12 +803,13 @@ impl Surface<f64> {
         }
     }
 
-    /// The `v` at which a ring meets its own axis, if its tube is wider than its
+    /// The `v` at which a ring meets its own axis, if its tube is no thinner than its
     /// hole. Such a ring runs from pole to pole like a ball. With a centre beyond
     /// the axis it is the part near the axis, else the part away from it.
     pub fn pole(&self) -> Option<f64> {
-        let meets = self.kind == Kind::Torus && self.a.abs() < self.b;
-        meets.then(|| (-self.a / self.b).acos())
+        // One as wide as its hole touches the axis in a point, give or take rounding.
+        let meets = self.kind == Kind::Torus && self.a.abs() <= self.b * (1.0 + 1e-9);
+        meets.then(|| (-self.a / self.b).clamp(-1.0, 1.0).acos())
     }
 
     /// The direction on a ball that stands for a point of a surface from pole to
@@ -921,6 +922,15 @@ impl Surface<f64> {
     /// A point where `v` starts, for a surface with a base.
     pub fn base_point(&self) -> P {
         self.point(self.home, self.tip().unwrap_or(self.v_range().0))
+    }
+
+    /// A point that lies on a face where `v` starts in it. That is the base point,
+    /// but where `v` also ends there, a point beside it.
+    pub(crate) fn base_side(&self) -> P {
+        match self.pole() {
+            Some(pole) if PI - pole < 1e-3 => self.point(self.home, 1e-3 - pole),
+            _ => self.base_point(),
+        }
     }
 
     /// Parameters where the surface is not smooth to all orders.

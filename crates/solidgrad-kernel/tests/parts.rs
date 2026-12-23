@@ -2942,3 +2942,83 @@ fn rims_round_corners_little_larger_than_their_fillet() {
         close(done.measure().unwrap().volume.value, volume, 1e-10, &what);
     }
 }
+
+/// A cut that ends on a face from behind, along a line, leaves a slit without width in
+/// that face. The part is whole there.
+#[test]
+fn cuts_that_just_reach_a_face_are_right() {
+    let ([a, b, h], long) = ([40.0, 26.0, 18.0], 12.0);
+    let part = block("block", [a, b, h].map(Var::from)).unwrap();
+    let round = cylinder("rod", 9.0.into(), h.into()).unwrap();
+    // The first corner is on the wall `x = 0`, and the others are inside.
+    let wedge = |y: f64, z: f64| {
+        let corners = [(0.0, y), (11.0, y - 4.0), (14.0, y + 6.0)].map(|(x, y)| (x, y, None));
+        drawn("wedge", &corners, z, long).unwrap()
+    };
+    let area = 0.5 * (11.0 * 6.0 + 4.0 * 14.0);
+    for (what, z, inside) in [("within", 3.0, long), ("through", -2.0, 10.0)] {
+        let cut = boolean(&part, &wedge(12.0, z), Op::Difference).unwrap();
+        let volume = |s: &Solid| s.measure().unwrap().volume.value;
+        close(volume(&cut), a * b * h - area * inside, 1e-12, what);
+        // It can be worked on like any other.
+        let less = boolean(&cut, &round, Op::Difference).unwrap();
+        let both = boolean(&cut, &round, Op::Intersection).unwrap();
+        close(volume(&less) + volume(&both), volume(&cut), 1e-10, what);
+    }
+}
+
+/// An arc that touches the axis it turns about makes a ring that ends in a point there.
+#[test]
+fn arcs_that_touch_their_axis_turn_into_dimples() {
+    let (wide, high) = (9.0, 12.0);
+    let c = |x: f64, y: f64| line(&x.into(), &y.into());
+    for (r, off) in [(2.0, 0.0), (1.8424576132321553, 2e-16), (3.7, -4e-16)] {
+        let centre = r + off;
+        let top = |z: f64, turn: f64| Side {
+            arc: Some(([centre, z - turn * r].map(Var::from), true)),
+            ..c(
+                if turn > 0.0 { r } else { 0.0 },
+                if turn > 0.0 { z } else { z + r },
+            )
+        };
+        // A dimple in the top, one in the bottom, and one in both.
+        let lost = 2.0 * PI * r.powi(3) * (0.5 - PI / 4.0 + 1.0 / 3.0);
+        for (above, below) in [(true, false), (false, true), (true, true)] {
+            let mut ring = vec![];
+            match below {
+                true => ring.extend([top(0.0, -1.0), c(r, 0.0)]),
+                false => ring.push(c(0.0, 0.0)),
+            }
+            ring.extend([c(wide, 0.0), c(wide, high)]);
+            match above {
+                true => ring.extend([top(high, 1.0), c(0.0, high - r)]),
+                false => ring.push(c(0.0, high)),
+            }
+            let at = [0.0; 3].map(Var::from);
+            let up = [0.0, 1.0, 0.0].map(Var::from);
+            let turn = (2.0 * PI).into();
+            let part = revolve("dish", &Frame::ground(), &ring, &at, &up, &turn).unwrap();
+            let count = above as u8 as f64 + below as u8 as f64;
+            let volume = PI * wide * wide * high - count * lost;
+            let what = format!("radius {r}, above {above}, below {below}");
+            close(part.measure().unwrap().volume.value, volume, 1e-12, &what);
+            // Cut in two beside the points.
+            let half = block("half", [20.0, 40.0, 40.0].map(Var::from)).unwrap();
+            let half = half.moved(
+                [0.0, 0.0, 1.0],
+                0.0.into(),
+                [0.3, -20.0, -20.0].map(Var::from),
+            );
+            let piece = |op| {
+                boolean(&part, &half, op)
+                    .unwrap()
+                    .measure()
+                    .unwrap()
+                    .volume
+                    .value
+            };
+            let sum = piece(Op::Difference) + piece(Op::Intersection);
+            close(sum, volume, 1e-10, &what);
+        }
+    }
+}

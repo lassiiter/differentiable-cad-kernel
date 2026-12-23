@@ -2177,7 +2177,7 @@ fn assemble(
         // Faces of such a surface stay all together, and the base with them.
         let free = !staying.contains_key(&(surface, outward));
         let base =
-            s.has_base() && free && had && holds(input, op, surface, sense, &s.base_point(), tol)?;
+            s.has_base() && free && had && holds(input, op, surface, sense, &s.base_side(), tol)?;
         let bounds = around[&surface];
         let loops = link(out, &coedges, surface, sense)?;
         let known = |c: &Coedge| {
@@ -2655,6 +2655,21 @@ fn split_face<'a>(
     let mut group: Vec<usize> = (0..=n).collect();
     let mut opens_up = vec![false; n];
     for i in 0..n {
+        if let Some(p) = out.slit(&whole.loops[i])? {
+            // It is a hole in the piece above whatever is met first going down.
+            let q = s.project(&p);
+            let mut below: Option<(f64, usize)> = None;
+            for x in out.steps(&s, &outline, q.u)? {
+                let v = out.rung(&s, &outline, q.u, &x)?.v;
+                if owner[x.coedge] != i && v < q.v && below.is_none_or(|b| v > b.0) {
+                    below = Some((v, owner[x.coedge]));
+                }
+            }
+            let (from, to) = (group[i], group[below.map_or(n, |b| b.1)]);
+            let moved = group.iter_mut().filter(|g| **g == from);
+            moved.for_each(|g| *g = to);
+            continue;
+        }
         let (up, us) = opens(out, &s, whole.sense, &outline, sides(i), &coedges)?;
         opens_up[i] = up;
         if opens_up[i] {
@@ -2880,6 +2895,35 @@ fn first(
         }
     }
     Ok(best.map(|b| b.1))
+}
+
+impl Solid {
+    /// A point of a loop that runs along some edges and back along others in the same
+    /// place, as where a cut only just reaches a face from behind. `None` for others.
+    fn slit(&self, ring: &[Coedge]) -> Result<Option<P>> {
+        let near = 2.0 * crate::fit::now() * self.bounds.diagonal();
+        let middle = |c: &Coedge| -> Result<P> {
+            let e = &self.edges[c.edge];
+            Ok(self.sample(e, 0.5 * (e.range.0 + e.range.1))?.p)
+        };
+        let from = |c: &Coedge| self.edges[c.edge].ends.map(|e| e[!c.forward as usize]);
+        let to = |c: &Coedge| self.edges[c.edge].ends.map(|e| e[c.forward as usize]);
+        let mut found = None;
+        for a in ring {
+            let mut paired = false;
+            for b in ring.iter().filter(|b| b.edge != a.edge) {
+                if from(a).is_some() && from(a) == to(b) && to(a) == from(b) {
+                    let (p, q) = (middle(a)?, middle(b)?);
+                    paired |= dist(&p, &q) <= near;
+                    found = Some(p);
+                }
+            }
+            if !paired {
+                return Ok(None);
+            }
+        }
+        Ok(found)
+    }
 }
 
 /// Whether a face lies above a loop that bounds it, and probe lines through that.

@@ -292,7 +292,7 @@ pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
         let loops: Vec<_> = ends.into_iter().filter_map(ring_of).collect();
         let s = &out.surfaces[surface].shape;
         let base = s.has_base() && {
-            let p = s.base_point();
+            let p = s.base_side();
             let at = [p[0].hypot(p[1]), p[2]];
             match ring.shapes[i].arc {
                 // Only the tip can be a base here.
@@ -543,7 +543,7 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
         };
         let s = &out.surfaces[wall].shape;
         let base = s.has_base() && ring.sides[i].arc.is_some() && {
-            let p = s.base_point();
+            let p = s.base_side();
             let at = [p[0].hypot(p[1]), p[2]];
             let turn = (p[1].atan2(p[0]) - from.v).rem_euclid(TAU);
             ring.shapes[i].holds(at, 0.0) && turn < to.v - from.v

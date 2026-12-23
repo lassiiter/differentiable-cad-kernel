@@ -11,6 +11,7 @@ from ._solidgrad import (
 )
 from .autograd import BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta
 from .cad import CompiledProgram, Frame, Model, ParamSpec, ShapeChange, Sketch2D, SolidRef, Workplane
+from .constraints import Arc, Circle, Constraints, Freedom, Line, Point
 from .descent import DescentResult, DescentStep, descend, steepest_descent
 from .export import export_stl
 from .mesh_frame import MeshFrame
@@ -53,26 +54,32 @@ from .transforms import (
 )
 
 __all__ = [
+    "Arc",
     "Assembly",
     "BRepDiffFunction",
     "BRepDiffNormalsFunction",
     "CadBuildError",
     "CaptureHandle",
     "CaptureMeta",
+    "Circle",
     "CompiledProgram",
+    "Constraints",
     "SolidGradError",
     "DiffError",
     "DescentResult",
     "DescentStep",
     "Expr",
     "Frame",
+    "Freedom",
     "InertialSI",
     "Joint",
+    "Line",
     "Link",
     "MeshFrame",
     "Model",
     "OptimizeResult",
     "ParamSpec",
+    "Point",
     "Program",
     "ShapeChange",
     "Sketch2D",

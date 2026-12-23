@@ -1,11 +1,11 @@
 //! Programs: parametric CAD models as a list of operations.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
 use crate::error::CoreError;
-use crate::expr::{collect_vec3, Expr};
+use crate::expr::{collect_vec3, Expr, SOLVED};
 
 /// One 2D segment in a sketch profile (`line` or circular `arc`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -520,12 +520,39 @@ impl NodeOp {
     }
 }
 
+/// A value that a constraint system finds, and the value it was drawn with.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UnknownSpec {
+    /// Its number among the solved values of the whole program.
+    pub index: usize,
+    pub guess: Expr,
+}
+
+/// An expression that must be zero.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EquationSpec {
+    pub name: String,
+    pub zero: Expr,
+}
+
+/// Equations solved together before any node is built. Of all solutions near
+/// the drawn values it takes the closest. A system may read solved values of
+/// systems before it, which it does not change.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SystemSpec {
+    pub unknowns: Vec<UnknownSpec>,
+    pub equations: Vec<EquationSpec>,
+}
+
 /// JSON-serializable parametric CAD program specification.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProgramSpec {
     pub num_params: usize,
     #[serde(default)]
     pub param_names: Vec<String>,
+    /// Constraint systems, whose solved values the nodes can read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub systems: Vec<SystemSpec>,
     pub nodes: Vec<NodeOp>,
     pub output: usize,
     /// How loosely parts may fit together, as a share of their size, if that is
@@ -541,6 +568,49 @@ pub struct Program {
     used_params: BTreeSet<usize>,
     /// Nodes reachable from `spec.output` (dead branches are skipped at evaluation).
     reachable: Vec<bool>,
+    /// Constraint systems that the output depends on.
+    solved: Vec<bool>,
+}
+
+/// The slots that each constraint system reads from outside itself, by system,
+/// and the system that finds each solved value.
+type SystemInputs = (Vec<BTreeSet<usize>>, BTreeMap<usize, usize>);
+
+fn system_inputs(systems: &[SystemSpec]) -> Result<SystemInputs, CoreError> {
+    let invalid = |k: usize, what: &str| {
+        Err(CoreError::InvalidSpec(format!(
+            "constraint system {k}: {what}"
+        )))
+    };
+    let count: usize = systems.iter().map(|s| s.unknowns.len()).sum();
+    let (mut inputs, mut finds) = (Vec::new(), BTreeMap::new());
+    for (k, system) in systems.iter().enumerate() {
+        let mut used = BTreeSet::new();
+        for u in &system.unknowns {
+            u.guess.collect_params(&mut used);
+        }
+        if used.iter().any(|s| *s >= SOLVED && !finds.contains_key(s)) {
+            return invalid(
+                k,
+                "a value is drawn from one that is not solved before the system",
+            );
+        }
+        for u in &system.unknowns {
+            // Without gaps, every value has a place in one list.
+            if u.index >= count || finds.insert(SOLVED + u.index, k).is_some() {
+                return invalid(k, "its values are not numbered in one sequence");
+            }
+        }
+        for e in &system.equations {
+            e.zero.collect_params(&mut used);
+        }
+        if used.iter().any(|s| *s >= SOLVED && !finds.contains_key(s)) {
+            return invalid(k, "it reads values of a later system");
+        }
+        used.retain(|s| finds.get(s) != Some(&k));
+        inputs.push(used);
+    }
+    Ok((inputs, finds))
 }
 
 impl Program {
@@ -626,7 +696,19 @@ impl Program {
                 }
             }
         }
-        let used_params = node_deps[spec.output].clone();
+        // Solved values stand for whatever their systems read.
+        let (inputs, finds) = system_inputs(&spec.systems)?;
+        let mut solved = vec![false; spec.systems.len()];
+        let mut used_params = node_deps[spec.output].clone();
+        while let Some(slot) = used_params.last().copied().filter(|s| *s >= SOLVED) {
+            used_params.remove(&slot);
+            let k = *finds.get(&slot).ok_or_else(|| {
+                CoreError::InvalidSpec(format!("no system finds value {}", slot - SOLVED))
+            })?;
+            if !std::mem::replace(&mut solved[k], true) {
+                used_params.extend(&inputs[k]);
+            }
+        }
         for &idx in &used_params {
             if idx >= spec.num_params {
                 return Err(CoreError::ParamIndexOutOfBounds {
@@ -639,6 +721,7 @@ impl Program {
             spec,
             used_params,
             reachable,
+            solved,
         })
     }
 
@@ -662,6 +745,11 @@ impl Program {
 
     pub fn spec(&self) -> &ProgramSpec {
         &self.spec
+    }
+
+    /// Whether the output depends on a constraint system.
+    pub(crate) fn needs_system(&self, k: usize) -> bool {
+        self.solved[k]
     }
 
     pub fn is_reachable(&self, node: usize) -> bool {

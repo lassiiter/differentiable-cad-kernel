@@ -15,7 +15,7 @@ use std::f64::consts::TAU;
 use std::sync::Arc;
 
 /// Degree of the curves that follow arcs, and the largest turn of one piece. They
-/// stay within about `1e-13` of the radius.
+/// stay within about `2e-11` of the radius.
 const ARC: (usize, f64) = (7, TAU / 24.0);
 
 /// Poles of one parameter value, in a row.
@@ -392,6 +392,23 @@ pub(crate) fn shared<const N: usize>(strands: &[&Strand<N>]) -> Vec<Strand<N>> {
 pub(crate) struct Woven<const N: usize> {
     pub knots: Vec<(f64, usize)>,
     pub rows: Vec<Row<N>>,
+    /// The rows at each knot, and those a third of the way to its neighbours.
+    on: Vec<Row<N>>,
+    before: Vec<Row<N>>,
+    after: Vec<Row<N>>,
+}
+
+impl<const N: usize> Woven<N> {
+    /// The poles of the stretch from knot `i` to the next one alone.
+    pub fn strip(&self, i: usize) -> Vec<Row<N>> {
+        let rows = [
+            &self.on[i],
+            &self.after[i],
+            &self.before[i + 1],
+            &self.on[i + 1],
+        ];
+        rows.map(Clone::clone).to_vec()
+    }
 }
 
 /// How to leave the first point of a curve and arrive at the last one.
@@ -562,7 +579,13 @@ pub(crate) fn weave<const N: usize>(
         }
         rows.push(on[n].clone());
     }
-    Woven { knots, rows }
+    Woven {
+        knots,
+        rows,
+        on,
+        before: minus,
+        after: plus,
+    }
 }
 
 /// Parameters from 0 to 1 that grow with these lengths.

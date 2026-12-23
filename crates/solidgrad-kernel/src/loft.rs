@@ -5,6 +5,7 @@
 //! closed curve has no corners of its own. It is divided where the corners of its
 //! neighbour point to.
 
+use crate::boolean::steadiest;
 use crate::curve::Curve;
 use crate::error::{Error, Result};
 use crate::folds::{patches, Tube};
@@ -424,36 +425,51 @@ fn matched(
             s.reverse();
         }
     }
-    let mut strands: Vec<Vec<Strand<3>>> = Vec::new();
-    for (i, s) in made.iter().enumerate() {
+    let mut strands: Vec<Option<Vec<Strand<3>>>> = Vec::new();
+    for s in &made {
         strands.push(match &s.outline {
-            Outline::Cornered(sides) => s.strands(sides)?,
-            Outline::Smooth(side, inside) => {
-                let nearest = (0..made.len())
-                    .filter(|k| cornered(&made[*k]))
-                    .min_by_key(|k| k.abs_diff(i));
-                match nearest {
-                    Some(k) => {
-                        let to = made[k].corners();
-                        s.divided(side, inside, &made[k], &to, &mean(&to))?
-                    }
-                    None if i == 0 => s.strands(std::slice::from_ref(side))?,
-                    // Start where the section before does, so that nothing twists.
-                    None => {
-                        let start = strands[i - 1][0].at(0.0);
-                        let last = &made[i - 1];
-                        s.divided(side, inside, last, &[start], &last.middle())?
-                    }
-                }
-            }
+            Outline::Cornered(sides) => Some(s.strands(sides)?),
+            Outline::Smooth(..) => None,
         });
     }
-    let n = strands[0].len();
-    if strands.iter().any(|s| s.len() != n) {
+    if let (None, Outline::Smooth(side, _)) = (first, &made[0].outline) {
+        strands[0] = Some(made[0].strands(std::slice::from_ref(side))?);
+    }
+    let mut counts = strands.iter().flatten().map(Vec::len);
+    let n = counts.next().unwrap_or(0);
+    if counts.any(|c| c != n) {
         return Err(Error::InvalidInput(
             "loft sections need equally many corners, or none",
         ));
     }
+    // Smooth sections take their corners from a neighbour that has them, so that the
+    // walls do not twist.
+    while strands.iter().any(Option::is_none) {
+        let known = strands.clone();
+        for (i, s) in made.iter().enumerate() {
+            let (None, Outline::Smooth(side, inside)) = (&known[i], &s.outline) else {
+                continue;
+            };
+            let before = if i > 0 {
+                Some(i - 1)
+            } else {
+                closed.then_some(last)
+            };
+            let after = if i < last {
+                Some(i + 1)
+            } else {
+                closed.then_some(0)
+            };
+            for k in before.into_iter().chain(after) {
+                if let (Some(there), None) = (&known[k], &strands[i]) {
+                    let to: Vec<V3<Var>> = there.iter().map(|s| s.at(0.0)).collect();
+                    let from = made[k].middle();
+                    strands[i] = Some(s.divided(side, inside, &made[k], &to, &from)?);
+                }
+            }
+        }
+    }
+    let strands = strands.into_iter().flatten().collect();
     Ok((made, strands, turned))
 }
 
@@ -545,11 +561,22 @@ fn join(
     // Join the patches of all walls, side by side around and band by band along.
     let mut grid = Vec::new();
     for i in 0..n {
-        let columns = |w: &Band| patches(&w.like, &w.upright(), &w.rows);
-        let mut bands = bands.iter().map(|b| columns(&b[i]));
-        let mut side = bands.next().unwrap();
-        for more in bands {
-            (side.iter_mut().zip(more)).for_each(|(c, m)| c.extend(m));
+        // Bands need the same knots around for their patches to line up.
+        let row = |b: &Band, poles: &Vec<V3<Var>>| Strand {
+            poles: poles.clone(),
+            ..b.like.clone()
+        };
+        let rows: Vec<Strand<3>> = (bands.iter().map(|b| &b[i]))
+            .flat_map(|b| b.rows.iter().map(|r| row(b, r)))
+            .collect();
+        let mut rows = shared(&rows.iter().collect::<Vec<_>>()).into_iter();
+        let mut side: Vec<Vec<_>> = Vec::new();
+        for b in bands.iter().map(|b| &b[i]) {
+            let rows: Vec<Strand<3>> = rows.by_ref().take(b.rows.len()).collect();
+            let poles: Vec<_> = rows.iter().map(|r| r.poles.clone()).collect();
+            let more = patches(&rows[0], &b.upright(), &poles);
+            side.resize(more.len(), vec![]);
+            side.iter_mut().zip(more).for_each(|(c, m)| c.extend(m));
         }
         grid.extend(side);
     }
@@ -678,6 +705,18 @@ fn join(
     }
     let go = |edge: usize, forward: bool| Coedge { edge, forward };
     let mut out = b.out;
+    for v in &mut out.vertices {
+        // Walls can be tangent there. Three surfaces that are not come first.
+        let normal = |s: &usize| out.surfaces[*s].shape.project(&v.p).normal;
+        let normals: Vec<P> = v.on.iter().map(normal).collect();
+        let first = steadiest(&normals).ok_or(Error::Touching {
+            what: "surfaces do not fix a vertex",
+            at: v.p,
+        })?;
+        for (to, from) in first.into_iter().enumerate() {
+            v.on.swap(to, from);
+        }
+    }
     if !closed {
         let last = (levels.len() - 1) * n;
         let ends = [

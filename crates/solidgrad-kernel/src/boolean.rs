@@ -2181,6 +2181,22 @@ fn holds(
     Ok(above != below && below == (sense > 0.0))
 }
 
+/// The three surfaces that fix a point best, by their normals there. `None` if no three do.
+pub(crate) fn steadiest(n: &[P]) -> Option<[usize; 3]> {
+    let mut best = (1e-9, None);
+    for i in 0..n.len() {
+        for j in 0..i {
+            for k in 0..j {
+                let det = dot(&n[i], &cross(&n[j], &n[k])).abs();
+                if det > best.0 * (1.0 + 1e-9) {
+                    best = (det, Some([k, j, i]));
+                }
+            }
+        }
+    }
+    best.1
+}
+
 /// The surfaces that meet at a vertex. A well-conditioned three come first, or
 /// the two that are tangent at a junction. Where an edge grazes a surface, a plane
 /// is added across the edge. `edges` are those that end there.
@@ -2217,18 +2233,7 @@ fn defining(
         .iter()
         .map(|&i| s.surfaces[i].shape.project(&p).normal)
         .collect();
-    let mut best = (1e-9, [0; 3]);
-    for i in 0..n.len() {
-        for j in 0..i {
-            for k in 0..j {
-                let det = dot(&n[i], &cross(&n[j], &n[k])).abs();
-                if det > best.0 * (1.0 + 1e-9) {
-                    best = (det, [k, j, i]);
-                }
-            }
-        }
-    }
-    if best.1 == [0; 3] {
+    let Some(first) = steadiest(&n) else {
         let ends_here = |e: &&Edge| {
             e.ends
                 .is_some_and(|v| (0..2).any(|i| v[i] == vertex && e.pinned(i)))
@@ -2253,8 +2258,8 @@ fn defining(
         }
         let what = "surfaces do not fix a vertex";
         return Err(Error::Touching { what, at: p });
-    }
-    let first = best.1.map(|k| on[k]);
+    };
+    let first = first.map(|k| on[k]);
     on.retain(|i| !first.contains(i));
     Ok(first.into_iter().chain(on).collect())
 }

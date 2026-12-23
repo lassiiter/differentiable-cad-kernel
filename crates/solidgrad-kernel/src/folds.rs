@@ -177,35 +177,48 @@ impl Cell {
 }
 
 /// Whether steps around and along go further in a direction of their own in all cells,
-/// which fill a rectangle of the grid. No two points of them are the same then.
-fn opens(cells: &[Rc<Cell>]) -> bool {
+/// which fill a rectangle of the grid, `rows` in each column. No two points of them are
+/// the same then.
+fn opens(cells: &[Rc<Cell>], rows: usize) -> bool {
+    // Steps count by the size of their column or row, which can differ a lot.
+    let count = cells.len();
+    let size = |k: usize, i: usize| -> f64 {
+        let same = |j: &usize| [j / rows == i / rows, j % rows == i % rows][k];
+        let all = (0..count).filter(same).map(|j| norm(&cells[j].ways[k]));
+        all.fold(0.0, f64::max)
+    };
+    let sizes: Vec<[f64; 2]> = (0..count).map(|i| [size(0, i), size(1, i)]).collect();
+    if sizes.iter().flatten().any(|s| *s == 0.0) {
+        return false;
+    }
     let sum = |k: usize| {
         let ways = cells.iter().map(|c| c.ways[k]).filter(|w| norm(w) > 0.0);
         ways.fold([0.0; 3], |s, w| add(&s, &unit(&w)))
     };
     let [u, v] = [sum(0), sum(1)];
+    if norm(&u) < 1e-9 || norm(&v) < 1e-9 {
+        return false;
+    }
     // Each direction is square to the other steps.
     let square = |a: &P, b: &P| {
         let b = unit(b);
         sub(a, &scale(&b, &dot(a, &b)))
     };
-    if norm(&u) < 1e-9 || norm(&v) < 1e-9 {
-        return false;
-    }
     let (a, b) = (square(&u, &v), square(&v, &u));
     if norm(&a) < 1e-9 || norm(&b) < 1e-9 {
         return false;
     }
-    let size = |k: usize| cells.iter().map(|c| norm(&c.ways[k])).sum::<f64>();
-    let (a, b) = (scale(&unit(&a), &size(0)), scale(&unit(&b), &size(1)));
-    cells.iter().all(|c| {
-        let least = |s: &[P], w: &P| s.iter().map(|p| dot(p, w)).fold(f64::INFINITY, f64::min);
-        let most = |s: &[P], w: &P| s.iter().map(|p| dot(p, w).abs()).fold(0.0, f64::max);
-        let (p, q) = (least(&c.steps[0], &a), least(&c.steps[1], &b));
-        p > 0.0 && q > 0.0 && {
-            let skew = most(&c.steps[0], &b) + most(&c.steps[1], &a);
-            skew * skew < 3.99 * p * q
-        }
+    let (a, b) = (unit(&a), unit(&b));
+    cells.iter().zip(&sizes).all(|(c, size)| {
+        let steps = |k: usize, w: &P| -> [f64; 2] {
+            let along = c.steps[k].iter().map(|p| dot(p, w) / size[k]);
+            along.fold([f64::INFINITY, 0.0], |r, x| {
+                [r[0].min(x), r[1].max(x.abs())]
+            })
+        };
+        let (p, q) = (steps(0, &a)[0], steps(1, &b)[0]);
+        let skew = steps(0, &b)[1] + steps(1, &a)[1];
+        p > 0.0 && q > 0.0 && skew * skew < 3.99 * p * q
     })
 }
 
@@ -347,7 +360,7 @@ impl Tube {
             for i in u {
                 cells.extend(v.iter().map(|j| self.cell(level, i, *j)));
             }
-            return opens(&cells);
+            return opens(&cells, v.len());
         }
         let (a, b) = (self.cell(level, a[0], a[1]), self.cell(level, b[0], b[1]));
         a.apart(&b, clear)

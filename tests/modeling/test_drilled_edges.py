@@ -6,7 +6,7 @@ import torch
 
 import solidgrad as dc
 
-REFUSED = "walls of a solid cross|larger than the face|as large as a radius|too large|remove|tangent|coincident|almost meet|grazes|touch"
+REFUSED = "walls of a solid cross|larger than the face|uses up|as large as a radius|too large|remove|tangent|coincident|almost meet|grazes|touch"
 
 
 def plate(method, *, rounded=False, pick=False):

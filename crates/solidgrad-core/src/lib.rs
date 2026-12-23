@@ -20,4 +20,5 @@ pub use mass::MassProperties;
 pub use measured::Measured;
 pub use precision::{checked_f32_positions, MeshPrecisionError};
 pub use program::{NodeOp, Program, ProgramSpec};
+pub use solidgrad_kernel::{list_step, read_solid, Listed};
 pub use solve::{solve, Freedom, Solved};

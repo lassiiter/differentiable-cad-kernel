@@ -54,7 +54,7 @@ The work now is to build what is still refused, without ever adding a wrong answ
 ## 4. Progress gate
 
 Progress is measured on a fixed set of varied everyday parts, not on example
-families. The [gate](validation/README.md) has 151 of them. Large samples of real designs,
+families. The [gate](validation/README.md) has 187 of them. Large samples of real designs,
 drawn before the kernel runs on them, show how well it does on unseen parts. For every
 part, report one of:
 

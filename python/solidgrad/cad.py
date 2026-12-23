@@ -19,6 +19,7 @@ from .constraints import Arc, Constraints, Freedom, Line
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
 from .pick import Edge, EdgePick, Face, FacePick, _record
+from .step import StepPart
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
 
@@ -1027,6 +1028,8 @@ class Model:
         self._nodes: list[dict[str, Any]] = []
         self._constraints: list[Constraints] = []
         self._num_solved = 0
+        # The nodes that read a solid of a STEP file.
+        self._read: dict[tuple[int, str], int] = {}
 
     def param(
         self,
@@ -1054,6 +1057,23 @@ class Model:
         idx = len(self._nodes)
         self._nodes.append(node)
         return SolidRef(self, idx)
+
+    def add(self, part: StepPart) -> SolidRef:
+        """A solid of a STEP file, which `read_step` found, where the file has it."""
+        key = (part.entity, part._text)
+        if key not in self._read:
+            self._read[key] = self._add_node(
+                {"op": "step", "text": part._text, "solid": part.entity, "units": part._units}
+            ).node_id
+        return self._add_node(
+            {
+                "op": "place",
+                "target": self._read[key],
+                "turn": part._turn,
+                "scale": part._scale,
+                "shift": part._shift,
+            }
+        )
 
     def cube(
         self,

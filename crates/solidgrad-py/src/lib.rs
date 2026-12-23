@@ -1,9 +1,11 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
+use solidgrad_core::{list_step, read_solid, Listed};
 use solidgrad_core::{Capture, CoreError, Measured, Program, ShapeChange, TopoSig, INTEGRALS};
 
 create_exception!(_solidgrad, SolidGradError, PyException);
@@ -604,6 +606,35 @@ impl PyProgram {
 
 mod mesh_frame;
 
+/// Name, solid, units, turn, scale and shift of one use of a solid.
+type StepUse = (String, u64, Option<u64>, [[f64; 3]; 3], f64, [f64; 3]);
+
+/// The uses of solids in a STEP file, and a text with each solid alone.
+#[pyfunction]
+fn _list_step(py: Python<'_>, data: &[u8]) -> PyResult<(Vec<StepUse>, HashMap<u64, String>)> {
+    let text = String::from_utf8_lossy(data);
+    let found = py
+        .allow_threads(|| list_step(&text))
+        .map_err(|e| CadBuildError::new_err(e.to_string()))?;
+    let mut texts = HashMap::new();
+    let used = |l: Listed| {
+        texts.entry(l.solid).or_insert_with(|| l.text.to_string());
+        let p = l.place.value();
+        (l.name, l.solid, l.units, p.turn, p.scale, p.shift)
+    };
+    let uses = found.into_iter().map(used).collect();
+    Ok((uses, texts))
+}
+
+/// Why a solid of a STEP file cannot be read, if so.
+#[pyfunction]
+#[pyo3(signature = (text, solid, units))]
+fn _step_problem(py: Python<'_>, text: &str, solid: u64, units: Option<u64>) -> Option<String> {
+    py.allow_threads(|| read_solid(text, solid, units))
+        .err()
+        .map(|e| e.to_string())
+}
+
 #[pymodule]
 fn _solidgrad(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("SolidGradError", py.get_type::<SolidGradError>())?;
@@ -615,6 +646,8 @@ fn _solidgrad(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("CadBuildError", py.get_type::<CadBuildError>())?;
     m.add("DiffError", py.get_type::<DiffError>())?;
     m.add_function(wrap_pyfunction!(mesh_frame::_check_mesh_frame, m)?)?;
+    m.add_function(wrap_pyfunction!(_list_step, m)?)?;
+    m.add_function(wrap_pyfunction!(_step_problem, m)?)?;
     m.add_class::<PyTopoSig>()?;
     m.add_class::<PyCapture>()?;
     m.add_class::<PyProgram>()?;

@@ -949,6 +949,40 @@ impl Surface<f64> {
         self.freeform().map(|(_, tree)| tree.bounds())
     }
 
+    /// A box around what lies over these ranges of `u` and `v`.
+    pub(crate) fn room_over(&self, rect: [(f64, f64); 2]) -> Bounds {
+        if let Some((_, tree)) = self.freeform() {
+            return tree.bounds_over(rect);
+        }
+        const PARTS: usize = 8;
+        let step = rect.map(|(a, b)| (b - a) / PARTS as f64);
+        // An arc leaves its chord by no more than this.
+        let sag = |r: f64, turn: f64| r * (1.0 - (0.5 * turn).cos());
+        let round = !matches!(self.kind, Kind::Plane | Kind::Cylinder | Kind::Cone);
+        let mut out = Bounds::empty();
+        for i in 0..=PARTS {
+            for j in 0..=PARTS {
+                let [u, v] = [(0, i), (1, j)].map(|(k, n)| rect[k].0 + n as f64 * step[k]);
+                let p = self.point(u, v);
+                let w = sub(&p, &self.origin);
+                let rho = dot(&w, &self.x).hypot(dot(&w, &self.y));
+                let tube = if self.kind == Kind::Sphere {
+                    self.a
+                } else {
+                    self.b
+                };
+                let more = if round { sag(tube, step[1]) } else { 0.0 };
+                let bulge = if self.kind == Kind::Plane {
+                    0.0
+                } else {
+                    sag(rho + more, step[0])
+                };
+                out.include(&p, bulge + more);
+            }
+        }
+        out
+    }
+
     /// Gauss points that integrate this surface's moments in `v`.
     pub fn v_order(&self) -> usize {
         match self.kind {

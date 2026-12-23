@@ -114,3 +114,9 @@ class Program:
 def _check_mesh_frame(
     world: bytes, local: bytes, faces: bytes, axes: Sequence[Sequence[float]]
 ) -> int | None: ...
+def _list_step(
+    data: bytes,
+) -> tuple[
+    list[tuple[str, int, Optional[int], list[list[float]], float, list[float]]], dict[int, str]
+]: ...
+def _step_problem(text: str, solid: int, units: Optional[int]) -> Optional[str]: ...

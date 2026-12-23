@@ -208,6 +208,16 @@ def blend(part, size, at, compared):
     return Part(text, None)
 
 
+def beveled_in_turn(part, size, *groups):
+    """Every sharp edge beveled, where Open CASCADE takes the edges nearest to each
+    group of points in turn. The core bevels inside edges first, so that the others run
+    over the new faces. In one step Open CASCADE fits a patch at such corners instead."""
+    whole = part.round(size, compared=False)
+    for points in groups:
+        part = part.round(size, *points)
+    return Part(whole.text, part.shape)
+
+
 def nearest(shapes, p):
     spot = BRepBuilderAPI_MakeVertex(gp_Pnt(*(wrap(c).number for c in p))).Vertex()
     return min(shapes, key=lambda s: BRepExtrema_DistShapeShape(s, spot).Value())
@@ -643,6 +653,10 @@ OWN_CORNERS = {f"{k}, beveled" for k in ("inner corner", "outer corner", "pocket
 # How far Open CASCADE may be from a blend. `rolling_ball.py` checks the exceptions.
 FITTED = {"cross-drilled": 1e-3, "split shaft": 1e-4}
 CHAMFERS = {f"{k}, beveled": (v, lambda r, *a, make=m: make(Setback(r.text, r.number), *a)) for k, (v, m) in FILLETS.items()}
+CHAMFERS["split shaft, beveled"] = ([1, 8], lambda r, R: beveled_in_turn(
+    cyl(R, 30) - box(20, 20, 20).at(0, -10, 5), Setback(r.text, r.number),
+    [(0, 0, 5), (0, 0, 25)],
+    [(R, 0, z) for z in (0, 5, 25, 30)] + [p for y in (-R, R) for p in ((0, y, 15), (r / 2, y, 5 + r / 2), (r / 2, y, 25 - r / 2))]))
 STRETCHED = {
     "oval bar": ([5, 2], lambda r, a: cyl(r, 10).stretch(a, 1, 1.5)),
     "oval bar, cross hole": ([5, 1.5, 2], lambda r, a, q: cyl(r, 20).stretch(a, 1, 1) - bar(q, 40).at(-20, 1, 9)),

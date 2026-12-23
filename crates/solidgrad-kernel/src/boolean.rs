@@ -749,7 +749,8 @@ fn between_contacts(
                     }
                     let x = path.curve.eval(path.a, path.b, u)?;
                     let gap = s.project(&x.p).distance.abs();
-                    if gap <= last[i] && step > h {
+                    // Below the tolerance it says nothing, and is cut out above.
+                    if gap <= last[i] && step > h && last[i] > tol.on {
                         return Err(Error::Tangent { at: *p });
                     }
                     last[i] = gap;

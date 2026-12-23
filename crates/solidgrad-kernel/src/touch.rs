@@ -159,12 +159,12 @@ pub(crate) fn contact(
 ) -> Option<(Surface, Curve)> {
     let (x, g) = settle(a, b, *at, size)?;
     let way = cross(&g.normal, &g.across);
-    let beside = |h: f64| Some(settle(a, b, along(&x, h, &way), size)?.0);
-    let near = wall(
-        [x, beside(0.01 * size)?, beside(-0.01 * size)?],
-        &g.normal,
-        size,
-    )?;
+    // A contact can run along a small circle.
+    let around = |h: f64| {
+        let beside = |h: f64| Some(settle(a, b, along(&x, h * size, &way), size)?.0);
+        wall([x, beside(h)?, beside(-h)?], &g.normal, size)
+    };
+    let near = around(1e-2).or_else(|| around(1e-3))?;
     // Look further away for the exact shape.
     let far = |k: f64| Some(settle(a, b, near.stroll(&x, k, 0.3 * size), size)?.0);
     let wall = wall([x, far(1.0)?, far(-1.0)?], &g.normal, size)?;

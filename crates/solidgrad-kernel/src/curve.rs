@@ -77,7 +77,14 @@ pub fn settle(a: &Surface, b: &Surface, mut x: P, through: &P, dir: &P) -> Optio
         let step = solve3(&[pa.normal, pb.normal, *dir], rhs)?;
         x = add(&x, &step);
         let len = norm(&step);
-        if len <= 1e-15 * scale || (len <= 1e-12 * scale && len >= 0.5 * last) {
+        if len <= 1e-15 * scale {
+            return Some(x);
+        }
+        // Rounding keeps the steps from shrinking. Where the surfaces cross at a
+        // small angle it moves the point further, along both of them.
+        let still = pa.distance.abs().max(pb.distance.abs()) <= 2e-15 * scale;
+        let sine = || norm(&cross(&pa.normal, &pb.normal));
+        if len >= 0.5 * last && (len <= 1e-12 * scale || still && sine() > 1e-6) {
             return Some(x);
         }
         last = len;

@@ -175,6 +175,22 @@ fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junc
     }))
 }
 
+/// Whether a ball is beside the tip of `a`, where that stands on `b` and all else
+/// of `a` near it lies to one side of `b`.
+fn on_tip(a: &Surface, b: &Surface, c: &P, r: f64, size: f64) -> bool {
+    a.points().iter().any(|(tip, wide)| {
+        let far = dist(c, tip) + r;
+        if far > 1e-3 * size {
+            return false;
+        }
+        let foot = b.project(tip);
+        // How far the axis stays from lying along `b`, less how wide the tip opens.
+        let room = dot(&foot.normal, &a.z).abs() - wide;
+        foot.distance.abs() <= fit::now() * size
+            && room > 1e-3 + b.normal_change(tip, far) + a.pole().map_or(0.0, |_| far / a.b)
+    })
+}
+
 /// The part of the line through `p` along `way` that lies in a box.
 fn clip(bounds: &Bounds, p: &P, way: &P) -> Option<(f64, f64)> {
     let mut span = (f64::NEG_INFINITY, f64::INFINITY);
@@ -524,6 +540,9 @@ pub fn intersect_where(
                         continue;
                     }
                 }
+            }
+            if on_tip(a, b, &c, r, size) || on_tip(b, a, &c, r, size) {
+                continue;
             }
             if matters(&c, r)? != Near::More {
                 continue;

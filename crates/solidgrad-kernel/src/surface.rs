@@ -876,6 +876,18 @@ impl Surface<f64> {
         self.span.map_or((0.0, TAU), |s| (s.lo, s.hi))
     }
 
+    /// Where the surface runs to a point on its axis, with the sine of the angle
+    /// between the axis and the surface there.
+    pub(crate) fn points(&self) -> Vec<(P, f64)> {
+        if let Some(pole) = self.pole() {
+            return [-pole, pole]
+                .map(|v| (self.point(0.0, v), pole.sin()))
+                .to_vec();
+        }
+        let tip = self.tip().map(|v| (self.point(0.0, v), self.b.sin().abs()));
+        tip.into_iter().collect()
+    }
+
     /// The `v` of the tip, if the surface runs to a point and ends there.
     pub fn tip(&self) -> Option<f64> {
         let cone = self.kind == Kind::Cone && self.b != 0.0;

@@ -2243,3 +2243,367 @@ fn blends_do_not_cover_other_parts() {
         );
     }
 }
+
+/// A solid of height `h` from `z` up, over sides given as a start and, for an arc,
+/// its centre and whether it turns left.
+type Drawn = (f64, f64, Option<(f64, f64, bool)>);
+fn drawn(name: &str, sides: &[Drawn], z: f64, h: f64) -> Result<Solid> {
+    drawn_within(5e-6, name, sides, z, h)
+}
+
+/// The same with corners and centres moved by no more than `within`.
+fn drawn_within(within: f64, name: &str, sides: &[Drawn], z: f64, h: f64) -> Result<Solid> {
+    let side = |&(x, y, arc): &Drawn| Side {
+        start: [x, y].map(Var::from),
+        arc: arc.map(|(cx, cy, left)| ([cx, cy].map(Var::from), left)),
+    };
+    let frame = Frame {
+        origin: [0.0, 0.0, z].map(Var::from),
+        ..Frame::ground()
+    };
+    let ring = sides.iter().map(side).collect();
+    let profile = align(&[vec![ring]], within).remove(0);
+    extrude(name, &frame, &profile, &[0.0, 0.0, h].map(Var::from))
+}
+
+/// Union, difference and intersection of two solids share out the same volume.
+fn shares_out(a: &Solid, b: &Solid, common: f64, tol: f64) {
+    let volume = |op| boolean(a, b, op).unwrap().measure().unwrap().volume.value;
+    let [va, vb] = [a, b].map(|s| s.measure().unwrap().volume.value);
+    close(volume(Op::Intersection), common, tol, "common");
+    close(volume(Op::Union), va + vb - common, tol, "union");
+    close(volume(Op::Difference), va - common, tol, "difference");
+}
+
+/// Two sides that should be tangent to an arc's ends can cross it again right
+/// beside the corner. What lies between the crossings is rounding.
+#[test]
+fn a_sketch_corner_can_cross_twice() {
+    let r = 15.0;
+    let bar = drawn(
+        "bar",
+        &[
+            (20.0, 0.0, None),
+            (20.0, r, None),
+            (0.0, r, Some((0.0, 0.0, true))),
+            (-r, 0.0, None),
+        ],
+        0.0,
+        10.0,
+    );
+    let bar = bar.unwrap();
+    let whole = 10.0 * (20.0 * r + 0.25 * PI * r * r);
+    for d in [0.05, 0.005, 0.0014, 1e-5] {
+        for (z, h) in [(-1.0, 12.0), (0.0, 10.0), (3.0, 12.0)] {
+            // The arc bulges out of the bar, and out of the square around it.
+            let corner = [
+                (-r, 0.0, Some((-d, d, false))),
+                (0.0, r, None),
+                (-r, r, None),
+            ];
+            let cut = with_fit(5e-6, || {
+                boolean(&bar, &drawn("tool", &corner, z, h)?, Op::Difference)
+            });
+            let volume = cut.unwrap().measure().unwrap().volume.value;
+            close(volume, whole, 1e-9, "bar");
+        }
+    }
+}
+
+/// A slab hugs a rod with an arc of almost the same size. At the edge where both
+/// start, the slab's flat side touches the rod while its arc leaves at an angle.
+#[test]
+fn a_slab_can_hug_a_rod() {
+    let r = 20.0;
+    for (cx, cy) in [(7e-4, 4e-4), (3e-3, 1.6e-3), (1.5e-2, 8e-3)] {
+        let q = f64::hypot(r + cx, cy);
+        let (y, x) = (-0.25, cx + (q * q - (0.25 + cy) * (0.25 + cy)).sqrt());
+        let sides = [
+            (-r, -26.0, None),
+            (x, -26.0, None),
+            (x, y, Some((cx, cy, false))),
+            (-r, 0.0, None),
+        ];
+        let rod = cylinder("rod", r.into(), 33.0.into()).unwrap();
+        // Between the two crossings the slab's arc runs inside the rod.
+        let apart = f64::hypot(cx, cy);
+        let height = |r: f64, q: f64| (apart * apart + r * r - q * q) / (2.0 * apart);
+        let chord = (r * r - height(r, q).powi(2)).sqrt();
+        // The area between two arcs over that chord, summed across it.
+        let n = 2000;
+        let gap = |i: usize| {
+            let (sin, cos) = (PI * (i as f64 + 0.5) / n as f64).sin_cos();
+            let s = chord * cos;
+            let bulge = |r: f64| (r * r - s * s).sqrt();
+            // Both measured from the rod's centre.
+            (bulge(r) - (apart + bulge(q)))
+                .abs()
+                .min((bulge(r) - (bulge(q) - apart)).abs())
+                * chord
+                * sin
+        };
+        let area = (0..n).map(gap).sum::<f64>() * PI / n as f64;
+        for (z, h) in [(0.0, 33.0), (5.0, 20.0)] {
+            let slab = drawn("slab", &sides, z, h).unwrap();
+            shares_out(&rod, &slab, area * h, 1e-7);
+        }
+    }
+}
+
+/// Two arcs of one size, a hair apart, cross at one edge and again far from it.
+#[test]
+fn equal_arcs_cross_again_on_the_far_side() {
+    let r = 9.0;
+    for (cx, cy) in [(-3e-5, 1.2e-4), (-3e-4, 1.2e-3)] {
+        // The second circle passes through the leftmost point of the first.
+        let q = f64::hypot(r + cx, cy);
+        let sides = [
+            (-r, 0.0, None),
+            (-r, -12.0, None),
+            (cx + q, -12.0, None),
+            (cx + q, cy, Some((cx, cy, true))),
+        ];
+        let rod = cylinder("rod", r.into(), 7.0.into()).unwrap();
+        let slab = drawn("slab", &sides, 0.0, 7.0).unwrap();
+        let both = boolean(&rod, &slab, Op::Union).unwrap();
+        let common = boolean(&rod, &slab, Op::Intersection).unwrap();
+        let [a, b, both, common] =
+            [&rod, &slab, &both, &common].map(|s| s.measure().unwrap().volume.value);
+        close(both + common, a + b, 1e-10, "shared out");
+        assert!(both > a.max(b));
+    }
+}
+
+/// Two planes a tiny angle apart cross in a line. A first cut
+/// leaves an edge on a part of it, and the next one needs another part.
+#[test]
+fn one_flat_crossing_serves_two_cuts() {
+    for slope in [5e-6, 2e-5, 1e-4] {
+        let mut part = block("part", [v3(10.0), v3(20.0), v3(4.0)]).unwrap();
+        let mut left = 800.0;
+        for (name, y, wide) in [("a", 10.0, 4.0), ("b", -1.0, 1.4), ("c", 1.0, 3.0)] {
+            let tool = block(name, [v3(40.0), v3(wide), v3(5.0)]).unwrap();
+            let shift = [-20.0, y, 0.0].map(Var::from);
+            let tool = tool.moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+            let shift = [5.0, 0.0, 4.0].map(Var::from);
+            let tool = tool.moved([0.0, 1.0, 0.0], slope.into(), shift);
+            part = boolean(&part, &tool, Op::Difference).unwrap();
+            left -= 12.5 * slope.tan() * (y + wide - y.max(0.0));
+            let volume = part.measure().unwrap().volume.value;
+            close(volume, left, 1e-11, "cuts");
+        }
+    }
+}
+
+/// The upright edge of a block touches a rod, or stands beside it or in it by a hair.
+#[test]
+fn an_edge_can_pass_just_beside_a_rod() {
+    let r = 25.0;
+    for gap in [1e-10, 3e-9, 3e-8, 2e-7, 3e-7, 6e-7] {
+        for q in [r + gap, r - gap] {
+            let rod = cylinder("rod", r.into(), 31.5.into()).unwrap();
+            let (sin, cos) = 0.7_f64.sin_cos();
+            let (x, y) = (q * cos, q * sin);
+            let corners = [(x, y), (x + 9.0, y), (x + 9.0, y + 14.0), (x, y + 14.0)];
+            let block = drawn("block", &corners.map(|(x, y)| (x, y, None)), 0.0, 31.5);
+            let block = block.unwrap();
+            // Too fine to take the two as touching where they do not.
+            let both = with_fit(1.5e-9, || boolean(&rod, &block, Op::Union)).unwrap();
+            let volume = both.measure().unwrap().volume.value;
+            let want = (PI * r * r + 9.0 * 14.0) * 31.5;
+            close(volume, want, 1e-9, "both");
+        }
+    }
+}
+
+/// Two walls cross at such a small angle that they are the same but for a hair.
+/// Taken as drawn, one is behind the other up to the crossing and before it after.
+#[test]
+fn walls_can_cross_at_a_tiny_angle() {
+    let straight = |c: [(f64, f64); 4]| c.map(|(x, y)| (x, y, None));
+    for slope in [5e-7, -5e-7, 3e-6, 1e-4] {
+        let base = straight([(0.0, 0.0), (40.0, 0.0), (40.0, 20.0), (0.0, 20.0)]);
+        let base = drawn("base", &base, 0.0, 10.0).unwrap();
+        let y = |x: f64| 20.0 + slope * (x - 20.0);
+        let top = straight([(5.0, y(5.0)), (35.0, y(35.0)), (35.0, 30.0), (5.0, 30.0)]);
+        let top = drawn("top", &top, 2.0, 6.0).unwrap();
+        // The wedge that is empty between the two, or shared by them.
+        let wedge = 6.0 * 0.5 * 15.0 * 15.0 * f64::abs(slope);
+        for (op, want) in [
+            (Op::Union, 8000.0 + 1800.0 - wedge),
+            (Op::Difference, 8000.0 - wedge),
+        ] {
+            let made = with_fit(1.5e-9, || boolean(&base, &top, op)).unwrap();
+            close(made.measure().unwrap().volume.value, want, 1e-12, "walls");
+        }
+    }
+}
+
+/// At a still smaller angle rounding hides where two walls cross. The part is right
+/// or refused, and the search for their line always ends.
+#[test]
+fn the_search_for_a_hidden_crossing_ends() {
+    let mut built = 0;
+    for k in 0..60 {
+        let slope = 10_f64.powf(-9.0 + 0.05 * k as f64);
+        let (sin, cos) = (0.3 + 0.1 * k as f64).sin_cos();
+        let turn = |(x, y): (f64, f64)| (x * cos - y * sin, x * sin + y * cos, None);
+        let y = |x: f64| 20.0 + slope * (x - 20.0);
+        let base = [(0.0, 0.0), (40.0, 0.0), (40.0, 20.0), (0.0, 20.0)].map(turn);
+        let top = [(5.0, y(5.0)), (35.0, y(35.0)), (35.0, 30.0), (5.0, 30.0)].map(turn);
+        let base = drawn("base", &base, 0.0, 10.0).unwrap();
+        let top = drawn("top", &top, 2.0, 6.0).unwrap();
+        for limit in [1.5e-9, 5e-6] {
+            if let Ok(both) = with_fit(limit, || boolean(&base, &top, Op::Union)) {
+                let volume = both.measure().unwrap().volume.value;
+                close(volume, 9800.0, 1e-6, "walls");
+                built += 1;
+            }
+        }
+    }
+    assert!(built >= 60, "{built} of 120 built");
+}
+
+/// Two cuts leave a block a wall as wide as a hair, between two arcs. The foot
+/// below it ends in one arc of almost the same size. Where that touches the wall,
+/// the strip of floor between the two is too narrow to be a face.
+#[test]
+fn a_strip_too_narrow_for_a_face_is_left_out() {
+    let (r, x) = (2.0, 1.5);
+    for (a, off) in [
+        (0.0015, 5e-6),
+        (0.0029, 1.2e-5),
+        (0.0061, 6e-5),
+        (0.0077, 9e-6),
+    ] {
+        let y = a + (r * r + a * a - (x - r) * (x - r)).sqrt();
+        // Through the same far points, and past the wall by a hair.
+        let c = (x * x + y * y) / (2.0 * x) - off;
+        let cut = |name: &str, up: f64| {
+            let sides = [
+                (6.0, up * 3.0, None),
+                (x, up * y, Some((r, up * a, up > 0.0))),
+                (0.0, 0.0, None),
+                (0.0, up * 3.0, None),
+            ];
+            drawn(name, &sides, 0.0, 8.0)
+        };
+        let corners = [(0.0, -3.0), (9.0, -3.0), (9.0, 3.0), (0.0, 3.0)];
+        let block = || drawn("block", &corners.map(|(x, y)| (x, y, None)), 0.0, 8.0);
+        let sides = [
+            (6.0, -3.0, None),
+            (6.0, 3.0, None),
+            (x, y, Some((c, 0.0, true))),
+            (x, -y, None),
+        ];
+        let foot = || drawn("foot", &sides, -5.0, 5.0);
+        let made = with_fit(5e-6, || {
+            let one = boolean(&block()?, &cut("a", 1.0)?, Op::Difference)?;
+            let both = boolean(&one, &foot()?, Op::Union)?;
+            boolean(&both, &cut("b", -1.0)?, Op::Difference)
+        });
+        let volume = |s: Solid| s.measure().unwrap().volume.value;
+        let loose = |f: &dyn Fn() -> Result<Solid>| volume(with_fit(5e-6, f).unwrap());
+        let half = |up: f64| loose(&|| boolean(&block()?, &cut("a", up)?, Op::Difference));
+        let exact = half(1.0) + half(-1.0) - loose(&block) + loose(&foot);
+        close(volume(made.unwrap()), exact, 1e-6, "block on its foot");
+    }
+}
+
+/// A short chord and the shallow arc over it enclose next to nothing. Their two corners
+/// are the only places where they meet, though rounding puts the crossings beside them.
+#[test]
+fn a_thin_cap_stays_thin() {
+    for (k, turn) in (0..40).map(|k| (k, 0.7 * k as f64)) {
+        let (r, thick) = (60.0, 1e-6 * 1.4_f64.powi(k % 14));
+        let half = (1.0_f64 - thick / r).acos();
+        let at = |a: f64| (r * (turn + a).cos(), r * (turn + a).sin());
+        let ((ax, ay), (bx, by)) = (at(-half), at(half));
+        // Six digits after the point, as in a file.
+        let six = |x: f64| (x * 1e9).round() / 1e9;
+        let sides = [
+            (six(ax), six(ay), Some((0.0, 0.0, true))),
+            (six(bx), six(by), None),
+        ];
+        let Ok(part) = with_fit(5e-6, || drawn_within(0.0, "cap", &sides, 0.0, 90.0)) else {
+            continue;
+        };
+        let area = r * r * (half - half.sin() * half.cos());
+        let volume = part.measure().unwrap().volume.value;
+        assert!(
+            (volume / 90.0 - area).abs() < 1e-6,
+            "{volume} for {}",
+            90.0 * area
+        );
+    }
+}
+
+/// A disc sits in the rounded inner corner of a plate, both drawn with almost the same
+/// circle. Their edges run side by side for a while before they part, and next to the
+/// corners the two walls cross without ever being further apart than the tolerance.
+#[test]
+fn a_disc_fits_into_a_rounded_corner() {
+    for (r, h, share, z) in [
+        (9.6, 5.6e-4, 2.0, 7.2),
+        (4.0, 3.6e-4, 1.5, 7.2),
+        (6.0, 1.45e-4, 2.0, 6.0),
+        (9.6, 1e-3, 2.0, 6.0),
+        (4.0, 8e-4, 1.5, 6.0),
+    ] {
+        let e = share * h;
+        let sides = [
+            (0.0, r, Some((h, h, false))),
+            (r, 0.0, None),
+            (40.0, 0.0, None),
+            (40.0, 40.0, None),
+            (0.0, 40.0, None),
+        ];
+        let made = with_fit(5e-6, || {
+            let plate = drawn("plate", &sides, 0.0, z)?;
+            let disc = drawn("disc", &[(r, e, Some((e, e, true)))], 0.0, 6.0)?;
+            boolean(&plate, &disc, Op::Union)
+        });
+        // Look from the corner of the square: how far out both circles are.
+        let n = 20000;
+        let step = 0.5 * PI / n as f64;
+        let (mut corner, mut shared) = (0.0, 0.0);
+        for i in 0..n {
+            let (sin, cos) = ((i as f64 + 0.5) * step).sin_cos();
+            let out = |c: f64, q: f64| {
+                let b = c * (sin + cos);
+                b + (b * b - 2.0 * c * c + q * q).sqrt()
+            };
+            let (a, b) = (out(h, f64::hypot(h, r - h)), out(e, r - e));
+            corner += 0.5 * a * a * step;
+            shared += (0.5 * (b * b - a * a)).max(0.0) * step;
+        }
+        let exact = (1600.0 - corner) * z + 6.0 * (PI * (r - e).powi(2) - shared);
+        let volume = made.unwrap().measure().unwrap().volume.value;
+        close(volume, exact, 1e-7, "disc in a corner");
+    }
+}
+
+/// Two rods stand on the two sides of one plane. The outline of the second touches
+/// that of the first from inside at the top and the bottom.
+#[test]
+fn outlines_can_touch_at_two_corners() {
+    let r = 16.0;
+    for off in [1e-3, 0.1] {
+        let x = 12.0;
+        // Two arcs with their centres at a distance `off` to either side.
+        let q = r - off;
+        let y = off + (q * q - x * x).sqrt();
+        let sides = [
+            (-x, -y, Some((0.0, -off, true))),
+            (x, -y, None),
+            (x, y, Some((0.0, off, true))),
+            (-x, y, None),
+        ];
+        let rod = drawn("rod", &[(r, 0.0, Some((0.0, 0.0, true)))], 0.0, 30.0).unwrap();
+        let lens = drawn("lens", &sides, -40.0, 40.0).unwrap();
+        let both = boolean(&rod, &lens, Op::Union).unwrap();
+        let [a, b, both] = [&rod, &lens, &both].map(|s| s.measure().unwrap().volume.value);
+        close(both, a + b, 1e-12, "both rods");
+        close(a, 30.0 * PI * r * r, 1e-12, "first rod");
+    }
+}

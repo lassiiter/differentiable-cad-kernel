@@ -390,8 +390,11 @@ with the same numbers when nothing is kept.
 The rates where faces line up (above) add to these times: 24 s instead of 19 s for all 1,500
 designs with gradients on four cores, and 3 s for the slowest part that builds.
 
-The tests are `holes_can_be_cut_one_by_one`, `blocks_that_just_miss_stay_apart` and
-`numbers_do_not_depend_on_how_close_a_cut_is`.
+A union of touching rods could lose one of them, because two edges that meet in one point were
+taken for the same edge. They are now compared in three points.
+
+The tests are `holes_can_be_cut_one_by_one`, `blocks_that_just_miss_stay_apart`,
+`numbers_do_not_depend_on_how_close_a_cut_is` and `touching_rods_are_all_kept`.
 
 ## Results: retiring the old core
 

@@ -1700,7 +1700,8 @@ fn piece(
     // by whichever surfaces through it cross most squarely. An edge that already lies
     // between these two keeps its definition, because they can be tangent elsewhere on it.
     let between = [a.surface, b.surface];
-    let known = between.iter().all(|s| edge.between.contains(s));
+    let known = between.iter().all(|s| edge.between.contains(s))
+        && edge.on.iter().any(|s| !between.contains(s));
     edge.between = between;
     let normal = |s: usize| out.surfaces[s].shape.project(p).normal;
     let sine = |on: [usize; 2]| norm(&cross(&normal(on[0]), &normal(on[1])));

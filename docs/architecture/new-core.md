@@ -501,11 +501,11 @@ up to 5e-6 allowed. "Before" is `main` without the changes above.
 | --- | --- | --- |
 | Fusion 360 | 979 of 1,000 | 998 of 1,000 |
 | Fusion 360, complex | 452 of 500 | 488 of 500 |
-| WHUCAD | 825 of 1,000 | 876 of 1,000 |
+| WHUCAD | 825 of 1,000 | 878 of 1,000 |
 | DeepCAD, random | 995 of 1,000 | 995 of 1,000 |
 | DeepCAD, complex | 975 of 1,000 | 984 of 1,000 |
 
-None that built before is lost. Of the 4,341 that build, 4,337 have the earlier volume or match
+None that built before is lost. Of the 4,343 that build, 4,339 have the earlier volume or match
 Open CASCADE or NVIDIA's kernel to 1e-6. The other four:
 
 - Fusion 01009814 is 3.4e-6 from Open CASCADE, within the doubt of a check with rays.
@@ -523,7 +523,8 @@ The tests are `arcs_that_pass_their_axis_turn_right`, `arcs_that_end_on_their_ax
 `pointed_balls_are_written_with_their_poles`, `a_ball_can_be_drawn_on_either_side_of_its_axis`,
 `a_rod_can_touch_a_slightly_larger_one_inside`, `thin_crescents_are_faces`,
 `a_very_slight_slope_can_be_cut`, `a_tip_can_stand_on_a_face`,
-`a_disc_can_touch_the_start_of_a_rounded_rim`, `a_face_can_touch_along_a_small_circle` and the
+`a_disc_can_touch_the_start_of_a_rounded_rim`,
+`an_edge_rounds_beside_a_pocket_that_touches_the_floor`, `a_face_can_touch_along_a_small_circle` and the
 pointed balls in `tests/mesh.rs`.
 
 ## Results: retiring the old core

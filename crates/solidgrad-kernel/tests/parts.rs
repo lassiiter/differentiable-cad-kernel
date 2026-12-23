@@ -1994,3 +1994,42 @@ fn a_face_can_touch_along_a_small_circle() {
     let volume = both.measure().unwrap().volume.value;
     close(volume, alone + 19200.0, 1e-12, "lid");
 }
+
+/// A tilted pocket that touches the floor of its block with one corner, and then a rounded
+/// edge far from it. A pocket that breaks through the floor can be rounded as well.
+#[test]
+fn an_edge_rounds_beside_a_pocket_that_touches_the_floor() {
+    let whole = block("block", [v3(20.0), v3(16.0), v3(12.0)]).unwrap();
+    let pocket = |deeper: f64| {
+        let tool = block("pocket", [v3(6.0), v3(5.0), v3(4.0)]).unwrap();
+        // Turned about a slanted axis so that only one corner is lowest.
+        let still = [0.0, 0.0, 0.0].map(Var::from);
+        let tool = tool.moved([0.6, -0.8, 0.0], 0.1.into(), still);
+        let low = tool.vertices.iter().map(|v| v.p[2]);
+        let low = low.fold(f64::INFINITY, f64::min);
+        tool.moved(
+            [0.0, 0.0, 1.0],
+            0.0.into(),
+            [v3(7.0), v3(6.0), v3(-low - deeper)],
+        )
+    };
+    let rounded = |part: &Solid| {
+        let edge = part.edge_near(&[20.0, 16.0, 6.0]).unwrap();
+        let part = part.blended("rim", &[edge], &Shape::Round(v3(2.0)));
+        part.unwrap().measure().unwrap().volume.value
+    };
+    let removed = 12.0 * 4.0 * (1.0 - PI / 4.0);
+    for deeper in [0.0, 0.3] {
+        let part = boolean(&whole, &pocket(deeper), Op::Difference).unwrap();
+        let before = part.measure().unwrap().volume.value;
+        if deeper == 0.0 {
+            close(
+                before,
+                3840.0 - 120.0,
+                1e-12,
+                "a pocket that touches the floor",
+            );
+        }
+        close(rounded(&part), before - removed, 1e-12, "rounded");
+    }
+}

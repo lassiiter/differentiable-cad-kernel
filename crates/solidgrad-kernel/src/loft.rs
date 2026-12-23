@@ -313,6 +313,11 @@ impl Solid {
                         }
                         shared = near || flat;
                     }
+                    for v in e.ends.into_iter().flatten() {
+                        shared = shared
+                            || (dist(&self.vertices[v].p, &hit.at.p) < tol.on
+                                && self.stays_beside(v, s, tol)?);
+                    }
                     if !shared && self.place_on_face(i, &hit.at.p, tol)? != Place::Outside {
                         return Err(Error::InvalidInput("the walls of a solid cross"));
                     }
@@ -320,5 +325,33 @@ impl Solid {
             }
         }
         Ok(())
+    }
+
+    /// Whether all the edges at a vertex on `s` leave it to the same side, so that the
+    /// corner only touches `s`.
+    fn stays_beside(&self, vertex: usize, s: &Surface<f64>, tol: Tolerance) -> Result<bool> {
+        let (mut above, mut below) = (false, false);
+        for e in &self.edges {
+            for (k, v) in e.ends.into_iter().flatten().enumerate() {
+                if v != vertex {
+                    continue;
+                }
+                let (start, end) = ([e.range.0, e.range.1][k], [e.range.1, e.range.0][k]);
+                let mut side = 0.0;
+                for part in [0.02, 0.1, 0.3, 0.6] {
+                    let p = self.sample(e, start + part * (end - start))?.p;
+                    side = s.project(&p).distance;
+                    if side.abs() > tol.clear {
+                        break;
+                    }
+                }
+                if side.abs() <= tol.clear {
+                    return Ok(false);
+                }
+                above |= side > 0.0;
+                below |= side < 0.0;
+            }
+        }
+        Ok(above != below)
     }
 }

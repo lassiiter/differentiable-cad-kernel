@@ -331,7 +331,7 @@ impl Solid {
                 .for_each(|c| beside[c.edge].push(i));
         }
         let all = self.edges.iter().zip(beside).enumerate();
-        all.filter(|(_, (e, _))| e.on != e.between)
+        all.filter(|(_, (e, _))| e.has_helper())
             .map(|(i, (_, f))| (i, [f[0], f[1]]))
             .collect()
     }

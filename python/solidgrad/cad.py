@@ -742,6 +742,13 @@ class Sketch2D:
         we, he = as_expr(w, owner=self._model), as_expr(h, owner=self._model)
         return self.move_to(x, y).line_to(x + we, y).line_to(x + we, y + he).line_to(x, y + he).close()
 
+    def circle(self, cx: ScalarLike, cy: ScalarLike, r: ScalarLike) -> "Sketch2D":
+        """Set the outer contour to a circle."""
+        x, y = as_expr(cx, owner=self._model), as_expr(cy, owner=self._model)
+        re = as_expr(r, owner=self._model)
+        start = self.move_to(x + re, y)
+        return start.arc_to(x - re, y, center=(x, y)).arc_to(x + re, y, center=(x, y))
+
     def rounded_rect(
         self,
         x0: ScalarLike,
@@ -817,6 +824,16 @@ class Sketch2D:
         self._holes.append({"segments": [side.to_dict() for side in sides]})
         return self
 
+    def _profile(self) -> dict[str, Any]:
+        """The outer loop in its plane, as a program stores it."""
+        return _profile_dict(
+            owner=self._model,
+            origin=self._origin,
+            x_dir=self._x_dir,
+            y_dir=self._y_dir,
+            segments=self._segments,
+        )
+
     def extrude(self, depth_or_dir: ScalarLike | Sequence[ScalarLike]) -> SolidRef:
         """Extrude this 2D sketch (including arcs and holes).
 
@@ -833,13 +850,7 @@ class Sketch2D:
             direction = (nx * d, ny * d, nz * d)
         node: dict[str, Any] = {
             "op": "extrude",
-            "profile": _profile_dict(
-                owner=self._model,
-                origin=self._origin,
-                x_dir=self._x_dir,
-                y_dir=self._y_dir,
-                segments=self._segments,
-            ),
+            "profile": self._profile(),
             "direction": _vec3_dict(direction, owner=self._model),
         }
         if self._holes:
@@ -859,13 +870,7 @@ class Sketch2D:
         return self._model._add_node(
             {
                 "op": "revolve",
-                "profile": _profile_dict(
-                    owner=self._model,
-                    origin=self._origin,
-                    x_dir=self._x_dir,
-                    y_dir=self._y_dir,
-                    segments=self._segments,
-                ),
+                "profile": self._profile(),
                 "axis_origin": _vec3_dict(
                     axis_origin if axis_origin is not None else self._origin, owner=self._model
                 ),
@@ -1415,22 +1420,40 @@ class Model:
 
     def loft(
         self,
-        profiles: Sequence[dict[str, Any]],
+        profiles: Sequence["Sketch2D | dict[str, Any]"],
         *,
         closed: bool = False,
+        smooth: bool = False,
     ) -> SolidRef:
-        """Ruled loft across a sequence of `{"points": [...], "origin": ..., "x_dir": ..., "y_dir": ...}` profiles."""
-        encoded = [
-            _profile_dict(
-                p["points"],
-                owner=self,
-                origin=p.get("origin", (0.0, 0.0, 0.0)),
-                x_dir=p.get("x_dir", (1.0, 0.0, 0.0)),
-                y_dir=p.get("y_dir", (0.0, 1.0, 0.0)),
+        """Join sections, each a sketch or `{"points": [...], "origin": ..., "x_dir": ..., "y_dir": ...}`.
+
+        Each side of a section runs to the side with the same number in the next one, so
+        all need equally many. A circle or one closed smooth curve goes with any number.
+        The walls are straight from section to section, or with `smooth` one curved wall
+        through all of them. A `closed` loft returns to its first section.
+        """
+        encoded = []
+        for p in profiles:
+            if isinstance(p, Sketch2D):
+                if p._model is not self:
+                    raise ValueError("Cannot combine sketches of different Model instances")
+                if p._holes:
+                    raise ValueError("loft does not support interior sketch holes")
+                encoded.append(p._profile())
+                continue
+            encoded.append(
+                _profile_dict(
+                    p["points"],
+                    owner=self,
+                    origin=p.get("origin", (0.0, 0.0, 0.0)),
+                    x_dir=p.get("x_dir", (1.0, 0.0, 0.0)),
+                    y_dir=p.get("y_dir", (0.0, 1.0, 0.0)),
+                )
             )
-            for p in profiles
-        ]
-        return self._add_node({"op": "loft", "profiles": encoded, "closed": bool(closed)})
+        node: dict[str, Any] = {"op": "loft", "profiles": encoded, "closed": bool(closed)}
+        if smooth:
+            node["smooth"] = True
+        return self._add_node(node)
 
     def path(self, start: Sequence[ScalarLike] = (0.0, 0.0, 0.0)) -> SweepPath:
         """Start a path in space for `Sketch2D.sweep`."""

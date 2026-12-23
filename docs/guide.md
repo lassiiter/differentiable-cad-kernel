@@ -50,6 +50,31 @@ belt.freedom(sizes)                              # what the constraints leave op
 
 The [design note](decisions/0004-sketch-constraints.md) explains the method and its limits.
 
+## Draw curves and loft between sections
+
+A sketch side can be a line, an arc, a Bézier curve or a smooth curve through points. A loft joins
+two or more sketches. This is a vase with an oval foot and a round mouth:
+
+```python
+v = sg.Model()
+belly, mouth = v.param("belly", 5.0), v.param("mouth", 2.5)
+foot = v.sketch().closed_spline([(4, 0), (0, 3), (-4, 0), (0, -3)])
+middle = v.xy().translate(0, 0, 6).sketch().circle(0, 0, belly)
+top = v.xy().translate(0, 0, 12).sketch().circle(0, 0, mouth)
+vase = v.compile(v.loft([foot, middle, top], smooth=True))
+
+leaf = v.sketch().move_to(0, 0).bezier_to(8, 0, controls=[(2, 3), (6, 3)]).spline_to([(4, -2), (0, 0)])
+plate = v.compile(leaf.hole(v.sketch().circle(4, 0, 0.5)).extrude(1))
+```
+
+- **Curves:** `bezier_to` takes the control points between its ends. `spline_to` goes through all its
+  points, and `start_tangent` and `end_tangent` set its directions. `closed_spline` is a whole outline.
+- **Walls:** lofts have straight walls between neighbouring sections, or with `smooth=True` one smooth
+  wall through all of them. `closed=True` joins the last section to the first.
+- **Corners:** the sections need equally many sides, which are joined in order from the first. A smooth
+  loop has no corners and fits any section.
+- **Refusals:** walls that cross or touch each other raise `sg.CadBuildError`.
+
 ## Sweep along a path
 
 `sweep` carries a sketch along lines, arcs and smooth curves, for handles, spouts, pipes and rails.

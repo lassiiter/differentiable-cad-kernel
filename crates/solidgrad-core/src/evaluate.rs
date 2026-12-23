@@ -777,7 +777,16 @@ fn operate(
                 &home,
             )
         }
-        NodeOp::Loft { profiles, closed } => {
+        NodeOp::Loft {
+            profiles,
+            closed,
+            smooth,
+        } => {
+            let join = if *smooth {
+                kernel::smooth_loft
+            } else {
+                kernel::loft
+            };
             let mut sections: Vec<_> = profiles
                 .iter()
                 .map(|p| {
@@ -789,7 +798,7 @@ fn operate(
             for (frame, _) in &mut sections {
                 frame.origin = sum(&frame.origin, &home, -1.0);
             }
-            part(kernel::loft(&name("loft"), &sections, *closed), &home)
+            part(join(&name("loft"), &sections, *closed), &home)
         }
         NodeOp::SweepHelix {
             profile_radius,

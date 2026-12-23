@@ -11,6 +11,10 @@
 //! `turned` takes corners as `polygon` does, as radius and height, and an angle in degrees.
 //! `loft` takes sections, each as x and y of every corner and then z, followed by the
 //! number of corners and the number of sections.
+//! `sketch` is a `polygon` whose sides bend: each corner is followed by the x and y of a
+//! control point. `curved` is a `loft` of such sections, and takes one more number, which
+//! is 1 for smooth walls. `duct` runs from a square, by half its width, to a circle, by
+//! its radius, over a height.
 //! `helix` takes the radii of the bar and of the helix, its height and its turns.
 //! `sweep` carries an outline along a path that sets off upwards from the origin. It takes
 //! the corners and their number, or a radius and 0 for a disc. Then x, y, z and a rounding
@@ -56,6 +60,24 @@ impl Stack {
             _ => panic!("expected a solid"),
         }
     }
+}
+
+fn level(z: Var) -> Frame {
+    let mut frame = Frame::ground();
+    frame.origin[2] = z;
+    frame
+}
+
+/// Sides that bend, each given by where it starts and what it bends towards.
+fn curved(st: &mut Stack, n: usize) -> Vec<Side> {
+    let mut sides: Vec<Side> = (0..n)
+        .map(|_| {
+            let [x, y, a, b] = st.numbers();
+            Side::bezier([x, y], vec![[a, b]])
+        })
+        .collect();
+    sides.reverse();
+    sides
 }
 
 fn run(program: &str, params: &[Var]) -> Result<Solid> {
@@ -166,6 +188,33 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                 sections.reverse();
                 loft(&name, &sections, false)?
             }
+            "sketch" => {
+                let [n, h] = st.numbers();
+                let sides = curved(&mut st, n.v as usize);
+                let along = [0.0.into(), 0.0.into(), h];
+                extrude(&name, &Frame::ground(), &[sides], &along)?
+            }
+            "curved" => {
+                let [n, m, smooth] = st.numbers();
+                let mut sections: Vec<(Frame, Vec<Side>)> = (0..m.v as usize)
+                    .map(|_| {
+                        let z = st.number();
+                        (level(z), curved(&mut st, n.v as usize))
+                    })
+                    .collect();
+                sections.reverse();
+                let join = if smooth.v > 0.0 { smooth_loft } else { loft };
+                join(&name, &sections, false)?
+            }
+            "duct" => {
+                let [a, r, h] = st.numbers();
+                let corners = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
+                let square = corners.map(|c| c.map(|k| a.clone() * Var::from(k)));
+                let zero = || Var::from(0.0);
+                let circle = Side::arc([r, zero()], [zero(), zero()], true);
+                let sections = [(level(zero()), polygon(&square)), (level(h), vec![circle])];
+                loft(&name, &sections, false)?
+            }
             "helix" => {
                 let [tube, radius, height, turns] = st.numbers();
                 helix(&name, tube, radius, height, turns)?
@@ -177,11 +226,7 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                 let n = st.number().v as usize;
                 let outline = if n == 0 {
                     let (r, zero) = (st.number(), || Var::from(0.0));
-                    vec![Side {
-                        start: [r, zero()],
-                        arc: Some(([zero(), zero()], true)),
-                        spline: None,
-                    }]
+                    vec![Side::arc([r, zero()], [zero(), zero()], true)]
                 } else {
                     let mut points: Vec<Point2> = (0..n).map(|_| st.numbers()).collect();
                     points.reverse();

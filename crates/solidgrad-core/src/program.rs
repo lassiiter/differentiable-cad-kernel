@@ -328,6 +328,9 @@ pub enum NodeOp {
         profiles: Vec<ProfileSpec>,
         #[serde(default)]
         closed: bool,
+        /// Run through all sections smoothly instead of straight from one to the next.
+        #[serde(default)]
+        smooth: bool,
     },
     /// Any outline along any path. `sizes` are shares of the path's length, each with
     /// the size of the outline there.

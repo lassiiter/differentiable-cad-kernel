@@ -34,12 +34,14 @@ from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve2d, BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepBuilderAPI import (BRepBuilderAPI_GTransform, BRepBuilderAPI_MakeVertex, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon,
-                                BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Transform, BRepBuilderAPI_TransitionMode)
+                                BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Sewing,
+                                BRepBuilderAPI_Transform, BRepBuilderAPI_TransitionMode)
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepOffset import BRepOffset_Skin
 from OCP.BRepOffsetAPI import (BRepOffsetAPI_DraftAngle, BRepOffsetAPI_MakeOffsetShape, BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_MakeThickSolid,
                                BRepOffsetAPI_ThruSections)
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+from OCP.BRepFill import BRepFill
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeChamfer, BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepLib import BRepLib
@@ -49,7 +51,7 @@ from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
                              BRepPrimAPI_MakeRevol, BRepPrimAPI_MakeSphere,
                              BRepPrimAPI_MakeTorus)
 from OCP.GC import GC_MakeArcOfCircle
-from OCP.Geom import Geom_BSplineSurface, Geom_CylindricalSurface
+from OCP.Geom import Geom_BezierCurve, Geom_BSplineSurface, Geom_CylindricalSurface
 from OCP.Geom2d import Geom2d_Line
 from OCP.GeomAPI import GeomAPI_Interpolate
 from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Intersection, GeomAbs_Torus
@@ -57,7 +59,7 @@ from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_GTrsf, 
 from OCP.GProp import GProp_GProps
 from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideArea, ShapeUpgrade_UnifySameDomain
 from OCP.STEPControl import STEPControl_Reader
-from OCP.TColgp import TColgp_Array2OfPnt, TColgp_HArray1OfPnt
+from OCP.TColgp import TColgp_Array1OfPnt, TColgp_Array2OfPnt, TColgp_HArray1OfPnt
 from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal, TColStd_HArray1OfReal
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp, TopExp_Explorer
@@ -376,6 +378,132 @@ def slanted(r, tilt, x, y, z):
 
 
 
+def bent(*points):
+    """An edge along a Bézier curve."""
+    poles = TColgp_Array1OfPnt(1, len(points))
+    for i, p in enumerate(points):
+        poles.SetValue(i + 1, gp_Pnt(*p))
+    return BRepBuilderAPI_MakeEdge(Geom_BezierCurve(poles)).Edge()
+
+
+def flat_face(edges):
+    wire = BRepBuilderAPI_MakeWire()
+    for e in edges:
+        wire.Add(e)
+    return BRepBuilderAPI_MakeFace(wire.Wire(), True).Face()
+
+
+def closed_solid(faces):
+    sew = BRepBuilderAPI_Sewing(1e-7)
+    for f in faces:
+        sew.Add(f)
+    sew.Perform()
+    solid = BRepBuilderAPI_MakeSolid(TopoDS.Shell_s(TopExp_Explorer(sew.SewedShape(), TopAbs_SHELL).Current())).Solid()
+    BRepLib.OrientClosedSolid_s(solid)
+    return solid
+
+
+def corner_controls(values, z):
+    """Rows of start, control point and end for each side of a section."""
+    p = np.array(values).reshape(-1, 4)
+    point = lambda q: [*q, z]
+    return np.array([[point(a[:2]), point(a[2:]), point(b[:2])] for a, b in zip(p, np.roll(p, -1, 0))])
+
+
+def natural_spline(at, points):
+    """Poles of the cubic B-spline through points at given parameters, unbent at its ends."""
+    n = len(at)
+    t = np.array([at[0]] * 3 + list(at) + [at[-1]] * 3)
+
+    def basis(i, k, x):
+        if k == 0:
+            return float(t[i] <= x < t[i + 1] or (x == t[-1] and t[i] < x == t[i + 1]))
+        left, right = t[i + k] - t[i], t[i + k + 1] - t[i + 1]
+        return ((x - t[i]) / left * basis(i, k - 1, x) if left else 0) + (
+            (t[i + k + 1] - x) / right * basis(i + 1, k - 1, x) if right else 0)
+
+    rows = [[basis(i, 3, x) for i in range(n + 2)] for x in at]
+    for end in (0, n - 1):
+        # The slopes between the last three poles are equal.
+        a, b = (1 / (t[i + 4] - t[i + 1]) for i in (end, end + 1))
+        row = np.zeros(n + 2)
+        row[end:end + 3] = a, -a - b, b
+        rows.append(row)
+    sides = np.concatenate([points.reshape(n, -1), np.zeros((2, points[0].size))])
+    return np.linalg.solve(np.array(rows), sides).reshape(n + 2, *points.shape[1:])
+
+
+def smooth_wall(at, rows):
+    """A wall over rows of three poles."""
+    poles = TColgp_Array2OfPnt(1, 3, 1, len(rows))
+    for j, row in enumerate(rows):
+        for i, p in enumerate(row):
+            poles.SetValue(i + 1, j + 1, gp_Pnt(*p))
+
+    def knots(values, degree):
+        t, m = TColStd_Array1OfReal(1, len(values)), TColStd_Array1OfInteger(1, len(values))
+        for i, x in enumerate(values):
+            t.SetValue(i + 1, x)
+            m.SetValue(i + 1, degree + 1 if i in (0, len(values) - 1) else 1)
+        return t, m
+    (tu, mu), (tv, mv) = knots([0, 1], 2), knots(at, 3)
+    return BRepBuilderAPI_MakeFace(Geom_BSplineSurface(poles, tu, tv, mu, mv, 2, 3), 1e-7).Face()
+
+
+def curved_loft(sections, smooth=False):
+    """Walls between sections with bent sides: `[([(x, y, control x, control y), ...], z), ...]`."""
+    n, m = len(sections[0][0]), len(sections)
+
+    def make(*v):
+        width = 4 * n + 1
+        rings = [corner_controls(v[k * width:(k + 1) * width - 1], v[(k + 1) * width - 1]) for k in range(m)]
+        faces = [flat_face([bent(*side) for side in rings[k]]) for k in (0, -1)]
+        if smooth:
+            # Paced by the distance of four points on each side, taken together.
+            u = np.array([0, .25, .5, .75])
+            marks = np.einsum("ui,ksic->ksuc", np.array([(1 - u)**2, 2 * u * (1 - u), u**2]).T, np.array(rings))
+            steps = np.sqrt((np.diff(marks, axis=0)**2).sum(-1).mean((1, 2)))
+            at = [0., *np.cumsum(steps)]
+            poles = natural_spline(at, np.array(rings))
+            faces += [smooth_wall(at, poles[:, s]) for s in range(n)]
+        else:
+            faces += [BRepFill.Face_s(bent(*a[s]), bent(*b[s])) for a, b in zip(rings, rings[1:]) for s in range(n)]
+        return closed_solid(faces)
+    flat = (c for corners, z in sections for c in (*(c for p in corners for c in p), z))
+    return primitive("curved", make)(*flat, n, m, float(smooth))
+
+
+def curved_plate(corners, h):
+    """An extruded outline with bent sides."""
+    def make(*v):
+        # `finely` cannot divide the walls of a prism.
+        low, high = (corner_controls(v[:-2], z) for z in (0, v[-1]))
+        return closed_solid([flat_face([bent(*side) for side in ring]) for ring in (low, high)]
+                            + [BRepFill.Face_s(bent(*a), bent(*b)) for a, b in zip(low, high)])
+    return primitive("sketch", make)(*(c for p in corners for c in p), len(corners), h)
+
+
+def make_duct(a, r, h):
+    """A square that runs into a circle, each side into a quarter of it."""
+    p = [gp_Pnt(x * a, y * a, 0) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    low = [BRepBuilderAPI_MakeEdge(p[i], p[(i + 1) % 4]).Edge() for i in range(4)]
+    circle = gp_Circ(gp_Ax2(gp_Pnt(0, 0, h), gp_Dir(0, 0, 1)), r)
+    turn = [(-.75 + .5 * i) * math.pi for i in range(5)]
+    high = [BRepBuilderAPI_MakeEdge(circle, *w).Edge() for w in zip(turn, turn[1:])]
+    return closed_solid([flat_face(low), flat_face(high), *(BRepFill.Face_s(a, b) for a, b in zip(low, high))])
+
+
+duct = primitive("duct", make_duct)
+
+
+def bulging(a, b, turn=0, x=0, y=0):
+    """A square, by half its width, whose sides bulge by `b` at their middle."""
+    s, c = math.sin(math.radians(turn)), math.cos(math.radians(turn))
+    place = lambda u, v: (x + u * c - v * s, y + u * s + v * c)
+    p, q = [(-a, -a), (a, -a), (a, a), (-a, a)], a + 2 * b
+    return [(*place(*u), *place(*v)) for u, v in zip(p, [(0, -q), (q, 0), (0, q), (-q, 0)])]
+
+
 def loft(sections):
     """Ruled walls between polygons at given heights: `[(corners, z), ...]`."""
     n, m = len(sections[0][0]), len(sections)
@@ -666,6 +794,20 @@ STRETCHED = {
     "oval boss on a plate": ([5, 1.6], lambda r, a: box(40, 30, 5) | cyl(r, 12).stretch(a, 1, 1).turn("z", 30).at(20, 15, 5)),
     "stretched freeform, hole": ([12, 3, 1.3], lambda h, a, x: terrain(40, 30, h, a).stretch(x, 1, .8) - cyl(4, 40).at(22, 14, -5)),
 }
+CURVED = {
+    "curved plate, two holes": ([10, 2, 6], lambda a, b, h: curved_plate(bulging(a, b), h) - cyl(3, 20).at(2, 1, -5) - bar(1, 40).at(-20, 0, 3)),
+    "curved plate, edge notch": ([10, 3], lambda a, r: curved_plate(bulging(a, 2), 6) - cyl(r, 20).at(12, 0, -5)),
+    "arch on a plate": ([12, 8], lambda w, h: box(40, 20, 4) | curved_plate([(0, 0, w / 2, 0), (w, 0, w / 2, h * 2)], 15).turn("x", 90).at(8, 17, 3)),
+    "bulging loft": ([10, 6, 2], lambda a, b, c: curved_loft([(bulging(a, c), 0), (bulging(b, 1, 20), 20)])),
+    "bulging loft, cross hole": ([10, 6, 2], lambda a, b, r: curved_loft([(bulging(a, 2), 0), (bulging(b, 1, 20), 20)]) - bar(r, 60).at(-30, 1, 9)),
+    "smooth loft": ([10, 6, 9], lambda a, b, c: curved_loft([(bulging(a, 0), 0), (bulging(b, 1), 15), (bulging(c, 1, 0, 2, 1), 25)], True)),
+    "smooth loft, four sections": ([8, 3, 6], lambda a, b, c: curved_loft([(bulging(a, 1), 0), (bulging(b, .5, 10, 3), 10), (bulging(c, 1, 20, 8), 18), (bulging(5, 1, 30, 12), 30)], True)),
+    "smooth loft, cross hole": ([10, 6, 2], lambda a, b, r: curved_loft([(bulging(a, 0), 0), (bulging(b, 1), 15), (bulging(8, 1), 25)], True) - bar(r, 60).at(-30, 1, 14)),
+    "smooth loft on a plate": ([8, 5, 4], lambda a, b, t: box(50, 40, t) | curved_loft([(bulging(a, 1, 0, 25, 20), t), (bulging(b, .5, 0, 27, 20), 12), (bulging(a, 1, 0, 25, 20), 22)], True)),
+    "square to round": ([10, 7, 15], lambda a, r, h: duct(a, r, h)),
+    "square to round, side hole": ([10, 7, 2], lambda a, r, q: duct(a, r, 15) - bar(q, 30).at(0, 1, 7)),
+    "hollow square to round": ([10, 7, 1], lambda a, r, t: duct(a, r, 15) - duct(a - t, r - t, 17).at(0, 0, -1)),
+}
 LOFTS = {
     "twisted loft": ([10, 7, 20], lambda a, b, h: loft([(square(a), 0), (square(b, 30), h)])),
     "twisted loft, cross hole": ([10, 7, 2], lambda a, b, r: loft([(square(a), 0), (square(b, 30), 20)]) - bar(r, 40).at(-20, 1, 9)),
@@ -845,7 +987,7 @@ DRAFTS = {
 }
 
 GROUPS = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA, "turned": TURNED,
-          "lofts": LOFTS, "helices": HELICES, "sweeps": SWEEPS, "stretched": STRETCHED, "fillets": FILLETS,
+          "lofts": LOFTS, "curved": CURVED, "helices": HELICES, "sweeps": SWEEPS, "stretched": STRETCHED, "fillets": FILLETS,
           "chamfers": CHAMFERS, "shells": SHELLS, "drafts": DRAFTS}
 
 

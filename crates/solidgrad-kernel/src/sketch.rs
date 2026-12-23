@@ -123,7 +123,7 @@ impl Side {
         self.start.iter().chain(arc).chain(poles)
     }
 
-    fn is_straight(&self) -> bool {
+    pub(crate) fn is_straight(&self) -> bool {
         self.arc.is_none() && self.spline.is_none()
     }
 
@@ -141,7 +141,7 @@ impl Side {
     }
 
     /// The side walked backwards from `end`.
-    fn back(&self, end: &Point2) -> Side {
+    pub(crate) fn back(&self, end: &Point2) -> Side {
         Side {
             start: end.clone(),
             arc: self.arc.clone().map(|(c, ccw)| (c, !ccw)),
@@ -156,8 +156,41 @@ impl Side {
         }
     }
 
+    /// The side up to `next` in plain numbers, where the profile is about `size` wide.
+    /// `whole` means that it is all of the profile.
+    pub(crate) fn shape(&self, next: &Point2, whole: bool, size: f64) -> Result<Shape> {
+        let (a, b) = (val2(&self.start), val2(next));
+        let arc = match &self.arc {
+            None => None,
+            Some((c, ccw)) => {
+                let c = val2(c);
+                let r = (a[0] - c[0]).hypot(a[1] - c[1]);
+                let q = (b[0] - c[0]).hypot(b[1] - c[1]);
+                if (r - q).abs() > 1e-8 * size || r < 1e-6 * size {
+                    return Err(Error::InvalidInput("an arc's ends are not on one circle"));
+                }
+                let from = (a[1] - c[1]).atan2(a[0] - c[0]);
+                let to = (b[1] - c[1]).atan2(b[0] - c[0]);
+                let way = if *ccw { 1.0 } else { -1.0 };
+                let mut sweep = ((to - from) * way).rem_euclid(TAU);
+                if whole {
+                    sweep = TAU;
+                }
+                if sweep * r < 1e-9 * size {
+                    return Err(Error::InvalidInput("an arc has no length"));
+                }
+                Some((c, r, from, way * sweep))
+            }
+        };
+        let spline = self.flat(b)?;
+        if self.is_straight() && (b[0] - a[0]).hypot(b[1] - a[1]) < 1e-7 * size {
+            return Err(Error::InvalidInput("a profile side is too short"));
+        }
+        Ok(Shape { a, b, arc, spline })
+    }
+
     /// The freeform course of the side in plain numbers.
-    fn flat(&self, end: [f64; 2]) -> Result<Option<Arc<Flat>>> {
+    pub(crate) fn flat(&self, end: [f64; 2]) -> Result<Option<Arc<Flat>>> {
         let Some(s) = &self.spline else {
             return Ok(None);
         };
@@ -624,34 +657,7 @@ impl Ring {
         let n = sides.len();
         let mut shapes = Vec::new();
         for (i, s) in sides.iter().enumerate() {
-            let (a, b) = (val2(&s.start), val2(&sides[(i + 1) % n].start));
-            let arc = match &s.arc {
-                None => None,
-                Some((c, ccw)) => {
-                    let c = val2(c);
-                    let r = (a[0] - c[0]).hypot(a[1] - c[1]);
-                    let q = (b[0] - c[0]).hypot(b[1] - c[1]);
-                    if (r - q).abs() > 1e-8 * size || r < 1e-6 * size {
-                        return Err(Error::InvalidInput("an arc's ends are not on one circle"));
-                    }
-                    let from = (a[1] - c[1]).atan2(a[0] - c[0]);
-                    let to = (b[1] - c[1]).atan2(b[0] - c[0]);
-                    let way = if *ccw { 1.0 } else { -1.0 };
-                    let mut sweep = ((to - from) * way).rem_euclid(TAU);
-                    if n == 1 {
-                        sweep = TAU;
-                    }
-                    if sweep * r < tol {
-                        return Err(Error::InvalidInput("an arc has no length"));
-                    }
-                    Some((c, r, from, way * sweep))
-                }
-            };
-            let spline = s.flat(b)?;
-            let shape = Shape { a, b, arc, spline };
-            if s.is_straight() && (b[0] - a[0]).hypot(b[1] - a[1]) < 1e-7 * size {
-                return Err(Error::InvalidInput("a profile side is too short"));
-            }
+            let shape = s.shape(&sides[(i + 1) % n].start, n == 1, size)?;
             shapes.push(shape);
         }
         if sides.is_empty() || (sides.len() < 3 && sides.iter().all(Side::is_straight)) {

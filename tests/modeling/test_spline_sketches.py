@@ -158,12 +158,3 @@ def test_bad_sketches_are_explained():
         p.integrals(p.initial_theta(dtype=torch.float64))
     with pytest.raises(ValueError, match="lines and circular arcs"):
         p.extrusion_distance(p.initial_theta(dtype=torch.float64), torch.zeros(1, 3, dtype=torch.float64))
-
-
-def test_a_freeform_outline_is_not_swept_as_a_straight_one():
-    m = sg.Model()
-    outline = m.xy().sketch().move_to(0.0, 0.0).line_to(2.0, 0.0)
-    outline.bezier_to(0.0, 0.0, controls=[(1.0, 2.0)])
-    bar = outline.sweep(m.path((0.0, 0.0, 0.0)).line_to(0.0, 0.0, 9.0))
-    with pytest.raises(sg.CadBuildError, match="freeform side"):
-        m.compile(bar).capture([])

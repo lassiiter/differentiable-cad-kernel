@@ -476,7 +476,9 @@ impl Patch {
         mut todo: Vec<Way>,
         better: impl Fn(f64, [Corner; 2], [Corner; 2]) -> bool,
     ) -> Result<()> {
-        let mut left = 100 * (self.tris.len() + 100);
+        // Around a circle every edge may have to change places with most others.
+        let count = self.tris.len();
+        let mut left = 100 * (count + 100) + count * count;
         while let Some(edge) = todo.pop() {
             let Some((at, [a, b, c], d)) = self.around(edge) else {
                 continue;

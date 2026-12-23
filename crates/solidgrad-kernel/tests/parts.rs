@@ -3048,3 +3048,26 @@ fn hollows_open_at_the_bottom_of_a_slot() {
         "shell",
     );
 }
+
+/// A round ends at the wall beside it, also where a step of the search for that place
+/// lands right on the wall.
+#[test]
+fn rounds_end_where_a_step_lands_on_the_wall() {
+    // The search goes by an eighth of the radius. Along this slope it takes twelve steps
+    // back from the corner to the wall. Further from the origin, places are often equal.
+    let volume = |r: f64, far: f64| {
+        let corners = [(0.0, 0.0), (38.0, 0.0), (14.0, 16.0), (0.0, 16.0)];
+        let corners = corners.map(|(x, y)| (x, y + far, None));
+        let part = drawn("lean", &corners, 0.0, 9.0).unwrap();
+        let edges = [[26.0, 8.0 + far, 9.0], [38.0, far, 4.0]];
+        let edges = edges.map(|p| part.edge_near(&p).unwrap());
+        let round = part.blended("rim", &edges, &Shape::Round(r.into()));
+        round.map(|s| s.measure().unwrap().volume.value)
+    };
+    for k in 0..40 {
+        let r = 0.7 + 0.0187 * k as f64;
+        let [here, near, away] = [0.0, 16.0, 100.0].map(|far| volume(r, far).unwrap());
+        close(near, here, 1e-12, "a little away");
+        close(away, here, 1e-12, "further away");
+    }
+}

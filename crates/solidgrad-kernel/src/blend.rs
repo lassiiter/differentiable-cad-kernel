@@ -807,6 +807,9 @@ impl<'a> Rail<'a> {
                 if next.1 * last.1 <= 0.0 {
                     let (mut a, mut b) = (last, next);
                     for _ in 0..60 {
+                        if b.1 == 0.0 {
+                            break;
+                        }
                         // A secant step, or a halving where that does not help.
                         let mut m = b.0 - b.1 * (b.0 - a.0) / (b.1 - a.1);
                         let (lo, hi) = (a.0.min(b.0), a.0.max(b.0));

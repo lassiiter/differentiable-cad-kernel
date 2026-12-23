@@ -5,9 +5,11 @@ use crate::boolean::{boolean, Op};
 use crate::curve::Curve;
 use crate::error::{Error, Result};
 use crate::fit;
+use crate::flat::{sides_meet, Bit, Flat};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::solid::{Coedge, Edge, Solid, Vertex};
+use crate::strand::{paced, ruled, weave, End, Strand};
 use crate::surface::{Kind, Surface, IDENTITY};
 use crate::vec3::{add, cross, dist, dot, norm, scale, Bounds, P, V3};
 use std::f64::consts::TAU;
@@ -20,12 +22,230 @@ const ROUND: f64 = 5e-6;
 /// A point of the sketch plane.
 pub type Point2 = [Var; 2];
 
-/// One side of a profile, from `start` to the start of the next side.
+/// One side of a profile, from `start` to the start of the next side. It is straight
+/// if it is neither an arc nor a spline.
 #[derive(Clone, Debug)]
 pub struct Side {
     pub start: Point2,
     /// The centre of an arc and whether it runs counterclockwise.
     pub arc: Option<(Point2, bool)>,
+    pub spline: Option<Spline>,
+}
+
+/// The course of a freeform side.
+#[derive(Clone, Debug)]
+pub struct Spline {
+    pub degree: usize,
+    /// Knots, each with its number of repeats. The first and the last end the side,
+    /// however often they are repeated.
+    pub knots: Vec<(f64, usize)>,
+    /// The poles between those at the ends of the side.
+    pub poles: Vec<Point2>,
+}
+
+impl Side {
+    pub fn line(start: Point2) -> Self {
+        Side {
+            start,
+            arc: None,
+            spline: None,
+        }
+    }
+
+    /// An arc around `center`, counterclockwise if `ccw`.
+    pub fn arc(start: Point2, center: Point2, ccw: bool) -> Self {
+        Side {
+            arc: Some((center, ccw)),
+            ..Side::line(start)
+        }
+    }
+
+    /// A Bézier curve with these control points between its ends.
+    pub fn bezier(start: Point2, controls: Vec<Point2>) -> Self {
+        Side {
+            spline: Some(Spline {
+                degree: controls.len() + 1,
+                knots: vec![(0.0, 1), (1.0, 1)],
+                poles: controls,
+            }),
+            ..Side::line(start)
+        }
+    }
+
+    /// A smooth curve through some points, from the first to the last. It leaves and
+    /// arrives in the given directions, or else without bending there.
+    pub fn through(points: &[Point2], ways: [Option<Point2>; 2]) -> Result<Self> {
+        if points.len() < 2 {
+            return Err(Error::InvalidInput("a smooth curve needs more points"));
+        }
+        let (at, total) = pace(points)?;
+        let end = |way: &Option<Point2>| -> Result<End<2>> {
+            let Some(way) = way else { return Ok(End::Free) };
+            let len = len2(way);
+            if !(len.v.is_finite() && len.v > 1e-12) {
+                return Err(Error::InvalidInput("a direction has no length"));
+            }
+            let speed = total.clone() / len;
+            Ok(End::Along(vec![way.clone().map(|x| x * speed.clone())]))
+        };
+        let rows: Vec<Vec<Point2>> = points.iter().map(|p| vec![p.clone()]).collect();
+        let made = weave(&rows, &at, [end(&ways[0])?, end(&ways[1])?], false);
+        Ok(Strand {
+            degree: 3,
+            knots: made.knots,
+            closed: false,
+            poles: made.rows.concat(),
+        }
+        .side())
+    }
+
+    /// A smooth closed curve through some points, which is a whole profile.
+    pub fn around(points: &[Point2]) -> Result<Self> {
+        if points.len() < 3 {
+            return Err(Error::InvalidInput("a smooth curve needs more points"));
+        }
+        let (at, _) = pace(&[points, &points[..1]].concat())?;
+        let rows: Vec<Vec<Point2>> = points.iter().map(|p| vec![p.clone()]).collect();
+        let made = weave(&rows, &at, [End::Free, End::Free], true);
+        let closed = Strand {
+            degree: 3,
+            knots: made.knots,
+            closed: true,
+            poles: made.rows.concat(),
+        };
+        Ok(closed.opened().side())
+    }
+
+    /// Every number that places the side.
+    pub(crate) fn numbers(&self) -> impl Iterator<Item = &Var> {
+        let arc = self.arc.iter().flat_map(|a| &a.0);
+        let poles = self.spline.iter().flat_map(|s| s.poles.iter().flatten());
+        self.start.iter().chain(arc).chain(poles)
+    }
+
+    pub(crate) fn is_straight(&self) -> bool {
+        self.arc.is_none() && self.spline.is_none()
+    }
+
+    /// The same side seen in another frame. `keeps` tells whether that keeps the sense
+    /// of turns.
+    pub(crate) fn seen(&self, f: impl Fn(&Point2) -> Point2, keeps: bool) -> Side {
+        Side {
+            start: f(&self.start),
+            arc: (self.arc.as_ref()).map(|(c, ccw)| (f(c), *ccw == keeps)),
+            spline: self.spline.as_ref().map(|s| Spline {
+                poles: s.poles.iter().map(&f).collect(),
+                ..s.clone()
+            }),
+        }
+    }
+
+    /// The side walked backwards from `end`.
+    pub(crate) fn back(&self, end: &Point2) -> Side {
+        Side {
+            start: end.clone(),
+            arc: self.arc.clone().map(|(c, ccw)| (c, !ccw)),
+            spline: self.spline.as_ref().map(|s| {
+                let (a, b) = (s.knots[0].0, s.knots[s.knots.len() - 1].0);
+                Spline {
+                    degree: s.degree,
+                    knots: s.knots.iter().rev().map(|x| (a + b - x.0, x.1)).collect(),
+                    poles: s.poles.iter().rev().cloned().collect(),
+                }
+            }),
+        }
+    }
+
+    /// The side up to `next` in plain numbers, where the profile is about `size` wide.
+    /// `whole` means that it is all of the profile.
+    pub(crate) fn shape(&self, next: &Point2, whole: bool, size: f64) -> Result<Shape> {
+        let (a, b) = (val2(&self.start), val2(next));
+        let arc = match &self.arc {
+            None => None,
+            Some((c, ccw)) => {
+                let c = val2(c);
+                let r = (a[0] - c[0]).hypot(a[1] - c[1]);
+                let q = (b[0] - c[0]).hypot(b[1] - c[1]);
+                if (r - q).abs() > 1e-8 * size || r < 1e-6 * size {
+                    return Err(Error::InvalidInput("an arc's ends are not on one circle"));
+                }
+                let from = (a[1] - c[1]).atan2(a[0] - c[0]);
+                let to = (b[1] - c[1]).atan2(b[0] - c[0]);
+                let way = if *ccw { 1.0 } else { -1.0 };
+                let mut sweep = ((to - from) * way).rem_euclid(TAU);
+                if whole {
+                    sweep = TAU;
+                }
+                if sweep * r < 1e-9 * size {
+                    return Err(Error::InvalidInput("an arc has no length"));
+                }
+                Some((c, r, from, way * sweep))
+            }
+        };
+        let spline = self.flat(b)?;
+        if self.is_straight() && (b[0] - a[0]).hypot(b[1] - a[1]) < 1e-7 * size {
+            return Err(Error::InvalidInput("a profile side is too short"));
+        }
+        Ok(Shape { a, b, arc, spline })
+    }
+
+    /// The freeform course of the side in plain numbers.
+    pub(crate) fn flat(&self, end: [f64; 2]) -> Result<Option<Arc<Flat>>> {
+        let Some(s) = &self.spline else {
+            return Ok(None);
+        };
+        let rising = s.knots.windows(2).all(|w| w[0].0 < w[1].0);
+        let n = s.knots.len();
+        let inner = || s.knots[1..n.max(2) - 1].iter().map(|x| x.1);
+        let finite = s.knots.iter().all(|x| x.0.is_finite());
+        if s.degree == 0
+            || n < 2
+            || !(rising && finite)
+            || inner().any(|m| m == 0 || m > s.degree)
+            || s.poles.len() + 1 != s.degree + inner().sum::<usize>()
+        {
+            return Err(Error::InvalidInput(
+                "the poles of a spline do not fit its knots",
+            ));
+        }
+        let mut poles = vec![val2(&self.start)];
+        poles.extend(s.poles.iter().map(val2));
+        poles.push(end);
+        // Where a knot is repeated in full, only the poles beside it keep the side smooth.
+        let mut k = 0;
+        for repeats in inner() {
+            k += repeats;
+            if repeats < s.degree {
+                continue;
+            }
+            let whole = |k: usize| match k {
+                0 => self.start.clone(),
+                k => s.poles.get(k - 1).cloned().unwrap_or(end.map(Var::from)),
+            };
+            let (d, e) = (
+                sub2(&whole(k), &whole(k - 1)),
+                sub2(&whole(k + 1), &whole(k)),
+            );
+            let across = d[0].clone() * e[1].clone() - d[1].clone() * e[0].clone();
+            let l = len2(&d).v * len2(&e).v;
+            let ahead = d[0].v * e[0].v + d[1].v * e[1].v > 0.0;
+            if !ahead || across.v.abs() > 1e-9 * l || across.d.iter().any(|x| x.abs() > 1e-8 * l) {
+                let what = "a spline side has a corner; make two sides of it";
+                return Err(Error::InvalidInput(what));
+            }
+        }
+        let flat = Flat::new(s.degree, &s.knots, poles);
+        let flat = flat.ok_or(Error::InvalidInput("a spline side has a cusp"))?;
+        Ok(Some(Arc::new(flat)))
+    }
+}
+
+/// Parameters from 0 to 1 that grow with the distance between points, and all of it.
+fn pace(points: &[Point2]) -> Result<(Vec<Var>, Var)> {
+    let steps = points.windows(2).map(|w| sub2(&w[1], &w[0]));
+    let lengths: Vec<Var> = steps.map(|d| len2(&d)).collect();
+    let total = lengths.iter().fold(Var::from(0.0), |s, l| s + l.clone());
+    Ok((paced(&lengths)?, total))
 }
 
 /// The plane a sketch is drawn on. The axes are made orthonormal.
@@ -93,17 +313,21 @@ fn same(a: &Point2, b: &Point2, tol: f64) -> bool {
 }
 
 /// A side with plain numbers, for checks.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(crate) struct Shape {
     pub a: [f64; 2],
     pub b: [f64; 2],
     /// Centre, radius, start angle and signed sweep.
     pub arc: Option<([f64; 2], f64, f64, f64)>,
+    pub spline: Option<Arc<Flat>>,
 }
 
 impl Shape {
     /// Direction of travel at the start or end.
     pub fn heading(&self, end: bool) -> [f64; 2] {
+        if let Some(s) = &self.spline {
+            return s.heading(if end { 1.0 } else { 0.0 });
+        }
         match self.arc {
             None => {
                 let d = [self.b[0] - self.a[0], self.b[1] - self.a[1]];
@@ -117,8 +341,11 @@ impl Shape {
         }
     }
 
-    /// The point after a share of an arc, and the direction there.
+    /// The point after a share of the side, and the direction there.
     pub fn along(&self, share: f64) -> ([f64; 2], [f64; 2]) {
+        if let Some(s) = &self.spline {
+            return (s.at(share).0, s.heading(share));
+        }
         let Some((c, r, from, sweep)) = self.arc else {
             let mix = |k: usize| self.a[k] + share * (self.b[k] - self.a[k]);
             return ([mix(0), mix(1)], self.heading(false));
@@ -130,6 +357,9 @@ impl Shape {
 
     /// Twice the area swept from the origin.
     pub(crate) fn area(&self) -> f64 {
+        if let Some(s) = &self.spline {
+            return s.area();
+        }
         let chord = self.a[0] * self.b[1] - self.a[1] * self.b[0];
         match self.arc {
             None => chord,
@@ -138,7 +368,10 @@ impl Shape {
     }
 
     /// The corners of a box around the side, with room to spare around an arc.
-    fn bounds(&self) -> [[f64; 2]; 2] {
+    pub fn bounds(&self) -> [[f64; 2]; 2] {
+        if let Some(s) = &self.spline {
+            return s.bounds();
+        }
         match self.arc {
             None => [
                 [0, 1].map(|i| self.a[i].min(self.b[i])),
@@ -150,6 +383,9 @@ impl Shape {
 
     /// Whether a point of this side's line or circle belongs to the side.
     pub fn holds(&self, p: [f64; 2], slack: f64) -> bool {
+        if let Some(s) = &self.spline {
+            return s.distance(p) <= slack;
+        }
         match self.arc {
             None => {
                 let d = self.heading(false);
@@ -167,6 +403,9 @@ impl Shape {
 
     /// Distance of a point from the line or circle that this side lies on.
     fn off(&self, p: [f64; 2]) -> f64 {
+        if let Some(s) = &self.spline {
+            return s.distance(p);
+        }
         match self.arc {
             None => {
                 let d = self.heading(false);
@@ -178,6 +417,9 @@ impl Shape {
 
     /// Whether a point lies on the side.
     pub(crate) fn passes(&self, p: [f64; 2], slack: f64) -> bool {
+        if self.spline.is_some() {
+            return self.holds(p, slack);
+        }
         let off = match self.arc {
             None => {
                 let d = self.heading(false);
@@ -189,6 +431,9 @@ impl Shape {
     }
 
     pub fn middle(&self) -> [f64; 2] {
+        if self.spline.is_some() {
+            return self.along(0.5).0;
+        }
         match self.arc {
             None => [0, 1].map(|k| 0.5 * (self.a[k] + self.b[k])),
             Some((c, r, from, sweep)) => {
@@ -198,7 +443,16 @@ impl Shape {
         }
     }
 
-    /// Cut a side in two at a point on it.
+    /// Parts of the side that never turn back.
+    fn bits(&self) -> Vec<Bit> {
+        match (&self.spline, self.arc) {
+            (Some(s), _) => s.bits().to_vec(),
+            (None, Some(arc)) => Bit::arcs(arc),
+            (None, None) => vec![Bit::line(self.a, self.b)],
+        }
+    }
+
+    /// Cut a line or an arc in two at a point on it.
     pub(crate) fn split(&self, p: [f64; 2]) -> [Shape; 2] {
         let arc = self.arc.map(|(c, r, from, sweep)| {
             let at = (p[1] - c[1]).atan2(p[0] - c[0]);
@@ -213,16 +467,21 @@ impl Shape {
                 a: self.a,
                 b: p,
                 arc: arc.map(|a| a[0]),
+                spline: None,
             },
             Shape {
                 a: p,
                 b: self.b,
                 arc: arc.map(|a| a[1]),
+                spline: None,
             },
         ]
     }
 
     pub(crate) fn length(&self) -> f64 {
+        if let Some(s) = &self.spline {
+            return s.length();
+        }
         match self.arc {
             None => (self.b[0] - self.a[0]).hypot(self.b[1] - self.a[1]),
             Some((_, r, _, sweep)) => r * sweep.abs(),
@@ -345,9 +604,18 @@ impl Ring {
     pub fn new(mut sides: Vec<Side>, size: f64) -> Result<Self> {
         let tol = 1e-9 * size;
         for side in &sides {
-            let values = side.start.iter().chain(side.arc.iter().flat_map(|a| &a.0));
-            if values.into_iter().any(|v| !v.v.is_finite()) {
+            if side.numbers().any(|v| !v.v.is_finite()) {
                 return Err(Error::InvalidInput("a profile point is not finite"));
+            }
+        }
+        if let [Side { start, .. }] = &sides[..] {
+            // A loop that comes back at an angle has a corner, so it needs two sides.
+            let start = start.clone();
+            sides[0].flat(val2(&start))?;
+            if let Some(whole) = sides[0].open_spline(&start) {
+                if !whole.returns()[0] {
+                    sides = whole.halved();
+                }
             }
         }
         // Drop sides without length, except a full circle on its own.
@@ -357,7 +625,7 @@ impl Ring {
             let mut i = 0;
             sides.retain(|s| {
                 i += 1;
-                s.arc.is_some() || !same(&s.start, &next[i - 1], tol)
+                !s.is_straight() || !same(&s.start, &next[i - 1], tol)
             });
         }
         let mut k = 0;
@@ -365,6 +633,7 @@ impl Ring {
             let n = sides.len();
             let (a, b) = (&sides[k], &sides[(k + 1) % n]);
             let one = match (&a.arc, &b.arc) {
+                _ if a.spline.is_some() || b.spline.is_some() => false,
                 (Some((c, x)), Some((e, y))) => x == y && same(c, e, tol),
                 (None, None) => {
                     let end = &sides[(k + 2) % n].start;
@@ -388,39 +657,25 @@ impl Ring {
         let n = sides.len();
         let mut shapes = Vec::new();
         for (i, s) in sides.iter().enumerate() {
-            let (a, b) = (val2(&s.start), val2(&sides[(i + 1) % n].start));
-            let arc = match &s.arc {
-                None => None,
-                Some((c, ccw)) => {
-                    let c = val2(c);
-                    let r = (a[0] - c[0]).hypot(a[1] - c[1]);
-                    let q = (b[0] - c[0]).hypot(b[1] - c[1]);
-                    if (r - q).abs() > 1e-8 * size || r < 1e-6 * size {
-                        return Err(Error::InvalidInput("an arc's ends are not on one circle"));
-                    }
-                    let from = (a[1] - c[1]).atan2(a[0] - c[0]);
-                    let to = (b[1] - c[1]).atan2(b[0] - c[0]);
-                    let way = if *ccw { 1.0 } else { -1.0 };
-                    let mut sweep = ((to - from) * way).rem_euclid(TAU);
-                    if n == 1 {
-                        sweep = TAU;
-                    }
-                    if sweep * r < tol {
-                        return Err(Error::InvalidInput("an arc has no length"));
-                    }
-                    Some((c, r, from, way * sweep))
-                }
-            };
-            let shape = Shape { a, b, arc };
-            if arc.is_none() && (b[0] - a[0]).hypot(b[1] - a[1]) < 1e-7 * size {
-                return Err(Error::InvalidInput("a profile side is too short"));
-            }
+            let shape = s.shape(&sides[(i + 1) % n].start, n == 1, size)?;
             shapes.push(shape);
         }
-        if sides.is_empty() || (sides.len() < 3 && shapes.iter().all(|s| s.arc.is_none())) {
+        if sides.is_empty() || (sides.len() < 3 && sides.iter().all(Side::is_straight)) {
             return Err(Error::InvalidInput("a profile encloses no area"));
         }
         Ok(Ring { sides, shapes })
+    }
+
+    /// The same ring with a spline that is a whole loop in two halves.
+    pub fn with_ends(self, size: f64) -> Result<Self> {
+        let whole = match &self.sides[..] {
+            [one] => one.open_spline(&one.start),
+            _ => None,
+        };
+        match whole {
+            Some(whole) => Ring::new(whole.halved(), size),
+            None => Ok(self),
+        }
     }
 
     /// Where a line runs into an arc almost along it, rounding can make them cross again
@@ -433,6 +688,9 @@ impl Ring {
         for i in (0..n).filter(|_| n > 1) {
             let j = (i + 1) % n;
             let (a, b) = (&self.shapes[i], &self.shapes[j]);
+            if a.spline.is_some() || b.spline.is_some() {
+                continue;
+            }
             let again = a.crossings(b).into_iter().find(|p| {
                 let d = gap(*p, a.b);
                 let lens = a.parting(b, a.b, *p) / size;
@@ -468,10 +726,7 @@ impl Ring {
         let n = self.sides.len();
         let sides = (0..n)
             .rev()
-            .map(|i| Side {
-                start: self.sides[(i + 1) % n].start.clone(),
-                arc: self.sides[i].arc.clone().map(|(c, ccw)| (c, !ccw)),
-            })
+            .map(|i| self.sides[i].back(&self.sides[(i + 1) % n].start))
             .collect();
         Ring::new(sides, size)
     }
@@ -487,8 +742,7 @@ impl Ring {
             let shapes = others.iter().flat_map(|r| &r.shapes);
             !shapes.into_iter().any(|s| s.passes(*p, 1e-5 * size))
         };
-        let halves = self.shapes.iter().map(|s| s.split(s.middle()));
-        let quarters = halves.flat_map(|h| h.map(|s| s.middle()));
+        let quarters = (self.shapes.iter()).flat_map(|s| [0.25, 0.75].map(|k| s.along(k).0));
         let middles = self.shapes.iter().map(Shape::middle);
         middles
             .chain(quarters)
@@ -508,6 +762,10 @@ impl Ring {
         }
         let mut turn = 0.0;
         for s in &self.shapes {
+            if let Some(s) = &s.spline {
+                turn += s.around(p);
+                continue;
+            }
             let steps = if s.arc.is_some() { 64 } else { 1 };
             let at = |k: usize| match s.arc {
                 Some((c, r, from, sweep)) if k > 0 && k < steps => {
@@ -548,6 +806,13 @@ pub(crate) fn touches(rings: &[&Ring], size: f64) -> Result<Vec<Touch>> {
             return Err(Error::InvalidInput("a profile has the same loop twice"));
         }
     }
+    for ring in rings {
+        for s in ring.shapes.iter().filter_map(|s| s.spline.as_ref()) {
+            if s.meets_itself(ring.shapes.len() == 1, clear).is_some() {
+                return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+            }
+        }
+    }
     let mut out = Vec::new();
     let all: Vec<(usize, usize, &Shape)> = rings
         .iter()
@@ -563,6 +828,14 @@ pub(crate) fn touches(rings: &[&Ring], size: f64) -> Result<Vec<Touch>> {
                 continue;
             }
             let n = rings[r].shapes.len();
+            if a.spline.is_some() || b.spline.is_some() {
+                // Whether one leads into the other.
+                let leads = [(i + 1) % n == j, (j + 1) % n == i].map(|x| x && r == q);
+                if sides_meet(&a.bits(), &b.bits(), leads, clear).is_some() {
+                    return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+                }
+                continue;
+            }
             let meet = a.crossings(b);
             for &p in &meet {
                 if !a.holds(p, clear) || !b.holds(p, clear) {
@@ -681,6 +954,8 @@ pub fn extrude(
     let mut extent: f64 = 0.0;
     for s in rings.iter().flatten() {
         extent = extent.max(s.start[0].v.abs()).max(s.start[1].v.abs());
+        let poles = s.spline.iter().flat_map(|s| s.poles.iter().flatten());
+        extent = poles.fold(extent, |e, v| e.max(v.v.abs()));
     }
     let size = extent + depth;
     if !(depth.is_finite() && rise.v.abs() > 1e-9 * size) {
@@ -810,10 +1085,7 @@ impl Loop {
         self.ring = Ring {
             sides: (0..n)
                 .rev()
-                .map(|i| Side {
-                    start: self.ring.sides[(i + 1) % n].start.clone(),
-                    arc: self.ring.sides[i].arc.clone().map(|(c, ccw)| (c, !ccw)),
-                })
+                .map(|i| self.ring.sides[i].back(&self.ring.sides[(i + 1) % n].start))
                 .collect(),
             shapes: self
                 .ring
@@ -826,6 +1098,7 @@ impl Loop {
                     arc: s
                         .arc
                         .map(|(c, r, from, sweep)| (c, r, from + sweep, -sweep)),
+                    spline: s.spline.as_ref().map(|s| Arc::new(s.reversed())),
                 })
                 .collect(),
         };
@@ -851,11 +1124,11 @@ impl Loop {
             let mut k = from;
             loop {
                 let shape = if k == from {
-                    at(k)[1]
+                    at(k)[1].clone()
                 } else if k == to {
-                    at(k)[0]
+                    at(k)[0].clone()
                 } else {
-                    self.ring.shapes[k]
+                    self.ring.shapes[k].clone()
                 };
                 if shape.length() > short {
                     let start = if k == from {
@@ -865,7 +1138,7 @@ impl Loop {
                     };
                     out.ring.sides.push(Side {
                         start,
-                        arc: self.ring.sides[k].arc.clone(),
+                        ..self.ring.sides[k].clone()
                     });
                     out.ring.shapes.push(shape);
                     out.walls.push(self.walls[k].clone());
@@ -923,16 +1196,30 @@ fn prism(
         history: None,
         fit: fit::now(),
     };
+    let numbers = loops
+        .iter()
+        .flat_map(|l| &l.ring.sides)
+        .flat_map(Side::numbers);
+    let extent = numbers.fold(norm(&along.clone().map(|v| v.v)), |e, v| e.max(v.v.abs()));
     let mut caps = [vec![], vec![]];
     for Loop { ring, walls: made } in loops {
         let n = ring.sides.len();
         // Where this ring's walls, corners and edges start in the solid's lists.
         let walls = out.surfaces.len();
         let mut senses = Vec::new();
+        let mut strands = Vec::new();
         for (i, side) in ring.sides.iter().enumerate() {
             let [from, to] = &made[i].ends;
             let at = frame.place(from);
+            let strand = (side.spline.is_some())
+                .then(|| frame.lift(&side.strand(to, &ring.shapes[i], n == 1)));
+            strands.push(strand);
             let wall = match &side.arc {
+                None if side.spline.is_some() => {
+                    senses.push(1.0);
+                    let low = strands[i].as_ref().unwrap();
+                    ruled(low, &low.mapped(|p| add(p, along)))
+                }
                 None => {
                     let x = direction(&frame.turn(&sub2(to, from)))?;
                     let z = direction(&cross(&x, along))?;
@@ -1000,6 +1287,17 @@ fn prism(
                 let [a, b] = on.map(|s| &out.surfaces[s].shape);
                 let ends = [i, (i + 1) % n].map(|k| corners + 2 * k + cap);
                 let (curve, range) = match &ring.sides[i].arc {
+                    None if strands[i].is_some() => {
+                        let low = strands[i].as_ref().unwrap();
+                        let up = scale(&along.clone().map(|v| v.v), &(cap as f64));
+                        let at = |t: f64| {
+                            let (p, way) = low.sample(t);
+                            Ok((add(&p, &up), way))
+                        };
+                        let curve = low.edge(a, b, &at, CURVE_TOL * extent)?;
+                        let len = curve.length();
+                        (curve, (0.0, len))
+                    }
                     None => {
                         let line =
                             Curve::line(a, b, out.vertices[ends[0]].p, out.vertices[ends[1]].p);
@@ -1066,11 +1364,5 @@ fn prism(
 
 /// The sides of a polygon.
 pub fn polygon(points: &[Point2]) -> Vec<Side> {
-    points
-        .iter()
-        .map(|p| Side {
-            start: p.clone(),
-            arc: None,
-        })
-        .collect()
+    points.iter().map(|p| Side::line(p.clone())).collect()
 }

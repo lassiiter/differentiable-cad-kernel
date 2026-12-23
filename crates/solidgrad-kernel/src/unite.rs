@@ -75,7 +75,7 @@ fn moves_alike(a: &[Var; 2], b: &[Var; 2]) -> bool {
 /// Two profiles are joined where they share a side and lie on different sides of it.
 /// Sides are the same if they are no further apart than `within`, as a share of the
 /// size. Profiles that overlap, or whose shared sides move apart with a parameter, stay
-/// as they are.
+/// as they are, and so do all in a sketch with splines.
 pub fn unite(profiles: &[Vec<Vec<Side>>], within: f64) -> Vec<Vec<Vec<Side>>> {
     let mut joined = Vec::new();
     let mut from: Vec<usize> = Vec::new();
@@ -126,6 +126,9 @@ fn divide(
         return None;
     }
     let all = || profiles.iter().flatten().flatten();
+    if all().any(|s| s.spline.is_some()) {
+        return None;
+    }
     let mut size = 0.0_f64;
     for s in all() {
         size = s.start.iter().fold(size, |m, v| m.max(v.v.abs()));
@@ -196,7 +199,7 @@ fn divide(
                 }
                 None => {
                     let Some(&first) = stops.first() else {
-                        parts.push(part(None, *shape, side.start.clone()));
+                        parts.push(part(None, shape.clone(), side.start.clone()));
                         continue;
                     };
                     stops.push(first);
@@ -211,7 +214,16 @@ fn divide(
                     (c, r, angle(a), turn * sweep.signum())
                 });
                 let start = corners[w[0]].clone();
-                parts.push(part(Some([w[0], w[1]]), Shape { a, b, arc }, start));
+                parts.push(part(
+                    Some([w[0], w[1]]),
+                    Shape {
+                        a,
+                        b,
+                        arc,
+                        spline: None,
+                    },
+                    start,
+                ));
             }
         }
     }
@@ -245,6 +257,7 @@ fn divide(
                     let side = Side {
                         start: end(a),
                         arc: a.arc.clone(),
+                        spline: None,
                     };
                     moves_alike(c, d) && strays(&side, &end(a), &end(b)) <= 1e-9
                 }
@@ -309,6 +322,7 @@ fn link(parts: &[Part], members: &[usize], size: f64, within: f64) -> Option<Vec
             .map(|p| Side {
                 start: p.start.clone(),
                 arc: p.arc.clone(),
+                spline: None,
             })
             .collect();
         // Between sides that are almost the same nothing is left.

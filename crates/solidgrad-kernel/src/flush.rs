@@ -783,6 +783,7 @@ impl<'a> Work<'a> {
         let mut carriers = Vec::new();
         let mut points = Vec::new();
         let carrier = |on: [usize; 2], curve, range| Carrier {
+            between: None,
             on,
             curve,
             range,

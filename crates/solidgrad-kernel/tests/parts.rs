@@ -276,7 +276,7 @@ fn random_tees_are_right() {
 fn near_tangent_input_is_right_or_refused() {
     let mut built = 0;
     for k in 1..=12 {
-        let gap = -5e-7;
+        let gap = 10f64.powi(-k);
         for r in [8.0 - gap, 8.0 + gap] {
             // Pipes of nearly equal radius.
             match measured("tee", &[8.0, 60.0, r, 25.0, 30.0, 0.0]) {
@@ -644,6 +644,7 @@ fn line(x: &Var, y: &Var) -> Side {
     Side {
         start: [x.clone(), y.clone()],
         arc: None,
+        spline: None,
     }
 }
 fn arc(x: &Var, y: &Var, cx: &Var, cy: &Var) -> Side {
@@ -1538,6 +1539,7 @@ fn rounded_profiles_of_one_sketch_unite() {
                 Side {
                     start,
                     arc: Some((c(by), true)),
+                    spline: None,
                 },
                 line(&end[0], &end[1]),
             ]
@@ -1548,6 +1550,7 @@ fn rounded_profiles_of_one_sketch_unite() {
             Side {
                 start: [at(cx + x, round), at(cy + w, 0.0)],
                 arc: Some((c(round), false)),
+                spline: None,
             },
             line(&at(cx + x, 0.0), &at(cy - w, round)),
         ];
@@ -1645,10 +1648,12 @@ fn arcs_that_pass_their_axis_turn_right() {
             let line = |x, z| Side {
                 start: [v(x), v(z)],
                 arc: None,
+                spline: None,
             };
             let arc = Side {
                 start: [v(x), v(-h)],
                 arc: Some(([v(c), v(0.0)], true)),
+                spline: None,
             };
             if x <= 0.0 {
                 continue;
@@ -1680,12 +1685,14 @@ fn a_block_joins_a_part_with_a_bulging_ring() {
     let line = |x, y| Side {
         start: [v(x), v(y)],
         arc: None,
+        spline: None,
     };
     // The last is part of a ball, and has the ball's lowest or highest point.
     for (x, ccw) in [(4.3, true), (4.3, false), (0.0, true)] {
         let arc = Side {
             start: [v(4.0), v(2.0)],
             arc: Some(([v(x), v(3.0)], ccw)),
+            spline: None,
         };
         let sides = [
             line(0.0, 0.0),
@@ -1733,7 +1740,11 @@ fn arcs_that_end_on_their_axis_turn_right() {
             PI * r * (c * c * sin + c * r * (t + 0.5 * sin2) + r * r * (sin - sin.powi(3) / 3.0));
         let center = [v(c), v(0.0)];
         let start = |x, y| [v(x), v(y)];
-        let side = |start, arc| Side { start, arc };
+        let side = |start, arc| Side {
+            start,
+            arc,
+            spline: None,
+        };
         let whole = [
             side(start(0.0, -h), Some((center.clone(), true))),
             side(start(0.0, h), None),
@@ -1795,6 +1806,7 @@ fn regions_without_area_are_dropped() {
     let point = |x: f64, y: f64| Side {
         start: [x.into(), y.into()],
         arc: None,
+        spline: None,
     };
     let flat = vec![point(0.0, 0.0), point(4.0, 0.0)];
     let square = vec![
@@ -1815,6 +1827,7 @@ fn a_wedge_between_plates_stays_open() {
         let side = |p: &[f64; 2]| Side {
             start: p.map(Var::from),
             arc: None,
+            spline: None,
         };
         let up = [0.0.into(), 0.0.into(), height.into()];
         let sides = at.iter().map(side).collect();
@@ -1847,10 +1860,12 @@ fn a_ball_can_be_drawn_on_either_side_of_its_axis() {
         let arc = Side {
             start: [v(0.0), v(0.0)],
             arc: Some(([v(0.0), v(up * 3.0)], ccw)),
+            spline: None,
         };
         let line = Side {
             start: [v(0.0), v(up * 6.0)],
             arc: None,
+            spline: None,
         };
         let ball = turned(&[arc, line], 2.0 * PI);
         let volume = ball.measure().unwrap().volume.value;
@@ -1945,6 +1960,7 @@ fn a_tip_can_stand_on_a_face() {
     let arc = Side {
         start: [0.0.into(), 0.0.into()],
         arc: Some(([(-3.0).into(), 4.0.into()], true)),
+        spline: None,
     };
     let ball = turned(&[arc, line(0.0, 8.0)], 2.0 * PI);
     for part in [cone, ball] {
@@ -1988,6 +2004,7 @@ fn a_face_can_touch_along_a_small_circle() {
     let arc = Side {
         start: [5.0.into(), 0.0.into()],
         arc: Some(([0.3.into(), 0.0.into()], true)),
+        spline: None,
     };
     let sides = [line(0.0, 0.0), arc, line(0.3, 4.7), line(0.0, 4.7)];
     let part = turned(&sides, 2.0 * PI);
@@ -2256,6 +2273,7 @@ fn drawn_within(within: f64, name: &str, sides: &[Drawn], z: f64, h: f64) -> Res
     let side = |&(x, y, arc): &Drawn| Side {
         start: [x, y].map(Var::from),
         arc: arc.map(|(cx, cy, left)| ([cx, cy].map(Var::from), left)),
+        spline: None,
     };
     let frame = Frame {
         origin: [0.0, 0.0, z].map(Var::from),
@@ -2645,6 +2663,7 @@ fn a_bar_runs_into_a_bend() {
         let side = |&(x, y, arc): &Drawn| Side {
             start: [x, y].map(Var::from),
             arc: arc.map(|(cx, cy, left)| ([cx, cy].map(Var::from), left)),
+            spline: None,
         };
         let ring: Vec<Side> = sides.iter().map(side).collect();
         let at = [reach, 0.0, 0.0].map(Var::from);
@@ -2684,7 +2703,11 @@ fn pieces_of_a_puzzle_join_in_the_sketch() {
             let (key, way) = ((a.min(b), a.max(b)), if a < b { 1.0 } else { -1.0 });
             let bend = way * bends[&key];
             if bend == 0.0 {
-                return Side { start, arc: None };
+                return Side {
+                    start,
+                    arc: None,
+                    spline: None,
+                };
             }
             let (p, q) = (corner[a], corner[b]);
             let d = [q[0] - p[0], q[1] - p[1]];
@@ -2698,6 +2721,7 @@ fn pieces_of_a_puzzle_join_in_the_sketch() {
             Side {
                 start,
                 arc: Some((c.map(Var::from), bend > 0.0)),
+                spline: None,
             }
         };
         let cell = |i: usize, j: usize| {
@@ -2751,7 +2775,11 @@ fn discs_fill_holes_in_the_sketch() {
     let circle = |r: f64| {
         let arc = Some(([0.0.into(), 0.0.into()], true));
         let start = [r.into(), 0.0.into()];
-        vec![Side { start, arc }]
+        vec![Side {
+            start,
+            arc,
+            spline: None,
+        }]
     };
     let halves = |up: f64| {
         let end = |x: f64| [Var::from(x * up), Var::from(0.0)];
@@ -2759,6 +2787,7 @@ fn discs_fill_holes_in_the_sketch() {
         let round = Side {
             start: end(4.0),
             arc,
+            spline: None,
         };
         vec![vec![round, line(&end(-4.0)[0], &end(0.0)[1])]]
     };
@@ -2851,5 +2880,65 @@ fn a_wall_joins_the_closest_of_two_in_line() {
             1e-6,
             "plates",
         );
+    }
+}
+
+/// The walls inside a chamfered block run along the chamfers too, also where a face
+/// beside a chamfer is open.
+#[test]
+fn chamfered_blocks_are_hollowed() {
+    let ([a, b, h], w, t) = ([40.0, 26.0, 18.0], 5.0, 1.5);
+    let slant = t * 2.0_f64.sqrt();
+    let part = block("block", [a, b, h].map(Var::from)).unwrap();
+    let edge = |s: &Solid, p: [f64; 3]| s.edge_near(&p).unwrap();
+    let hollow = |s: &Solid, open: [f64; 3], facing: [f64; 3]| {
+        let face = s.face_near(&open, Some(&facing)).unwrap();
+        let shell = s.shelled("wall", &Var::from(t), &[face]).unwrap();
+        shell.measure().unwrap().volume.value
+    };
+    let (up, down) = ([0.0, 0.0, 1.0], [0.0, 0.0, -1.0]);
+    let (top, bottom) = ([18.0, 13.0, h], [18.0, 13.0, 0.0]);
+
+    let one = [edge(&part, [a, 13.0, h])];
+    let one = part.blended("cut", &one, &Shape::Flat(w.into())).unwrap();
+    let all = (a * h - w * w / 2.0) * b;
+    let room = |leg: f64| ((a - 2.0 * t) * (h - t) - leg * leg / 2.0) * (b - 2.0 * t);
+    let leg = w - 2.0 * t + slant;
+    close(hollow(&one, bottom, down), all - room(leg), 1e-12, "bottom");
+    close(hollow(&one, top, up), all - room(leg + t), 1e-12, "top");
+
+    // Four faces meet at each corner of the chamfers.
+    let four = [[a, 13.0, h], [0.0, 13.0, h], [20.0, 0.0, h], [20.0, b, h]];
+    let four = four.map(|p| edge(&part, p));
+    let four = part.blended("cut", &four, &Shape::Flat(w.into())).unwrap();
+    let volume =
+        |a: f64, b: f64, h: f64, w: f64| a * b * h - (a + b) * w * w + 4.0 / 3.0 * w.powi(3);
+    let all = volume(a, b, h, w);
+    let room = volume(a - 2.0 * t, b - 2.0 * t, h - t, leg);
+    close(hollow(&four, bottom, down), all - room, 1e-12, "four");
+}
+
+/// A fillet that runs around rounded corners may be almost as large as they are.
+#[test]
+fn rims_round_corners_little_larger_than_their_fillet() {
+    let ([a, b, h], corner) = ([40.0, 26.0, 18.0], 5.0);
+    let part = block("block", [a, b, h].map(Var::from)).unwrap();
+    let upright = part.edges_along(&[0.0, 0.0, 1.0], 1e-6).unwrap();
+    let part = part.blended("side", &upright, &Shape::Round(corner.into()));
+    let part = part.unwrap();
+    let rim = part.edge_near(&[20.0, 0.0, h]).unwrap();
+    for share in [0.3, 0.6, 2.0 / 3.0, 0.8, 0.95] {
+        let r = share * corner;
+        let done = part
+            .blended("rim", &[rim], &Shape::Round(r.into()))
+            .unwrap();
+        let level = |inset: f64| {
+            let round = (corner - inset).powi(2);
+            (a - 2.0 * inset) * (b - 2.0 * inset) - (4.0 - PI) * round
+        };
+        let slice = |turn: f64| level(r - r * turn.cos()) * r * turn.cos();
+        let volume = level(0.0) * (h - r) + integral(0.0, 0.5 * PI, slice);
+        let what = format!("share {share}");
+        close(done.measure().unwrap().volume.value, volume, 1e-10, &what);
     }
 }

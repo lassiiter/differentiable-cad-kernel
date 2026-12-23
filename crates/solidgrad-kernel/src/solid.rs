@@ -43,6 +43,11 @@ pub struct Edge {
 }
 
 impl Edge {
+    /// Whether another surface than those of its two faces defines the edge.
+    pub(crate) fn has_helper(&self) -> bool {
+        self.on.iter().any(|s| !self.between.contains(s))
+    }
+
     /// Whether an end, `0` or `1`, is where the defining surfaces are tangent.
     pub(crate) fn pinned(&self, end: usize) -> bool {
         let len = self.curve.length();

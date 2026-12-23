@@ -1,5 +1,6 @@
 //! Solids of revolution.
 
+use crate::affine::AROUND;
 use crate::boolean::close_face;
 use crate::curve::Curve;
 use crate::error::{Error, Result};
@@ -7,6 +8,8 @@ use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::sketch::{arc_edge, check_rings, direction, Frame, Point2, Ring, Side};
 use crate::solid::{Coedge, Edge, Kink, Solid, Vertex};
+use crate::spline::Grid;
+use crate::strand::Strand;
 use crate::surface::{Kind, Placement, Surface, IDENTITY};
 use crate::vec3::{cross, dot, sub, Bounds, V3};
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
@@ -40,6 +43,27 @@ fn stays_zero(v: &Var, size: f64) -> bool {
     v.v.abs() <= 1e-12 * size && v.d.iter().all(|d| d.abs() <= 1e-12)
 }
 
+/// The surface of a freeform side, with `u` around the axis.
+fn turned_spline(side: &Strand<2>) -> Surface<Var> {
+    let (around, angles, out) = Grid::ring(AROUND.0, AROUND.1);
+    let mut grid = Grid::between(
+        [1, side.degree],
+        [&[(0.0, 1), (1.0, 1)], &side.knots],
+        false,
+    );
+    grid.degree[0] = around.degree[0];
+    grid.knots[0] = around.knots[0].clone();
+    grid.closed = true;
+    let mut poles = Vec::new();
+    for [r, z] in &side.poles {
+        for t in &angles {
+            let far = |k: f64| r.clone() * Var::from(k * out);
+            poles.push([far(t.cos()), far(t.sin()), z.clone()]);
+        }
+    }
+    Surface::spline(Arc::new(grid), poles)
+}
+
 /// The surfaces and circles that a profile makes around the z axis, before
 /// there are any faces.
 struct Turned {
@@ -59,10 +83,7 @@ struct Turned {
 /// heights.
 fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
     let mut size: f64 = 0.0;
-    for v in sides
-        .iter()
-        .flat_map(|s| s.start.iter().chain(s.arc.iter().flat_map(|a| &a.0)))
-    {
+    for v in sides.iter().flat_map(Side::numbers) {
         size = size.max(v.v.abs());
     }
     let mut ring = Ring::new(sides.to_vec(), size)?;
@@ -72,7 +93,7 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
     if ring.area() < 1e-12 * size * size {
         return Err(Error::InvalidInput("a profile encloses no area"));
     }
-    let ring = [ring];
+    let ring = [ring.with_ends(size)?];
     let _fit = crate::fit::at_least(crate::fit::FINEST);
     check_rings(&ring, size)?;
     let [ring] = ring;
@@ -97,6 +118,20 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
         let next = &ring.sides[(i + 1) % n].start;
         let mut spots = vec![shape.a, shape.b];
         let (surface, sense) = match &side.arc {
+            None if side.spline.is_some() => {
+                let least = shape
+                    .spline
+                    .as_ref()
+                    .map_or(0.0, |s| s.least(0, 1e-3 * size));
+                if least <= 1e-6 * size {
+                    return Err(Error::InvalidInput(
+                        "a spline side that reaches the axis cannot be turned yet",
+                    ));
+                }
+                let [lo, hi] = shape.bounds();
+                spots.extend([lo, hi]);
+                (turned_spline(&side.strand(next, shape, false)), 1.0)
+            }
             None => {
                 if on_axis(shape.a[0]) && on_axis(shape.b[0]) {
                     place.push(None);
@@ -395,7 +430,19 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
             let on = wall.map_or(axis, |w| [w, caps[k]]);
             let [a, b] = on.map(|s| &out.surfaces[s].shape);
             let ends = (n > 1).then(|| [i, next].map(|i| corners[i][k]));
-            let (curve, range) = if ring.sides[i].arc.is_some() {
+            let (curve, range) = if ring.sides[i].spline.is_some() {
+                let [x, y, _] = spoke([&from, &to][k]).map(|v| v.v);
+                let place = |p: [f64; 2]| [x * p[0], y * p[0], p[1]];
+                let shape = &ring.shapes[i];
+                let side = ring.sides[i].strand(&ring.sides[next].start, shape, false);
+                let at = |t: f64| {
+                    let (p, way) = side.sample(t);
+                    Ok((place(p), place(way)))
+                };
+                let curve = side.edge(a, b, &at, CURVE_TOL * size)?;
+                let len = curve.length();
+                (curve, (0.0, len))
+            } else if ring.sides[i].arc.is_some() {
                 let place = |p: [f64; 2]| {
                     let [x, y, _] = spoke([&from, &to][k]).map(|v| v.v);
                     [x * p[0], y * p[0], p[1]]
@@ -539,6 +586,7 @@ pub fn torus(feature: &str, major: Var, minor: Var) -> Result<Solid> {
         &[Side {
             start,
             arc: Some(([major, zero()], true)),
+            spline: None,
         }],
     )
 }
@@ -574,12 +622,7 @@ pub fn revolve(
         let flat = |p: &Point2| [reach(p, out), reach(p, &axis)];
         // Which way the profile runs, seen in distance and height.
         let keeps = dot(&cross(out, &axis), &normal).v > 0.0;
-        ring.iter()
-            .map(|s| Side {
-                start: flat(&s.start),
-                arc: s.arc.as_ref().map(|(c, ccw)| (flat(c), *ccw == keeps)),
-            })
-            .collect()
+        ring.iter().map(|s| s.seen(flat, keeps)).collect()
     };
     let mut sides = seen(&out);
     // The ends of an arc can all lie on the axis.

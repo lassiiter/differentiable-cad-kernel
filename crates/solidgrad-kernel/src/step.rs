@@ -42,8 +42,15 @@ impl Writer {
         self.put(format!("AXIS2_PLACEMENT_3D('',#{o},#{z},#{x})"))
     }
     fn spline(&mut self, n: &Net) -> usize {
-        let row = n.grid.count(0);
-        let poles: Vec<usize> = n.poles.iter().map(|p| self.point(p)).collect();
+        // Readers expect the poles at the ends of a closed surface to lie on it.
+        let (grid, poles) = if n.grid.closed {
+            n.grid.opened(&n.poles)
+        } else {
+            ((*n.grid).clone(), n.poles.clone())
+        };
+        let row = grid.count(0);
+        let around = if n.grid.closed { ".T." } else { ".F." };
+        let poles: Vec<usize> = poles.iter().map(|p| self.point(p)).collect();
         // STEP lists poles by `u` first.
         let net: Vec<String> = (0..row)
             .map(|i| {
@@ -52,24 +59,18 @@ impl Writer {
             })
             .collect();
         let knots = [0, 1].map(|k| {
-            let mut all = n.grid.knots[k].clone();
+            let mut all = grid.knots[k].clone();
             all.dedup();
             all
         });
         let repeats = [0, 1].map(|k| {
-            let count = |x: &f64| {
-                n.grid.knots[k]
-                    .iter()
-                    .filter(|y| *y == x)
-                    .count()
-                    .to_string()
-            };
+            let count = |x: &f64| grid.knots[k].iter().filter(|y| *y == x).count().to_string();
             knots[k].iter().map(count).collect::<Vec<_>>().join(",")
         });
         self.put(format!(
-            "B_SPLINE_SURFACE_WITH_KNOTS('',{},{},({}),.UNSPECIFIED.,.F.,.F.,.F.,({}),({}),({}),({}),.UNSPECIFIED.)",
-            n.grid.degree[0],
-            n.grid.degree[1],
+            "B_SPLINE_SURFACE_WITH_KNOTS('',{},{},({}),.UNSPECIFIED.,{around},.F.,.F.,({}),({}),({}),({}),.UNSPECIFIED.)",
+            grid.degree[0],
+            grid.degree[1],
             net.join(","),
             repeats[0],
             repeats[1],

@@ -90,7 +90,16 @@ def test_teapot_is_one_solid(tmp_path):
     p = m.compile(belly(m) | spout(m) | handle(m))
     values = [9.5, 1.3, 9., 1.1]
     volume = p.capture(values).plate_moments()[0]
-    assert imported(p, values, tmp_path/"teapot.step") == pytest.approx(volume, rel=1e-6)
+    assert imported(p, values, tmp_path/"teapot.step") == pytest.approx(volume, rel=1e-8)
+
+
+def test_curved_outline(tmp_path):
+    m = sg.Model()
+    a = m.param("a", 1.5)
+    outline = m.sketch().closed_spline([(a, 0), (.5, 1), (-1, .8), (-1.2, -.4), (.2, -1.1)]).circle_hole(0, 0, .4)
+    p = m.compile(outline.sweep(m.path().line_to(0, 0, 8, radius=4).line_to(12, 0, 8)))
+    volume = check(p, [1.5], segments=48).plate_moments()[0]
+    assert imported(p, [1.5], tmp_path/"bar.step") == pytest.approx(volume, rel=1e-7)
 
 
 def test_sketch_plane_does_not_matter():
@@ -141,3 +150,13 @@ def test_curved_rod_is_measured_and_offset():
     # Nothing says how the wall would go on past its end.
     with pytest.raises(sg.CadBuildError):
         m.compile(rod.offset(d)).capture(theta)
+
+
+def test_swept_bar_becomes_a_tube():
+    m = sg.Model()
+    bar = m.sketch().rect(-1, -1, 2, 2).sweep(m.path().line_to(0, 0, 10, radius=3).line_to(12, 0, 10))
+    tube = bar.shell_open(.2, bar.faces().farthest((0, 0, -1)))
+    solid, hollow = (m.compile(x).capture([]).plate_moments()[0] for x in (bar, tube))
+    # Along the path the cavity stops short of the closed end.
+    length = solid/4
+    assert solid-hollow == pytest.approx(1.6**2*(length-.2), rel=1e-9)

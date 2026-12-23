@@ -130,34 +130,50 @@ pub(crate) fn fitted(
             let p = fitted.grid.weights(u, v).into_iter().fold([0.0; 3], sum);
             dist(&p, &target(u, v))
         };
-        // Halve the strips in which the fit is poor. Straight lines need none.
+        // Halve the strips in which the fit is poor. On a line through nodes of the other
+        // direction only the fit in this direction counts. Straight lines need no halving.
+        let nodes = [0, 1].map(|k| fitted.grid.nodes(k));
         let mut worst: f64 = 0.0;
         let mut next = knots.clone();
-        for k in (0..2).filter(|k| degree[*k] > 1) {
+        let poor = |k: usize, w: &[(f64, usize)], on_nodes: bool| -> f64 {
             // Along straight lines the error is largest at an end.
             let places: &[f64] = if degree[1 - k] > 1 {
                 &[0.41]
             } else {
                 &[0.0, 1.0]
             };
-            next[k] = vec![knots[k][0]];
-            for w in knots[k].windows(2) {
-                let mut far: f64 = 0.0;
-                for x in knots[1 - k].windows(2) {
-                    for (share, place) in [0.23, 0.5, 0.77]
-                        .iter()
-                        .flat_map(|s| places.iter().map(move |p| (s, p)))
-                    {
+            let mut far: f64 = 0.0;
+            for x in knots[1 - k].windows(2) {
+                for place in places {
+                    let mut other = x[0].0 + place * (x[1].0 - x[0].0);
+                    if on_nodes {
+                        let away = |t: &f64| (t - other).abs();
+                        let near = nodes[1 - k]
+                            .iter()
+                            .min_by(|a, b| away(a).total_cmp(&away(b)));
+                        other = near.copied().unwrap_or(other);
+                    }
+                    for share in [0.23, 0.5, 0.77] {
                         let t = w[0].0 + share * (w[1].0 - w[0].0);
-                        let other = x[0].0 + place * (x[1].0 - x[0].0);
                         far = far.max(if k == 0 { off(t, other) } else { off(other, t) });
                     }
                 }
-                worst = worst.max(far);
-                if far > 1e-11 * size {
-                    next[k].push((0.5 * (w[0].0 + w[1].0), 1));
+            }
+            far
+        };
+        for on_nodes in [true, false] {
+            for k in (0..2).filter(|k| degree[*k] > 1) {
+                next[k] = vec![knots[k][0]];
+                for w in knots[k].windows(2) {
+                    worst = worst.max(poor(k, w, false));
+                    if poor(k, w, on_nodes) > 0.5e-11 * size {
+                        next[k].push((0.5 * (w[0].0 + w[1].0), 1));
+                    }
+                    next[k].push(w[1]);
                 }
-                next[k].push(w[1]);
+            }
+            if next != knots {
+                break;
             }
         }
         if worst <= 1e-11 * size {
@@ -261,9 +277,22 @@ impl Solid {
                 .collect();
             // Smoothly joined faces lie on a third surface to define the edge.
             let same = |b: &&Var| b.v == sides[0].v && b.d == sides[0].d;
-            if self.held(e)? != e.between && !sides.iter().all(same) {
+            let held = self.held(e)?;
+            let helped = held.iter().any(|s| !e.between.contains(s));
+            if helped && !sides.iter().all(same) {
                 let at = self.sample(e, e.range.0)?.p;
                 return refuse("a face can only be opened at sharp edges", at);
+            }
+            // That surface stays. The edge only stays on it if the faces are tangent all along.
+            for k in [0.0, 0.17, 0.39, 0.61, 0.83, 1.0] {
+                let x = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
+                let [m, n] = e
+                    .between
+                    .map(|s| self.surfaces[s].shape.project(&x.p).normal);
+                if helped && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
+                    let what = "walls that are tangent on only part of their edge cannot be offset";
+                    return refuse(what, x.p);
+                }
             }
         }
         // Surfaces that only help to define an edge stand square to its faces
@@ -401,7 +430,7 @@ impl Solid {
     /// The two surfaces that define an edge: those of the faces beside it where
     /// they cross, and else the ones it was made with.
     fn held(&self, e: &Edge) -> Result<[usize; 2]> {
-        if e.on == e.between {
+        if !e.has_helper() {
             return Ok(e.on);
         }
         for part in [0.0, 0.25, 0.5, 0.75, 1.0] {

@@ -8,7 +8,7 @@ use crate::error::CoreError;
 use crate::expr::{collect_vec3, Expr, SOLVED};
 use crate::pick::{EdgePick, FacePick};
 
-/// One 2D segment in a sketch profile (`line` or circular `arc`).
+/// One 2D segment in a sketch profile.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SegmentSpec {
@@ -23,6 +23,26 @@ pub enum SegmentSpec {
         #[serde(default = "default_true")]
         ccw: bool,
     },
+    /// A Bézier curve with control points between its ends.
+    Bezier {
+        start: [Expr; 2],
+        end: [Expr; 2],
+        controls: Vec<[Expr; 2]>,
+    },
+    /// A smooth curve through points. It does not bend at an end without a tangent.
+    /// If it is `closed`, it is a whole loop and leads smoothly on into its start.
+    Spline {
+        start: [Expr; 2],
+        end: [Expr; 2],
+        #[serde(default)]
+        points: Vec<[Expr; 2]>,
+        #[serde(default)]
+        start_tangent: Option<[Expr; 2]>,
+        #[serde(default)]
+        end_tangent: Option<[Expr; 2]>,
+        #[serde(default)]
+        closed: bool,
+    },
 }
 
 fn default_true() -> bool {
@@ -31,23 +51,33 @@ fn default_true() -> bool {
 
 impl SegmentSpec {
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        let (start, end) = self.ends();
+        let others: Vec<&[Expr; 2]> = match self {
+            SegmentSpec::Line { .. } => vec![],
+            SegmentSpec::Arc { center, .. } => vec![center],
+            SegmentSpec::Bezier { controls, .. } => controls.iter().collect(),
+            SegmentSpec::Spline {
+                points,
+                start_tangent,
+                end_tangent,
+                ..
+            } => points
+                .iter()
+                .chain(start_tangent)
+                .chain(end_tangent)
+                .collect(),
+        };
+        for e in [start, end].into_iter().chain(others).flatten() {
+            e.collect_params(used);
+        }
+    }
+
+    pub fn ends(&self) -> (&[Expr; 2], &[Expr; 2]) {
         match self {
-            SegmentSpec::Line { start, end } => {
-                start[0].collect_params(used);
-                start[1].collect_params(used);
-                end[0].collect_params(used);
-                end[1].collect_params(used);
-            }
-            SegmentSpec::Arc {
-                start, end, center, ..
-            } => {
-                start[0].collect_params(used);
-                start[1].collect_params(used);
-                end[0].collect_params(used);
-                end[1].collect_params(used);
-                center[0].collect_params(used);
-                center[1].collect_params(used);
-            }
+            SegmentSpec::Line { start, end }
+            | SegmentSpec::Arc { start, end, .. }
+            | SegmentSpec::Bezier { start, end, .. }
+            | SegmentSpec::Spline { start, end, .. } => (start, end),
         }
     }
 }
@@ -298,6 +328,9 @@ pub enum NodeOp {
         profiles: Vec<ProfileSpec>,
         #[serde(default)]
         closed: bool,
+        /// Run through all sections smoothly instead of straight from one to the next.
+        #[serde(default)]
+        smooth: bool,
     },
     /// Any outline along any path. `sizes` are shares of the path's length, each with
     /// the size of the outline there.

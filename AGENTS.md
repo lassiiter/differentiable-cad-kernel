@@ -1,101 +1,43 @@
-# SolidGrad · Layer 1
+# Instructions for coding agents
 
-## What we are building
+SolidGrad is a CAD kernel with gradients built in. Read the [goals](KERNEL_GOAL.md) before
+changing the kernel, and [how it works](docs/architecture/new-core.md) before changing the core.
 
-Recover an accurate, editable CAD program from **one RGB photograph**. A user should
-be able to change a dimension, rebuild the solid, export it and use it in simulation.
-Judge progress by 3D and feature accuracy, valid solids and faithful edits. Record
-runtime as a cost. More optimizer steps or a better silhouette alone do not establish
-better reconstruction.
+This repository owns modeling, gradients, export and the Python API.
+[IDR](https://github.com/lassiiter/inverse-differentiable-renderer) uses it to turn photos into
+CAD parts, and owns photos, losses and scoring.
 
-This repository owns **SolidGrad**. The sibling **inverse-differentiable-renderer** owns
-the reconstruction experiment. Its `CadAssembly` is a separate implementation and
-remains the default pending a verified end-to-end comparison. Distinguish the CAD
-backend from the gradient method when reporting results.
+## Working rules
 
-The [single-photo reconstruction goal](docs/single-photo-reconstruction-goal.md)
-is for the renderer thread. The kernel-completeness thread owns SolidGrad internals
-and independent kernel validation. Share reproducers and verified fixes between them.
+- Work on a branch. Do not merge to `main` without Tristan's approval. Never force-push.
+- Check the status and diff before you edit, and preserve unrelated work. Leave NVlabs/USDCraft
+  PR branches untouched.
+- Write the pass criteria before you implement.
+- Give every fixed defect a small permanent test, in the crate or test folder it belongs to.
+- Rebuild the Python extension after Rust changes, and restart Python.
+- Run one CUDA job at a time on the shared GPU.
 
-## How the four layers work together
+## What to check
 
-1. **Geometry here.** Python authors a parametric B-rep. Rust builds and tessellates
-   it on CPU. A local fit differentiates positions and split-corner normals on a
-   frozen plan. Return geometry, face provenance where available, topology status
-   and actionable build errors. Preserve the accepted parameters through export.
-2. **Vision and physics in the renderer.** Render the proposed CAD from the input
-   camera. Fit dimensions and pose against visible evidence and physical constraints.
-   Distinguish differentiable penalties from simulator checks performed after fitting.
-3. **Observability in the renderer.** Estimate which combinations of dimensions,
-   pose and scale the image constrains. The goal is to guide weak directions with
-   explicit priors and report ambiguity. The existing Gauss-Newton report is post-fit.
-4. **Structural reasoning in the renderer.** The agent proposes programs, bounds
-   and initial guesses. The continuous solver refines numbers and returns residuals,
-   uncertainty, convergence and failure diagnostics. A structural edit starts a
-   fresh build and fit. Ranking a fixed menu does not exercise this feedback loop.
+- **Gradients.** Compare with rebuilt parts and, where possible, a formula or Open CASCADE.
+  Agreement on a fixed mesh alone can hide a wrong gradient of the solid.
+- **Refusals.** Never replace an unsupported case with an approximate mesh, and never reuse a
+  capture for another program or other settings.
+- **Export.** Read STEP files back with Open CASCADE and check validity, volume and bounds. After
+  changing USD, MJCF or URDF, check mass and joints, and load the file in its simulator.
+- **The gate.** Run [`validation/occt/gate.py`](validation/README.md) and report correct, refused and
+  wrong counts. The count of wrong parts must never rise.
 
-## What to verify here
+## Evidence
 
-- **Gradients.** Compare autograd with same-plan central differences, fresh
-  rebuilds and an independent analytic or OpenCASCADE reference where feasible.
-  Record probe sizes, scale, topology changes and unsupported probes. Check pose
-  and normals separately. Agreement on a frozen mesh alone can hide a wrong solid
-  derivative. Avoid blanket exactness or constant-time backward claims.
-- **Topology.** Reuse captures only for the originating program, parameters and
-  compatible evaluation settings. Reject invalid reuse. On topology changes,
-  expose the failure so the solver can reject the step or rebuild. In exact mode,
-  distinguish unsupported intersections from proved disjointness. Never silently
-  substitute sampled geometry.
-- **Export.** Reimport fitted and edited STEP with OpenCASCADE. Check validity,
-  expected solid count, bounds, volume and geometry against the fit. Track units
-  and placement. Report native SolidGrad and external rebuilds separately. Check
-  mass, joint frames and loading in the relevant USD, MJCF or URDF consumer when
-  changing simulation exports.
+- Report counts with totals. Include failures, refusals and skipped cases.
+- Write raw output to `target/review/` or `artifacts/`, which Git ignores. Data worth keeping goes to
+  [solidgrad-benchmarks](https://github.com/lassiiter/solidgrad-benchmarks), after a check for
+  privacy and licensing.
+- Update [Results](docs/results.md) in place. Keep it short, and state the tested commit.
+- Run `python scripts/check_repository.py` after staging.
 
-Start with the [roadmap](docs/solidgrad-layer-1-roadmap.md). Historical reproducers
-cover [full revolutions and pose](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/revolved-solids.md),
-[rounded profile gradients](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/occt_inner/geometry.md) and
-[controlled recovery](https://github.com/lassiiter/solidgrad/blob/0ddbd27146c1b1e850ccb121bb2ecdb1a164446c/docs/results/occt_inner/README.md). Check the tested revision
-before treating an old failure as current. Rebuild the Python extension for native
-changes and record which binary the tests loaded.
+## Writing docs
 
-## Shared experiment rules
-
-- Use only the input image, its declared calibration and disclosed priors to fit,
-  select programs or stop. Keep other views, scans and reference dimensions out
-  of the entire loop. Freeze predictions before validation. Report scale ambiguity
-  without a metric anchor. Multi-image reconstruction is a separate future mode.
-- The [single-photo pilot](https://github.com/lassiiter/inverse-differentiable-renderer/blob/68ee0f779efc10adeee73159dc76f66d8f5930db/docs/results/single_photo/README.md)
-  improved input overlap on all six objects while mean 3D error rose from 4.19 to
-  4.84 mm. These are development cases. The next integration target is a recorded
-  fit → diagnosis → structural edit → refit using one photograph.
-- Run one CUDA job at a time on the shared 8 GB RTX 2080 SUPER. Coordinate with
-  other threads. Keep independent CPU tests running when useful.
-- Inspect status and diffs before editing. Preserve unrelated work. Keep
-  NVlabs/USDCraft PR branches untouched. Follow the evidence policy below for empirical claims. Commit and push
-  verified rounds on the authorized branch, scoped to the task.
-
-## Kernel development loop
-
-- Follow the [order of work](KERNEL_GOAL.md#3-order-of-work) and the
-  [core's record](docs/architecture/new-core.md).
-- Work on a branch. Do not merge to `main` without Tristan's approval.
-- Write pass criteria before implementing. Run the
-  [gate](validation/occt/gate.py) and report correct, refused and wrong counts.
-- Never let the count of wrong parts rise. Record the evidence and next action.
-
-## Repository and evidence policy
-
-- Minimize each defect to a permanent regression under the owning crate or
-  Python test area. Reuse a benchmark or validation driver before adding one.
-- Write intermediate logs, JSON, models and sweeps to ignored `target/review/`
-  or `artifacts/`. Keep small test inputs in a documented fixture directory.
-- Put selected reproducibility data in [solidgrad-benchmarks](https://github.com/lassiiter/solidgrad-benchmarks).
-  Record source and tool versions, commands, seeds, tolerances, SHA-256 hashes,
-  failures, skipped cases and denominators. Review data for privacy and licensing.
-  Verify the published revision before citing it. If publication is blocked,
-  retain local outputs and mark the evidence pending.
-- Summarize verified results in [docs/benchmarks](docs/benchmarks/README.md)
-  with immutable evidence links. Update the checkpoint in place. Keep historical
-  experiments separate from the build and the default regression suite.
-- Run `python scripts/check_repository.py` after staging changes.
+Write for a person who is new to the project. Keep pages short, prefer plain words, and delete
+what is out of date. Git keeps the history.

@@ -5,6 +5,7 @@ mod common;
 use common::build;
 use solidgrad_kernel::*;
 use std::collections::HashMap;
+use std::f64::consts::PI;
 
 /// Every part with parameters at which it is well defined.
 const PARTS: &[(&str, &[f64])] = &[
@@ -251,5 +252,37 @@ fn pointed_balls_are_written_with_their_poles() {
         assert_eq!(text.matches("SURFACE_OF_REVOLUTION").count(), 1);
         assert_eq!(text.matches("ORIENTED_EDGE").count(), 2);
         assert!(!text.contains("TOROIDAL"));
+    }
+}
+
+/// With few sides to a circle, the wide arc of a hole beside a wall is as straight
+/// as its chord, and nothing is left of the face between them.
+#[test]
+fn coarse_meshes_are_closed() {
+    let rod = |name: &str, r: f64, height: f64, at: [f64; 3], turn: f64| {
+        let made = cylinder(name, r.into(), height.into()).unwrap();
+        made.moved([0.0, 1.0, 0.0], turn.into(), at.map(Var::from))
+    };
+    let less = |a: &Solid, b: &Solid| boolean(a, b, Op::Difference).unwrap();
+    let block = block("block", [40.0, 30.0, 20.0].map(Var::from)).unwrap();
+    let notched = less(&block, &rod("hole", 4.4, 35.0, [20.0, 34.0, 15.0], 0.0));
+    let drill = rod("drill", 3.3, 80.0, [-10.0, 7.4, 6.0], PI / 2.0);
+    let solids = [less(&notched, &drill), notched];
+    let made = parts().map(|(name, values)| build(name, &Var::parameters(values)).unwrap());
+    for (i, solid) in solids.into_iter().chain(made).enumerate() {
+        for sides in 3..8 {
+            let mesh = solid.mesh(sides);
+            let mesh = mesh.unwrap_or_else(|e| panic!("{i} with {sides} sides: {e}"));
+            let mut open: HashMap<[u32; 2], i32> = HashMap::new();
+            for t in &mesh.triangles {
+                for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                    *open.entry([a.min(b), a.max(b)]).or_default() += if a < b { 1 } else { -1 };
+                }
+            }
+            assert!(
+                open.values().all(|n| *n == 0),
+                "{i} with {sides} sides is open"
+            );
+        }
     }
 }

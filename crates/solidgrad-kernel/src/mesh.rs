@@ -25,6 +25,8 @@ const ORDER: usize = 8;
 /// The most times that the points of an edge are multiplied where edges nearly
 /// meet.
 const FINEST: usize = 64;
+/// Fewer sides to a circle than this can be too few to follow a face at all.
+const COARSE: usize = 12;
 /// How many times longer than asked an edge inside a face may be. Repeated halving
 /// often gives simple fractions, so this is not one.
 const LONGEST: f64 = 1.27;
@@ -307,7 +309,7 @@ fn halved(count: usize, turned: &[(f64, f64)], step: f64) -> Vec<f64> {
 }
 
 impl Solid {
-    /// A closed mesh in which a full circle has `segments` sides.
+    /// A closed mesh in which a full circle has at least `segments` sides.
     pub fn mesh(&self, segments: usize) -> Result<Mesh> {
         let mut last = Error::InvalidInput("a circle needs at least three sides");
         if segments < 3 {
@@ -362,6 +364,10 @@ impl Solid {
             let around = failed;
             let finer = &mut plan.finer;
             let most = around.iter().map(|&e| finer[e]).max().unwrap_or(FINEST);
+            // Finer edges do not help a face that is itself too coarse.
+            if segments < COARSE && (around.is_empty() || most >= 4) {
+                return self.mesh(2 * segments);
+            }
             if most >= FINEST {
                 break;
             }

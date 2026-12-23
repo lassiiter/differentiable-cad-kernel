@@ -813,6 +813,150 @@ class Sketch2D:
             }
         )
 
+    def sweep(
+        self,
+        path: "SweepPath",
+        *,
+        scale: ScalarLike | Sequence[ScalarLike] | Sequence[tuple[ScalarLike, ScalarLike]] = 1.0,
+        twist_deg: ScalarLike = 0.0,
+    ) -> SolidRef:
+        """Carry this sketch, with its holes, along `path`.
+
+        The sketch rides on the path with its own point `(0, 0)`, wherever its plane was
+        placed, and is turned square to the start of the path by the smallest turn. So
+        only the directions of the sketch plane matter, and it has to face roughly along
+        the start of the path. From there the outline follows every bend without turning
+        about the path.
+
+        `twist_deg` turns it about the path, evenly from start to end. `scale` changes its
+        size: a number is the size at the end, a list has sizes at even shares of the
+        length, and a list of `(share, size)` pairs places them. A smooth curve goes
+        through three or more sizes.
+
+        Raises `CadBuildError` when built if the path bends more sharply than the outline
+        is wide, or if the sweep runs into itself.
+        """
+        if not isinstance(path, SweepPath) or path._model is not self._model:
+            raise ValueError("sweep needs a path from the same solidgrad.Model")
+        if not self._segments:
+            raise ValueError("Cannot sweep an empty Sketch2D")
+        if not path._steps:
+            raise ValueError("Cannot sweep along an empty path")
+        if isinstance(scale, (list, tuple)):
+            sizes = list(scale)
+            if len(sizes) < 2:
+                raise ValueError("scale needs a size for the start and one for the end")
+            if not all(isinstance(s, (list, tuple)) for s in sizes):
+                sizes = [(i / (len(sizes) - 1), s) for i, s in enumerate(sizes)]
+        elif isinstance(scale, (int, float)) and scale == 1:
+            sizes = []
+        else:
+            sizes = [(0.0, 1.0), (1.0, scale)]
+        node: dict[str, Any] = {
+            "op": "sweep",
+            "profile": _profile_dict(
+                owner=self._model,
+                origin=self._origin,
+                x_dir=self._x_dir,
+                y_dir=self._y_dir,
+                segments=self._segments,
+            ),
+            "path": path._to_dict(),
+            "twist_deg": as_expr(twist_deg, owner=self._model).to_dict(),
+            "sizes": [_pt2_dict(s, owner=self._model) for s in sizes],
+        }
+        if self._holes:
+            node["holes"] = list(self._holes)
+        return self._model._add_node(node)
+
+
+class SweepPath:
+    """A path in space for `Sketch2D.sweep`, made of lines, arcs and smooth curves."""
+
+    def __init__(self, model: "Model", start: Sequence[ScalarLike]) -> None:
+        self._model = model
+        self._start = _vec3_dict(start, owner=model)
+        self._cursor = self._start
+        self._steps: list[dict[str, Any]] = []
+        self._closed = False
+
+    def _add(self, step: dict[str, Any], end: list[dict[str, Any]]) -> "SweepPath":
+        if self._closed:
+            raise ValueError("The path is closed already")
+        self._steps.append(step)
+        self._cursor = end
+        return self
+
+    def line_to(
+        self,
+        x: ScalarLike,
+        y: ScalarLike,
+        z: ScalarLike,
+        *,
+        radius: Optional[ScalarLike] = None,
+    ) -> "SweepPath":
+        """Go straight to a point. `radius` rounds the corner there if another line follows.
+
+        Without a radius two lines meet in a mitre, as in a picture frame.
+        """
+        to = _vec3_dict((x, y, z), owner=self._model)
+        step: dict[str, Any] = {"kind": "line", "to": to}
+        if radius is not None:
+            step["radius"] = as_expr(radius, owner=self._model).to_dict()
+        return self._add(step, to)
+
+    def arc_to(
+        self,
+        x: ScalarLike,
+        y: ScalarLike,
+        z: ScalarLike,
+        *,
+        through: Optional[Sequence[ScalarLike]] = None,
+    ) -> "SweepPath":
+        """Follow a circular arc to a point.
+
+        The arc passes `through` a point. Without one it goes on smoothly from the line or
+        arc before it.
+        """
+        to = _vec3_dict((x, y, z), owner=self._model)
+        step: dict[str, Any] = {"kind": "arc", "to": to}
+        if through is not None:
+            step["through"] = _vec3_dict(through, owner=self._model)
+        return self._add(step, to)
+
+    def curve_to(
+        self,
+        *points: Sequence[ScalarLike],
+        start_dir: Optional[Sequence[ScalarLike]] = None,
+        end_dir: Optional[Sequence[ScalarLike]] = None,
+    ) -> "SweepPath":
+        """Follow a smooth curve through all `points` and end at the last one.
+
+        The curve leaves in the direction `start_dir` and arrives in the direction
+        `end_dir`. Without them it goes on smoothly from a line or an arc beside it.
+        """
+        if not points:
+            raise ValueError("curve_to needs at least one point")
+        encoded = [_vec3_dict(p, owner=self._model) for p in points]
+        step: dict[str, Any] = {"kind": "curve", "points": encoded}
+        if start_dir is not None:
+            step["start_dir"] = _vec3_dict(start_dir, owner=self._model)
+        if end_dir is not None:
+            step["end_dir"] = _vec3_dict(end_dir, owner=self._model)
+        return self._add(step, encoded[-1])
+
+    def close(self) -> "SweepPath":
+        """Join the end to the start, by a straight line unless they are one point already."""
+        if not self._steps:
+            raise ValueError("Cannot close an empty path")
+        if self._cursor != self._start:
+            self._add({"kind": "line", "to": self._start}, self._start)
+        self._closed = True
+        return self
+
+    def _to_dict(self) -> dict[str, Any]:
+        return {"start": self._start, "steps": list(self._steps), "closed": self._closed}
+
 
 class Frame:
     """Composable local 3D coordinate frame / workplane bound to a `Model`."""
@@ -1203,6 +1347,10 @@ class Model:
         if smooth:
             node["smooth"] = True
         return self._add_node(node)
+
+    def path(self, start: Sequence[ScalarLike] = (0.0, 0.0, 0.0)) -> SweepPath:
+        """Start a path in space for `Sketch2D.sweep`."""
+        return SweepPath(self, start)
 
     def sweep_circle(
         self,

@@ -15,7 +15,8 @@ use crate::error::CoreError;
 use crate::expr::{At, Expr, SOLVED};
 use crate::pick::{self, Names, Picker};
 use crate::program::{
-    EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, ProfileSpec, Program, SegmentSpec,
+    EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, PathSpec, ProfileSpec, Program, SegmentSpec,
+    StepSpec,
 };
 use crate::solve::{solve, Solved};
 
@@ -218,6 +219,42 @@ impl<'a> Values<'a> {
             rings.push(self.sides(&h.points, &h.segments)?);
         }
         Ok((frame, rings))
+    }
+}
+
+impl Values<'_> {
+    /// A path seen from its start, and where that is.
+    fn path(&mut self, spec: &PathSpec) -> Result<(kernel::SweepPath, Vec3), CoreError> {
+        let home = self.vec3(&spec.start)?;
+        let mut steps = Vec::new();
+        for step in &spec.steps {
+            let mut point = |p: &[Expr; 3]| Ok::<_, CoreError>(sum(&self.vec3(p)?, &home, -1.0));
+            steps.push(match step {
+                StepSpec::Line { to, radius } => kernel::Step::Line {
+                    to: point(to)?,
+                    round: radius.as_ref().map(|r| self.get(r)).transpose()?,
+                },
+                StepSpec::Arc { to, through } => kernel::Step::Arc {
+                    to: point(to)?,
+                    through: through.as_ref().map(point).transpose()?,
+                },
+                StepSpec::Curve {
+                    points,
+                    start_dir,
+                    end_dir,
+                } => kernel::Step::Curve {
+                    points: points.iter().map(point).collect::<Result<_, _>>()?,
+                    start: start_dir.as_ref().map(|d| self.vec3(d)).transpose()?,
+                    end: end_dir.as_ref().map(|d| self.vec3(d)).transpose()?,
+                },
+            });
+        }
+        let path = kernel::SweepPath {
+            start: none(),
+            steps,
+            closed: spec.closed,
+        };
+        Ok((path, home))
     }
 }
 
@@ -602,6 +639,26 @@ fn operate(
         } => {
             let [a, b] = at.all([major_radius, minor_radius])?;
             made(kernel::torus(&name("torus"), a, b))
+        }
+        NodeOp::Sweep {
+            profile,
+            holes,
+            path,
+            twist_deg,
+            sizes,
+        } => {
+            let (mut frame, rings) = at.profile(profile, holes)?;
+            frame.origin = none();
+            let (path, home) = at.path(path)?;
+            let change = kernel::Along {
+                twist: radians(at.get(twist_deg)?),
+                sizes: sizes
+                    .iter()
+                    .map(|[share, size]| at.all([share, size]))
+                    .collect::<Result<_, _>>()?,
+            };
+            let made = kernel::sweep(&name("sweep"), &frame, &rings, &path, &change);
+            part(made, &home)
         }
         NodeOp::SweepCircle {
             profile_radius,

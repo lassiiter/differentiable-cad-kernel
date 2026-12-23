@@ -195,6 +195,33 @@ Extrusions, revolves, lofts, pipes, helices and uneven scaling only place surfac
 name the edges between them. Their dimensions carry derivatives, so none of them has
 a gradient rule.
 
+**Curved sides.** A sketch side may be a B-spline of any degree. Extruding one gives an exact
+freeform wall. Turned, swept or slanted, it goes through the same code as other freeform faces.
+
+**Lofts.** The sides that belong together are first written on common knots. A ruled loft then joins
+the control points of neighbouring sections by straight lines. A smooth loft puts one cubic curve
+with continuous curvature through each row of them, spaced by how far the sections are apart. Arcs
+in curved lofts are followed to about 2e-11 of their radius. A section without corners takes them from
+its neighbour, at the points that face them.
+
+**Walls that cross.** Before a loft is accepted, its walls are divided into Bézier pieces. Two pieces
+are clear of each other if a plane separates their control points. Neighbouring pieces are clear
+if every step around the loft and along it leads onwards. Other pairs are divided again, and what
+is still undecided at the end is refused.
+
+A sweep carries an outline along lines, arcs and cubic curves.
+
+- The outline follows every bend without turning about the path. What the smallest turn from
+  the start of a stretch would twist is an integral, so the frame has exact rates. A closed path
+  spreads what is left of the turn evenly, so that the ends meet.
+- A wall is a plane, cylinder, cone, torus or ball where it can be. Elsewhere it is fitted to
+  1e-11 of the size of the sweep, and the edges lie where the walls meet.
+- A path that bends more sharply than the outline is wide is refused. Pairs of stretches are
+  divided until they are clearly apart, or clearly one tube that does not fold. If neither can be
+  shown, the sweep is refused, because it may run into itself.
+- Points of a wall keep their share of each stretch between two given points of the path. A
+  share of the whole length would make them slide when one given point moves.
+
 ## Mesh
 
 - Edge points sit at equal fractions of an edge's length. Points inside a face are
@@ -254,7 +281,11 @@ rates withheld.
 - A fillet that has to roll from one wall onto the next, and equal pipes whose four
   fillets narrow to a point.
 - Freeform surfaces with weights or pinched sides, and two features that share one
-  freeform face. Curved loft sections.
+  freeform face. Loft sections with different numbers of corners.
+- Shells and offsets of walls that are tangent on only a part of their common edge.
+- Sweeps with a corner next to an arc or a curve, sweeps around a closed path that twist or
+  change their size, and rounding the edge of a freeform wall by more than about half the radius
+  at which the wall bends.
 - Uneven scaling of balls, rings and cones with a tip.
 - Blends where more than three edges meet, blends of different sizes that share a
   corner in other ways than above, a radius larger than the wall it rolls on, and an offset that removes edges.

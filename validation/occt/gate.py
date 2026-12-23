@@ -35,7 +35,7 @@ from OCP.BRepAdaptor import BRepAdaptor_Curve2d, BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepBuilderAPI import (BRepBuilderAPI_GTransform, BRepBuilderAPI_MakeVertex, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon,
                                 BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Sewing,
-                                BRepBuilderAPI_Transform)
+                                BRepBuilderAPI_Transform, BRepBuilderAPI_TransitionMode)
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepOffset import BRepOffset_Skin
 from OCP.BRepOffsetAPI import (BRepOffsetAPI_DraftAngle, BRepOffsetAPI_MakeOffsetShape, BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_MakeThickSolid,
@@ -50,15 +50,17 @@ from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone,
                              BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism,
                              BRepPrimAPI_MakeRevol, BRepPrimAPI_MakeSphere,
                              BRepPrimAPI_MakeTorus)
+from OCP.GC import GC_MakeArcOfCircle
 from OCP.Geom import Geom_BezierCurve, Geom_BSplineSurface, Geom_CylindricalSurface
 from OCP.Geom2d import Geom2d_Line
+from OCP.GeomAPI import GeomAPI_Interpolate
 from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Intersection, GeomAbs_Torus
 from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideArea, ShapeUpgrade_UnifySameDomain
 from OCP.STEPControl import STEPControl_Reader
-from OCP.TColgp import TColgp_Array1OfPnt, TColgp_Array2OfPnt
-from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal
+from OCP.TColgp import TColgp_Array1OfPnt, TColgp_Array2OfPnt, TColgp_HArray1OfPnt
+from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal, TColStd_HArray1OfReal
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp, TopExp_Explorer
 from OCP.TopoDS import TopoDS
@@ -531,6 +533,85 @@ def make_helix(tube, radius, height, turns):
 helix = primitive("helix", make_helix)
 
 
+def sweep(outline, stops, smooth=False, size=1., twist=0., compared=True):
+    """An outline carried along a path that sets off upwards from the origin.
+
+    The outline is a list of corners, or the radius of a disc. Each stop has x, y, z and
+    perhaps a radius that rounds the corner there. A `smooth` path is a curve through
+    the stops, and the last one is its direction at the end.
+    """
+    disc = not isinstance(outline, list)
+    corners = 0 if disc else len(outline)
+
+    def make(*v):
+        if not compared:
+            return None
+        rows = [v[k:k + 4] for k in range(max(1, 2 * corners) + 1, len(v) - 4, 4)]
+        points = [np.zeros(3), *(np.array(r[:3]) for r in rows)]
+        if smooth:
+            edges = [smooth_edge(points[:-1], (0, 0, 1), points[-1])]
+        else:
+            edges = rounded_edges(points, [0., *(r[3] for r in rows)])
+        path = BRepBuilderAPI_MakeWire()
+        for edge in edges:
+            path.Add(edge)
+        if disc:
+            ring = BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), v[0])).Edge()
+            ring = BRepBuilderAPI_MakeWire(ring).Wire()
+        else:
+            ring = BRepBuilderAPI_MakePolygon()
+            for x, y in zip(v[0:2 * corners:2], v[1:2 * corners:2]):
+                ring.Add(gp_Pnt(x, y, 0))
+            ring.Close()
+            ring = ring.Wire()
+        carry = BRepOffsetAPI_MakePipeShell(path.Wire())
+        carry.SetMode(False)
+        carry.SetTolerance(1e-9, 1e-9, 1e-7)
+        carry.SetMaxSegments(200)
+        carry.SetTransitionMode(BRepBuilderAPI_TransitionMode.BRepBuilderAPI_RightCorner)
+        carry.Add(ring)
+        carry.Build()
+        carry.MakeSolid()
+        return carry.Shape()
+    outline = [outline] if disc else [c for p in outline for c in p]
+    stops = [(*s, 0.)[:4] for s in stops]
+    return primitive("sweep", make)(*outline, corners, *(c for s in stops for c in s), len(stops), float(smooth), size, twist)
+
+
+def smooth_edge(points, start, end):
+    """The curve through some points, with steps as long as the chords between them."""
+    row, times = TColgp_HArray1OfPnt(1, len(points)), TColStd_HArray1OfReal(1, len(points))
+    at = 0.
+    for i, p in enumerate(points):
+        at += float(np.linalg.norm(p - points[i - 1])) if i else 0.
+        row.SetValue(i + 1, gp_Pnt(*p))
+        times.SetValue(i + 1, at)
+    curve = GeomAPI_Interpolate(row, times, False, 1e-9)
+    curve.Load(gp_Vec(gp_Dir(*start)), gp_Vec(gp_Dir(*end)), False)
+    curve.Perform()
+    return BRepBuilderAPI_MakeEdge(curve.Curve()).Edge()
+
+
+def rounded_edges(points, radii):
+    """Straight edges through some points, with arcs where a corner has a radius."""
+    edges, at = [], points[0]
+    for before, p, after, r in zip(points, points[1:], [*points[2:], None], radii[1:]):
+        if not r:
+            edges.append(BRepBuilderAPI_MakeEdge(gp_Pnt(*at), gp_Pnt(*p)).Edge())
+            at = p
+            continue
+        a, b = ((q - p) / np.linalg.norm(q - p) for q in (before, after))
+        half = math.acos(a @ b) / 2
+        back = r / math.tan(half)
+        first, last = p + back * a, p + back * b
+        middle = (a + b) / np.linalg.norm(a + b)
+        top = p + (r / math.sin(half) - r) * middle
+        edges.append(BRepBuilderAPI_MakeEdge(gp_Pnt(*at), gp_Pnt(*first)).Edge())
+        edges.append(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(gp_Pnt(*first), gp_Pnt(*top), gp_Pnt(*last)).Value()).Edge())
+        at = last
+    return edges
+
+
 def square(a, degrees=0., x=0., y=0.):
     c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
     return [(x + a * (i * c - j * s), y + a * (i * s + j * c)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -727,6 +808,27 @@ LOFTS = {
                            - loft([(square(3), -14), (square(4, 15), 14)]).turn("y", 90).at(0, 1, 12)),
 }
 
+SWEEPS = {
+    "pipe with a bend": ([2, 6], lambda r, b: sweep(r, [(0, 0, 20, b), (25, 0, 20)])),
+    "hollow pipe, two bends": ([3, .5, 7], lambda r, t, b: sweep(r, [(0, 0, 20, b), (25, 5, 20, b), (25, 30, 25)])
+                               - sweep(r - t, [(0, 0, 20, b), (25, 5, 20, b), (25, 30, 25)])),
+    "square bar with a bend": ([2, 6], lambda a, b: sweep(square(a), [(0, 0, 20, b), (25, 0, 25)])),
+    "mitred bar": ([2, 20], lambda a, h: sweep(square(a), [(0, 0, h), (25, 0, h), (25, 20, h)])),
+    "tapered twisted bar": ([4, .5, 80], lambda a, s, t: sweep(square(a), [(0, 0, 25)], False, s, t, False)),
+    "curved rod": ([2, 6], lambda r, y: sweep(r, [(4, y, 12), (15, -4, 20), (0, 0, 1)], True)),
+    "curved square bar": ([2, 3], lambda a, x: sweep(square(a), [(x, 0, 12), (15, 0, 20), (1, 0, 0)], True)),
+    "tapered curved spout": ([3, .5], lambda r, s: sweep(r, [(4, 1, 12), (15, 0, 20), (1, 0, 0)], True, s, 0, False)),
+    "bent rod into a ball": ([2, 8], lambda r, b: ball(b) | sweep(r, [(4, 1, 12), (15, 0, 20), (1, 0, 0)], True)),
+    "handle on a box": ([1.5, 4], lambda a, x: box(20, 20, 40).at(-20, -10, -5)
+                        | sweep(square(a), [(x, 0, 12), (0, 0, 24), (0, 0, 1)], True).turn("y", 40).at(-1, 0, 2)),
+    "curved hole through a box": ([2, 10], lambda r, z: box(30, 24, 20).at(-6, -12, 2)
+                                  - sweep(r, [(4, 1, z), (12, 0, 25), (0, 0, 1)], True)),
+    "bent pipe, rounded foot": ([2, 6, 1], lambda a, b, r: (box(30, 30, 5).at(-15, -15, -4)
+                                | sweep(a, [(0, 0, 20, b), (25, 0, 20)])).round(r, (a, 0, 1))),
+    "curved rod, rounded foot": ([2, .6], lambda a, r: (box(30, 30, 5).at(-15, -15, -4)
+                                 | sweep(a, [(4, 1, 12), (15, 0, 20), (1, 0, 0)], True)).round(r, (a, 0, 1))),
+}
+
 
 def build(make, values):
     return make(*(Value(f"p{i}", v) for i, v in enumerate(values)))
@@ -871,7 +973,7 @@ DRAFTS = {
 }
 
 GROUPS = {"evaluation": EVALUATION, "held-out": HELD_OUT, "freeform": FREEFORM, "extra": EXTRA, "turned": TURNED,
-          "lofts": LOFTS, "curved": CURVED, "helices": HELICES, "stretched": STRETCHED, "fillets": FILLETS,
+          "lofts": LOFTS, "curved": CURVED, "helices": HELICES, "sweeps": SWEEPS, "stretched": STRETCHED, "fillets": FILLETS,
           "chamfers": CHAMFERS, "shells": SHELLS, "drafts": DRAFTS}
 
 

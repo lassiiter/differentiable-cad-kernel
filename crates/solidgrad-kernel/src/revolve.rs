@@ -20,7 +20,7 @@ fn zero() -> Var {
 }
 
 /// A surface around the z axis.
-fn around(kind: Kind, z: Var, up: f64, a: Var, b: Var) -> Surface<Var> {
+pub(crate) fn around(kind: Kind, z: Var, up: f64, a: Var, b: Var) -> Surface<Var> {
     Surface {
         kind,
         origin: [zero(), zero(), z],

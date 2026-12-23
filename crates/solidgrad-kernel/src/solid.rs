@@ -43,6 +43,11 @@ pub struct Edge {
 }
 
 impl Edge {
+    /// Whether another surface than those of its two faces defines the edge.
+    pub(crate) fn has_helper(&self) -> bool {
+        self.on.iter().any(|s| !self.between.contains(s))
+    }
+
     /// Whether an end, `0` or `1`, is where the defining surfaces are tangent.
     pub(crate) fn pinned(&self, end: usize) -> bool {
         let len = self.curve.length();
@@ -399,13 +404,16 @@ impl Solid {
         let mut spans = Self::spans(e);
         // The edge itself is less smooth where a defining surface is.
         let [a, b] = e.on.map(|i| &self.surfaces[i].shape);
-        for s in [a, b, s] {
+        spans = self.split_at_breaks(e, a, spans)?;
+        spans = self.split_at_breaks(e, b, spans)?;
+        if !std::ptr::eq(s, a) && !std::ptr::eq(s, b) {
             spans = self.split_at_breaks(e, s, spans)?;
         }
         if s.is_tube() {
             spans = self.split_at_cut(e, s, spans)?;
         }
-        if s.kind == Kind::Cylinder && self.runs_along(e, &s.z) {
+        let even = matches!(s.kind, Kind::Plane | Kind::Spline);
+        if even || s.kind == Kind::Cylinder && self.runs_along(e, &s.z) {
             return Ok(spans);
         }
         let mut out = vec![spans[0]];
@@ -465,13 +473,15 @@ impl Solid {
             Ok([q.u, q.v])
         };
         let mut out = spans.clone();
+        let mut last = at(spans[0])?;
         for w in spans.windows(2) {
             // Spans are short enough that a few steps see every crossing.
             let steps: Vec<f64> = (0..=4)
                 .map(|k| w[0] + 0.25 * k as f64 * (w[1] - w[0]))
                 .collect();
             for pair in steps.windows(2) {
-                let ends = [at(pair[0])?, at(pair[1])?];
+                let ends = [last, at(pair[1])?];
+                last = ends[1];
                 for k in 0..2 {
                     let (f, g) = (ends[0][k], ends[1][k]);
                     for line in lines[k].iter().filter(|x| (f < **x) != (g < **x)) {

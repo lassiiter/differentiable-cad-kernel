@@ -50,6 +50,55 @@ belt.freedom(sizes)                              # what the constraints leave op
 
 The [design note](decisions/0004-sketch-constraints.md) explains the method and its limits.
 
+## Draw curves and loft between sections
+
+A sketch side can be a line, an arc, a Bézier curve or a smooth curve through points. A loft joins
+two or more sketches. This is a vase with an oval foot and a round mouth:
+
+```python
+v = sg.Model()
+belly, mouth = v.param("belly", 5.0), v.param("mouth", 2.5)
+foot = v.sketch().closed_spline([(4, 0), (0, 3), (-4, 0), (0, -3)])
+middle = v.xy().translate(0, 0, 6).sketch().circle(0, 0, belly)
+top = v.xy().translate(0, 0, 12).sketch().circle(0, 0, mouth)
+vase = v.compile(v.loft([foot, middle, top], smooth=True))
+
+leaf = v.sketch().move_to(0, 0).bezier_to(8, 0, controls=[(2, 3), (6, 3)]).spline_to([(4, -2), (0, 0)])
+plate = v.compile(leaf.hole(v.sketch().circle(4, 0, 0.5)).extrude(1))
+```
+
+- **Curves:** `bezier_to` takes the control points between its ends. `spline_to` goes through all its
+  points, and `start_tangent` and `end_tangent` set its directions. `closed_spline` is a whole outline.
+- **Walls:** lofts have straight walls between neighbouring sections, or with `smooth=True` one smooth
+  wall through all of them. `closed=True` joins the last section to the first.
+- **Corners:** the sections need equally many sides, which are joined in order from the first. A smooth
+  loop has no corners and fits any section.
+- **Refusals:** walls that cross or touch each other raise `sg.CadBuildError`.
+
+## Sweep along a path
+
+`sweep` carries a sketch along lines, arcs and smooth curves, for handles, spouts, pipes and rails.
+Every number in the sketch and in the path can be a dimension:
+
+```python
+t = sg.Model()
+tip, foot = t.param("tip", 9.5), t.param("foot", 1.3)
+body = t.sphere(6)
+path = t.path((4, 0, -1.5)).curve_to((6.8, 0, -0.3), (8, 0, 2.2), (tip, 0, 3.6), start_dir=(1, 0, 0))
+ring = t.yz().sketch().move_to(foot, 0).arc_to(-foot, 0, center=(0, 0)).arc_to(foot, 0, center=(0, 0))
+pot = t.compile(body | ring.sweep(path, scale=[1, 0.6, 0.5]))
+```
+
+- **Path:** `line_to` goes straight, and its `radius` rounds the corner that follows. Without one,
+  two lines meet in a mitre. `arc_to` follows a circle, `curve_to` a smooth curve through all its
+  points, and `close()` joins the end to the start.
+- **Place:** the point `(0, 0)` of the sketch rides on the path. The sketch plane has to face
+  roughly along the start of the path.
+- **Size and twist:** `scale` is the size at the end, or a list of sizes along the way.
+  `twist_deg` turns the outline about the path.
+- **Refusals:** a path that bends more sharply than the outline is wide, or a sweep that runs into
+  itself, raises `sg.CadBuildError`.
+
 ## Cut holes
 
 Subtract a cylinder with `stock - tool`. The hole can go through, stop inside, run at an

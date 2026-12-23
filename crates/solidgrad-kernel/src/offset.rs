@@ -118,11 +118,7 @@ pub(crate) fn fitted(
             let ends = (all[1].0 - all[0].0).min(all[n - 1].0 - all[n - 2].0);
             0.1 * ends / (all[n - 1].0 - all[0].0)
         };
-        grid.margin = if closed {
-            strip(1)
-        } else {
-            strip(0).min(strip(1))
-        };
+        grid.margin = [0, 1].map(strip);
         let row = |v: &f64| grid.nodes(0).iter().map(|u| sample(*u, *v)).collect();
         let samples: Vec<Vec<V3<Var>>> = grid.nodes(1).iter().map(row).collect();
         let out = through(grid, &samples);
@@ -281,7 +277,7 @@ impl Solid {
                 .collect();
             // Smoothly joined faces lie on a third surface to define the edge.
             let same = |b: &&Var| b.v == sides[0].v && b.d == sides[0].d;
-            if e.on != e.between && !sides.iter().all(same) {
+            if e.has_helper() && !sides.iter().all(same) {
                 let at = self.sample(e, e.range.0)?.p;
                 return refuse("a face can only be opened at sharp edges", at);
             }
@@ -291,7 +287,7 @@ impl Solid {
                 let [m, n] = e
                     .between
                     .map(|s| self.surfaces[s].shape.project(&x.p).normal);
-                if e.on != e.between && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
+                if e.has_helper() && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
                     let what = "walls that are tangent on only part of their edge cannot be offset";
                     return refuse(what, x.p);
                 }

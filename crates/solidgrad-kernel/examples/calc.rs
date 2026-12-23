@@ -16,6 +16,10 @@
 //! is 1 for smooth walls. `duct` runs from a square, by half its width, to a circle, by
 //! its radius, over a height.
 //! `helix` takes the radii of the bar and of the helix, its height and its turns.
+//! `sweep` carries an outline along a path that sets off upwards from the origin. It takes
+//! the corners and their number, or a radius and 0 for a disc. Then x, y, z and a rounding
+//! radius for each point of the path, their number, and 1 to join them smoothly, where the
+//! last one is the direction at the end. Last come the size at the end and a twist.
 //! `stretch` takes a factor for each axis, and `shear` the new direction of the z axis.
 //! `round` and `bevel` blend every sharp edge by a size; `roundat` and `bevelat` only the
 //! edge nearest to a point, given before the size.
@@ -214,6 +218,48 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
             "helix" => {
                 let [tube, radius, height, turns] = st.numbers();
                 helix(&name, tube, radius, height, turns)?
+            }
+            "sweep" => {
+                let [m, smooth, size, twist] = st.numbers();
+                let mut stops: Vec<[Var; 4]> = (0..m.v as usize).map(|_| st.numbers()).collect();
+                stops.reverse();
+                let n = st.number().v as usize;
+                let outline = if n == 0 {
+                    let (r, zero) = (st.number(), || Var::from(0.0));
+                    vec![Side::arc([r, zero()], [zero(), zero()], true)]
+                } else {
+                    let mut points: Vec<Point2> = (0..n).map(|_| st.numbers()).collect();
+                    points.reverse();
+                    polygon(&points)
+                };
+                let rounding = |r: Var| (r.v != 0.0).then_some(r);
+                let steps = if smooth.v == 0.0 {
+                    stops
+                        .into_iter()
+                        .map(|[x, y, z, r]| Step::Line {
+                            to: [x, y, z],
+                            round: rounding(r),
+                        })
+                        .collect()
+                } else {
+                    let mut points: Vec<[Var; 3]> =
+                        stops.into_iter().map(|[x, y, z, _]| [x, y, z]).collect();
+                    vec![Step::Curve {
+                        end: points.pop(),
+                        start: Some([0.0, 0.0, 1.0].map(Var::from)),
+                        points,
+                    }]
+                };
+                let path = SweepPath {
+                    start: [0.0; 3].map(Var::from),
+                    steps,
+                    closed: false,
+                };
+                let along = Along {
+                    twist: twist * Var::from(std::f64::consts::PI / 180.0),
+                    sizes: vec![[0.0.into(), 1.0.into()], [1.0.into(), size]],
+                };
+                sweep(&name, &Frame::ground(), &[outline], &path, &along)?
             }
             "round" | "bevel" | "between" | "roundat" | "bevelat" | "betweenat" => {
                 let size = st.number();

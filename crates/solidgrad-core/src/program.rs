@@ -133,6 +133,66 @@ impl ProfileSpec {
     }
 }
 
+/// One step of a `PathSpec`, from where the last one ended.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum StepSpec {
+    Line {
+        to: [Expr; 3],
+        /// Rounds the corner to the line that follows.
+        #[serde(default)]
+        radius: Option<Expr>,
+    },
+    /// Without a middle point the arc goes straight on from the step before.
+    Arc {
+        to: [Expr; 3],
+        #[serde(default)]
+        through: Option<[Expr; 3]>,
+    },
+    Curve {
+        points: Vec<[Expr; 3]>,
+        #[serde(default)]
+        start_dir: Option<[Expr; 3]>,
+        #[serde(default)]
+        end_dir: Option<[Expr; 3]>,
+    },
+}
+
+/// A path in space for `NodeOp::Sweep`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PathSpec {
+    pub start: [Expr; 3],
+    pub steps: Vec<StepSpec>,
+    #[serde(default)]
+    pub closed: bool,
+}
+
+impl PathSpec {
+    pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        collect_vec3(&self.start, used);
+        for step in &self.steps {
+            match step {
+                StepSpec::Line { to, radius } => {
+                    collect_vec3(to, used);
+                    radius.iter().for_each(|r| r.collect_params(used));
+                }
+                StepSpec::Arc { to, through } => {
+                    collect_vec3(to, used);
+                    through.iter().for_each(|p| collect_vec3(p, used));
+                }
+                StepSpec::Curve {
+                    points,
+                    start_dir,
+                    end_dir,
+                } => {
+                    let all = points.iter().chain(start_dir).chain(end_dir);
+                    all.for_each(|p| collect_vec3(p, used));
+                }
+            }
+        }
+    }
+}
+
 /// Edge selector query for selective `EdgeBlend` (fillets / chamfers on edge subsets).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -271,6 +331,17 @@ pub enum NodeOp {
         /// Run through all sections smoothly instead of straight from one to the next.
         #[serde(default)]
         smooth: bool,
+    },
+    /// Any outline along any path. `sizes` are shares of the path's length, each with
+    /// the size of the outline there.
+    Sweep {
+        profile: ProfileSpec,
+        #[serde(default)]
+        holes: Vec<HoleLoopSpec>,
+        path: PathSpec,
+        twist_deg: Expr,
+        #[serde(default)]
+        sizes: Vec<[Expr; 2]>,
     },
     SweepCircle {
         profile_radius: Expr,
@@ -500,6 +571,19 @@ impl NodeOp {
                 for p in profiles {
                     p.collect_params(used);
                 }
+            }
+            NodeOp::Sweep {
+                profile,
+                holes,
+                path,
+                twist_deg,
+                sizes,
+            } => {
+                profile.collect_params(used);
+                holes.iter().for_each(|h| h.collect_params(used));
+                path.collect_params(used);
+                twist_deg.collect_params(used);
+                sizes.iter().flatten().for_each(|e| e.collect_params(used));
             }
             NodeOp::SweepCircle {
                 profile_radius,

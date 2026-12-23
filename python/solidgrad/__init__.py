@@ -14,6 +14,7 @@ from .cad import CompiledProgram, Frame, Model, ParamSpec, ShapeChange, Sketch2D
 from .descent import DescentResult, DescentStep, descend, steepest_descent
 from .export import export_stl
 from .mesh_frame import MeshFrame
+from .pick import Edge, EdgePick, Face, FacePick
 from .expr import (
     Expr,
     acos,
@@ -64,7 +65,11 @@ __all__ = [
     "DiffError",
     "DescentResult",
     "DescentStep",
+    "Edge",
+    "EdgePick",
     "Expr",
+    "Face",
+    "FacePick",
     "Frame",
     "InertialSI",
     "Joint",

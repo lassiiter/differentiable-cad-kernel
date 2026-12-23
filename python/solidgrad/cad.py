@@ -16,6 +16,7 @@ from .autograd import (
 )
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
+from .pick import Edge, EdgePick, Face, FacePick, _record
 
 _VALID_OPEN_FACE_KEYS = frozenset({"name", "point", "normal"})
 
@@ -108,6 +109,14 @@ class SolidRef:
     def _expr(self, val: ScalarLike) -> dict[str, Any]:
         return as_expr(val, owner=self._model).to_dict()
 
+    def faces(self) -> FacePick:
+        """All faces, to narrow down for `shell_open` or `CompiledProgram.faces`."""
+        return FacePick(self)
+
+    def edges(self) -> EdgePick:
+        """All edges, to narrow down for a fillet, a chamfer or `CompiledProgram.edges`."""
+        return EdgePick(self)
+
     def union(self, other: "SolidRef") -> "SolidRef":
         """Exact B-rep Boolean union (`self | other`)."""
         self._check_same_model(other)
@@ -157,11 +166,12 @@ class SolidRef:
     def shell_open(
         self,
         thickness: ScalarLike,
-        open_faces: Sequence[dict[str, Any]],
+        open_faces: FacePick | Sequence[FacePick | dict[str, Any]],
     ) -> "SolidRef":
         """Hollow the solid inward by `thickness` while removing the selected `open_faces`.
 
-        Each entry in `open_faces` is a dict containing at least one of:
+        `open_faces` is a pick such as `part.faces().farthest((0, 0, 1))`, or a
+        list. Each entry in a list is a pick or a dict containing at least one of:
         - `"name"`: persistent face name (e.g. `"n0:top"` for a cube at node 0),
         - `"point"`: 3-vector on the face (may use `Expr`),
         - `"normal"`: finite nonzero outward 3-vector (may use `Expr`).
@@ -171,10 +181,15 @@ class SolidRef:
         planar face within 1e-8 in unit direction. A stale name needs a
         point for fallback.
         """
+        if isinstance(open_faces, FacePick):
+            open_faces = [open_faces]
         if not open_faces:
             raise ValueError("shell_open requires at least one open_faces selector")
         encoded = []
         for idx, f in enumerate(open_faces):
+            if isinstance(f, FacePick):
+                encoded.append({"pick": f._of(self)})
+                continue
             if not isinstance(f, dict):
                 raise TypeError(f"open_faces[{idx}] must be a dict, got {type(f).__name__}")
             unknown = set(f.keys()) - _VALID_OPEN_FACE_KEYS
@@ -265,6 +280,7 @@ class SolidRef:
     def edge_blend(
         self,
         size: ScalarLike,
+        edges: Optional[EdgePick] = None,
         *,
         shape: ScalarLike = 1.0,
         near: Optional[Sequence[ScalarLike]] = None,
@@ -275,6 +291,7 @@ class SolidRef:
         """Selective edge blend (`shape=1.0` fillet, `shape=0.0` chamfer) on a queried edge subset.
 
         Pass at most one selector:
+        - `edges`: a pick such as `part.edges().concave()`, without smooth edges,
         - `near=(x, y, z)`: single edge nearest a 3D point,
         - `direction=(dx, dy, dz)`: all edges parallel to `direction` (within `tol_deg`),
         - `named=(face_a, face_b)`: edge between two persistent named faces,
@@ -303,11 +320,15 @@ class SolidRef:
         selective plane-plane fillets/miter chains, and falls back to `Solid::edge_blend`
         for chamfers, drilled faces with holes, and circular revolved rims.
         """
-        selectors = sum(x is not None for x in (near, direction, named))
+        selectors = sum(x is not None for x in (edges, near, direction, named))
         if selectors > 1:
-            raise ValueError("Specify at most one of 'near', 'direction', or 'named'")
-        if near is not None:
-            query: dict[str, Any] = {"kind": "near", "point": _vec3_dict(near, owner=self._model)}
+            raise ValueError("Specify at most one of 'edges', 'near', 'direction', or 'named'")
+        if edges is not None:
+            if not isinstance(edges, EdgePick):
+                raise TypeError(f"edges must be an EdgePick, got {type(edges).__name__}")
+            query: dict[str, Any] = {"kind": "picked", "pick": edges._of(self)}
+        elif near is not None:
+            query = {"kind": "near", "point": _vec3_dict(near, owner=self._model)}
         elif direction is not None:
             query = {
                 "kind": "direction",
@@ -333,6 +354,7 @@ class SolidRef:
     def fillet_edges(
         self,
         radius: ScalarLike,
+        edges: Optional[EdgePick] = None,
         *,
         near: Optional[Sequence[ScalarLike]] = None,
         direction: Optional[Sequence[ScalarLike]] = None,
@@ -341,12 +363,13 @@ class SolidRef:
     ) -> "SolidRef":
         """Selective circular fillet of `radius` on queried edges (supports concave L-brackets and drilled plates)."""
         return self.edge_blend(
-            radius, shape=1.0, near=near, direction=direction, tol_deg=tol_deg, named=named
+            radius, edges, shape=1.0, near=near, direction=direction, tol_deg=tol_deg, named=named
         )
 
     def chamfer_edges(
         self,
         distance: ScalarLike,
+        edges: Optional[EdgePick] = None,
         *,
         near: Optional[Sequence[ScalarLike]] = None,
         direction: Optional[Sequence[ScalarLike]] = None,
@@ -355,7 +378,7 @@ class SolidRef:
     ) -> "SolidRef":
         """Selective planar chamfer of `distance` on queried edges."""
         return self.edge_blend(
-            distance, shape=0.0, near=near, direction=direction, tol_deg=tol_deg, named=named
+            distance, edges, shape=0.0, near=near, direction=direction, tol_deg=tol_deg, named=named
         )
 
     def linear_pattern(
@@ -1072,7 +1095,7 @@ class Model:
             spec["fit"] = float(fit)
         spec_json = json.dumps(spec)
         rust_prog = _solidgrad.Program.from_json(spec_json)
-        return CompiledProgram(rust_prog, list(self._params), spec_json)
+        return CompiledProgram(rust_prog, list(self._params), spec_json, output)
 
     def compile_many(
         self, outputs: dict[str, SolidRef], *, fit: Optional[float] = None
@@ -1114,7 +1137,9 @@ class CompiledProgram:
         rust_program: _solidgrad.Program,
         params: list[ParamSpec],
         spec_json: str,
+        part: Optional[SolidRef] = None,
     ) -> None:
+        self._part = part
         self._rust = rust_program
         self._params = params
         self._spec_json = spec_json
@@ -1402,6 +1427,42 @@ class CompiledProgram:
         vals = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else [float(x) for x in theta]
         handle = pre_captured if pre_captured is not None else self.capture(vals, circle_segments=3)
         return _name_changes(self, vals, handle.shape_changes(located))
+
+    def faces(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        pick: Optional[FacePick] = None,
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> list[Face]:
+        """The faces of the part at `theta`, or those that `pick` finds, with
+        their names, kinds, areas, places and edges. Plain numbers without
+        gradients."""
+        found = self._measured(theta, pre_captured).faces_json(self._steps(pick))
+        return [_record(Face, f) for f in json.loads(found)]
+
+    def edges(
+        self,
+        theta: torch.Tensor | Sequence[float],
+        pick: Optional[EdgePick] = None,
+        *,
+        pre_captured: Optional[_solidgrad.CaptureHandle] = None,
+    ) -> list[Edge]:
+        """The edges of the part at `theta`, or those that `pick` finds. Plain
+        numbers without gradients."""
+        found = self._measured(theta, pre_captured).edges_json(self._steps(pick))
+        return [_record(Edge, e) for e in json.loads(found)]
+
+    def _steps(self, pick: Optional[FacePick | EdgePick]) -> str:
+        if pick is None:
+            return "[]"
+        if self._part is None:
+            raise ValueError("this program does not know its part, so it takes no pick")
+        return json.dumps(pick._of(self._part))
+
+    def _measured(self, theta: Any, handle: Any) -> Any:
+        """A capture for exact values, for which a coarse mesh will do."""
+        return handle if handle is not None else self.capture(theta, circle_segments=3)
 
     def export_step(
         self,

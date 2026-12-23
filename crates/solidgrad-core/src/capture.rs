@@ -9,6 +9,7 @@ use solidgrad_kernel::{self as kernel, Gap, Kind, Measure, Mesh, Quantity};
 use crate::error::{CoreError, TopoSig};
 use crate::evaluate::{build, Built, Part};
 use crate::mass::{mass_properties, MassProperties};
+use crate::pick::Picker;
 use crate::program::Program;
 
 /// How many faces lie on each kind of surface.
@@ -440,6 +441,11 @@ impl Capture {
             }
         }
         Ok(out)
+    }
+
+    /// Finds and describes faces and edges.
+    pub fn picker(&self) -> Result<Picker<'_>, CoreError> {
+        self.built.part.picker(&self.theta, &self.built.names)
     }
 
     fn gaps(&self) -> Result<Vec<Gap>, CoreError> {

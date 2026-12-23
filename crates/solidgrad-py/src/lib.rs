@@ -290,6 +290,18 @@ impl PyCapture {
         Ok(found.into_iter().map(flat).collect())
     }
 
+    /// JSON with a description of each face that a pick finds.
+    fn faces_json(&self, py: Python<'_>, pick: &str) -> PyResult<String> {
+        py.allow_threads(|| self.inner.picker()?.list_faces(pick))
+            .map_err(core_err_to_py)
+    }
+
+    /// JSON with a description of each edge that a pick finds.
+    fn edges_json(&self, py: Python<'_>, pick: &str) -> PyResult<String> {
+        py.allow_threads(|| self.inner.picker()?.list_edges(pick))
+            .map_err(core_err_to_py)
+    }
+
     /// Mass properties of the mesh: `(volume, mass, centroid, inertia_about_centroid)`.
     #[pyo3(signature = (density=1.0))]
     fn mass_properties(&self, density: f64) -> (f64, f64, [f64; 3], [[f64; 3]; 3]) {

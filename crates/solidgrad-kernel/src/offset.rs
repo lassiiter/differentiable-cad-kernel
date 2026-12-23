@@ -382,7 +382,8 @@ impl Solid {
         self.nearest(near, "two faces are equally near to the point")
     }
 
-    fn distance_to_face(&self, i: usize, p: &P) -> Result<f64> {
+    /// How far a point is from a face.
+    pub fn distance_to_face(&self, i: usize, p: &P) -> Result<f64> {
         let f = &self.faces[i];
         let foot = self.surfaces[f.surface].shape.project(p);
         let q = along(p, -foot.distance, &foot.normal);

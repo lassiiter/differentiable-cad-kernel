@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::CoreError;
 use crate::expr::{collect_vec3, Expr};
+use crate::pick::{EdgePick, FacePick};
 
 /// One 2D segment in a sketch profile (`line` or circular `arc`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -119,6 +120,10 @@ pub enum EdgeQuerySpec {
         face_a: String,
         face_b: String,
     },
+    /// Sharp edges among these.
+    Picked {
+        pick: EdgePick,
+    },
 }
 
 fn default_tol_deg() -> Expr {
@@ -130,6 +135,7 @@ impl EdgeQuerySpec {
         match self {
             EdgeQuerySpec::All | EdgeQuerySpec::Named { .. } => {}
             EdgeQuerySpec::Near { point } => collect_vec3(point, used),
+            EdgeQuerySpec::Picked { pick } => pick.collect_params(used),
             EdgeQuerySpec::Direction { axis, tol_deg } => {
                 collect_vec3(axis, used);
                 tol_deg.collect_params(used);
@@ -147,10 +153,16 @@ pub struct FaceRefSpec {
     pub point: Option<[Expr; 3]>,
     #[serde(default)]
     pub normal: Option<[Expr; 3]>,
+    /// All faces that this finds. The other fields then count for nothing.
+    #[serde(default)]
+    pub pick: Option<FacePick>,
 }
 
 impl FaceRefSpec {
     pub fn collect_params(&self, used: &mut BTreeSet<usize>) {
+        if let Some(pick) = &self.pick {
+            pick.collect_params(used);
+        }
         if let Some(p) = &self.point {
             collect_vec3(p, used);
         }

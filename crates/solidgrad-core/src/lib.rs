@@ -6,6 +6,7 @@ pub mod error;
 mod evaluate;
 pub mod expr;
 pub mod mass;
+pub mod pick;
 pub mod precision;
 pub mod program;
 

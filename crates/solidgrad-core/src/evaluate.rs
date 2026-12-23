@@ -13,6 +13,7 @@ use solidgrad_kernel::{
 
 use crate::error::CoreError;
 use crate::expr::Expr;
+use crate::pick::{self, Names, Picker};
 use crate::program::{
     EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, ProfileSpec, Program, SegmentSpec,
 };
@@ -265,6 +266,14 @@ impl Part {
         })
     }
 
+    pub fn picker<'a>(
+        &'a self,
+        theta: &'a [f64],
+        names: &'a Names,
+    ) -> Result<Picker<'a>, CoreError> {
+        Picker::new(&self.solid, self.at.each_ref().map(|x| x.v), theta, names)
+    }
+
     /// A point given in world coordinates.
     fn local(&self, p: [f64; 3]) -> [f64; 3] {
         std::array::from_fn(|k| p[k] - self.at[k].v)
@@ -275,6 +284,7 @@ impl Part {
 pub(crate) struct Built {
     pub part: Part,
     pub kinks: BTreeSet<usize>,
+    pub names: Names,
 }
 
 /// Build a program's part. A failed check inside the core is an error too.
@@ -320,6 +330,7 @@ fn evaluate(program: &Program, theta: &[f64]) -> Result<Built, CoreError> {
     Ok(Built {
         part,
         kinks: values.kinks,
+        names,
     })
 }
 
@@ -658,8 +669,12 @@ fn operate(
             let base = get(*target);
             let open = open_faces
                 .iter()
-                .map(|f| pick_face(i, base, f, at, names))
-                .collect::<Result<Vec<_>, _>>()?;
+                .map(|f| match &f.pick {
+                    Some(pick) => pick::faces(i, base, pick, at.theta, names),
+                    None => pick_face(i, base, f, at, names).map(|f| vec![f]),
+                })
+                .collect::<Result<Vec<_>, _>>()?
+                .concat();
             part(base.solid.shelled(&name("shell"), &t, &open), &base.at)
         }
     }
@@ -758,6 +773,9 @@ fn pick_edges(
             }
             let angle = tol_deg.eval(at.theta)?.clamp(0.0, 90.0).to_radians();
             solid.edges_along(&axis, angle)
+        }
+        EdgeQuerySpec::Picked { pick } => {
+            return pick::sharp_edges(i, part, pick, at.theta, names);
         }
         EdgeQuerySpec::Named { face_a, face_b } => {
             let face = |n: &String| face_named(solid, names, n).map_err(fail);

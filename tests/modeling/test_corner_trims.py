@@ -32,13 +32,9 @@ def test_trim_survives_both_drill_directions(tmp_path, flipped, coordinate):
     assert h.export_step_bytes()
 
 
-def test_contact_is_refused(tmp_path):
-    p = build(3., 1., 6.)
-    with pytest.raises(dc.CadBuildError, match="tangent"):
-        p.capture([1.], circle_segments=48)
-    with pytest.raises(dc.CadBuildError, match="tangent"):
-        p.export_step([1.], tmp_path/"bad.step")
-    assert not (tmp_path/"bad.step").exists()
+def test_drill_touching_the_side():
+    volume = build(3., 1., 6.).capture([1.], circle_segments=48).plate_moments()[0]
+    assert volume == pytest.approx(10.*(144.-9.*(4.-math.pi))-10.*math.pi, rel=1e-10)
 
 
 @pytest.mark.parametrize("gap", [-1e-5, -.001, .001])

@@ -16,7 +16,7 @@ use crate::surface::{Kind, Surface};
 use crate::tape::{Tape, Terms, Terms3};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap, HashSet};
+use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
 use std::f64::consts::{FRAC_PI_2, TAU};
 use std::sync::Arc;
 
@@ -64,6 +64,8 @@ enum Piece {
     Sheet {
         /// Where the first node of each loop is, to within half a lap.
         begins: Vec<[f64; 2]>,
+        /// How many parts lie between the edges at a corner on a tip.
+        fans: Vec<usize>,
         chart: Chart,
         middles: Vec<[Corner; 2]>,
         tris: Vec<[usize; 3]>,
@@ -340,6 +342,22 @@ impl Solid {
                         failed = near.map(|(i, _)| i).collect();
                     }
                 }
+            }
+            // Two rims that touch from within cross each other, or run along each
+            // other, unless the outer and longer one has the finer points.
+            let length = |e: &usize| self.edges[*e].range.1 - self.edges[*e].range.0;
+            let round = |e: &&usize| self.edges[**e].ends.is_some_and(|v| v[0] == v[1]);
+            let touching: Vec<usize> = failed.iter().filter(round).copied().collect();
+            let vertex = |e: usize| self.edges[e].ends.map(|v| v[0]);
+            let pair = touching.iter().any(|a| {
+                let twin = |b: &usize| a != b && vertex(*a) == vertex(*b);
+                touching.iter().any(twin)
+            });
+            if pair {
+                let longest = touching
+                    .iter()
+                    .max_by(|a, b| length(a).total_cmp(&length(b)));
+                failed = longest.copied().into_iter().collect();
             }
             let around = failed;
             let finer = &mut plan.finer;
@@ -700,7 +718,12 @@ impl Builder<'_> {
         };
         let faces = e.between.map(|s| self.shape(s));
         let look = |t: f64| -> Result<([P; 3], [[f64; 2]; 2], P)> {
-            let x = solid.sample(&e, t)?;
+            let mut x = solid.sample(&e, t)?;
+            if faces.iter().any(|s| s.is_tip(&x.p)) {
+                // A cone has no normal at its tip, but it has one beside it.
+                let middle = 0.5 * (e.range.0 + e.range.1);
+                x = solid.sample(&e, t + 1e-6 * (middle - t))?;
+            }
             let [a, b] = faces.map(|s| s.project(&x.p));
             let places = [[a.u, a.v], [b.u, b.v]];
             Ok(([x.tangent, a.normal, b.normal], places, x.p))
@@ -932,20 +955,37 @@ impl Builder<'_> {
     fn sheet(&mut self, index: usize, f: &Face, loops: Vec<Vec<usize>>) -> Result<()> {
         let s = self.shape(f.surface).clone();
         let known = match self.like.map(|l| &l.faces[index]) {
-            Some(Piece::Sheet { begins, chart, .. }) => Some((begins, chart)),
+            Some(Piece::Sheet { begins, fans, .. }) => Some((begins, fans)),
             _ => None,
         };
         // Points in surface coordinates, followed around each loop.
         let mut points: Vec<usize> = Vec::new();
         let mut uv: Vec<[f64; 2]> = Vec::new();
         let mut rims = Vec::new();
+        // Nodes at a corner that is the tip of a cone: each with the nodes
+        // before and after the corner, and its share of the way between.
+        let mut tips: BTreeMap<usize, (usize, usize, f64)> = BTreeMap::new();
+        let mut fans = Vec::new();
         for (k, l) in loops.iter().enumerate() {
+            let mut l = l.clone();
+            let at_tip = |i: &usize| s.is_tip(&self.positions[*i]);
+            let corner = l.iter().position(at_tip);
+            if let Some(at) = corner {
+                // The edges lead from one side of the tip to the other.
+                l.rotate_left(at);
+                l.remove(0);
+                if l.iter().any(at_tip) {
+                    return Err(Error::InvalidInput(
+                        "a face that meets a cone's tip twice cannot be meshed yet",
+                    ));
+                }
+            }
             let mut last = known.map(|b| b.0[k]);
             let mut nodes = Vec::new();
             let near = |q: [f64; 2], p: [f64; 2]| {
                 [p[0] + s.u_delta(q[0], p[0]), p[1] + s.v_delta(q[1], p[1])]
             };
-            for &i in l {
+            for &i in &l {
                 let q = s.project(&self.positions[i]);
                 let q = last.map_or([q.u, q.v], |p| near([q.u, q.v], p));
                 last = Some(q);
@@ -954,6 +994,27 @@ impl Builder<'_> {
                 uv.push(q);
             }
             let first = uv[nodes[0]];
+            if let (Some(at), Some(v)) = (corner, s.tip()) {
+                let (a, b) = (nodes[nodes.len() - 1], nodes[0]);
+                let (from, to) = (uv[a][0], uv[b][0]);
+                let step = self.step / self.finest(f) as f64;
+                let count = match known {
+                    Some(b) => b.1[k],
+                    None => ((to - from).abs() / step).ceil().max(1.0) as usize,
+                };
+                fans.push(count);
+                for i in 0..=count {
+                    let share = i as f64 / count as f64;
+                    tips.insert(points.len(), (a, b, share));
+                    nodes.push(points.len());
+                    points.push(loops[k][at]);
+                    uv.push([from + share * (to - from), v]);
+                }
+                let turns = [0; 2];
+                rims.push(Rim { nodes, turns });
+                continue;
+            }
+            fans.push(0);
             let back = near(first, uv[uv.len() - 1]);
             let turns = [0, 1].map(|k| ((back[k] - first[k]) / TAU).round() as i32);
             rims.push(Rim { nodes, turns });
@@ -987,16 +1048,23 @@ impl Builder<'_> {
         let mut places: Vec<[u32; 2]> = Vec::new();
         if s.kind != Kind::Plane {
             for i in 0..edge_nodes {
-                places.push(self.unmap(f.surface, points[i], uv[i]));
+                let here = match tips.contains_key(&i) {
+                    true => [0; 2],
+                    false => self.unmap(f.surface, points[i], uv[i]),
+                };
+                places.push(here);
+            }
+            for (&i, &(a, b, share)) in &tips {
+                let turn = [(places[a][0], 1.0 - share), (places[b][0], share)];
+                let slide = self.tip_slide(f.surface);
+                places[i] = [&turn[..], &slide].map(|t| self.tape.push(t));
             }
         }
         for (i, e) in chart.extra.iter().enumerate() {
             let q = uv[edge_nodes + i];
             let mut slide = Vec::new();
             if e.tip {
-                let (sin, cos) = s.b.sin_cos();
-                self.param(&mut slide, f.surface, 12, -1.0 / sin);
-                self.param(&mut slide, f.surface, 13, s.a * cos / (sin * sin));
+                slide = self.tip_slide(f.surface);
             }
             let here = [&vec![], &slide].map(|t| self.tape.push(t));
             places.push(here);
@@ -1048,11 +1116,22 @@ impl Builder<'_> {
         }
         self.pieces.push(Piece::Sheet {
             begins,
+            fans,
             chart,
             middles,
             tris,
         });
         Ok(())
+    }
+
+    /// The rate of the `v` of a cone's tip.
+    fn tip_slide(&self, surface: usize) -> Terms {
+        let s = self.shape(surface);
+        let (sin, cos) = s.b.sin_cos();
+        let mut slide = Vec::new();
+        self.param(&mut slide, surface, 12, -1.0 / sin);
+        self.param(&mut slide, surface, 13, s.a * cos / (sin * sin));
+        slide
     }
 
     /// Rates of a point that is known by its surface coordinates.

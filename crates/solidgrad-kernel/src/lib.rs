@@ -27,6 +27,7 @@ mod step;
 mod surface;
 mod sweep;
 mod tape;
+mod touch;
 mod vec3;
 
 pub use affine::Affine;

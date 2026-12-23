@@ -83,9 +83,9 @@ sg.export_part(cup, "out/cup", name="cup", density=1100.0)   # cup.usda, cup.xml
 ## Drill holes
 
 Subtract a cylinder with `stock - tool`. It may go through, end inside the
-part, run at any angle, break through a side or cross another hole. Where two
-walls touch without crossing, or are closer than about 1e-7 of the part's size,
-the build raises an error that says where. `stock.blind_drill(tool)` is the same
+part, run at any angle, break through a side or cross another hole. It may
+also just touch a wall. Where a gap is too small to tell from contact, between
+about 1e-9 and 1e-7 of the part's size, the build raises an error that says where. `stock.blind_drill(tool)` is the same
 operation and stays for existing programs.
 
 ## Measure a solid
@@ -192,8 +192,8 @@ core that `solidgrad-kernel` replaced. They have not been repeated.
 | Limit | Effect today |
 |---|---|
 | Near misses | Gaps between about 1e-9 and 1e-7 of the part's size are refused, because they cannot be told from contact. |
-| Contact without crossing | A result whose parts meet only at a point or along a line is refused. |
-| Blends | More than three edges at a corner, different sizes at one corner, and a radius that removes a wall or an edge are refused. |
+| Contact without crossing | Parts may meet at a point or along a line. A few such contacts are still refused, such as some on a ring's flat top. Rates that contact makes undefined raise an error. |
+| Blends | More than three edges at a corner, some mixes of sizes at one corner, and a radius that removes a wall or an edge are refused. |
 | Freeform surfaces | No weights and no pinched sides. Loft sections have straight sides. |
 | STEP | Export only. |
 | Gradients | First order. |

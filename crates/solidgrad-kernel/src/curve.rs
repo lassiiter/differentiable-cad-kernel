@@ -127,7 +127,9 @@ impl Curve {
     /// The straight edge between two points of both surfaces.
     pub fn line(a: &Surface, b: &Surface, p: P, q: P) -> Curve {
         let tangent = unit(&sub(&q, &p));
-        let n = cross(&a.project(&p).normal, &b.project(&p).normal);
+        // The middle, since a surface has no normal at its tip.
+        let middle = scale(&add(&p, &q), &0.5);
+        let n = cross(&a.project(&middle).normal, &b.project(&middle).normal);
         Curve {
             nodes: vec![
                 Node { t: 0.0, p, tangent },
@@ -141,7 +143,7 @@ impl Curve {
             sign: dot(&n, &tangent).signum(),
             tolerance: 0.0,
             min_sine: norm(&n),
-            pinned: [false; 2],
+            pinned: [p, q].map(|p| a.is_tip(&p) || b.is_tip(&p)),
         }
     }
 

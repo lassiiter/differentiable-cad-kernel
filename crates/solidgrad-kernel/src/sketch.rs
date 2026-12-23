@@ -366,10 +366,16 @@ pub(crate) fn check_rings(rings: &[Ring], size: f64) -> Result<()> {
     Ok(())
 }
 
-/// Part of a circle where a cylinder and a cap meet, from `p` to `q`.
-fn arc_edge(a: &Surface, b: &Surface, p: P, q: Option<P>, along: P) -> Result<(Curve, (f64, f64))> {
+/// Part of a circle where a round wall and a cap meet, from `p` to `q`.
+pub(crate) fn arc_edge(
+    a: &Surface,
+    b: &Surface,
+    p: P,
+    q: Option<P>,
+    along: P,
+) -> Result<(Curve, (f64, f64))> {
     let mut room = Bounds::empty();
-    room.include(&p, 4.0 * a.a);
+    room.include(&p, 4.0 * a.a.max(a.b));
     let mut circle = Curve::trace(a, b, p, &room, CURVE_TOL * a.a)?;
     if !circle.closed {
         return Err(Error::Inconsistent("a rim did not close"));

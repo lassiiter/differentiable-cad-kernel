@@ -491,7 +491,7 @@ fn finished(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
                 _ => s.blended("round", &s.sharp_edges()?, &Shape::Round(p(2))),
             }
         }
-        _ => Err(Error::InvalidInput("unknown part")),
+        _ => touching(name, p),
     }
 }
 
@@ -509,4 +509,112 @@ fn torus_part(p: &dyn Fn(usize) -> Var) -> Result<Solid> {
         arc: Some(([p(0), zero()], true)),
     }];
     revolve("arch", &frame, &ring, &axis(3), &axis(2), &degrees(&p(2)))
+}
+
+/// Solids that touch themselves or whose faces are tangent where they meet,
+/// and sectors with their tips and rounded corners.
+fn touching(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
+    let c = |v: f64| Var::from(v);
+    let round = |s: &Solid, at: &[[f64; 3]], r: Var| {
+        let edges = at
+            .iter()
+            .map(|p| s.edge_near(p))
+            .collect::<Result<Vec<_>>>();
+        s.blended("finish", &edges?, &Shape::Round(r))
+    };
+    match name {
+        // radius of the post, which is as wide as the bar
+        "post_in_bar" => {
+            let bar = block("bar", [c(10.0), p(0) + p(0), c(1.0)])?;
+            let post = shifted(cylinder("post", p(0), c(3.0))?, [c(5.0), p(0), c(0.0)]);
+            boolean(&bar, &post, Op::Union)
+        }
+        // distance from the ring's axis to the bar's side
+        "bar_in_ring" => {
+            let ring = torus("ring", c(2.0), c(1.0))?;
+            let bar = block("bar", fixed([4.0, 1.0, 4.0]))?;
+            let bar = shifted(bar, [c(-4.0), p(0) - c(2.0), c(0.0)]);
+            boolean(&ring, &bar, Op::Union)
+        }
+        // radius
+        "resting_ball" => {
+            let slab = block("slab", fixed([10.0, 10.0, 4.0]))?;
+            let ball = shifted(sphere("ball", p(0))?, [c(5.0), c(5.0), p(0) + c(4.0)]);
+            boolean(&slab, &ball, Op::Union)
+        }
+        // bar radius, hole radius
+        "hole_to_the_wall" => {
+            // Its flat end reaches the wall at two points of the rim.
+            let bar = cylinder("bar", p(0), c(16.0))?;
+            let far = (p(0) * p(0) - p(1) * p(1)).sqrt();
+            let tool = cylinder("tool", p(1), far + c(10.0))?;
+            let tool = shifted(tool, [c(0.0), c(0.0), c(-10.0)]);
+            let tool = across(tool, [c(0.0), c(0.0), c(8.0)]);
+            boolean(&bar, &tool, Op::Difference)
+        }
+        // size
+        "corner_boxes" => {
+            let one = |name, x: f64| {
+                let at = [p(0) * c(x), p(0) * c(x), c(0.0)];
+                Ok(shifted(block(name, [p(0), p(0), p(0)])?, at))
+            };
+            boolean(&one("a", 0.0)?, &one("b", 1.0)?, Op::Union)
+        }
+        // radius
+        "cut_equal_pipes" => {
+            let a = shifted(cylinder("a", p(0), c(40.0))?, fixed([0.0, 0.0, -20.0]));
+            let b = across(cylinder("b", p(0), c(40.0))?, fixed([-20.0, 0.0, 0.0]));
+            boolean(&a, &b, Op::Difference)
+        }
+        // radius, height, angle
+        "cone_sector" => {
+            let ring = [[c(0.0), c(0.0)], [p(0), c(0.0)], [c(0.0), p(1)]];
+            turned("cone", &ring, p(2))
+        }
+        // radius, height, angle, fillet
+        "rounded_cylinder_sector" => {
+            let ring = [
+                [c(0.0), c(0.0)],
+                [p(0), c(0.0)],
+                [p(0), p(1)],
+                [c(0.0), p(1)],
+            ];
+            let s = turned("wedge", &ring, p(2))?;
+            let (sin, cos) = degrees(&p(2)).v.sin_cos();
+            let half = 0.5 * p(0).v;
+            round(&s, &[[half * cos, half * sin, p(1).v]], p(3))
+        }
+        // radius, height, angle, fillet
+        "rounded_cone_sector" => {
+            let s = touching("cone_sector", p)?;
+            let (sin, cos) = degrees(&p(2)).v.sin_cos();
+            let half = 0.5 * p(0).v;
+            round(&s, &[[half * cos, half * sin, 0.5 * p(1).v]], p(3))
+        }
+        // radius of both fillets
+        "twice_rounded_corner" => {
+            let s = block("cube", fixed([5.0; 3]))?;
+            let s = round(&s, &[[5.0, 2.5, 5.0]], p(0))?;
+            let k = 5.0 - p(0).v * (1.0 - 0.5f64.sqrt());
+            let edge = s.edge_near(&[k, 5.0, k])?;
+            s.blended("again", &[edge], &Shape::Round(p(0)))
+        }
+        // radii of the upright edge and of the two above
+        "corner_of_two_sizes" => {
+            let s = block("plate", fixed([100.0, 100.0, 10.0]))?;
+            let at = |p: [f64; 3]| s.edge_near(&p);
+            let first = (vec![at([100.0, 0.0, 5.0])?], Shape::Round(p(0)));
+            let above = vec![at([100.0, 50.0, 10.0])?, at([50.0, 0.0, 10.0])?];
+            s.blended_each("finish", &[(above, Shape::Round(p(1))), first])
+        }
+        // radii of the two edges
+        "mitre_of_two_sizes" => {
+            let s = block("cube", fixed([5.0; 3]))?;
+            let a = vec![s.edge_near(&[5.0, 2.5, 5.0])?];
+            let b = vec![s.edge_near(&[2.5, 0.0, 5.0])?];
+            let sets = [(a, Shape::Round(p(0))), (b, Shape::Round(p(1)))];
+            s.blended_each("finish", &sets)
+        }
+        _ => Err(Error::InvalidInput("unknown part")),
+    }
 }

@@ -52,8 +52,11 @@ def test_drill_reaching_a_round(overlap, tmp_path):
     tool = m.cylinder(m.param("b", 1.), 10., segments=48).translate(3.5-overlap, 5., -1.)
     p = m.compile(stock.difference(tool))
     if overlap == 0.:
-        with pytest.raises(dc.CadBuildError, match="tangent|grazes|almost meet"):
-            p.capture([1.], circle_segments=48)
+        # The drill touches the round and stays in the flat part.
+        m = dc.Model()
+        whole = m.compile(m.cube(12., 10., 8.).fillet(2.5)).capture([]).plate_moments()[0]
+        got = p.capture([1.], circle_segments=48).plate_moments()[0]
+        assert got == pytest.approx(whole-8.*np.pi, rel=1e-10)
         return
 
     def reference(cq):

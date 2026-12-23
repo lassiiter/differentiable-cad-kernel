@@ -343,11 +343,25 @@ impl Patch {
             }
             let [a, b, c] = t.map(|c| s.at(c));
             let side = |p: P2, q: P2, x: P2| area2(p, q, x) >= -s.flat * gap(p, q);
-            let inside = |r: &Corner| {
-                let x = s.at(*r);
-                !t.contains(r) && side(a, b, x) && side(b, c, x) && side(c, a, x)
+            let same = |p: P2, q: P2| gap(p, q) <= s.flat;
+            // Whether the way from corner `q` of the triangle leads into it.
+            let into = |p: P2, q: P2, r: P2, x: P2| {
+                area2(p, q, x) > s.flat * gap(p, q) && area2(q, r, x) > s.flat * gap(q, r)
             };
-            if ring.iter().any(inside) {
+            let inside = |(k, r): (usize, &Corner)| {
+                if [(i + n - 1) % n, i, (i + 1) % n].contains(&k) {
+                    return false;
+                }
+                let x = s.at(*r);
+                let Some(m) = [a, b, c].iter().position(|q| same(*q, x)) else {
+                    return side(a, b, x) && side(b, c, x) && side(c, a, x);
+                };
+                // The region touches itself at this corner.
+                let [p, q, r] = [[c, a, b], [a, b, c], [b, c, a]][m];
+                let beside = [ring[(k + n - 1) % n], ring[(k + 1) % n]];
+                beside.iter().any(|w| into(p, q, r, s.at(*w)))
+            };
+            if ring.iter().enumerate().any(inside) {
                 return 0.0;
             }
             height / long

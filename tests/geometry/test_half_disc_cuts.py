@@ -42,7 +42,8 @@ def cut(gap, reverse=False, scale=1., shift=0., angle=-21., keep=False):
 def section(r, x, angle, scale):
     """Swept arc angle and wall opening, and the ends of that opening."""
     a, d = math.radians(angle) % math.tau, 12.*scale-x
-    if d >= r:
+    # At the wall itself rounding would leave an opening of about 1e-8.
+    if d >= r*(1.-1e-14):
         return math.pi, []
     beta = math.acos(d/r)
     # The part of the arc past the wall lies within beta of 0 or a full turn.
@@ -154,11 +155,6 @@ def test_an_arc_that_ends_on_the_wall_has_a_volume_rate_but_no_mesh_rate(side, d
     angle = side*math.degrees(math.acos(1.-depth/1.7))
     p = cut(-depth, angle=angle, keep=keep)
     t = p.initial_theta(dtype=torch.float64)
-    if side > 0. and not keep:
-        # The block would hang together along a line only.
-        with pytest.raises(sg.CadBuildError, match="more than two faces meet"):
-            p.capture(t, circle_segments=48)
-        return
     h = p.capture(t, circle_segments=48)
     r, x = t.detach().tolist()
     sweep, ends = section(r, x, angle, 1.)

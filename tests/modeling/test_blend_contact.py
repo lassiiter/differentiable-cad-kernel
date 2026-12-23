@@ -19,8 +19,11 @@ def test_cut_into_a_round(tmp_path, penetration):
     p = program(16.)
     x = [2.5, 1., 3.5-penetration]
     if penetration == 0.:
-        with pytest.raises(dc.CadBuildError, match="tangent|grazes|almost meet"):
-            p.capture(x, circle_segments=48)
+        # The drill touches the round and stays in the flat part.
+        m = dc.Model()
+        whole = m.compile(m.cube(12., 16., 8.).fillet(2.5)).capture([]).plate_moments()[0]
+        got = p.capture(x, circle_segments=48).plate_moments()[0]
+        assert got == pytest.approx(whole-8.*np.pi, rel=1e-10)
         return
 
     def reference(cq):

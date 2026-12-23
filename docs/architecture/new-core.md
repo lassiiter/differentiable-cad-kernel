@@ -89,7 +89,8 @@ Gradients never pass through a decision.
    every vertex that lies on them.
 4. On each piece, list the wedges of material that both solids have around it and
    combine them. Two remaining faces make an edge. One surface continuing through
-   makes no edge. Four or more faces would be non-manifold, and are refused.
+   makes no edge. Four or more faces are material that touches along a line. Each
+   body of material there gets its own edge, in the same place.
 5. Join pieces that continue each other smoothly, link them into loops, and group
    loops into faces.
 
@@ -104,7 +105,17 @@ which the gap can only grow, so nothing else needs to be searched there.
 **Junctions.** Two surfaces can also be tangent at a single point, as in a tee with
 equal radii. The core solves for that point, reads the directions of the curves
 through it from how the surfaces bend, and makes it a vertex. If no curves pass
-through it, the solids touch only there and the input is refused.
+through it, the solids touch only there and nothing changes.
+
+**Contact.** Surfaces can touch along a line, and an edge can graze a face. Neither
+defines its own line or point, so one more surface that stands square to the contact
+does, and it moves with the parameters. Crossings with no more than the tolerance
+between them count as one contact. A corner of a solid that only touches the other
+one is placed by looking around it.
+
+**Area at a contact.** Where two surfaces are tangent and both or neither stay in the
+result, moving them apart changes area on one side only, or like `h log h` if they
+also cross there. The area rate is then `None`. The volume rate exists.
 
 **Undefined rates.** Where faces are flush, growing and shrinking a parameter can
 give different rates. The gradient entry is then `None`. A flag is raised whenever
@@ -131,6 +142,12 @@ A fillet is the surface that a rolling ball leaves behind.
 5. Three round blends at a corner end on a ball, and three chamfers on a flat facet.
    Two blends meet along their own intersection, and a blend that ends at a face is
    cut by it. Edges that continue smoothly are taken together.
+6. A blend that runs past a corner pointing into the wall is carried on to where the
+   ball leaves the wall. On an arc of its own radius the ball turns on the spot and
+   leaves a piece of a ball.
+7. `blended_each` takes several sizes at once. At a shared corner either two edges are
+   blended and the third stays sharp, or the largest goes first and two equal smaller
+   ones follow.
 
 There is one procedure for all walls. No code depends on which operation made them.
 
@@ -180,13 +197,15 @@ takes a shorter step.
 
 ## Not covered yet
 
-- Results that are not solid, such as two parts joined only at a point or along a
-  line. They are refused, and there is no plan to support them.
+- Some exact contacts. In a random test of small parts on a whole-number grid 7% were
+  refused. Most are a ring that touches a flat face along a circle or at an edge.
+- A fillet that has to roll from one wall onto the next, and equal pipes whose four
+  fillets narrow to a point.
 - Freeform surfaces with weights or pinched sides, and two features that share one
   freeform face. Curved loft sections.
 - Uneven scaling of balls, rings and cones with a tip.
 - Blends where more than three edges meet, blends of different sizes that share a
-  corner, a radius as large as the wall it rolls on, and an offset that removes edges.
+  corner in other ways than above, a radius larger than the wall it rolls on, and an offset that removes edges.
 - Opening a shell at a face that is rounded off already, and shells of parts whose
   corners are all chamfered.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
@@ -194,6 +213,71 @@ takes a shorter step.
 - Reading STEP files. The old core had a reader that only Rust programs could use.
 - Warnings before a topology change. The trace already measures how close two
   surfaces are to tangency, which is one of the needed signals.
+
+## Results: parts that were refused
+
+The core refused 436 of 1,664 parts taken from Open CASCADE's own tests. Now it
+refuses 3. None of the 1,664 is wrong.
+
+| | Before | Now |
+| --- | --- | --- |
+| Correct | 1,028 | 1,421 |
+| Close | 3 | 15 |
+| A rate is missing | 195 | 224 |
+| Refused | 436 | 3 |
+| Wrong | 1 | 0 |
+| No reference | 1 | 1 |
+
+Of the 433 that were refused before, 392 are correct, 12 close, and 29 have a rate that the
+core withholds although it may exist. Close means that Open CASCADE's own precision
+does not settle the last digits. The one wrong part was `J3`, described below.
+
+**Still refused.**
+
+- `blend/simple/Q4`: the ball would have to roll from one wall onto the next.
+- `blend/simple/X1`: the radius is 15 and the wall beside it has radius 10, so no ball
+  touches both walls.
+- `blend/bfuseblend/B6`: four fillets of equal pipes narrow to a point.
+
+**A change of rule.** Material that touches only at a point or along a line used to be
+refused by design. Many of the tests are such parts, so they are now built, with
+separate edges and corners in the same place. Volume, area, mesh and STEP file are right.
+
+**Where Open CASCADE is off.** `C8`, `D1`, `H8` and `H9` of `blend/simple` differ by up to
+1.5%. Sampling points inside the parts agrees with this core: `C8` has volume 64,863 here,
+64,860 ± 75 by sampling and 64,022 there. These four are scored against the core's own
+rebuilds and not Open CASCADE. `C6` is off in the same way by 2e-6.
+
+**Random checks.**
+
+- All 449 parts of this kind that were refused or had no answer, changed five ways: 2,245 parts.
+  2,196 match, 24 are refused, and 25 differ. These are always the five parts above.
+- 7,975 random parts of two or three simple solids on a whole-number grid, so that sides
+  touch exactly. 7,371 match, 558 are refused and 46 differ. For the 39 that differ by more
+  than 2e-5, sampling agrees with this core each time. Open CASCADE often returns an
+  empty or inside-out solid there.
+- 2,085 volume and area rates of such parts match one-sided differences.
+
+- 111 of 371 designs from a public CAD data set that the core refused before now build within
+  6 seconds. All 111 match Open CASCADE to 1e-6. The rest are mostly near misses and tangent
+  walls, and some are slow.
+
+**Other checks.** The 151 gate parts keep their counts: 137 correct, 5 close, 8 alone, 1 refused,
+none wrong. 1,051 Python tests and all Rust tests pass, and so do the rolling-ball and revolved
+STEP checks. 55 Python tests changed. Nearly all expected a refusal for parts that touch, and
+now check the value.
+
+**Faults found and fixed on the way:**
+
+- A ball resting on a slab at its own pole was dropped from a union without an error.
+- After an edge touched a wall once, its later contacts were skipped.
+- At a tangent crossing on the edge of a face, an area rate was given where none exists.
+- STEP files of some balls with a corner pointing inwards were read back as the other side.
+- Cutting could hang on freeform fillets that are extended past their ends.
+
+The tests are `solids_that_touch_themselves_are_right`, `a_hole_can_touch_the_side`,
+`a_blind_hole_can_end_at_the_wall`, `sectors_and_their_rounded_edges_are_right` and
+`corners_of_mixed_fillets_are_right`, and the mesh tests cover the same parts.
 
 ## Results: faces that kept old coordinates
 

@@ -292,16 +292,24 @@ impl Solid {
                 }
                 let s = &self.surfaces[f.surface].shape;
                 for hit in crossings(&path, e.range, s, &f.bounds, size)? {
-                    // An edge may end at a corner of the face.
-                    let shared = e.ends.is_some_and(|v| {
-                        v.iter().any(|&v| {
-                            let uses = |c: &Coedge| {
-                                self.edges[c.edge].ends.is_some_and(|w| w.contains(&v))
-                            };
-                            dist(&self.vertices[v].p, &hit.at.p) < 1e-5 * size
-                                && f.loops.iter().flatten().any(uses)
-                        })
-                    });
+                    // An edge may end at a corner of the face, and may leave
+                    // it there so flatly that the crossing is found late.
+                    let mut shared = false;
+                    for (k, v) in e.ends.into_iter().flatten().enumerate() {
+                        let uses =
+                            |c: &Coedge| self.edges[c.edge].ends.is_some_and(|w| w.contains(&v));
+                        if shared || !f.loops.iter().flatten().any(uses) {
+                            continue;
+                        }
+                        let end = [e.range.0, e.range.1][k];
+                        let near = dist(&self.vertices[v].p, &hit.at.p) < 1e-5 * size;
+                        let mut flat = true;
+                        for part in [0.25, 0.5, 0.75, 1.0] {
+                            let p = self.sample(e, end + part * (hit.t - end))?.p;
+                            flat &= s.project(&p).distance.abs() <= tol.clear;
+                        }
+                        shared = near || flat;
+                    }
                     if !shared && self.place_on_face(i, &hit.at.p, tol)? != Place::Outside {
                         return Err(Error::InvalidInput("the walls of a solid cross"));
                     }

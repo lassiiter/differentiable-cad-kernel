@@ -174,8 +174,14 @@ fn check_gradients(name: &str, values: &[f64]) {
         };
         for (o, q) in outputs(&m).iter().enumerate() {
             let fd = slope(&|s| outputs(&s.1)[o].value);
+            let got = q.gradient[i].unwrap_or_else(|| {
+                panic!(
+                    "{name} {values:?} output {o} has no rate: {:?}",
+                    solid.kinks
+                )
+            });
             matches_slope(
-                q.gradient[i].unwrap(),
+                got,
                 fd,
                 q.value,
                 h,
@@ -186,7 +192,9 @@ fn check_gradients(name: &str, values: &[f64]) {
             let rate = solid.vertex_rate(v).unwrap();
             for k in 0..3 {
                 let fd = slope(&|s| s.0.vertices[v].p[k]);
-                let got = rate[i].unwrap()[k];
+                let got = rate[i].unwrap_or_else(|| {
+                    panic!("{name} vertex {v} has no rate {i}: {:?}", solid.kinks)
+                })[k];
                 matches_slope(
                     got,
                     fd,
@@ -299,23 +307,7 @@ fn near_tangent_input_is_right_or_refused() {
 }
 
 #[test]
-fn tangent_and_invalid_input_is_refused() {
-    // A ball resting on a block touches it at one point.
-    let slab = block("slab", [10.0.into(), 10.0.into(), 4.0.into()]).unwrap();
-    let ball = sphere("ball", 3.0.into()).unwrap();
-    let ball = ball.moved(
-        [1.0, 0.0, 0.0],
-        0.0.into(),
-        [5.0.into(), 5.0.into(), 7.0.into()],
-    );
-    let resting = boolean(&slab, &ball, Op::Union).err();
-    assert!(
-        matches!(resting, Some(Error::Touching { .. })),
-        "{resting:?}"
-    );
-    // A hole that touches the side of a plate along a line leaves no wall.
-    let thin = measured("slanted_hole", &[40.0, 30.0, 8.0, 3.0, 0.0, 20.0, 3.0]).err();
-    assert!(matches!(thin, Some(Error::Tangent { .. })), "{thin:?}");
+fn invalid_input_is_refused() {
     assert!(measured("tee", &[8.0, 40.0, -5.0, 25.0, 20.0, 0.0]).is_err());
 }
 
@@ -583,8 +575,9 @@ fn equal_pipes_meet_at_junctions() {
     let both = 80.0 * PI * r * r - 16.0 / 3.0 * r.powi(3);
     close(union.measure().unwrap().volume.value, both, 1e-13, "union");
     // What is left of one pipe is two parts that touch at two points.
-    let left = crossed(p, Op::Difference).err();
-    assert!(matches!(left, Some(Error::Touching { .. })), "{left:?}");
+    let left = crossed(p, Op::Difference).unwrap();
+    let one = 40.0 * PI * r * r - 16.0 / 3.0 * r.powi(3);
+    close(left.measure().unwrap().volume.value, one, 1e-13, "rest");
 }
 
 /// Growing one of two equal pipes reconnects the edges. Volume still has a rate.
@@ -1077,4 +1070,159 @@ fn finished_cut_balls_do_not_depend_on_their_tilt() {
         let m = measured("rounded_cut_ball", &v).unwrap().1;
         close(m.volume.value, volume, 1e-9, &what);
     }
+}
+
+/// Simpson's rule.
+fn integral(from: f64, to: f64, f: impl Fn(f64) -> f64) -> f64 {
+    let n = 2000;
+    let at = |i: usize| f(from + (to - from) * i as f64 / n as f64);
+    let share = |i: usize| [2.0, 4.0][i % 2] - (i == 0 || i == n) as u8 as f64;
+    (0..=n).map(|i| share(i) * at(i)).sum::<f64>() * (to - from) / (3 * n) as f64
+}
+
+/// Volume and area by closed forms, and rates against building again.
+#[test]
+fn solids_that_touch_themselves_are_right() {
+    let r: f64 = 1.3;
+    let ball = 4.0 / 3.0 * PI * r.powi(3);
+    let parts = [
+        (
+            "post_in_bar",
+            20.0 * r + 2.0 * PI * r * r,
+            44.0 * r + 20.0 + 4.0 * PI * r,
+        ),
+        ("resting_ball", 400.0 + ball, 360.0 + 4.0 * PI * r * r),
+        ("corner_boxes", 2.0 * r.powi(3), 12.0 * r * r),
+    ];
+    for (name, volume, area) in parts {
+        let m = measured(name, &[r]).unwrap().1;
+        close(m.volume.value, volume, 1e-13, name);
+        close(m.area.value, area, 1e-13, name);
+        check_gradients(name, &[r]);
+    }
+    check_gradients("cut_equal_pipes", &[8.0]);
+    // Alone, one radius opens or closes the two points where the halves touch.
+    // The area then changes like h log h, so it has no rate.
+    let pipes = Var::parameters(&[8.0, 8.0]);
+    let halves = crossed([pipes[0].clone(), pipes[1].clone()], Op::Difference).unwrap();
+    let m = halves.measure().unwrap();
+    assert!(m.volume.gradient.iter().all(Option::is_some));
+    assert!(m.area.gradient.iter().all(Option::is_none));
+    // So it is where an edge of a bar touches the inside of a ring.
+    let m = measured("bar_in_ring", &[1.0]).unwrap().1;
+    assert!(m.volume.gradient[0].is_some());
+    assert_eq!(m.area.gradient[0], None);
+}
+
+/// A hole that touches the side of a plate along a line.
+#[test]
+fn a_hole_can_touch_the_side() {
+    let (r, t) = (3.0, 8.0);
+    let (_, m) = measured("slanted_hole", &[40.0, 30.0, t, r, 0.0, 20.0, r]).unwrap();
+    close(m.volume.value, 1200.0 * t - PI * r * r * t, 1e-13, "volume");
+    let area = 2400.0 + 140.0 * t + 2.0 * PI * r * (t - r);
+    close(m.area.value, area, 1e-13, "area");
+    // Moved in by dy it takes off all of itself. Moved out it cuts the side.
+    // The missing part grows like dy^1.5, so volume has a rate and area none.
+    let y = 6;
+    close(m.volume.gradient[y].unwrap(), 0.0, 1e-9, "volume rate");
+    assert_eq!(m.area.gradient[y], None);
+}
+
+/// The rim of the hole touches the wall twice. Both points count.
+#[test]
+fn a_blind_hole_can_end_at_the_wall() {
+    let (r, q): (f64, f64) = (5.0, 1.5);
+    let hole = PI * q * q * (r * r - q * q).sqrt()
+        + integral(0.0, PI, |a| {
+            let y = q * a.cos();
+            2.0 * (r * r - y * y).sqrt() * (q * a.sin()).powi(2)
+        });
+    let (_, m) = measured("hole_to_the_wall", &[r, q]).unwrap();
+    close(m.volume.value, 16.0 * PI * r * r - hole, 1e-12, "volume");
+    check_gradients("hole_to_the_wall", &[r, q]);
+}
+
+#[test]
+fn an_axis_need_not_have_unit_length() {
+    let turned = |axis: [f64; 3]| {
+        let s = block("bar", [3.0.into(), 2.0.into(), 1.0.into()]).unwrap();
+        s.moved(axis, 0.7.into(), [0.0; 3].map(Var::from))
+    };
+    let [a, b] = [[0.0, 0.6, 0.8], [0.0, 3.0, 4.0]].map(|x| turned(x).measure().unwrap());
+    close(b.volume.value, 6.0, 1e-13, "volume");
+    for (a, b) in outputs(&a).iter().zip(&outputs(&b)) {
+        close(b.value, a.value, 1e-13, "turned");
+    }
+}
+
+#[test]
+fn sectors_and_their_rounded_edges_are_right() {
+    let (r, h, q): (f64, f64, f64) = (10.0, 8.0, 1.5);
+    for angle in [80.0, 180.0, 270.0, 330.0] {
+        let m = measured("cone_sector", &[r, h, angle]).unwrap().1;
+        let whole = PI * r * r * h / 3.0;
+        close(m.volume.value, whole * angle / 360.0, 1e-12, "cone sector");
+        if angle != 180.0 {
+            check_gradients("cone_sector", &[r, h, angle]);
+        }
+    }
+    // The fillet runs past the corner on the axis, up to the other flat.
+    let lost = integral(0.0, 1.0, |t| {
+        // Finer near the edge, where the section is steep.
+        let x = q * t * t;
+        let deep = q - (q * q - (q - x) * (q - x)).sqrt();
+        deep * (r * r - x * x).sqrt() * 2.0 * q * t
+    });
+    let v = [r, h, 270.0, q];
+    let m = measured("rounded_cylinder_sector", &v).unwrap().1;
+    close(m.volume.value, 0.75 * PI * r * r * h - lost, 1e-8, "fillet");
+    check_gradients("rounded_cylinder_sector", &v);
+    // At the tip of a cone. The loss was found by sampling points and testing
+    // whether a ball inside the cone reaches them.
+    let v = [200.0, 200.0, 270.0, 10.0];
+    let m = measured("rounded_cone_sector", &v).unwrap().1;
+    let lost = 2e6 * PI - m.volume.value;
+    assert!((lost - 7963.0).abs() < 5.0, "lost {lost}");
+    check_gradients("rounded_cone_sector", &[10.0, 20.0, 270.0, 1.0]);
+}
+
+#[test]
+fn corners_of_mixed_fillets_are_right() {
+    // What a fillet takes off per length, and how far its middle is from the edge.
+    let off = (1.0 - PI / 4.0, (10.0 - 3.0 * PI) / (3.0 * (4.0 - PI)));
+    // The ball of the second fillet turns on the spot around the first.
+    let r: f64 = 2.0;
+    let corner = r.powi(3) * (1.0 - PI / 6.0);
+    let volume = 125.0 - 3.0 * (5.0 - r) * off.0 * r * r - corner;
+    let m = measured("twice_rounded_corner", &[r]).unwrap().1;
+    close(m.volume.value, volume, 1e-12, "same radius twice");
+    check_gradients("twice_rounded_corner", &[r]);
+
+    let (a, b): (f64, f64) = (10.0, 4.0);
+    let bend = 0.5 * PI * (a - off.1 * b);
+    let volume = 1e5 - off.0 * (a * a * 10.0 + b * b * (2.0 * (100.0 - a) + bend));
+    let m = measured("corner_of_two_sizes", &[a, b]).unwrap().1;
+    close(m.volume.value, volume, 1e-11, "three edges");
+    check_gradients("corner_of_two_sizes", &[a, b]);
+
+    let (a, b): (f64, f64) = (1.0, 0.5);
+    // Height below the top as r (1 - cos t), which smooths the ends.
+    let left = |r: f64, d: f64| {
+        if d < r {
+            5.0 - r + (r * r - (r - d).powi(2)).sqrt()
+        } else {
+            5.0
+        }
+    };
+    let part = |lo: f64, hi: f64| {
+        integral(0.0, 1.0, |t| {
+            let d = lo + (hi - lo) * t * t;
+            left(a, d) * left(b, d) * 2.0 * (hi - lo) * t
+        })
+    };
+    let volume = 100.0 + part(0.0, b) + part(b, a);
+    let m = measured("mitre_of_two_sizes", &[a, b]).unwrap().1;
+    close(m.volume.value, volume, 1e-7, "two edges");
+    check_gradients("mitre_of_two_sizes", &[a, b]);
 }

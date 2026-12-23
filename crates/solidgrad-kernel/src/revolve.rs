@@ -1,12 +1,12 @@
 //! Solids of revolution.
 
-use crate::boolean::{boolean, Op};
+use crate::boolean::close_face;
 use crate::curve::Curve;
 use crate::error::{Error, Result};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
-use crate::sketch::{check_rings, direction, extrude, polygon, Frame, Point2, Ring, Side};
-use crate::solid::{Coedge, Edge, Kink, Solid};
+use crate::sketch::{arc_edge, check_rings, direction, Frame, Point2, Ring, Side};
+use crate::solid::{Coedge, Edge, Kink, Solid, Vertex};
 use crate::surface::{Kind, Placement, Surface, IDENTITY};
 use crate::vec3::{cross, dot, sub, Bounds, V3};
 use std::f64::consts::{PI, TAU};
@@ -40,9 +40,24 @@ fn stays_zero(v: &Var, size: f64) -> bool {
     v.v.abs() <= 1e-12 * size && v.d.iter().all(|d| d.abs() <= 1e-12)
 }
 
-/// Turn a profile once around the z axis. Points are distances from the axis
-/// and heights.
-pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
+/// The surfaces and circles that a profile makes around the z axis, before
+/// there are any faces.
+struct Turned {
+    out: Solid,
+    ring: Ring,
+    size: f64,
+    /// For each side its surface, unless it lies on the axis, whether that
+    /// faces out, and a box around it.
+    place: Vec<Option<usize>>,
+    senses: Vec<f64>,
+    boxes: Vec<Bounds>,
+    /// For each corner its circle, unless it lies on the axis.
+    circles: Vec<Option<usize>>,
+}
+
+/// Turn a profile around the z axis. Points are distances from the axis and
+/// heights.
+fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
     let mut size: f64 = 0.0;
     for v in sides
         .iter()
@@ -203,6 +218,29 @@ pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
             ends: None,
         });
     }
+    Ok(Turned {
+        out,
+        ring,
+        size,
+        place,
+        senses,
+        boxes,
+        circles,
+    })
+}
+
+/// Turn a profile once around the z axis.
+pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
+    let Turned {
+        mut out,
+        ring,
+        place,
+        senses,
+        boxes,
+        circles,
+        ..
+    } = turned(feature, sides)?;
+    let n = ring.sides.len();
     out.clear_poles()?;
     for (i, surface) in place.iter().enumerate() {
         let Some(surface) = *surface else { continue };
@@ -229,6 +267,208 @@ pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
             base,
             ..face(surface, loops, boxes[i])
         });
+    }
+    out.check()?;
+    Ok(out)
+}
+
+/// Turn a profile around the z axis by less than a full turn.
+fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
+    let Turned {
+        mut out,
+        ring,
+        size,
+        place,
+        senses,
+        boxes,
+        circles,
+    } = turned(feature, sides)?;
+    let n = ring.sides.len();
+    let on_axis = |i: usize| ring.shapes[i % n].a[0].abs() <= 1e-9 * size;
+    // A negative angle ends where a positive one starts.
+    let (from, to) = if angle.v > 0.0 {
+        (zero(), angle.clone())
+    } else {
+        (angle.clone(), zero())
+    };
+    // Planes through the axis: their outward normals, and one across both.
+    let spoke = |a: &Var| -> V3<Var> {
+        let (s, c) = a.clone().sin_cos();
+        [c, s, zero()]
+    };
+    let quarter = Var::from(0.5 * PI);
+    let upright = |out: &Var| Surface {
+        x: [0.0, 0.0, 1.0].map(Var::from),
+        y: spoke(&(out.clone() - quarter.clone())),
+        z: spoke(out),
+        ..around(Kind::Plane, zero(), 1.0, zero(), zero())
+    };
+    let outward = [from.clone() - quarter.clone(), to.clone() + quarter.clone()];
+    // Half a turn has one flat side, unless the angle can change.
+    let turn = to.clone() - from.clone();
+    let half = (turn.v - PI).abs() < 1e-9 && turn.d.iter().all(|d| *d == 0.0);
+    let first = out.surfaces.len();
+    let mut caps = [first, first];
+    for (k, a) in outward.iter().enumerate().take(2 - half as usize) {
+        caps[k] = out.surfaces.len();
+        let role = ["start", "end"][k];
+        out.surfaces.push(record(feature, role, upright(a)));
+    }
+    // Next to half a turn the two planes hardly define the axis.
+    let mut axis = caps;
+    if (to.v - from.v).sin().abs() < 1e-3 {
+        axis[1] = out.surfaces.len();
+        let across = upright(&from);
+        out.surfaces.push(record(feature, "axis", across));
+    }
+    // A cone that ends in a tip on the axis has it at the top of its range.
+    for (i, s) in place.iter().enumerate() {
+        let Some(s) = *s else { continue };
+        if !(on_axis(i) || on_axis(i + 1)) {
+            continue;
+        }
+        let s = &mut out.surfaces[s];
+        match s.shape.kind {
+            Kind::Cone if s.shape.b > 0.0 => {
+                s.source = s.source.upside_down();
+                s.shape = s.source.value();
+            }
+            Kind::Torus => {
+                return Err(Error::InvalidInput(
+                    "a ring that reaches the axis can only be turned all the way",
+                ))
+            }
+            _ => {}
+        }
+    }
+    // Vertices, for each corner at the start and at the end.
+    let mut corners: Vec<[usize; 2]> = Vec::new();
+    for i in (0..n).filter(|_| n > 1) {
+        let [r, z] = ring.sides[i].start.clone();
+        let here = out.vertices.len();
+        if on_axis(i) {
+            // A cone's tip has no normal, so a level plane fixes the height.
+            let on = vec![axis[0], axis[1], out.surfaces.len()];
+            let level = around(Kind::Plane, z.clone(), 1.0, zero(), zero());
+            let role = format!("corner{i}");
+            out.surfaces.push(record(feature, &role, level));
+            let p = [0.0, 0.0, z.v];
+            out.vertices.push(Vertex { p, on });
+            corners.push([here, here]);
+            continue;
+        }
+        for (k, a) in [&from, &to].into_iter().enumerate() {
+            let [x, y, _] = spoke(a).map(|v| v.v * r.v);
+            let p = [x, y, z.v];
+            let [a, b] = out.edges[circles[i].unwrap()].on;
+            let on = vec![a, b, caps[k]];
+            out.vertices.push(Vertex { p, on });
+        }
+        corners.push([here, here + 1]);
+    }
+    for i in 0..n {
+        let Some(c) = circles[i] else { continue };
+        let e = &out.edges[c];
+        let ends = corners[i].map(|v| out.vertices[v].p);
+        let [a, b] = e.on.map(|s| &out.surfaces[s].shape);
+        let mut at = [0.0; 2];
+        for (t, p) in at.iter_mut().zip(&ends) {
+            let near = e.curve.nearest(a, b, p, 1e-6 * size)?;
+            *t = near.ok_or(Error::Inconsistent("a rim missed its end"))?.0;
+        }
+        if at[1] <= at[0] {
+            at[1] += e.curve.length();
+        }
+        let e = &mut out.edges[c];
+        (e.range, e.ends) = ((at[0], at[1]), Some(corners[i]));
+    }
+    // The profile's sides at the start and at the end, and those on the axis.
+    let mut lines: Vec<[usize; 2]> = Vec::new();
+    for (i, wall) in place.iter().enumerate() {
+        let here = out.edges.len();
+        let next = (i + 1) % n;
+        let count = if wall.is_some() { 2 } else { !half as usize };
+        for k in 0..count {
+            let on = wall.map_or(axis, |w| [w, caps[k]]);
+            let [a, b] = on.map(|s| &out.surfaces[s].shape);
+            let ends = (n > 1).then(|| [i, next].map(|i| corners[i][k]));
+            let (curve, range) = if ring.sides[i].arc.is_some() {
+                let place = |p: [f64; 2]| {
+                    let [x, y, _] = spoke([&from, &to][k]).map(|v| v.v);
+                    [x * p[0], y * p[0], p[1]]
+                };
+                let start = place(ring.shapes[i].a);
+                let way = place(ring.shapes[i].heading(false));
+                let to = ends.map(|e| out.vertices[e[1]].p);
+                arc_edge(a, b, start, to, way)?
+            } else {
+                let [p, q] = ends.unwrap().map(|v| out.vertices[v].p);
+                // The surfaces do not give the direction at a tip.
+                let tip = [i, next].map(|i| on_axis(i) && a.kind == Kind::Cone);
+                let mut line = if tip[0] {
+                    Curve::line(a, b, q, p).reversed()
+                } else {
+                    Curve::line(a, b, p, q)
+                };
+                line.pinned = tip;
+                let len = line.length();
+                (line, (0.0, len))
+            };
+            let between = wall.map_or(caps, |w| [w, caps[k]]);
+            out.edges.push(Edge {
+                on,
+                between,
+                range,
+                curve: Arc::new(curve),
+                ends,
+            });
+        }
+        lines.push([here, here + (wall.is_some()) as usize]);
+    }
+    out.clear_poles()?;
+    let go = |edge: usize, forward: bool| Coedge { edge, forward };
+    for (i, wall) in place.iter().enumerate() {
+        let Some(wall) = *wall else { continue };
+        let [start, end] = lines[i];
+        let loops = if n == 1 {
+            vec![vec![go(start, false)], vec![go(end, true)]]
+        } else {
+            let rim = |i: usize, forward: bool| circles[i % n].map(|c| go(c, forward));
+            let around = [
+                Some(go(start, false)),
+                rim(i, true),
+                Some(go(end, true)),
+                rim(i + 1, false),
+            ];
+            vec![around.into_iter().flatten().collect()]
+        };
+        let s = &out.surfaces[wall].shape;
+        let base = s.has_base() && ring.sides[i].arc.is_some() && {
+            let p = s.base_point();
+            let at = [p[0].hypot(p[1]), p[2]];
+            let turn = (p[1].atan2(p[0]) - from.v).rem_euclid(TAU);
+            ring.shapes[i].holds(at, 0.0) && turn < to.v - from.v
+        };
+        out.faces.push(crate::solid::Face {
+            sense: senses[i],
+            base,
+            ..face(wall, loops, boxes[i])
+        });
+    }
+    let mut ends = [vec![], vec![]];
+    for (i, [start, end]) in lines.into_iter().enumerate() {
+        if place[i].is_some() || !half {
+            ends[0].push(go(start, true));
+            ends[1].push(go(end, false));
+        }
+    }
+    let ends = if half {
+        vec![ends.concat()]
+    } else {
+        ends.to_vec()
+    };
+    for (coedges, surface) in ends.into_iter().zip(caps) {
+        close_face(&mut out, surface, &coedges)?;
     }
     out.check()?;
     Ok(out)
@@ -292,73 +532,26 @@ pub fn revolve(
             arc: s.arc.as_ref().map(|(c, ccw)| (flat(c), *ccw == keeps)),
         })
         .collect();
-    let mut solid = full_turn(feature, &sides)?;
     let sweep = angle.v.abs();
     if !(sweep > 1e-6 && sweep < TAU + 1e-9) {
         return Err(Error::InvalidInput(
             "a revolve needs an angle up to a full turn",
         ));
     }
-    let moves = angle.d.iter().enumerate().filter(|(_, d)| d.abs() > 1e-12);
+    let mut solid = if sweep > TAU - 1e-9 {
+        full_turn(feature, &sides)?
+    } else {
+        part_turn(feature, &sides, angle)?
+    };
     // The angle has only a one-sided rate at a full turn, and at half a turn
     // the two ends are one plane that would have to bend.
-    let bends: Vec<Kink> = moves
-        .map(|(parameter, _)| Kink {
+    if sweep > TAU - 1e-9 || (sweep - PI).abs() < 1e-9 {
+        let moves = angle.d.iter().enumerate().filter(|(_, d)| d.abs() > 1e-12);
+        solid.kinks.extend(moves.map(|(parameter, _)| Kink {
             parameter,
             volume: true,
             between: ["start", "end"].map(|e| format!("{feature}/{e}")),
-        })
-        .collect();
-    if sweep > TAU - 1e-9 {
-        solid.kinks.extend(bends);
-    } else {
-        let b = solid.bounds;
-        let long = 4.0 * b.hi[0];
-        let pad = 0.5 * b.diagonal();
-        let base = [zero(), zero(), Var::from(b.lo[2] - pad)];
-        let ground = Frame {
-            origin: base,
-            ..Frame::ground()
-        };
-        let up = [zero(), zero(), Var::from(b.hi[2] - b.lo[2] + 2.0 * pad)];
-        // A negative angle ends where a positive one starts.
-        let (from, to) = if angle.v > 0.0 {
-            (zero(), angle.clone())
-        } else {
-            (angle.clone(), zero())
-        };
-        let spoke = |a: &Var| {
-            let (s, c) = a.clone().sin_cos();
-            [c * Var::from(long), s * Var::from(long)]
-        };
-        let name = format!("{feature}/ends");
-        solid = if (sweep - PI).abs() < 1e-9 {
-            let (s, c) = from.clone().sin_cos();
-            let left = [zero() - s, c];
-            let out = [&from, &to].map(spoke);
-            let lift =
-                |p: &Point2| [0, 1].map(|k| p[k].clone() + left[k].clone() * Var::from(long));
-            let ring = polygon(&[out[0].clone(), lift(&out[0]), lift(&out[1]), out[1].clone()]);
-            let mut half = extrude(&name, &ground, &[ring], &up)?;
-            half.kinks.extend(bends);
-            boolean(&solid, &half, Op::Intersection)?
-        } else {
-            let keep = sweep < PI;
-            let (from, to) = if keep {
-                (from, to)
-            } else {
-                (to, from + Var::from(TAU))
-            };
-            let mid = (from.clone() + to.clone()) * Var::from(0.5);
-            let ring = polygon(&[[zero(), zero()], spoke(&from), spoke(&mid), spoke(&to)]);
-            let wedge = extrude(&name, &ground, &[ring], &up)?;
-            let op = if keep {
-                Op::Intersection
-            } else {
-                Op::Difference
-            };
-            boolean(&solid, &wedge, op)?
-        };
+        }));
     }
     let side = cross(&axis, &out);
     let turn = std::array::from_fn(|i| [out[i].clone(), side[i].clone(), axis[i].clone()]);

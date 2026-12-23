@@ -62,16 +62,18 @@ def test_intersecting_holes(distance, order):
 
 
 @pytest.mark.parametrize("distance", [.25, 2.25])
-def test_tangent_drills_refuse(distance):
+def test_touching_drills(distance):
     m = dc.Model()
-    r = m.param("radius", 1.25)
+    d = m.param("distance", distance)
     part = m.cylinder(5., 16., segments=48)
     for i in (0, 1):
-        tool = m.cylinder(1. if i else r, 14., segments=48).translate(0., 0., -7.).rotate(0., 90., 19.)
-        part = part-tool.translate(0., 0., 8.+(i-.5)*distance).rotate(0., 0., 90.*i)
+        tool = m.cylinder(1. if i else 1.25, 14., segments=48).translate(0., 0., -7.).rotate(0., 90., 19.)
+        part = part-tool.translate(0., 0., 8.+(i-.5)*d).rotate(0., 0., 90.*i)
     p = m.compile(part)
-    with pytest.raises(dc.CadBuildError):
-        p.capture(p.initial_theta(dtype=torch.float64), circle_segments=48)
+    # The volume is smooth here, so the shapes on either side settle it.
+    below, at, above = [p.capture([distance+x], circle_segments=48).plate_moments()[0]
+                        for x in (-1e-3, 0., 1e-3)]
+    assert at == pytest.approx((below+above)/2., rel=1e-7)
 
 
 @pytest.mark.parametrize("angle", [60., 89.999, 90., 90.001, 120.])

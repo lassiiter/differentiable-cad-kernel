@@ -122,8 +122,9 @@ def test_floor_close_to_the_wall_and_past_it(tilt, side, reverse):
 
     u = t.detach().clone()
     u[0] = side*limit
-    with pytest.raises(dc.CadBuildError, match=NEAR):
-        capture(p, u)
+    # Here it touches the wall from inside.
+    touching = h.plate_moments()[0]-math.pi*1.5**2*side*.001
+    assert capture(p, u).plate_moments()[0] == pytest.approx(touching, rel=1e-10)
     # Past the limit the floor breaks through the wall, which is another shape.
     u[0] = side*(limit+.01)
     assert capture(p, u).signature != h.signature

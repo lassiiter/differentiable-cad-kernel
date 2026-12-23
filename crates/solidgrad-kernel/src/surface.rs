@@ -305,6 +305,17 @@ impl<T: Real> Surface<T> {
         }
     }
 
+    /// The same cone with `v` running the other way.
+    pub(crate) fn upside_down(&self) -> Self {
+        let back = |v: &V3<T>| v.clone().map(|x| -x);
+        Surface {
+            y: back(&self.y),
+            z: back(&self.z),
+            b: -self.b.clone(),
+            ..self.clone()
+        }
+    }
+
     pub fn value(&self) -> Surface<f64> {
         if let Some(n) = &self.net {
             let poles: Vec<P> = n
@@ -403,6 +414,63 @@ impl Surface<f64> {
             }
             None => self.map(u, v),
         }
+    }
+
+    /// A plane through `origin` with unit normal `z` and unit `x` in it.
+    pub(crate) fn flat(origin: P, x: &P, z: &P) -> Self {
+        Self::framed_by(Kind::Plane, origin, x, z, [0.0; 3])
+    }
+
+    /// The surface that `n` sweeps when it turns about `axis` through `center`
+    /// with its foot at `foot`, given from there.
+    pub(crate) fn ring(center: P, axis: &P, foot: &P, n: &P) -> Self {
+        let radius = norm(foot);
+        let x = scale(foot, &(1.0 / radius));
+        let (out, up) = (dot(n, &x), dot(n, axis));
+        // Say it with the tip, if there is one, on either side.
+        let (out, up) = if up < 0.0 { (-out, -up) } else { (out, up) };
+        let kind = if up < 1e-9 {
+            Kind::Plane
+        } else if out.abs() < 1e-9 {
+            Kind::Cylinder
+        } else {
+            Kind::Cone
+        };
+        let b = if kind == Kind::Cone {
+            out.atan2(up)
+        } else {
+            0.0
+        };
+        Self::framed_by(kind, center, &x, axis, [radius, b, 0.0])
+    }
+
+    fn framed_by(kind: Kind, origin: P, x: &P, z: &P, size: [f64; 3]) -> Self {
+        let y = cross(z, x);
+        let p = [origin, *x, y, *z, size].concat();
+        Self::from_frame(kind, std::array::from_fn(|i| p[i]))
+    }
+
+    /// The point reached by moving about `far` from `p` around the axis, or
+    /// straight on if the surface is flat. A flat ring has a size.
+    pub(crate) fn stroll(&self, p: &P, way: f64, far: f64) -> P {
+        if self.kind == Kind::Plane && self.a == 0.0 {
+            return along(p, way * far, &self.x);
+        }
+        let w = sub(p, &self.origin);
+        let (sin, cos) = (way * TAU / 3.0).sin_cos();
+        let turned = add(&scale(&w, &cos), &scale(&cross(&self.z, &w), &sin));
+        let up = dot(&w, &self.z) * (1.0 - cos);
+        add(&self.origin, &along(&turned, up, &self.z))
+    }
+
+    /// The same surface with these rates for each of its numbers.
+    pub(crate) fn moving(&self, rates: &[Vec<f64>]) -> Surface<Var> {
+        let p = self.frame();
+        let part = |i: usize| Var {
+            v: p[i],
+            d: rates[i].clone(),
+        };
+        Surface::from_frame(self.kind, std::array::from_fn(part))
     }
 
     /// The closest point of the surface. Far from a freeform surface the
@@ -702,6 +770,12 @@ impl Surface<f64> {
     pub fn tip(&self) -> Option<f64> {
         let cone = self.kind == Kind::Cone && self.b != 0.0;
         cone.then(|| -self.a / self.b.sin())
+    }
+
+    /// Whether a point is the tip, where the surface has no normal and every `u`
+    /// is the same point.
+    pub(crate) fn is_tip(&self, p: &P) -> bool {
+        self.tip().is_some() && self.chart_scale(p) < 1e-9 * (self.a.abs() + norm(&self.origin))
     }
 
     /// Whether `v` starts at a point or line that a face can contain.

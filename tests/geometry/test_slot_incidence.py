@@ -154,9 +154,10 @@ def test_narrow_slot_has_no_stock_wall_velocity_constraint(split, angle):
         assert abs(float(wall[wall < 20.].max())-19.9999995) < 1.e-11
         with pytest.raises(dc.CadBuildError, match="float64"):
             h.vertices_f32_bytes()
+    # The slot now touches the wall, give or take a rounding error.
     for dx in (5.e-7, 5.1e-7):
         moved = q.detach()+q.new_tensor([0., dx])
-        with pytest.raises(dc.CadBuildError, match="tangent|coincident|almost meet|grazes|touch"):
-            p.capture(moved, circle_segments=48)
+        touching = p.capture(moved, circle_segments=48).plate_moments()[0]
+        assert touching == pytest.approx(3000.-10.*(12.+math.pi), rel=1e-10)
         with pytest.raises((dc.CadBuildError, dc.TopologyChangedError)):
             h.evaluate_frozen_f64_bytes(moved.tolist())

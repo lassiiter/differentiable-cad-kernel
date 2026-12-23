@@ -36,7 +36,7 @@ def reference(t, chord=0., scale=1.):
     first = (2./3.)*r**3*(1.-chord**2)**1.5
     d = w-x
     extra = excess = t.new_zeros(())
-    if float((d-r).detach()) < 0.:
+    if float((d-r).detach()) < -1e-12:
         span = torch.sqrt(r*r-d*d)
         extra = r*r*torch.acos(d/r)-d*span
         excess = (2./3.)*span**3
@@ -76,7 +76,7 @@ def test_blind_cut():
     assert volume == pytest.approx(1200.-5.*math.pi*1.7**2/2.)
 
 
-def test_refuse_tangent_arc():
+def test_arc_touching_the_wall():
     p = program(0., False, tilt=0.)
-    with pytest.raises(dc.SolidGradError):
-        p.plate_moments(p.initial_theta(dtype=torch.float64))
+    t = p.initial_theta(dtype=torch.float64)
+    torch.testing.assert_close(p.plate_moments(t), reference(t), rtol=1e-11, atol=1e-8)

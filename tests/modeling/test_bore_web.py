@@ -21,13 +21,15 @@ def model(gap, rounded=False, reverse=False):
 
 
 @pytest.mark.parametrize("rounded,reverse", [(False, False), (True, True)])
-def test_touching_bores_are_refused(tmp_path, rounded, reverse):
+def test_touching_bores(tmp_path, rounded, reverse):
     p = model(0., rounded, reverse)
     x = [10., 1., 5., 7.]
-    with pytest.raises(dc.CadBuildError, match="tangent|touch"):
-        p.capture(x)
-    with pytest.raises(dc.CadBuildError, match="tangent|touch"):
-        p.export_step(x, tmp_path/"unsafe.step")
+    whole = p.capture([10., 1., 5., 8.5]).plate_moments()[0]
+    assert p.capture(x).plate_moments()[0] == pytest.approx(whole, rel=1e-10)
+    p.export_step(x, tmp_path/"touching.step")
+    cq = pytest.importorskip("cadquery")
+    part = cq.importers.importStep(str(tmp_path/"touching.step")).val()
+    assert part.Volume(1e-10) == pytest.approx(whole, rel=1e-7)
 
 
 @pytest.mark.parametrize("rounded,reverse", [(False, False), (True, True)])

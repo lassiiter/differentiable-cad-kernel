@@ -265,11 +265,12 @@ def test_cylinder_torus_cuts(radius, length, shift, tilt, z, op, tmp_path):
 
 
 @pytest.mark.parametrize("radius", [3., 7.])
-def test_cylinder_touching_the_ring_is_refused(radius):
+def test_cylinder_touching_the_ring(radius):
     m = dc.Model()
     p = m.compile(m.torus(5, 2) - m.cylinder(radius, 6.).translate(0, 0, -3.))
-    with pytest.raises(dc.CadBuildError, match="tangent|touch|almost meet"):
-        p.capture([])
+    # One cylinder fills the ring's hole and the other holds the whole ring.
+    expected = 40.*math.pi**2 if radius == 3. else 0.
+    assert p.capture([]).plate_moments()[0] == pytest.approx(expected, rel=1e-10)
 
 
 @pytest.mark.parametrize("op", ["reverse_difference", "union"])

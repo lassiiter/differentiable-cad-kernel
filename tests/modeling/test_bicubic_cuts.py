@@ -237,8 +237,10 @@ def test_square_and_disk_preserve_both_openings(reverse, vertical):
     rates = t.new_tensor(meta.handle.plate_moments_jacobian())[:, 0]
     torch.testing.assert_close(rates, t.new_tensor([-16*math.pi*1.1, -80., 0.]), rtol=1e-9, atol=1e-9)
     contact = 1.1+1.25-(5. if vertical else 6.)
+    touching = p.capture([1.1, 1.25, contact]).plate_moments()[0]
+    assert touching == pytest.approx(exact, rel=1e-10)
     for fn in (meta.handle.evaluate_frozen_f64_bytes, meta.handle.evaluate_frozen_normals_f64_bytes):
-        with pytest.raises(dc.CadBuildError, match="tangent|coincident|touch"):
+        with pytest.raises(dc.TopologyChangedError):
             fn([1.1, 1.25, contact])
 
 
@@ -273,8 +275,10 @@ def test_two_bores_preserve_radius_and_center_gradients(reverse, direction):
     assert exact == pytest.approx(8*(120-math.pi*(1.25**2+1.5**2)), rel=1e-10)
     rates = t.new_tensor(meta.handle.plate_moments_jacobian())[:, 0]
     torch.testing.assert_close(rates, t.new_tensor([-20*math.pi, -24*math.pi, 0.]), rtol=1e-9, atol=1e-9)
+    touching = p.capture([1.25, 1.5, 2.75]).plate_moments()[0]
+    assert touching == pytest.approx(exact, rel=1e-10)
     for fn in (meta.handle.evaluate_frozen_f64_bytes, meta.handle.evaluate_frozen_normals_f64_bytes):
-        with pytest.raises(dc.CadBuildError, match="tangent|coincident|touch"):
+        with pytest.raises(dc.TopologyChangedError):
             fn([1.25, 1.5, 2.75])
         with pytest.raises(dc.TopologyChangedError):
             fn([1.25, 1.5, 2.5])
@@ -373,15 +377,24 @@ def test_three_circular_walls_keep_separate_derivatives_and_seams(order):
 
 @pytest.mark.parametrize("center", [(3., 6.), (6., 7.), (10.5, 3.)])
 def test_third_bore_touching_a_wall(center):
-    """Bores that touch are refused. A little larger or smaller, they are fine."""
+    """A bore can touch a wall or another bore, or be a little larger or smaller."""
     m = dc.Model()
     stock = m.bicubic_block(12., 10., 8., [2.]*4)
     r = m.param("radius", 1.5)
     for x, y in [(3., 3.), (9., 7.), center]:
         stock = stock.difference(m.cylinder(r, 30.).translate(x, y, -5.))
     p = m.compile(stock)
-    with pytest.raises(dc.CadBuildError, match="tangent|coincident|touch"):
-        p.capture([1.5])
+
+    def volume(*centers):
+        part = m.bicubic_block(12., 10., 8., [2.]*4)
+        for x, y in centers:
+            part = part.difference(m.cylinder(r, 30.).translate(x, y, -5.))
+        return m.compile(part).capture([1.5]).plate_moments()[0]
+
+    # Each bore takes away what it does alone.
+    alone = [volume(x) for x in ((3., 3.), (9., 7.), center)]
+    whole = sum(alone)-2.*volume()
+    assert p.capture([1.5]).plate_moments()[0] == pytest.approx(whole, rel=1e-10)
     assert check(p, [1.49]).signature != check(p, [1.51]).signature
 
 

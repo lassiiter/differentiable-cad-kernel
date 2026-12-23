@@ -183,7 +183,12 @@ impl Solid {
         for f in &self.faces {
             let s = &self.surfaces[f.surface].shape;
             let rule = gauss(s.v_order());
-            let (base, top) = s.v_range();
+            let (mut base, top) = s.v_range();
+            // Next to a tip where edges end, measure from the tip.
+            let pointed = self.meets_tip(f);
+            if pointed {
+                base = s.tip().unwrap();
+            }
             let breaks = s.kinks(1);
             let mut turns = 0.0;
             for c in f.loops.iter().flatten() {
@@ -240,7 +245,7 @@ impl Solid {
                 continue;
             }
             // A cone that runs to its tip is closed by a point, not an edge.
-            let tip = s.tip().filter(|_| (turns / TAU).round() != 0.0);
+            let tip = s.tip().filter(|_| !pointed && (turns / TAU).round() != 0.0);
             let closed = f.base && top.is_some();
             if let (Some(top), Some(period)) = (top.or(tip), s.period()) {
                 let laps = (closed as u8 as f64 + turns / period).round();

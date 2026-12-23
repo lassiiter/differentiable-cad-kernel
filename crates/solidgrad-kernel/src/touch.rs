@@ -1,0 +1,330 @@
+//! Surfaces that touch without crossing.
+//!
+//! Two surfaces that touch along a line cannot define it, and neither can an
+//! edge and a surface that it grazes define the point where they touch. Both
+//! are defined with one more surface that stands square to the contact. It
+//! moves with the design parameters as the contact does.
+
+use crate::curve::Curve;
+use crate::error::Result;
+use crate::intersect::{Bound, Path};
+use crate::scalar::Var;
+use crate::solid::{Solid, SurfaceRecord};
+use crate::surface::Surface;
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, P};
+
+/// Reads one number from a sample: a value and its rates.
+type Read<'a> = &'a dyn Fn(&(f64, Vec<f64>)) -> f64;
+
+/// Two surfaces near a point where their normals agree.
+struct Gap {
+    normal: P,
+    /// The direction in which the gap opens, and how fast its slope grows.
+    across: P,
+    growth: f64,
+    /// The same along the contact.
+    drift: f64,
+}
+
+/// `1` if the normals of two surfaces agree at a point, `-1` if they oppose.
+fn facing(a: &Surface, b: &Surface, x: &P) -> f64 {
+    dot(&a.project(x).normal, &b.project(x).normal).signum()
+}
+
+/// The slope of the gap between two surfaces.
+fn lean(a: &Surface, b: &Surface, flip: f64, x: &P) -> P {
+    along(&b.project(x).normal, -flip, &a.project(x).normal)
+}
+
+fn gap(a: &Surface, b: &Surface, x: &P, h: f64) -> Gap {
+    let flip = facing(a, b, x);
+    let n = a.project(x).normal;
+    let side = if n[0].abs() < 0.6 {
+        [1.0, 0.0, 0.0]
+    } else {
+        [0.0, 1.0, 0.0]
+    };
+    let u = unit(&cross(&n, &side));
+    let v = cross(&n, &u);
+    let turning = |t: &P| {
+        let [p, q] = [h, -h].map(|h| lean(a, b, flip, &along(x, h, t)));
+        scale(&sub(&p, &q), &(0.5 / h))
+    };
+    let (hu, hv) = (turning(&u), turning(&v));
+    let (p, q, r) = (
+        dot(&hu, &u),
+        0.5 * (dot(&hu, &v) + dot(&hv, &u)),
+        dot(&hv, &v),
+    );
+    let (mean, half) = (0.5 * (p + r), (0.5 * (p - r)).hypot(q));
+    let angle = 0.5 * q.atan2(0.5 * (p - r));
+    let main = along(&scale(&u, &angle.cos()), angle.sin(), &v);
+    let (high, low) = (mean + half, mean - half);
+    let first = high.abs() > low.abs();
+    Gap {
+        normal: n,
+        across: if first { main } else { cross(&n, &main) },
+        growth: if first { high } else { low },
+        drift: if first { low } else { high },
+    }
+}
+
+/// The point where two surfaces touch beside `x`, moving across the contact
+/// only. `None` unless they touch along a line there.
+fn settle(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
+    let (start, h) = (x, 1e-4 * size);
+    for _ in 0..20 {
+        let g = gap(a, b, &x, h);
+        let most = (a.normal_change(&x, h) + b.normal_change(&x, h)) / h;
+        if g.growth.abs() < 1e-3 * most || g.drift.abs() > 1e-3 * g.growth.abs() {
+            return None;
+        }
+        let off = dot(&lean(a, b, facing(a, b, &x), &x), &g.across);
+        let step = along(
+            &scale(&g.across, &(-off / g.growth)),
+            -a.project(&x).distance,
+            &g.normal,
+        );
+        x = add(&x, &step);
+        if dist(&x, &start) > 0.05 * size {
+            return None;
+        }
+        if norm(&step) < 1e-13 * size {
+            return touches(a, b, &x, size).then_some((x, g));
+        }
+    }
+    None
+}
+
+/// Whether two surfaces are tangent at a point.
+fn touches(a: &Surface, b: &Surface, x: &P, size: f64) -> bool {
+    let (pa, pb) = (a.project(x), b.project(x));
+    pa.distance.abs().max(pb.distance.abs()) < 1e-9 * size
+        && norm(&cross(&pa.normal, &pb.normal)) < 1e-8
+}
+
+/// The line or circle through three points, as a surface that crosses it with
+/// the normal `n` of the touching surfaces in it.
+fn wall(points: [P; 3], n: &P, size: f64) -> Option<Surface> {
+    let [x, y, z] = points;
+    let (d, e) = (sub(&y, &x), sub(&z, &x));
+    let c = cross(&d, &e);
+    let bend = 2.0 * norm(&c) / (norm(&d) * norm(&e) * dist(&y, &z));
+    if bend * size < 1e-6 {
+        let way = unit(&sub(&y, &z));
+        return Some(Surface::flat(x, &way, &unit(&cross(&way, n))));
+    }
+    let k = 0.5 / dot(&c, &c);
+    let mid = add(
+        &scale(&cross(&c, &d), &(k * dot(&e, &e))),
+        &scale(&cross(&e, &c), &(k * dot(&d, &d))),
+    );
+    let center = add(&x, &mid);
+    Some(Surface::ring(center, &unit(&c), &sub(&x, &center), n))
+}
+
+/// Where two surfaces touch along a line or a circle beside `at`: the curve,
+/// and the extra surface that defines it together with `a`.
+pub(crate) fn contact(
+    a: &Surface,
+    b: &Surface,
+    at: &P,
+    bounds: &crate::vec3::Bounds,
+    size: f64,
+    tol: f64,
+) -> Option<(Surface, Curve)> {
+    let (x, g) = settle(a, b, *at, size)?;
+    let way = cross(&g.normal, &g.across);
+    let beside = |h: f64| Some(settle(a, b, along(&x, h, &way), size)?.0);
+    let near = wall(
+        [x, beside(0.01 * size)?, beside(-0.01 * size)?],
+        &g.normal,
+        size,
+    )?;
+    // Look further away for the exact shape.
+    let far = |k: f64| Some(settle(a, b, near.stroll(&x, k, 0.3 * size), size)?.0);
+    let wall = wall([x, far(1.0)?, far(-1.0)?], &g.normal, size)?;
+    let curve = Curve::trace(a, &wall, x, bounds, tol).ok()?;
+    let len = curve.length();
+    for k in 0..=16 {
+        let p = curve.eval(a, &wall, len * k as f64 / 16.0).ok()?.p;
+        if !touches(a, b, &p, size) {
+            return None;
+        }
+    }
+    Some((wall, curve))
+}
+
+/// A surface that touches two others along `curve`, with derivatives. It moves
+/// across the contact as the contact does.
+pub(crate) fn follow_contact(
+    table: &Solid,
+    on: [usize; 2],
+    wall: &Surface,
+    curve: &Curve,
+    size: f64,
+) -> Result<Surface<Var>> {
+    let [a, b] = on.map(|s| &table.surfaces[s].shape);
+    let count = table.parameters();
+    let mut rows = Vec::new();
+    let mut moves = Vec::new();
+    for i in 0..7 {
+        let x = curve
+            .eval(a, wall, curve.length() * (i as f64 + 0.4) / 7.0)?
+            .p;
+        let g = gap(a, b, &x, 1e-4 * size);
+        let flip = facing(a, b, &x);
+        let h = (1e-3 * size).min(1e-2 / g.growth.abs());
+        // The normals stay equal. Differentiate that across the contact.
+        let look = |j: f64| {
+            let p = along(&x, j * h, &g.across);
+            let (ra, rb) = (
+                table.normal_rate(on[0], &p).1,
+                table.normal_rate(on[1], &p).1,
+            );
+            let apart: Vec<f64> = rb.iter().zip(&ra).map(|(b, a)| b - flip * a).collect();
+            (dot(&lean(a, b, flip, &p), &g.across), apart)
+        };
+        let at = [-2.0, -1.0, 1.0, 2.0].map(look);
+        let slope =
+            |f: Read| (f(&at[0]) - 8.0 * f(&at[1]) + 8.0 * f(&at[2]) - f(&at[3])) / (12.0 * h);
+        let growth = slope(&|q| q.0);
+        let q = wall.project(&x);
+        let lined = dot(&q.normal, &g.across);
+        let mut row = vec![0.0; wall.size()];
+        for r in &wall.motion(q.u, q.v).rates {
+            row[r.param] = dot(&q.normal, &r.p);
+        }
+        rows.push(row);
+        moves.push(
+            (0..count)
+                .map(|k| lined * slope(&|q| q.1[k]) / growth)
+                .collect(),
+        );
+    }
+    Ok(wall.moving(&fit(rows, moves, count)))
+}
+
+/// The smallest rates of a surface's numbers that give it the wanted motion at
+/// some points, for each design parameter.
+fn fit(mut rows: Vec<Vec<f64>>, mut wanted: Vec<Vec<f64>>, count: usize) -> Vec<Vec<f64>> {
+    let mut out = vec![vec![0.0; count]; rows[0].len()];
+    let inner = |a: &[f64], b: &[f64]| -> f64 { a.iter().zip(b).map(|(x, y)| x * y).sum() };
+    let start = rows.iter().map(|r| inner(r, r)).fold(0.0, f64::max);
+    while let Some(i) = (0..rows.len())
+        .max_by(|&i, &j| inner(&rows[i], &rows[i]).total_cmp(&inner(&rows[j], &rows[j])))
+    {
+        let (row, want) = (rows.swap_remove(i), wanted.swap_remove(i));
+        let square = inner(&row, &row);
+        if square < 1e-16 * start {
+            break;
+        }
+        // What is left of the others is square to this one.
+        for (r, w) in rows.iter_mut().zip(&mut wanted) {
+            let share = inner(r, &row) / square;
+            r.iter_mut().zip(&row).for_each(|(x, y)| *x -= share * y);
+            w.iter_mut().zip(&want).for_each(|(x, y)| *x -= share * y);
+        }
+        for (o, x) in out.iter_mut().zip(&row) {
+            o.iter_mut()
+                .zip(&want)
+                .for_each(|(o, w)| *o += x * w / square);
+        }
+    }
+    out
+}
+
+/// The point beside `t` where a path runs along a surface.
+pub(crate) fn graze(path: &Bound, t: f64, s: &Surface, size: f64) -> Result<Option<f64>> {
+    let (c, start) = (path.curve, t);
+    let slope = |t: f64| -> Result<f64> {
+        let x = path.at(t)?;
+        Ok(dot(&x.tangent, &s.project(&x.p).normal))
+    };
+    let mut t = t;
+    let h = 1e-5 * size;
+    for _ in 0..20 {
+        if !c.closed && !(h..=c.length() - h).contains(&t) {
+            return Ok(None);
+        }
+        let growth = (slope(t + h)? - slope(t - h)?) / (2.0 * h);
+        let step = -slope(t)? / growth;
+        if !step.is_finite() || (t + step - start).abs() > 1e-3 * size {
+            return Ok(None);
+        }
+        t += step;
+        if step.abs() < 1e-14 * size {
+            break;
+        }
+    }
+    Ok(Some(t))
+}
+
+/// A plane across an edge where the edge grazes surface `s`. It follows that
+/// point as the parameters change. `None` if the edge does not graze it.
+pub(crate) fn stop(table: &Solid, on: [usize; 2], at: &P, s: usize) -> Option<SurfaceRecord> {
+    let size = table.bounds.diagonal();
+    let shape = |i: usize| &table.surfaces[i].shape;
+    let [a, b] = on.map(shape);
+    let normals = |x: &P| [on[0], on[1], s].map(|i| shape(i).project(x).normal);
+    let [na, nb, ns] = normals(at);
+    let across = cross(&na, &nb);
+    if norm(&across) < 1e-3 {
+        return None;
+    }
+    let way = unit(&across);
+    if dot(&way, &ns).abs() > 1e-7 {
+        return None;
+    }
+    let bend = (crate::curve::tangent_change(a, b, at, 1e-4 * size)
+        + shape(s).normal_change(at, 1e-4 * size))
+        / (1e-4 * size);
+    let h = (1e-3 * size).min(1e-2 / bend);
+    let count = table.parameters();
+    // Along the edge: how steeply it meets the surface, and how fast the two
+    // part there with each parameter.
+    let look = |j: f64| {
+        let guess = along(at, j * h, &way);
+        let x = crate::curve::settle(a, b, guess, &guess, &way)?;
+        let [na, nb, ns] = normals(&x);
+        let t = unit(&cross(&na, &nb));
+        let [ra, rb, rs] = [on[0], on[1], s].map(|i| table.normal_rate(i, &x).1);
+        let part = |k: usize| {
+            let w = solve3(&[na, nb, t], [ra[k], rb[k], 0.0])?;
+            Some(dot(&ns, &w) - rs[k])
+        };
+        let speed = 1.0 / dot(&t, &way);
+        let part = (0..count).map(part).collect::<Option<Vec<f64>>>()?;
+        Some((dot(&t, &ns) * speed, part))
+    };
+    let at_steps = [look(-2.0)?, look(-1.0)?, look(1.0)?, look(2.0)?];
+    let slope = |f: Read| {
+        let [p, q, r, s] = &at_steps;
+        (f(p) - 8.0 * f(q) + 8.0 * f(r) - f(s)) / (12.0 * h)
+    };
+    let growth = slope(&|q| q.0);
+    if growth.abs() < 1e-3 * bend {
+        return None;
+    }
+    let side = if way[0].abs() < 0.6 {
+        [1.0, 0.0, 0.0]
+    } else {
+        [0.0, 1.0, 0.0]
+    };
+    let plane = Surface::flat(*at, &unit(&cross(&way, &side)), &way);
+    let mut rates = vec![vec![0.0; count]; plane.size()];
+    let moves: Vec<f64> = (0..count).map(|k| -slope(&|q| q.1[k]) / growth).collect();
+    for (row, &w) in rates.iter_mut().zip(&way) {
+        for (rate, m) in row.iter_mut().zip(&moves) {
+            *rate = m * w;
+        }
+    }
+    Some(SurfaceRecord {
+        source: plane.moving(&rates),
+        shape: plane,
+        name: format!(
+            "{} | {}",
+            table.surfaces[on[0]].name, table.surfaces[s].name
+        ),
+    })
+}

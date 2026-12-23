@@ -2,7 +2,7 @@
 
 use crate::curve::{handle, Sample};
 use crate::error::Result;
-use crate::solid::Solid;
+use crate::solid::{Coedge, Face, Solid};
 use crate::surface::{Kind, Net, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
 use std::fmt::Write;
@@ -209,8 +209,23 @@ impl Solid {
                     let fit = |i: &&usize| axis(i).is_some_and(|a| along(z, &a)) || across(z, i);
                     mine.iter().filter(fit).count()
                 };
+                // Readers take the wrong side of a corner at a pole that points
+                // into its face.
+                let mut corners = Vec::new();
+                for f in self.faces.iter().filter(|f| f.surface == k) {
+                    for l in &f.loops {
+                        for (i, came) in l.iter().enumerate() {
+                            corners.extend(self.points_in(f, came, &l[(i + 1) % l.len()])?);
+                        }
+                    }
+                }
+                let clear = |z: &P| {
+                    let pole = |p: &P| norm(&cross(z, &unit(&sub(p, &s.origin)))) < 1e-6;
+                    !corners.iter().any(pole)
+                };
                 // Ties go to the first axis.
-                let best = mine.iter().rev().filter_map(axis).max_by_key(fits);
+                let axes = mine.iter().rev().filter_map(axis).filter(clear);
+                let best = axes.max_by_key(fits);
                 if let Some(z) = best {
                     let away = [0, 1, 2].map(|k| (z[k].abs() < 0.6) as u8 as f64);
                     (s.z, s.x) = (z, unit(&cross(&z, &away)));
@@ -222,6 +237,23 @@ impl Solid {
             askew.into_iter().for_each(|i| out[i] = None);
         }
         Ok(out)
+    }
+
+    /// The corner between two edges of a face, if it points into the face.
+    fn points_in(&self, f: &Face, came: &Coedge, goes: &Coedge) -> Result<Option<P>> {
+        let edge = &self.edges[came.edge];
+        let Some(ends) = edge.ends else {
+            return Ok(None);
+        };
+        let p = self.vertices[ends[came.forward as usize]].p;
+        let way = |c: &Coedge, end: bool| -> Result<P> {
+            let e = &self.edges[c.edge];
+            let t = [e.range.0, e.range.1][(end == c.forward) as usize];
+            let sign = if c.forward { 1.0 } else { -1.0 };
+            Ok(scale(&self.sample(e, t)?.tangent, &sign))
+        };
+        let turn = cross(&way(came, true)?, &way(goes, false)?);
+        Ok((dot(&turn, &self.outward(f, &p)) < -1e-6).then_some(p))
     }
 
     /// This solid as an AP214 file in millimetres.

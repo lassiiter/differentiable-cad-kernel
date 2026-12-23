@@ -52,6 +52,16 @@ const PARTS: &[(&str, &[f64])] = &[
     ("rounded_tray", &[30.0, 4.0, 1.0]),
     ("rounded_torus_end", &[20.0, 5.0, 270.0, 1.0]),
     ("hollow_torus_part", &[20.0, 5.0, 200.0, 1.0]),
+    ("post_in_bar", &[1.0]),
+    ("resting_ball", &[3.0]),
+    ("corner_boxes", &[2.0]),
+    ("cut_equal_pipes", &[8.0]),
+    ("cone_sector", &[10.0, 20.0, 270.0]),
+    ("rounded_cylinder_sector", &[10.0, 8.0, 270.0, 1.5]),
+    ("rounded_cone_sector", &[10.0, 20.0, 270.0, 2.0]),
+    ("twice_rounded_corner", &[2.0]),
+    ("corner_of_two_sizes", &[10.0, 4.0]),
+    ("mitre_of_two_sizes", &[2.0, 1.5]),
 ];
 
 /// `PARTS`, or those with `ONLY` in their name.

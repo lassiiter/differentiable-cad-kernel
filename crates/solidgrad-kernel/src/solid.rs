@@ -343,6 +343,17 @@ impl Solid {
         for w in spans.windows(2) {
             let mut todo = vec![(w[0], w[1], 0)];
             while let Some((a, b, depth)) = todo.pop() {
+                if self.ends_at_tip(s, e, a)? || self.ends_at_tip(s, e, b)? {
+                    // A straight edge keeps its `u` up to the tip.
+                    let u =
+                        |k: f64| -> Result<f64> { Ok(self.place_in(s, e, a + k * (b - a))?[0]) };
+                    let turn =
+                        s.u_delta(u(0.1)?, u(0.5)?).abs() + s.u_delta(u(0.5)?, u(0.9)?).abs();
+                    if turn < 1e-9 || depth == 20 {
+                        out.push(b);
+                        continue;
+                    }
+                }
                 let mut room = f64::INFINITY;
                 for t in [a, 0.5 * (a + b), b] {
                     room = room.min(s.chart_scale(&self.sample(e, t)?.p));
@@ -630,6 +641,10 @@ impl Solid {
         } else {
             x.p
         };
+        if s.is_tip(&p) {
+            let [u, v] = self.place_in(s, e, t)?;
+            return Ok(Mark { t, u, v, rate: 0.0 });
+        }
         let q = s.project(&p);
         let (su, sv) = s.tangents(q.u, q.v);
         Ok(Mark {
@@ -638,6 +653,39 @@ impl Solid {
             v: q.v,
             rate: u_rate(&su, &sv, &x.tangent),
         })
+    }
+
+    /// The surface coordinates of an edge point. At a tip, `u` is the one that
+    /// the edge comes from.
+    pub(crate) fn place_in(&self, s: &Surface, e: &Edge, t: f64) -> Result<[f64; 2]> {
+        let p = self.sample(e, t)?.p;
+        let q = s.project(&p);
+        if !s.is_tip(&p) {
+            return Ok([q.u, q.v]);
+        }
+        let len = e.range.1 - e.range.0;
+        let step = if t - e.range.0 > 0.5 * len {
+            -1e-3
+        } else {
+            1e-3
+        };
+        let u = s.project(&self.sample(e, t + step * len)?.p).u;
+        Ok([u, q.v])
+    }
+
+    /// Whether an edge ends at the tip of a surface at `t`.
+    fn ends_at_tip(&self, s: &Surface, e: &Edge, t: f64) -> Result<bool> {
+        let end = t == e.range.0 || t == e.range.1;
+        Ok(end && e.ends.is_some() && s.tip().is_some() && s.is_tip(&self.sample(e, t)?.p))
+    }
+
+    /// Whether edges of a face end at the tip of its surface.
+    pub(crate) fn meets_tip(&self, f: &Face) -> bool {
+        let s = &self.surfaces[f.surface].shape;
+        let ends = |c: &Coedge| self.edges[c.edge].ends;
+        s.tip().is_some()
+            && (f.loops.iter().flatten().filter_map(ends).flatten())
+                .any(|v| s.is_tip(&self.vertices[v].p))
     }
 
     /// Boundary points of an outline on the line `u = u0`.
@@ -719,7 +767,7 @@ impl Solid {
     /// The `v` of a cone's tip, if the face runs to it.
     pub(crate) fn tip_of(&self, f: &Face) -> Result<Option<f64>> {
         let s = &self.surfaces[f.surface].shape;
-        let Some(tip) = s.tip() else {
+        let Some(tip) = s.tip().filter(|_| !self.meets_tip(f)) else {
             return Ok(None);
         };
         let mut turns = 0.0;
@@ -922,9 +970,9 @@ impl Solid {
         Ok((first.is_some_and(|(_, leaving)| leaving) == inside).then_some(inside))
     }
 
-    /// Rotate about a unit `axis` through the world origin, then translate.
+    /// Rotate about `axis` through the world origin, then translate.
     pub fn moved(&self, axis: P, angle: Var, by: [Var; 3]) -> Solid {
-        self.placed(&Placement::rotation(&axis.map(Var::cst), &angle, by))
+        self.placed(&Placement::rotation(&unit(&axis).map(Var::cst), &angle, by))
     }
 
     /// The solid after a placement.
@@ -1159,25 +1207,57 @@ impl Solid {
         Ok(())
     }
 
-    /// Check that the faces around each vertex form one fan. Two fans mean that
-    /// the solid touches itself at a point.
-    fn check_corners(&self) -> Result<()> {
-        let mut fans: Vec<Vec<Vec<usize>>> = vec![vec![]; self.vertices.len()];
+    /// The edge ends at each vertex, grouped into fans of faces. Two fans at
+    /// one place mean that the solid touches itself there.
+    fn fans(&self) -> Vec<Vec<Vec<(usize, usize)>>> {
+        let mut fans: Vec<Vec<Vec<(usize, usize)>>> = vec![vec![]; self.vertices.len()];
         for l in self.faces.iter().flat_map(|f| &f.loops) {
             for (i, c) in l.iter().enumerate() {
                 let Some(ends) = self.edges[c.edge].ends else {
                     continue;
                 };
-                let v = ends[c.forward as usize];
-                let next = l[(i + 1) % l.len()].edge;
-                let (hit, mut rest): (Vec<_>, Vec<_>) = std::mem::take(&mut fans[v])
+                let last = (c.edge, c.forward as usize);
+                let next = &l[(i + 1) % l.len()];
+                let next = (next.edge, !next.forward as usize);
+                let at = &mut fans[ends[last.1]];
+                let (hit, mut rest): (Vec<_>, Vec<_>) = std::mem::take(at)
                     .into_iter()
-                    .partition(|f| f.contains(&c.edge) || f.contains(&next));
-                rest.push(hit.into_iter().flatten().chain([c.edge, next]).collect());
-                fans[v] = rest;
+                    .partition(|f| f.contains(&last) || f.contains(&next));
+                rest.push(hit.into_iter().flatten().chain([last, next]).collect());
+                *at = rest;
             }
         }
-        for (v, f) in fans.iter().enumerate() {
+        fans
+    }
+
+    /// Give each fan of faces its own vertex, where the solid touches itself.
+    /// Returns those fans, with the vertex that they shared.
+    pub(crate) fn part_corners(&mut self) -> Vec<(usize, Vec<(usize, usize)>)> {
+        let mut parted = Vec::new();
+        for (v, mut fans) in self.fans().into_iter().enumerate() {
+            if fans.len() < 2 {
+                continue;
+            }
+            for fan in &mut fans {
+                fan.sort();
+                fan.dedup();
+                parted.push((v, fan.clone()));
+            }
+            for fan in fans.into_iter().skip(1) {
+                let copy = self.vertices[v].clone();
+                self.vertices.push(copy);
+                for (edge, end) in fan {
+                    let ends = self.edges[edge].ends.as_mut().unwrap();
+                    ends[end] = self.vertices.len() - 1;
+                }
+            }
+        }
+        parted
+    }
+
+    /// Check that the faces around each vertex form one fan.
+    fn check_corners(&self) -> Result<()> {
+        for (v, f) in self.fans().iter().enumerate() {
             if f.len() != 1 {
                 let what = "the solid touches itself at a point";
                 let at = self.vertices[v].p;

@@ -5,13 +5,14 @@
 //! around the curve. Combining the wedges says what the result looks like
 //! there, whether faces cross, lie flush or continue smoothly.
 
-use crate::curve::{meet, Curve};
+use crate::curve::{meet, Curve, Junction};
 use crate::error::{Error, Result};
 use crate::intersect::{crossings, intersect_where, Bound, Path};
 use crate::primitive::CURVE_TOL;
-use crate::solid::{Coedge, Edge, Face, Kink, Place, Solid, Tolerance, Vertex};
+use crate::solid::{Coedge, Edge, Face, Kink, Place, Solid, SurfaceRecord, Tolerance, Vertex};
 use crate::surface::{Kind, Surface};
-use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, unit, Bounds, P};
+use crate::touch::{contact, follow_contact, graze, stop};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::f64::consts::TAU;
@@ -83,12 +84,16 @@ struct Carrier {
     range: (f64, f64),
     /// Which faces it was made from, for a section curve.
     section: Option<[usize; 2]>,
+    /// Whether those faces only touch there.
+    touching: bool,
     marks: Vec<(f64, usize)>,
 }
 
 /// An edge of the result and the two faces that use it.
 #[derive(Clone)]
 struct Piece {
+    /// Its place among the pieces before any were joined.
+    id: usize,
     edge: Edge,
     uses: [(Side, bool); 2],
 }
@@ -96,7 +101,18 @@ struct Piece {
 pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
     let size = a.bounds.union(&b.bounds).diagonal();
     let tol = Tolerance::for_size(size);
-    let (input, kinks) = share_surfaces(a, b, tol)?;
+    let (mut input, kinks) = share_surfaces(a, b, tol)?;
+    let mut points = Vec::new();
+    for s in &input {
+        for v in &s.vertices {
+            add_point(&mut points, v.p, tol)?;
+        }
+    }
+    let Section {
+        mut carriers,
+        junctions,
+        pinches,
+    } = section(&mut input, op, size, tol)?;
     let mut out = Solid {
         surfaces: input[0].surfaces.clone(),
         vertices: vec![],
@@ -109,13 +125,9 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
         },
         kinks,
     };
-    let mut points = Vec::new();
-    for s in &input {
-        for v in &s.vertices {
-            add_point(&mut points, v.p, tol)?;
-        }
+    for (on, p) in &pinches {
+        note_pinch(&mut out, *on, p);
     }
-    let (mut carriers, junctions) = section(&input, op, size, tol)?;
     for p in junctions {
         add_point(&mut points, p, tol)?;
     }
@@ -126,18 +138,31 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
             curve: e.curve.clone(),
             range: e.range,
             section: None,
+            touching: false,
             marks: vec![],
         }));
     }
     let mut pieces: Vec<Piece> = Vec::new();
     for c in &mut carriers {
         mark(&input, c, &points, tol)?;
-        for s in stretches(c) {
+        for s in stretches(c, tol) {
             examine(&input, op, c, s, &mut out, &mut pieces, tol)?;
         }
     }
-    let pieces = join_smooth(&out, pieces, &points, tol)?;
-    assemble(&input, op, &mut out, pieces, &points, tol)?;
+    let mut pieces = join_smooth(&out, pieces, &points, vec![], tol)?;
+    loop {
+        let mut made = out.clone();
+        let more = assemble(&input, op, &mut made, &pieces, &points, tol)?;
+        if more.is_empty() {
+            out = made;
+            break;
+        }
+        let count = pieces.len();
+        pieces = join_smooth(&out, pieces, &points, more, tol)?;
+        if pieces.len() == count {
+            return Err(Error::Inconsistent("edges could not be joined"));
+        }
+    }
     compact(&mut out);
     out.check()?;
     Ok(out)
@@ -161,6 +186,7 @@ fn share_surfaces(a: &Solid, b: &Solid, tol: Tolerance) -> Result<([Solid; 2], V
         .for_each(|v| v.on.iter_mut().for_each(|s| *s += n));
     b.faces.iter_mut().for_each(|f| f.surface += n);
     for theirs in n..a.surfaces.len() {
+        let mut first: Option<(usize, bool)> = None;
         for ours in 0..n {
             let meet = b.faces.iter().filter(|f| f.surface == theirs).any(|g| {
                 let near = |f: &&Face| f.bounds.overlap(&g.bounds, 0.5 * tol.clear).is_some();
@@ -176,31 +202,42 @@ fn share_surfaces(a: &Solid, b: &Solid, tol: Tolerance) -> Result<([Solid; 2], V
                 continue;
             };
             kinks.extend(parting(&b, ours, theirs, same_way, true)?);
-            let flip = if same_way { 1.0 } else { -1.0 };
-            for f in b.faces.iter_mut().filter(|f| f.surface == theirs) {
-                f.surface = ours;
-                f.sense *= flip;
+            // It can also join surfaces that were apart in the first solid.
+            match first {
+                Some((one, way)) => rename(&mut a, ours, one, way == same_way),
+                None => first = Some((ours, same_way)),
             }
-            let swap = |s: usize| if s == theirs { ours } else { s };
-            for e in &mut b.edges {
-                e.between = e.between.map(swap);
-                if !e.on.contains(&theirs) {
-                    continue;
-                }
-                e.on = e.on.map(swap);
-                let mut c = (*e.curve).clone();
-                c.sign *= flip;
-                e.curve = Arc::new(c);
-            }
-            for v in &mut b.vertices {
-                v.on.iter_mut()
-                    .filter(|s| **s == theirs)
-                    .for_each(|s| *s = ours);
-            }
-            break;
+        }
+        if let Some((ours, same_way)) = first {
+            rename(&mut b, theirs, ours, same_way);
         }
     }
     Ok(([a, b], kinks))
+}
+
+/// Use surface `to` in place of `from`, which has the same shape.
+fn rename(s: &mut Solid, from: usize, to: usize, same_way: bool) {
+    let flip = if same_way { 1.0 } else { -1.0 };
+    for f in s.faces.iter_mut().filter(|f| f.surface == from) {
+        f.surface = to;
+        f.sense *= flip;
+    }
+    let swap = |s: usize| if s == from { to } else { s };
+    for e in &mut s.edges {
+        e.between = e.between.map(swap);
+        if !e.on.contains(&from) {
+            continue;
+        }
+        e.on = e.on.map(swap);
+        let mut c = (*e.curve).clone();
+        c.sign *= flip;
+        e.curve = Arc::new(c);
+    }
+    for v in &mut s.vertices {
+        v.on.iter_mut()
+            .filter(|s| **s == from)
+            .for_each(|s| *s = to);
+    }
 }
 
 /// Points of a surface around the edges that use it, and off to their sides.
@@ -281,7 +318,7 @@ fn add_point(points: &mut Vec<P>, p: P, tol: Tolerance) -> Result<()> {
 
 /// Find where edges of one solid cross faces of the other.
 fn pierce(input: &[Solid; 2], points: &mut Vec<P>, size: f64, tol: Tolerance) -> Result<()> {
-    let known = points.clone();
+    let mut known = points.clone();
     for side in 0..2 {
         let (this, other) = (&input[side], &input[1 - side]);
         for e in &this.edges {
@@ -298,21 +335,49 @@ fn pierce(input: &[Solid; 2], points: &mut Vec<P>, size: f64, tol: Tolerance) ->
                     continue;
                 }
                 let range = clear_start(&path, e, s, tol)?;
-                for range in between_contacts(&path, range, s, &known, size, tol)? {
-                    for hit in crossings(&path, range, s, &f.bounds, size)? {
-                        let at = hit.at.p;
-                        // An edge may end on a face. That vertex is known already.
-                        let ending = ends.iter().any(|p| dist(p, &at) < 1e-5 * size);
-                        let skip = !hit.clean && e.ends.is_some() && ending;
-                        if skip || other.place_on_face(i, &at, tol)? == Place::Outside {
-                            continue;
-                        }
-                        if !hit.clean {
+                'again: loop {
+                    for range in between_contacts(&path, range, s, &known, size, tol)? {
+                        for hit in crossings(&path, range, s, &f.bounds, size)? {
+                            let at = hit.at.p;
+                            // An edge may end on a face. That vertex is known already.
+                            let ending = ends.iter().any(|p| dist(p, &at) < 1e-5 * size);
+                            if !hit.clean && e.ends.is_some() && ending {
+                                continue;
+                            }
+                            // Two crossings with no more than rounding between them are
+                            // one contact.
+                            let slope = dot(&hit.at.tangent, &s.project(&at).normal);
+                            let dips = hit.clean && slope.abs() < 1e-2 && {
+                                let turn = graze(&path, hit.t, s, size)?;
+                                let deep = |t| Ok(s.project(&path.at(t)?.p).distance.abs());
+                                turn.map(deep).transpose()?.is_some_and(|d| d <= tol.on)
+                            };
+                            if hit.clean && !dips {
+                                if other.place_on_face(i, &at, tol)? != Place::Outside {
+                                    add_point(points, meet([sa, sb, s], at)?, tol)?;
+                                }
+                                continue;
+                            }
                             let what = "an edge grazes a face";
-                            return Err(Error::Touching { what, at });
+                            let Some(t) = graze(&path, hit.t, s, size)? else {
+                                return Err(Error::Touching { what, at });
+                            };
+                            let at = c.eval(sa, sb, t)?.p;
+                            if other.place_on_face(i, &at, tol)? == Place::Outside {
+                                continue;
+                            }
+                            // The path touches the face there and turns back.
+                            if s.project(&at).distance.abs() > tol.on
+                                || known.iter().any(|p| dist(p, &at) <= tol.on)
+                            {
+                                return Err(Error::Touching { what, at });
+                            }
+                            add_point(points, at, tol)?;
+                            known.push(at);
+                            continue 'again;
                         }
-                        add_point(points, meet([sa, sb, s], at)?, tol)?;
                     }
+                    break;
                 }
             }
         }
@@ -369,8 +434,8 @@ fn between_contacts(
     cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut out = Vec::new();
     let mut from = range.0;
-    for (a, b) in cuts {
-        if a > from && a < range.1 {
+    for (a, b) in cuts.into_iter().filter(|c| c.0 < range.1) {
+        if a > from {
             out.push((from, a));
         }
         from = from.max(b);
@@ -407,85 +472,160 @@ fn clear_start(path: &Bound, e: &Edge, s: &Surface, tol: Tolerance) -> Result<(f
     Ok(e.range)
 }
 
-/// Trace the curves where faces of the two solids cross, and find the points
-/// where such curves cross each other.
-fn section(
-    input: &[Solid; 2],
-    op: Op,
-    size: f64,
-    tol: Tolerance,
-) -> Result<(Vec<Carrier>, Vec<P>)> {
-    let mut out = Vec::new();
-    let mut junctions = Vec::new();
-    for (i, fa) in input[0].faces.iter().enumerate() {
-        for (j, fb) in input[1].faces.iter().enumerate() {
+/// Where the faces of two solids meet.
+struct Section {
+    carriers: Vec<Carrier>,
+    /// Points where such curves cross each other.
+    junctions: Vec<P>,
+    /// Points where two surfaces are tangent, and both or neither stay.
+    pinches: Vec<([usize; 2], P)>,
+}
+
+/// Trace the curves where faces of the two solids cross or touch.
+fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<Section> {
+    let mut out = Section {
+        carriers: vec![],
+        junctions: vec![],
+        pinches: vec![],
+    };
+    // Lines along which two surfaces touch, where neither solid has an edge.
+    let mut lines: Vec<([usize; 2], Edge)> = Vec::new();
+    let both = input[0].bounds.overlap(&input[1].bounds, 0.01 * size);
+    for i in 0..input[0].faces.len() {
+        for j in 0..input[1].faces.len() {
+            let (fa, fb) = (&input[0].faces[i], &input[1].faces[j]);
             let room = fa.bounds.overlap(&fb.bounds, tol.clear);
             if fa.surface == fb.surface || room.is_none() {
                 continue;
             }
             let room = fa.bounds.overlap(&fb.bounds, 1e-3 * size).unwrap();
             let on = [fa.surface, fb.surface];
-            let [sa, sb] = on.map(|s| &input[0].surfaces[s].shape);
-            let seams = contacts(input, on, size, tol)?;
-            let matters = |c: &P, r: f64| {
-                for (e, reach) in &seams {
-                    if r < 0.5 * reach && input[0].nearest_on(e, c, reach - r)?.is_some() {
-                        return Ok(false);
+            let (curves, met) = loop {
+                let seams = contacts(input, &lines, on, size, tol)?;
+                match trace_pair(input, [i, j], &room, &seams, size) {
+                    Err(Error::Tangent { at }) if lines.len() < 1000 => {
+                        let [a, b] = on.map(|s| &input[0].surfaces[s].shape);
+                        let reach = both.unwrap_or(room);
+                        let Some((wall, curve)) =
+                            contact(a, b, &at, &reach, size, CURVE_TOL * size)
+                        else {
+                            return Err(Error::Tangent { at });
+                        };
+                        let new = |e: &Edge| e.curve.nearest(a, &wall, &at, 1e-3 * size);
+                        for (_, e) in lines.iter().filter(|l| l.0 == on) {
+                            if new(e)?.is_some() {
+                                return Err(Error::Tangent { at });
+                            }
+                        }
+                        let record = SurfaceRecord {
+                            source: follow_contact(&input[0], on, &wall, &curve, size)?,
+                            shape: wall,
+                            name: on.map(|s| input[0].surfaces[s].name.as_str()).join(" | "),
+                        };
+                        let edge = Edge {
+                            on: [on[0], input[0].surfaces.len()],
+                            between: on,
+                            range: (0.0, curve.length()),
+                            curve: Arc::new(curve),
+                            ends: None,
+                        };
+                        input
+                            .iter_mut()
+                            .for_each(|s| s.surfaces.push(record.clone()));
+                        lines.push((on, edge));
                     }
+                    traced => break traced?,
                 }
-                // Checking the faces costs more than splitting a box, so check
-                // now and then only.
-                let level = (0.002 * size / r).log2();
-                Ok(level < 0.0
-                    || level.rem_euclid(3.0) >= 1.0
-                    || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?)
             };
-            let (curves, met) = intersect_where(sa, sb, &room, size, CURVE_TOL * size, matters)?;
-            for touch in met.iter().filter(|m| m.arms.is_empty()) {
-                check_touch(input, [i, j], op, &touch.p, tol)?;
+            for touch in &met {
+                if pinched(input, [i, j], op, &touch.p, tol)? {
+                    out.pinches.push((on, touch.p));
+                }
             }
             let crossed = met.into_iter().filter(|m| !m.arms.is_empty());
-            junctions.extend(crossed.map(|j| j.p));
-            for curve in curves {
-                out.push(Carrier {
+            out.junctions.extend(crossed.map(|j| j.p));
+            let touching = lines.iter().filter(|l| l.0 == on);
+            let touching = touching.map(|(_, e)| (e.on, e.curve.clone(), true));
+            let crossing = curves.into_iter().map(|c| (on, Arc::new(c), false));
+            for (on, curve, touching) in crossing.chain(touching) {
+                out.carriers.push(Carrier {
                     on,
                     range: (0.0, curve.length()),
-                    curve: Arc::new(curve),
+                    curve,
                     section: Some([i, j]),
+                    touching,
                     marks: vec![],
                 });
             }
         }
     }
-    Ok((out, junctions))
+    Ok(out)
 }
 
-/// Refuse two faces that touch at one point if the result would be pinched
-/// there. It is not if one solid lies within the other there and they are
-/// joined, or if they lie side by side and are not.
-fn check_touch(input: &[Solid; 2], faces: [usize; 2], op: Op, p: &P, tol: Tolerance) -> Result<()> {
+/// Trace the curves where two faces cross, away from the `seams` along which
+/// they touch.
+fn trace_pair(
+    input: &[Solid; 2],
+    [i, j]: [usize; 2],
+    room: &Bounds,
+    seams: &[(Edge, f64)],
+    size: f64,
+) -> Result<(Vec<Curve>, Vec<Junction>)> {
+    let on = [input[0].faces[i].surface, input[1].faces[j].surface];
+    let [sa, sb] = on.map(|s| &input[0].surfaces[s].shape);
+    let matters = |c: &P, r: f64| {
+        for (e, reach) in seams {
+            if r < 0.5 * reach && input[0].nearest_on(e, c, reach - r)?.is_some() {
+                return Ok(false);
+            }
+        }
+        // Checking the faces costs more than splitting a box, so check
+        // now and then only.
+        let level = (0.002 * size / r).log2();
+        Ok(level < 0.0
+            || level.rem_euclid(3.0) >= 1.0
+            || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?)
+    };
+    intersect_where(sa, sb, room, size, CURVE_TOL * size, matters)
+}
+
+/// Whether both or neither of two faces that are tangent at a point stay in the
+/// result there. Moving them then opens or closes a gap with two sides at once.
+fn pinched(input: &[Solid; 2], faces: [usize; 2], op: Op, p: &P, tol: Tolerance) -> Result<bool> {
     let mut out = [[0.0; 3]; 2];
-    let mut inner = true;
     for k in 0..2 {
-        match input[k].place_on_face(faces[k], p, tol)? {
-            Place::Outside => return Ok(()),
-            Place::Face(_) => {}
-            _ => inner = false,
+        if input[k].place_on_face(faces[k], p, tol)? == Place::Outside {
+            return Ok(false);
         }
         out[k] = input[k].outward(&input[k].faces[faces[k]], p);
     }
     let nested = dot(&out[0], &out[1]) > 0.0;
-    if inner && op == Op::Intersection || inner && nested == (op == Op::Union) {
-        return Ok(());
+    Ok(nested == (op == Op::Difference))
+}
+
+/// Parting such faces changes area in one direction only. If they also cross at
+/// that point, the area changes faster than any rate.
+fn note_pinch(out: &mut Solid, on: [usize; 2], p: &P) {
+    let [(na, ra), (nb, rb)] = on.map(|s| out.normal_rate(s, p));
+    let flip = dot(&na, &nb).signum();
+    for (k, (a, b)) in ra.iter().zip(&rb).enumerate() {
+        let known = out.kinks.iter().any(|q| q.parameter == k);
+        if !known && (b - flip * a).abs() > 1e-9 {
+            out.kinks.push(Kink {
+                parameter: k,
+                volume: false,
+                between: on.map(|s| out.surfaces[s].name.clone()),
+            });
+        }
     }
-    let what = "two faces touch at a single point";
-    Err(Error::Touching { what, at: *p })
 }
 
 /// Existing edges along which two surfaces are tangent, with the distance
-/// within which the gap between the surfaces only grows.
+/// within which the gap between the surfaces only grows. `lines` are contacts
+/// found so far where there is no edge.
 fn contacts(
     input: &[Solid; 2],
+    lines: &[([usize; 2], Edge)],
     on: [usize; 2],
     size: f64,
     tol: Tolerance,
@@ -493,7 +633,8 @@ fn contacts(
     let table = &input[0];
     let [a, b] = on.map(|s| &table.surfaces[s].shape);
     let mut out = Vec::new();
-    'edges: for e in input.iter().flat_map(|s| &s.edges) {
+    let found = lines.iter().map(|l| &l.1);
+    'edges: for e in input.iter().flat_map(|s| &s.edges).chain(found) {
         let mut reach = f64::INFINITY;
         for k in [0.0, 0.13, 0.29, 0.5, 0.71, 0.88, 1.0] {
             let x = table.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
@@ -534,7 +675,16 @@ fn mark(input: &[Solid; 2], c: &mut Carrier, points: &[P], tol: Tolerance) -> Re
     };
     for (i, p) in points.iter().enumerate() {
         match input[0].nearest_on(&edge, p, tol.clear)? {
-            Some((t, d)) if d <= tol.on => c.marks.push((t, i)),
+            Some((t, d)) if d <= tol.on => {
+                c.marks.push((t, i));
+                // A curve can come back to the vertex where it starts.
+                for end in [c.range.0, c.range.1] {
+                    let far = (end - t).abs() > tol.clear && !c.curve.closed;
+                    if far && dist(&input[0].sample(&edge, end)?.p, p) <= tol.on {
+                        c.marks.push((end, i));
+                    }
+                }
+            }
             Some(_) => {
                 // A section curve runs on past its faces. No edge comes of it there.
                 if let Some([a, b]) = c.section {
@@ -559,7 +709,7 @@ struct Stretch {
 }
 
 /// Stretches of a carrier between its vertices.
-fn stretches(c: &Carrier) -> Vec<Stretch> {
+fn stretches(c: &Carrier, tol: Tolerance) -> Vec<Stretch> {
     let whole = c.curve.closed && c.range.1 - c.range.0 >= c.curve.length() * (1.0 - 1e-12);
     let m = &c.marks;
     if m.is_empty() {
@@ -596,7 +746,11 @@ fn stretches(c: &Carrier) -> Vec<Stretch> {
         });
     }
     let short = 1e-12 * c.curve.length();
-    out.retain(|s| s.range.1 - s.range.0 > short);
+    // An edge can start a hair beside its own vertex. Nothing lies between.
+    out.retain(|s| {
+        let stub = s.ends[0].is_none() || s.ends[1].is_none();
+        s.range.1 - s.range.0 > if stub { tol.on.max(short) } else { short }
+    });
     out
 }
 
@@ -638,7 +792,8 @@ fn examine(
         match wedges_at(input, c, &x.p, &x.tangent, tol) {
             Ok(None) => return Ok(()),
             Ok(Some(w)) => {
-                return record(input, op, edge, s.ends, w, &x.p, &x.tangent, out, pieces)
+                let (p, t) = (&x.p, &x.tangent);
+                return record(input, op, edge, c.touching, s.ends, w, p, t, out, pieces);
             }
             Err(e @ Error::Touching { .. }) => last = e,
             Err(e) => return Err(e),
@@ -665,12 +820,12 @@ fn wedges_at(
         if c.section.is_some() && place == Place::Outside {
             return Ok(None);
         }
-        *w = Some(wedges(&input[side], place, p, t)?);
+        *w = Some(wedges(&input[side], place, p, t, tol)?);
     }
     Ok(Some(out.map(Option::unwrap)))
 }
 
-fn wedges(s: &Solid, place: Place, p: &P, t: &P) -> Result<Wedges> {
+fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> Result<Wedges> {
     let side = if t[0].abs() < 0.6 {
         [1.0, 0.0, 0.0]
     } else {
@@ -705,17 +860,22 @@ fn wedges(s: &Solid, place: Place, p: &P, t: &P) -> Result<Wedges> {
             rays.push(ray(s.faces[i].surface, n, d));
             rays.push(ray(s.faces[i].surface, n, scale(&d, &-1.0)));
         }
-        Place::Edge(e) => {
-            let at = s.nearest_on(&s.edges[e], p, f64::INFINITY)?.unwrap().0;
-            let along = s.sample(&s.edges[e], at)?.tangent;
-            if dot(&along, t).abs() < 1.0 - 1e-9 {
-                return Err(Error::Inconsistent("curve crosses an edge unmarked"));
-            }
-            for f in &s.faces {
-                for c in f.loops.iter().flatten().filter(|c| c.edge == e) {
-                    let n = s.outward(f, p);
-                    let way = if c.forward { 1.0 } else { -1.0 };
-                    rays.push(ray(f.surface, n, scale(&cross(&n, &along), &way)));
+        Place::Edge(_) => {
+            // Where the solid touches itself, several edges run together.
+            for (e, edge) in s.edges.iter().enumerate() {
+                let Some((at, _)) = s.nearest_on(edge, p, tol.on)? else {
+                    continue;
+                };
+                let along = s.sample(edge, at)?.tangent;
+                if dot(&along, t).abs() < 1.0 - 1e-9 {
+                    return Err(Error::Inconsistent("curve crosses an edge unmarked"));
+                }
+                for f in &s.faces {
+                    for c in f.loops.iter().flatten().filter(|c| c.edge == e) {
+                        let n = s.outward(f, p);
+                        let way = if c.forward { 1.0 } else { -1.0 };
+                        rays.push(ray(f.surface, n, scale(&cross(&n, &along), &way)));
+                    }
                 }
             }
         }
@@ -747,6 +907,7 @@ fn record(
     input: &[Solid; 2],
     op: Op,
     mut edge: Edge,
+    touching: bool,
     ends: [Option<usize>; 2],
     mut w: [Wedges; 2],
     p: &P,
@@ -776,7 +937,7 @@ fn record(
             }
         }
     }
-    note_kinks(input, &edge, &all, p, out);
+    let rays = all.clone();
     all.dedup_by(|b, a| a.order(b) == Ordering::Equal);
     let state = |at: &Ray| op.apply(w[0].after(at), w[1].after(at));
     let mut left: Vec<(Ray, bool)> = Vec::new();
@@ -787,23 +948,46 @@ fn record(
             left.push((*r, is));
         }
     }
-    let [(a, a_after), (b, b_after)] = left[..] else {
-        if left.is_empty() {
-            return Ok(());
-        }
-        let what = "more than two faces meet along an edge";
-        return Err(Error::Touching { what, at: *p });
-    };
-    if a.surface == b.surface {
-        // One smooth face runs across.
+    // Where just one of two touching surfaces runs on, rates exist. Else both or
+    // neither do, and moving them opens or closes a gap with two sides at once.
+    if left.len() != 2 || !touching {
+        note_kinks(input, &edge, &rays, p, out);
+    }
+    if left.is_empty() {
         return Ok(());
     }
+    // Each stretch of material around the curve has its own edge. There are
+    // several where the result touches itself.
+    let first = left.iter().position(|r| r.1).unwrap();
+    left.rotate_left(first);
     edge.ends = match ends {
         [Some(a), Some(b)] => Some([a, b]),
         [None, None] if edge.curve.closed => None,
+        // One smooth face runs across, whatever the curve does.
+        _ if left.chunks(2).all(|w| w[0].0.surface == w[1].0.surface) => return Ok(()),
         _ => return Err(Error::Inconsistent("an edge ends in open space")),
     };
-    let uses = [(a, a_after), (b, b_after)].map(|(r, after)| {
+    for w in left.chunks(2) {
+        if w[0].0.surface != w[1].0.surface {
+            let id = pieces.len();
+            pieces.push(piece(id, edge.clone(), [w[0], w[1]], &all, p, t, out)?);
+        }
+    }
+    Ok(())
+}
+
+/// The edge between two faces with the material that lies between them.
+fn piece(
+    id: usize,
+    mut edge: Edge,
+    faces: [(Ray, bool); 2],
+    all: &[Ray],
+    p: &P,
+    t: &P,
+    out: &Solid,
+) -> Result<Piece> {
+    let [(a, _), (b, _)] = faces;
+    let uses = faces.map(|(r, after)| {
         let normal = if after == r.material_after {
             r.normal
         } else {
@@ -840,8 +1024,7 @@ fn record(
         edge.on = on;
         edge.curve = Arc::new(c);
     }
-    pieces.push(Piece { edge, uses });
-    Ok(())
+    Ok(Piece { id, edge, uses })
 }
 
 /// A third surface through an edge makes area change differently in the two
@@ -885,6 +1068,7 @@ impl Piece {
             range = (range.0 + len, range.1 + len);
         }
         Piece {
+            id: self.id,
             edge: Edge {
                 on: e.on,
                 between: e.between,
@@ -902,84 +1086,134 @@ fn join_smooth(
     table: &Solid,
     mut pieces: Vec<Piece>,
     points: &[P],
+    mut fans: Vec<Fan>,
     tol: Tolerance,
 ) -> Result<Vec<Piece>> {
     for v in 0..points.len() {
-        let at: Vec<usize> = (0..pieces.len())
-            .filter(|&i| pieces[i].edge.ends.is_some_and(|e| e.contains(&v)))
-            .collect();
-        let sides = |p: &Piece| {
-            let mut s = p.uses.map(|u| u.0);
-            s.sort();
-            s
-        };
-        match at[..] {
-            [i] if pieces[i].edge.ends == Some([v, v]) && !pieces[i].edge.pinned(0) => {
-                let e = &pieces[i].edge;
-                let (a, b) = (table.sample(e, e.range.0)?, table.sample(e, e.range.1)?);
-                if dot(&a.tangent, &b.tangent) > 1.0 - 1e-9 {
-                    let ring = close_up(table, e)?;
-                    pieces[i].edge = ring;
+        let here: Vec<usize> = (0..fans.len()).filter(|&i| fans[i].at == v).collect();
+        if here.is_empty() {
+            let ends = |p: &Piece| p.edge.ends.is_some_and(|e| e.contains(&v));
+            let at: Vec<usize> = (0..pieces.len()).filter(|&i| ends(&pieces[i])).collect();
+            join_at(table, &mut pieces, &at, v, false, tol)?;
+        }
+        for i in here {
+            let mut ids = fans[i].pieces;
+            ids.sort();
+            let mut at: Vec<usize> = (0..pieces.len())
+                .filter(|&i| ids.contains(&pieces[i].id))
+                .collect();
+            at.dedup();
+            let count = pieces.len();
+            join_at(table, &mut pieces, &at, v, true, tol)?;
+            if let ([_, _], true) = (&at[..], pieces.len() < count) {
+                // The first of the two now stands for both.
+                let left = |id: usize| pieces.iter().any(|p| p.id == id);
+                let (kept, gone) = if left(ids[0]) {
+                    (ids[0], ids[1])
+                } else {
+                    (ids[1], ids[0])
+                };
+                for f in &mut fans {
+                    f.pieces
+                        .iter_mut()
+                        .filter(|p| **p == gone)
+                        .for_each(|p| *p = kept);
                 }
             }
-            [i, j] if sides(&pieces[i]) == sides(&pieces[j]) => {
-                let start = |p: &Piece| p.edge.ends.unwrap()[0] == v;
-                let a = if start(&pieces[i]) {
-                    pieces[i].reversed()
-                } else {
-                    pieces[i].clone()
-                };
-                let b = if start(&pieces[j]) {
-                    pieces[j].clone()
-                } else {
-                    pieces[j].reversed()
-                };
-                let (x, y) = (
-                    table.sample(&a.edge, a.edge.range.1)?,
-                    table.sample(&b.edge, b.edge.range.0)?,
-                );
-                let more = samples(table, &b.edge)?;
-                let off = |s: usize, p: &P| table.surfaces[s].shape.project(p).distance.abs();
-                let strays =
-                    |x: &crate::curve::Sample| a.edge.on.iter().any(|&s| off(s, &x.p) > tol.on);
-                // Two surfaces that are tangent at the vertex need it as an end.
-                let junction = a.edge.pinned(1) || b.edge.pinned(0);
-                if junction || dot(&x.tangent, &y.tangent) < 1.0 - 1e-9 || more.iter().any(strays) {
-                    continue;
-                }
-                let mut samples = samples(table, &a.edge)?;
-                samples.extend(more.into_iter().skip(1));
-                let curve = Curve::through(
-                    &a.edge.curve,
-                    &samples,
-                    false,
-                    [a.edge.pinned(0), b.edge.pinned(1)],
-                );
-                let ends = Some([a.edge.ends.unwrap()[0], b.edge.ends.unwrap()[1]]);
-                let mut edge = Edge {
-                    on: a.edge.on,
-                    between: a.edge.between,
-                    range: (0.0, curve.length()),
-                    curve: Arc::new(curve),
-                    ends,
-                };
-                if edge.ends.is_some_and(|e| e[0] == e[1]) && !edge.pinned(0) {
-                    let (p, q) = (&samples[0], &samples[samples.len() - 1]);
-                    let w = edge.ends.unwrap()[0];
-                    let busy = pieces.iter().enumerate().any(|(k, p)| {
-                        k != i && k != j && p.edge.ends.is_some_and(|e| e.contains(&w))
-                    });
-                    if !busy && dot(&p.tangent, &q.tangent) > 1.0 - 1e-9 {
-                        edge = close_up(table, &edge)?;
-                    }
-                }
-                pieces[i] = Piece { edge, uses: a.uses };
-                pieces.remove(j);
-            }
-            _ => {}
         }
     }
     Ok(pieces)
+}
+
+/// Pieces that end at a vertex and belong to one of several parts of the result
+/// that touch there. One piece can be named twice.
+struct Fan {
+    at: usize,
+    pieces: [usize; 2],
+}
+
+/// Join the pieces `at` vertex `v` if there are two that continue each other, or
+/// one that comes back to it. `told` says that no others matter.
+fn join_at(
+    table: &Solid,
+    pieces: &mut Vec<Piece>,
+    at: &[usize],
+    v: usize,
+    told: bool,
+    tol: Tolerance,
+) -> Result<()> {
+    let sides = |p: &Piece| {
+        let mut s = p.uses.map(|u| u.0);
+        s.sort();
+        s
+    };
+    match *at {
+        [i] if pieces[i].edge.ends == Some([v, v]) && !pieces[i].edge.pinned(0) => {
+            let e = &pieces[i].edge;
+            let (a, b) = (table.sample(e, e.range.0)?, table.sample(e, e.range.1)?);
+            if dot(&a.tangent, &b.tangent) > 1.0 - 1e-9 {
+                let ring = close_up(table, e)?;
+                pieces[i].edge = ring;
+            }
+        }
+        [i, j] if sides(&pieces[i]) == sides(&pieces[j]) => {
+            let start = |p: &Piece| p.edge.ends.unwrap()[0] == v;
+            let a = if start(&pieces[i]) {
+                pieces[i].reversed()
+            } else {
+                pieces[i].clone()
+            };
+            let b = if start(&pieces[j]) {
+                pieces[j].clone()
+            } else {
+                pieces[j].reversed()
+            };
+            let (x, y) = (
+                table.sample(&a.edge, a.edge.range.1)?,
+                table.sample(&b.edge, b.edge.range.0)?,
+            );
+            let more = samples(table, &b.edge)?;
+            let off = |s: usize, p: &P| table.surfaces[s].shape.project(p).distance.abs();
+            let strays =
+                |x: &crate::curve::Sample| a.edge.on.iter().any(|&s| off(s, &x.p) > tol.on);
+            // Two surfaces that are tangent at the vertex need it as an end.
+            let junction = a.edge.pinned(1) || b.edge.pinned(0);
+            if junction || dot(&x.tangent, &y.tangent) < 1.0 - 1e-9 || more.iter().any(strays) {
+                return Ok(());
+            }
+            let mut samples = samples(table, &a.edge)?;
+            samples.extend(more.into_iter().skip(1));
+            let curve = Curve::through(
+                &a.edge.curve,
+                &samples,
+                false,
+                [a.edge.pinned(0), b.edge.pinned(1)],
+            );
+            let ends = Some([a.edge.ends.unwrap()[0], b.edge.ends.unwrap()[1]]);
+            let mut edge = Edge {
+                on: a.edge.on,
+                between: a.edge.between,
+                range: (0.0, curve.length()),
+                curve: Arc::new(curve),
+                ends,
+            };
+            if edge.ends.is_some_and(|e| e[0] == e[1]) && !edge.pinned(0) {
+                let (p, q) = (&samples[0], &samples[samples.len() - 1]);
+                let w = edge.ends.unwrap()[0];
+                let busy = !told
+                    && pieces.iter().enumerate().any(|(k, p)| {
+                        k != i && k != j && p.edge.ends.is_some_and(|e| e.contains(&w))
+                    });
+                if !busy && dot(&p.tangent, &q.tangent) > 1.0 - 1e-9 {
+                    edge = close_up(table, &edge)?;
+                }
+            }
+            pieces[i] = Piece { edge, ..a };
+            pieces.remove(j);
+        }
+        _ => {}
+    }
+    Ok(())
 }
 
 fn samples(table: &Solid, e: &Edge) -> Result<Vec<crate::curve::Sample>> {
@@ -1004,15 +1238,16 @@ fn close_up(table: &Solid, e: &Edge) -> Result<Edge> {
     })
 }
 
-/// Build faces from the edges of the result.
+/// Build faces from the edges of the result. Returns pieces that must be joined
+/// first, if there are any.
 fn assemble(
     input: &[Solid; 2],
     op: Op,
     out: &mut Solid,
-    pieces: Vec<Piece>,
+    pieces: &[Piece],
     points: &[P],
     tol: Tolerance,
-) -> Result<()> {
+) -> Result<Vec<Fan>> {
     let mut sides: BTreeMap<Side, Vec<Coedge>> = BTreeMap::new();
     for (i, s) in input.iter().enumerate() {
         for f in &s.faces {
@@ -1042,11 +1277,10 @@ fn assemble(
                 })
             })
         });
-        out.edges.push(Edge { ends, ..p.edge });
-    }
-    for i in 0..out.vertices.len() {
-        out.vertices[i].on = defining(out, i)?;
-        out.note_split(i);
+        out.edges.push(Edge {
+            ends,
+            ..p.edge.clone()
+        });
     }
     out.clear_poles()?;
     for ((surface, outward), coedges) in sides {
@@ -1077,7 +1311,44 @@ fn assemble(
             },
         )?;
     }
-    Ok(())
+    let places: HashMap<usize, usize> = known.into_iter().map(|(p, v)| (v, p)).collect();
+    let mut more = Vec::new();
+    for (v, fan) in out.part_corners() {
+        // Another part touches an edge here, and the edge runs on.
+        let mut ids = fan.iter().map(|f| f.0);
+        let (Some(i), Some(j), None) = (ids.next(), ids.next(), ids.next()) else {
+            continue;
+        };
+        let (a, b) = (&out.edges[i], &out.edges[j]);
+        let leaving = |k: usize| -> Result<P> {
+            let (e, end) = (&out.edges[fan[k].0], fan[k].1);
+            let t = [e.range.0, e.range.1][end];
+            Ok(scale(&out.sample(e, t)?.tangent, &[1.0, -1.0][end]))
+        };
+        let same = a.between == b.between || a.between == [b.between[1], b.between[0]];
+        if same && dot(&leaving(0)?, &leaving(1)?) < -1.0 + 1e-9 {
+            let pieces = [i, j].map(|i| pieces[i].id);
+            more.push(Fan {
+                at: places[&v],
+                pieces,
+            });
+        }
+    }
+    if !more.is_empty() {
+        return Ok(more);
+    }
+    for i in 0..out.vertices.len() {
+        out.vertices[i].on = defining(input, out, i, tol)?;
+        out.note_split(i);
+    }
+    Ok(more)
+}
+
+/// Add the faces of an outward-facing surface that these coedges enclose.
+pub(crate) fn close_face(out: &mut Solid, surface: usize, coedges: &[Coedge]) -> Result<()> {
+    let loops = link(out, coedges, surface, 1.0)?;
+    let bounds = out.edge_bounds(&loops);
+    split_face(out, crate::primitive::face(surface, loops, bounds))
 }
 
 /// Whether a point of a surface is on the result's boundary, facing `sense`.
@@ -1093,7 +1364,35 @@ fn holds(
     // Material just above and just below the surface.
     let mut sides = [[false; 2]; 2];
     for (s, side) in input.iter().zip(&mut sides) {
-        *side = match s.locate(p, tol)? {
+        let touches = |place: &Place| match place {
+            Place::Face(i) => s.faces[*i].surface != surface,
+            Place::Edge(e) => !s.edges[*e].between.contains(&surface),
+            _ => false,
+        };
+        let mut place = s.locate(p, tol)?;
+        if touches(&place) {
+            // The solids only touch here. What counts is the surface around it.
+            let shape = &input[0].surfaces[surface].shape;
+            let step = 1e-3 * s.bounds.diagonal();
+            let x = unit(&cross(
+                &n,
+                &[0, 1, 2].map(|k| (n[k].abs() < 0.6) as u8 as f64),
+            ));
+            let y = cross(&n, &x);
+            let mut around = Vec::new();
+            for k in 0..8 {
+                let (sin, cos) = (0.3 + TAU * k as f64 / 8.0).sin_cos();
+                let q = along(&along(p, step * cos, &x), step * sin, &y);
+                let foot = shape.project(&q);
+                around.push(s.locate(&along(&q, -foot.distance, &foot.normal), tol)?);
+            }
+            place = around[0];
+            if around.iter().any(|x| *x != place) || touches(&place) {
+                let what = "a coordinate pole meets a face";
+                return Err(Error::Touching { what, at: *p });
+            }
+        }
+        *side = match place {
             Place::Inside => [true; 2],
             Place::Outside => [false; 2],
             Place::Face(i) => {
@@ -1112,8 +1411,14 @@ fn holds(
 }
 
 /// The surfaces that meet at a vertex. A well-conditioned three come first, or
-/// the two that are tangent at a junction.
-fn defining(s: &Solid, vertex: usize) -> Result<Vec<usize>> {
+/// the two that are tangent at a junction. Where an edge grazes a surface, a plane
+/// is added across the edge.
+fn defining(
+    input: &[Solid; 2],
+    s: &mut Solid,
+    vertex: usize,
+    tol: Tolerance,
+) -> Result<Vec<usize>> {
     let mut on: Vec<usize> = Vec::new();
     for e in s
         .edges
@@ -1127,6 +1432,19 @@ fn defining(s: &Solid, vertex: usize) -> Result<Vec<usize>> {
         }
     }
     let p = s.vertices[vertex].p;
+    // A tip has no normal. The solid that has it knows what fixes it.
+    let count = on.len();
+    on.retain(|&i| !s.surfaces[i].shape.is_tip(&p));
+    if on.len() < count {
+        let known = input.iter().flat_map(|s| &s.vertices);
+        for v in known.filter(|v| dist(&v.p, &p) <= tol.on) {
+            for &i in &v.on {
+                if !on.contains(&i) && !s.surfaces[i].shape.is_tip(&p) {
+                    on.push(i);
+                }
+            }
+        }
+    }
     let n: Vec<P> = on
         .iter()
         .map(|&i| s.surfaces[i].shape.project(&p).normal)
@@ -1150,6 +1468,21 @@ fn defining(s: &Solid, vertex: usize) -> Result<Vec<usize>> {
         if let Some(e) = s.edges.iter().find(ends_here) {
             on.retain(|i| !e.on.contains(i));
             return Ok(e.on.into_iter().chain(on).collect());
+        }
+        let here = |e: &&Edge| e.ends.is_some_and(|v| v.contains(&vertex));
+        let mut found = None;
+        for e in s.edges.iter().filter(here) {
+            for &c in on.iter().filter(|c| !e.on.contains(c)) {
+                if found.is_none() {
+                    found = stop(s, e.on, &p, c).map(|r| (e.on, r));
+                }
+            }
+        }
+        if let Some((first, record)) = found {
+            s.surfaces.push(record);
+            on.retain(|i| !first.contains(i));
+            let first = first.into_iter().chain([s.surfaces.len() - 1]);
+            return Ok(first.chain(on).collect());
         }
         let what = "surfaces do not fix a vertex";
         return Err(Error::Touching { what, at: p });
@@ -1195,18 +1528,57 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
                     let at = out.vertices[v].p;
                     let n = out.surfaces[surface].shape.project(&at).normal;
                     let n = scale(&n, &sense);
-                    let back = scale(&heading(&ring[ring.len() - 1], true)?, &-1.0);
-                    let side = cross(&back, &n);
-                    let mut turns = Vec::new();
-                    for c in next {
-                        let d = heading(&c, false)?;
-                        let turn = dot(&d, &side).atan2(dot(&d, &back)).rem_euclid(TAU);
-                        turns.push((turn, c));
-                    }
-                    turns.sort_by(|a, b| a.0.total_cmp(&b.0));
-                    if turns[0].0 < UNCLEAR_ANGLE || turns[1].0 - turns[0].0 < UNCLEAR_ANGLE {
-                        let what = "edges leave a vertex the same way";
-                        return Err(Error::Touching { what, at });
+                    // Where edges leave the same way, look a little further along.
+                    let near = |c: &Coedge, last: bool| -> Result<P> {
+                        let e = &out.edges[c.edge];
+                        let len = e.range.1 - e.range.0;
+                        let step = (1e-3 * out.bounds.diagonal()).min(0.1 * len);
+                        let t = if c.forward == last {
+                            e.range.1 - step
+                        } else {
+                            e.range.0 + step
+                        };
+                        Ok(unit(&sub(&out.sample(e, t)?.p, &at)))
+                    };
+                    let arriving = ring[ring.len() - 1];
+                    let sort = |back: P, way: &dyn Fn(&Coedge) -> Result<P>| {
+                        let side = cross(&back, &n);
+                        let mut turns = Vec::new();
+                        for c in &next {
+                            let d = way(c)?;
+                            let turn = dot(&d, &side).atan2(dot(&d, &back)).rem_euclid(TAU);
+                            turns.push((turn, *c));
+                        }
+                        turns.sort_by(|a, b| a.0.total_cmp(&b.0));
+                        Ok(turns)
+                    };
+                    let unclear = |turns: &[(f64, Coedge)], least: f64| {
+                        turns[0].0 < least
+                            || TAU - turns[turns.len() - 1].0 < least
+                            || turns.windows(2).any(|w| w[1].0 - w[0].0 < least)
+                    };
+                    let back = scale(&heading(&arriving, true)?, &-1.0);
+                    let mut turns = sort(back, &|c| heading(c, false))?;
+                    if unclear(&turns, UNCLEAR_ANGLE) {
+                        turns = sort(near(&arriving, true)?, &|c| near(c, false))?;
+                        // An edge that runs straight back lies on the far side of
+                        // a line along which the solid touches itself.
+                        for t in &mut turns {
+                            if t.0 < 1e-9 {
+                                t.0 = TAU;
+                            }
+                        }
+                        turns.sort_by(|a, b| a.0.total_cmp(&b.0));
+                        let last = turns.len() - 1;
+                        let end = if TAU - turns[last].0 < 1e-9 {
+                            last
+                        } else {
+                            last + 1
+                        };
+                        if end > 0 && unclear(&turns[..end], 1e-6) {
+                            let what = "edges leave a vertex the same way";
+                            return Err(Error::Touching { what, at });
+                        }
                     }
                     turns[0].1
                 }
@@ -1440,11 +1812,9 @@ fn sweep(out: &Solid, s: &Surface, l: &[Coedge]) -> Result<(f64, f64, Vec<f64>)>
             ts.reverse();
         }
         for t in ts {
-            let q = s.project(&out.sample(e, t)?.p);
-            let u = uv
-                .last()
-                .map_or(q.u, |last| last[0] + s.u_delta(q.u, last[0]));
-            uv.push([u, q.v]);
+            let [u, v] = out.place_in(s, e, t)?;
+            let u = uv.last().map_or(u, |last| last[0] + s.u_delta(u, last[0]));
+            uv.push([u, v]);
         }
     }
     let winding = uv[uv.len() - 1][0] - uv[0][0];

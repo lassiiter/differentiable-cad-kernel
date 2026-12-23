@@ -215,15 +215,17 @@ impl Grid {
         out
     }
 
-    /// The domain with its margin.
+    /// The domain with its margin. A polynomial piece cannot be trusted far
+    /// beyond its own knots, so short pieces at the ends make for less margin.
     pub fn reach(&self, k: usize) -> (f64, f64) {
-        let (a, b) = (self.knots[k][self.degree[k]], self.knots[k][self.count(k)]);
-        let pad = if k == 0 && self.closed {
-            0.0
-        } else {
-            self.margin * (b - a)
-        };
-        (a - pad, b + pad)
+        let breaks = self.breaks(k);
+        let n = breaks.len() - 1;
+        let (a, b) = (breaks[0], breaks[n]);
+        if k == 0 && self.closed {
+            return (a, b);
+        }
+        let pad = |span: f64| (self.margin * (b - a)).min(2.0 * span);
+        (a - pad(breaks[1] - a), b + pad(b - breaks[n - 1]))
     }
 
     /// Average knots. Poles placed evenly by these give an evenly spaced map.

@@ -104,6 +104,11 @@ class Program:
         expected_signature: Optional[TopologySignature] = None,
         retain_for_grad: bool = True,
     ) -> CaptureHandle: ...
+    def solved(
+        self, theta: Sequence[float]
+    ) -> tuple[
+        list[float], list[list[float]], list[int], list[tuple[int, int, list[str]]]
+    ]: ...
     def export_step_bytes(self, theta: Sequence[float]) -> bytes: ...
 
 def _check_mesh_frame(

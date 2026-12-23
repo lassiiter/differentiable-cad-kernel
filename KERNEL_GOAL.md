@@ -21,8 +21,7 @@ gradients, edit a feature, rebuild reliably and export the result.
 
 ## 2. Architecture
 
-The [geometry core](docs/architecture/new-core.md) is the foundation. It replaced the
-core that came from vcad.
+The [geometry core](docs/architecture/new-core.md) is the foundation.
 
 1. **Shapes are defined by equations.** An edge is where two surfaces meet. Its
    stored curve is an approximation with a measured tolerance. Geometry and
@@ -41,36 +40,30 @@ core that came from vcad.
 Keep solid gradients separate from mesh gradients. Volume, area and moments are
 integrated on the solid. Rendering losses use a frozen mesh with its own checks.
 
-## 3. Order of work
+## 3. Where the work stands
 
-Each step finishes before the next begins, apart from fixes to wrong answers.
+The new core is finished and has replaced the old one. It covers sketches, extrusions, revolves,
+lofts, sweeps, Booleans, fillets, chamfers, shells, freeform tops, meshes and the Python API.
 
-| Step | Work | Finished when |
-| --- | --- | --- |
-| 1. Clean crossings | Planes, cylinders, cones, spheres | Done in the prototype |
-| 2. Coincident and tangent faces | Flush, shared and touching faces | Done. L-bracket, boss on plate and equal tee pass, and a rate that does not exist is reported as undefined |
-| 3. Freeform trial | Time-boxed: closest points and intersection for B-spline surfaces | Done. A freeform block with a side hole and with a boss match references, and so do 400 random variants |
-| 4. Meshing and Python | Mesh, names and gradients through the existing API | Done. The IDR programs pass on the new core without edits |
-| 5. Construction | Sketch, extrude, revolve, sweep, loft, full freeform coverage | Done. All carry derivatives with no rule per operation, and 33 further parts and their random variants match references |
-| 6. Fillets, shells, offsets | Blends as surfaces with their own equations | Done. Curved-edge fillets match an independent integral to 1e-11, and no blend or shell in the gate is wrong |
-| 7. Retire the old core | Move remaining callers | Done and merged into `main` on 2026-12-22. The 17 old crates and their 21 special-case fields are deleted, and the Python tests pass |
+The work now is to build what is still refused, without ever adding a wrong answer:
 
-Step 2 comes first because flush faces occur in most real parts. Step 3 is the
-largest risk, so it is tried early. It passed, so there is no need to
-ask Tristan about using an existing kernel.
+1. Fix any wrong shape first.
+2. Then fix the refusals that real designs run into. See [what is not covered](docs/architecture/new-core.md#not-covered-yet)
+   and the [results](docs/results.md).
 
 ## 4. Progress gate
 
 Progress is measured on a fixed set of varied everyday parts, not on example
-families. Start from the 26 parts in the kernel evaluation, plus 14 held-out parts
-chosen before work begins. For every part, report one of:
+families. The [gate](validation/README.md) has 151 of them. Large samples of real designs,
+drawn before the kernel runs on them, show how well it does on unseen parts. For every
+part, report one of:
 
 - **Correct.** Clean edges, volume, area and gradients match, and STEP reads back
   as valid in Open CASCADE.
 - **Refused.** A clear error and no result.
 - **Wrong.** Anything else.
 
-A step may not increase **wrong**.
+A change may not increase **wrong**.
 
 | Check | Target |
 | --- | --- |
@@ -97,13 +90,9 @@ permanent regression tests, and record the tested revision at each handoff.
 
 ## 7. Each cycle
 
-1. Pick the next problem in the current step. Write the pass criteria first.
+1. Pick the next problem. Write the pass criteria first.
 2. Reproduce it and record the baseline.
 3. Implement the most general fix that is justified, with a permanent test.
 4. Run the gate, nearby variants and the regression suites.
-5. Record results, failures and the next action in the
-   [design record](docs/architecture/new-core.md).
-
-Earlier milestones A0 to A6 and the detailed benchmark matrix are in the
-[previous version of this file](https://github.com/lassiiter/solidgrad/blob/42ed27047/KERNEL_GOAL.md),
-the [old checkpoint](docs/history/kernel-continuation.md) and the [target matrix](docs/history/kernel-targets.md).
+5. Update the [results](docs/results.md) and the list of
+   [what is not covered](docs/architecture/new-core.md#not-covered-yet).

@@ -4,7 +4,7 @@
 //! it are clear of each other if a plane separates their hulls. Pieces that touch are
 //! clear of each other if every step that goes further around, further along, or both,
 //! also goes further in one fixed direction that belongs to it. Pieces that show neither
-//! are divided. The answer is therefore never a guess: walls that only just miss each
+//! are divided, across their longer direction. The answer is therefore never a guess: walls that only just miss each
 //! other take longer, and at some depth they count as touching.
 
 use crate::error::{Error, Result};
@@ -18,10 +18,12 @@ use std::rc::Rc;
 /// Rows of poles along the tube. Each row goes around.
 type Net = Vec<Vec<P>>;
 
-/// How often a patch is halved before its pieces count as touching, and how many pairs
-/// may be open at one time.
-const DEEPEST: usize = 14;
+/// How often a patch is halved in each direction before its pieces count as touching,
+/// and how many pairs may be open at one time.
+const DEEPEST: usize = 20;
 const MOST: usize = 400_000;
+/// The same for walls beside a flat end.
+const DEEPEST_END: usize = 14;
 /// How often the rim of a flat end is halved to compare it with walls that pass by.
 const FINEST_RIM: usize = 6;
 
@@ -229,7 +231,14 @@ pub(crate) type Lid = (P, P);
 pub(crate) struct Tube {
     base: Vec<Vec<Net>>,
     closed: bool,
-    known: HashMap<(usize, usize, usize), Rc<Cell>>,
+    /// Pieces by how often the patches are halved around and along, and their place.
+    known: HashMap<([usize; 2], [usize; 2]), Rc<Cell>>,
+}
+
+/// Two pieces that may touch, by how often the patches are halved and their places.
+struct Pair {
+    level: [usize; 2],
+    places: [[usize; 2]; 2],
 }
 
 fn crossing() -> Error {
@@ -281,70 +290,85 @@ impl Tube {
         }
     }
 
-    fn cell(&mut self, level: usize, i: usize, j: usize) -> Rc<Cell> {
-        if let Some(c) = self.known.get(&(level, i, j)) {
-            return c.clone();
-        }
-        let net = if level == 0 {
-            self.base[i][j].clone()
-        } else {
-            let whole = self.cell(level - 1, i / 2, j / 2);
-            piece(&whole.net, [i % 2, 2], [j % 2, 2])
+    fn cell(&mut self, level: [usize; 2], place: [usize; 2]) -> Rc<Cell> {
+        let base = &self.base;
+        let make = || {
+            let [(i, x), (j, y)] = [0, 1].map(|k| {
+                let n = 1 << level[k];
+                (place[k] / n, [place[k] % n, n])
+            });
+            Rc::new(Cell::new(piece(&base[i][j], x, y)))
         };
-        let made = Rc::new(Cell::new(net));
-        self.known.insert((level, i, j), made.clone());
-        made
+        let known = self.known.entry((level, place));
+        known.or_insert_with(make).clone()
     }
 
-    fn quarters([i, j]: [usize; 2]) -> [[usize; 2]; 4] {
-        let (i, j) = (2 * i, 2 * j);
-        [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]
+    /// The parts of a piece that is halved around, along or both.
+    fn halves([i, j]: [usize; 2], split: [bool; 2]) -> Vec<[usize; 2]> {
+        let parts = |i: usize, split: bool| {
+            if split {
+                vec![2 * i, 2 * i + 1]
+            } else {
+                vec![i]
+            }
+        };
+        let (us, vs) = (parts(i, split[0]), parts(j, split[1]));
+        vs.iter()
+            .flat_map(|j| us.iter().map(move |i| [*i, *j]))
+            .collect()
     }
 
     /// Check that no two points of the walls are closer than `clear` without need.
     pub fn check(&mut self, clear: f64) -> Result<()> {
         let (n, m) = (self.base.len(), self.base[0].len());
         let all: Vec<[usize; 2]> = (0..n).flat_map(|i| (0..m).map(move |j| [i, j])).collect();
-        let mut open: Vec<[[usize; 2]; 2]> = Vec::new();
+        let mut open: Vec<Pair> = Vec::new();
         for (k, a) in all.iter().enumerate() {
-            open.extend(all[k..].iter().map(|b| [*a, *b]));
+            open.extend(all[k..].iter().map(|b| Pair {
+                level: [0, 0],
+                places: [*a, *b],
+            }));
         }
-        for level in 0..=DEEPEST {
-            let counts = [n << level, m << level];
+        while !open.is_empty() {
             let mut left = Vec::new();
-            for [a, b] in open {
-                if !self.clear(level, counts, a, b, clear) {
-                    left.push([a, b]);
+            for pair in open {
+                if !self.clear(&pair, clear) {
+                    left.push(pair);
                 }
             }
-            if left.is_empty() {
-                return Ok(());
+            if left.len() > MOST / 16 {
+                return Err(crossing());
             }
             open = Vec::new();
-            if left.len() > MOST / 16 {
-                break;
-            }
-            for [a, b] in left {
-                let (p, q) = (Self::quarters(a), Self::quarters(b));
+            for Pair { level, places } in left {
+                // Halve the longer direction, so that thin pieces do not get thinner.
+                let cells = places.map(|p| self.cell(level, p));
+                let [wide, long] = [0, 1].map(|k| {
+                    let size = |c: &Rc<Cell>| norm(&c.ways[k]);
+                    size(&cells[0]).max(size(&cells[1]))
+                });
+                let split = [2.0 * wide > long, 2.0 * long > wide];
+                let next = [0, 1].map(|k| level[k] + usize::from(split[k]));
+                if next.iter().any(|l| *l > DEEPEST) {
+                    return Err(crossing());
+                }
+                let [p, q] = places.map(|p| Self::halves(p, split));
                 for (i, x) in p.iter().enumerate() {
-                    let from = if a == b { i } else { 0 };
-                    open.extend(q[from..].iter().map(|y| [*x, *y]));
+                    let from = if places[0] == places[1] { i } else { 0 };
+                    open.extend(q[from..].iter().map(|y| Pair {
+                        level: next,
+                        places: [*x, *y],
+                    }));
                 }
             }
-            let next = level + 1;
-            self.known.retain(|k, _| k.0 + 1 >= next);
+            self.known.clear();
         }
-        Err(crossing())
+        Ok(())
     }
 
-    fn clear(
-        &mut self,
-        level: usize,
-        counts: [usize; 2],
-        a: [usize; 2],
-        b: [usize; 2],
-        clear: f64,
-    ) -> bool {
+    fn clear(&mut self, pair: &Pair, clear: f64) -> bool {
+        let (level, [a, b]) = (pair.level, pair.places);
+        let counts = [self.base.len() << level[0], self.base[0].len() << level[1]];
         // The places that a neighbour and this piece take up in one direction.
         let span = |k: usize, round: bool| -> Option<Vec<usize>> {
             let (x, y, n) = (a[k], b[k], counts[k]);
@@ -358,11 +382,11 @@ impl Tube {
         if let (Some(u), Some(v)) = (span(0, true), span(1, self.closed)) {
             let mut cells = Vec::new();
             for i in u {
-                cells.extend(v.iter().map(|j| self.cell(level, i, *j)));
+                cells.extend(v.iter().map(|j| self.cell(level, [i, *j])));
             }
             return opens(&cells, v.len());
         }
-        let (a, b) = (self.cell(level, a[0], a[1]), self.cell(level, b[0], b[1]));
+        let (a, b) = (self.cell(level, a), self.cell(level, b));
         a.apart(&b, clear)
     }
 
@@ -379,13 +403,13 @@ impl Tube {
         let (origin, up) = lid;
         let mut open: Vec<[usize; 2]> = (0..n).flat_map(|i| (0..m).map(move |j| [i, j])).collect();
         let height = |p: &P| dot(&sub(p, &origin), &up);
-        for level in 0..=DEEPEST {
+        for level in 0..=DEEPEST_END {
             let edge = |level: usize| if last { (m << level) - 1 } else { 0 };
             // Balls around pieces of the rim.
             let near = level.min(FINEST_RIM);
             let mut rim = Vec::new();
             for i in 0..n << near {
-                let cell = self.cell(near, i, edge(near));
+                let cell = self.cell([near, near], [i, edge(near)]);
                 let row = if last { cell.net.len() - 1 } else { 0 };
                 let mut bounds = Bounds::empty();
                 cell.net[row].iter().for_each(|p| bounds.include(p, 0.0));
@@ -393,7 +417,7 @@ impl Tube {
             }
             let mut left = Vec::new();
             for [i, j] in open {
-                let cell = self.cell(level, i, j);
+                let cell = self.cell([level, level], [i, j]);
                 let [lo, hi] = cell.reach(&up).map(|x| x - dot(&origin, &up));
                 let done = lo > clear || hi < -clear || {
                     if j == edge(level) {
@@ -422,7 +446,10 @@ impl Tube {
             if left.len() > MOST / 16 {
                 break;
             }
-            open = left.into_iter().flat_map(Self::quarters).collect();
+            open = left
+                .into_iter()
+                .flat_map(|p| Self::halves(p, [true, true]))
+                .collect();
         }
         Err(crossing())
     }

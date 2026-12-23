@@ -155,7 +155,7 @@ def test_curved_rod_is_measured_and_offset():
 def test_swept_bar_becomes_a_tube():
     m = sg.Model()
     bar = m.sketch().rect(-1, -1, 2, 2).sweep(m.path().line_to(0, 0, 10, radius=3).line_to(12, 0, 10))
-    tube = bar.shell_open(.2, bar.faces().facing((0, 0, -1)))
+    tube = bar.shell_open(.2, bar.faces().farthest((0, 0, -1)))
     solid, hollow = (m.compile(x).capture([]).plate_moments()[0] for x in (bar, tube))
     # Along the path the cavity stops short of the closed end.
     length = solid/4

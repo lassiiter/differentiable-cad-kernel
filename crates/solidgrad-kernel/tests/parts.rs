@@ -1324,3 +1324,46 @@ fn blocks_that_just_miss_stay_apart() {
     assert_eq!(both.faces.len(), 12);
     close(both.measure().unwrap().volume.value, a + b, 1e-13, "volume");
 }
+
+/// Faces, edges and vertices keep their numbers while a cut comes close, so that
+/// nothing looks like a change of shape before there is one.
+#[test]
+fn numbers_do_not_depend_on_how_close_a_cut_is() {
+    let c = |v: f64| Var::from(v);
+    let zero = || c(0.0);
+    let at = |s: Solid, by: [f64; 3]| s.moved([0.0, 0.0, 1.0], zero(), by.map(c));
+    let made = |x: f64, y: f64| {
+        let mut part = block("plate", [40.0, 30.0, 5.0].map(c)).unwrap();
+        // Two rows of posts of one height. Their tops lie on one plane.
+        for k in 0..6 {
+            let post = block(&format!("post{k}"), [4.0, 4.0, 6.0].map(c)).unwrap();
+            let by = [
+                4.0 + 14.0 * (k % 3) as f64,
+                4.0 + 18.0 * (k / 3) as f64,
+                2.0,
+            ];
+            part = boolean(&part, &at(post, by), Op::Union).unwrap();
+        }
+        // Two of them touch along an upright edge.
+        let twin = block("twin", [4.0, 4.0, 6.0].map(c)).unwrap();
+        part = boolean(&part, &at(twin, [8.0, 8.0, 2.0]), Op::Union).unwrap();
+        // A slot at an angle, whose box reaches posts that it does not touch.
+        let tool = block("tool", [6.0, 0.5, 20.0].map(c)).unwrap();
+        let tool = at(tool, [-3.0, -0.25, -5.0]);
+        let turn = c(-std::f64::consts::FRAC_PI_4);
+        let tool = tool.moved([0.0, 0.0, 1.0], turn, [x, y, 0.0].map(c));
+        boolean(&part, &tool, Op::Difference).unwrap()
+    };
+    let far = made(27.0, 17.0);
+    // Beside a corner of one post after another.
+    let near = [
+        (8.5, 26.5),
+        (22.5, 8.5),
+        (3.5, 21.5),
+        (12.5, 12.5),
+        (31.5, 21.5),
+    ];
+    for (x, y) in near {
+        assert_eq!(made(x, y).signature(), far.signature(), "at {x}, {y}");
+    }
+}

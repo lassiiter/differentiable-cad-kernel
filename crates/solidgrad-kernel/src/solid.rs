@@ -677,7 +677,12 @@ impl Solid {
         };
         let (mut mine, theirs): (Vec<P>, Vec<P>) = (ends(a), ends(b));
         mine.retain(|p| theirs.iter().all(|q| dist(p, q) > tol.on));
-        mine.push(self.sample(a, 0.5 * (a.range.0 + a.range.1))?.p);
+        let middle = 0.5 * (a.range.0 + a.range.1);
+        let room = b.curve.bounds(b.range);
+        let (about, slack) = a.curve.roughly(middle);
+        if room.touches_ball(&about, tol.clear + slack) {
+            mine.push(self.sample(a, middle)?.p);
+        }
         for p in &mine {
             if self.nearest_on(b, p, tol.on)?.is_some() {
                 return Ok(true);

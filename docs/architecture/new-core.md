@@ -382,7 +382,16 @@ Checked on 1,500 real designs from a public data set, 1,000 random ones and 500 
   In total they take 4.0 s against 13.3 s.
 - The slowest that are left are refusals, up to 14 s, where a plane grazes a thin cylinder.
 
-The tests are `holes_can_be_cut_one_by_one` and `blocks_that_just_miss_stay_apart`.
+A cut that comes close must not change how the faces and edges are numbered either. That would
+look like a change of shape. New edges come first, then those of each solid in their old order,
+and a face that is kept is written down as if it had been found again. All 1,221 designs come out
+with the same numbers when nothing is kept.
+
+The rates where faces line up (above) add to these times: 24 s instead of 19 s for all 1,500
+designs with gradients on four cores, and 3 s for the slowest part that builds.
+
+The tests are `holes_can_be_cut_one_by_one`, `blocks_that_just_miss_stay_apart` and
+`numbers_do_not_depend_on_how_close_a_cut_is`.
 
 ## Results: retiring the old core
 

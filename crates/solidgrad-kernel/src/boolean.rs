@@ -152,31 +152,41 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
         add_point(&mut points, p, tol)?;
     }
     pierce(&input, &mut points, size, tol)?;
-    for (s, apart) in input.iter().zip(&apart) {
-        let edges = s.edges.iter().zip(&apart.edges);
-        carriers.extend(
-            edges
-                .filter(|(_, stays)| stays.is_none())
-                .map(|(e, _)| Carrier {
+    // New edges come first, then those of each solid in turn.
+    let mut sources: Vec<Option<Source>> = vec![None; carriers.len()];
+    for (side, s) in input.iter().enumerate() {
+        for (i, e) in s.edges.iter().enumerate() {
+            if apart[side].edges[i].is_none() {
+                sources.push(Some((side, i)));
+                carriers.push(Carrier {
                     on: e.on,
                     curve: e.curve.clone(),
                     range: e.range,
                     section: None,
                     touching: false,
                     marks: vec![],
-                }),
-        );
+                });
+            }
+        }
     }
     let mut pieces: Vec<Piece> = Vec::new();
-    for c in &mut carriers {
+    let mut order: Vec<Option<Source>> = Vec::new();
+    for (c, source) in carriers.iter_mut().zip(sources) {
         mark(&input, c, &points, tol)?;
         for s in stretches(c, tol) {
             examine(&input, op, c, s, &mut out, &mut pieces, &mut notes, tol)?;
         }
+        order.resize(pieces.len(), source);
     }
     for side in 0..2 {
         apart[side].keep(&input, side, op, &corners[side], &mut pieces);
     }
+    order.extend(pieces[order.len()..].iter().map(|p| p.from));
+    // How close the solids are must not change how the result is numbered.
+    let mut pieces: Vec<(Option<Source>, Piece)> = order.into_iter().zip(pieces).collect();
+    pieces.sort_by_key(|p| p.0);
+    let numbered = pieces.into_iter().enumerate();
+    let pieces = numbered.map(|(id, (_, p))| Piece { id, ..p }).collect();
     let mut pieces = join_smooth(&out, pieces, &points, vec![], tol)?;
     loop {
         let mut made = out.clone();
@@ -239,16 +249,15 @@ impl Apart {
         let mut free: Vec<bool> = edges
             .map(|(e, b)| e.between[0] != e.between[1] && !near(b))
             .collect();
-        // Where the solid touches itself, edges that run together are one matter.
-        let mut todo: Vec<usize> = (0..free.len()).filter(|&i| !free[i]).collect();
-        while let Some(i) = todo.pop() {
-            for k in 0..free.len() {
-                if free[k]
+        // Where the solid touches itself, edges that run together are one matter,
+        // and they are always worked out again, to come out the same each time.
+        for i in 0..free.len() {
+            for k in 0..i {
+                if (free[i] || free[k])
                     && boxes[i].overlap(&boxes[k], tol.clear).is_some()
                     && (this.lies_along(i, k, tol)? || this.lies_along(k, i, tol)?)
                 {
-                    free[k] = false;
-                    todo.push(k);
+                    (free[i], free[k]) = (false, false);
                 }
             }
         }
@@ -258,6 +267,10 @@ impl Apart {
                 uses[c.edge].push((i, at, c.forward));
             }
         }
+        // `piece` puts the face first that the edge goes backward around.
+        let flipped = op == Op::Difference && side == 1;
+        uses.iter_mut()
+            .for_each(|u| u.sort_by_key(|x| x.2 != flipped));
         let whole = |f: &Face| {
             let mut edges = f.loops.iter().flatten();
             !f.loops.is_empty() && edges.all(|c| free[c.edge]) && !near(&f.bounds)
@@ -305,6 +318,7 @@ impl Apart {
                 from: Some((side, i)),
                 edge: Edge {
                     ends: e.ends.map(|v| v.map(|v| corners[v])),
+                    between: [a, b].map(|u| input[side].faces[u.0].surface),
                     ..e.clone()
                 },
                 uses: [a, b].map(|(face, _, forward)| {
@@ -1624,6 +1638,7 @@ fn assemble(
     let moved = out.clear_poles()?;
     for ((surface, outward), coedges) in sides {
         let sense = if outward { 1.0 } else { -1.0 };
+        let made = out.faces.len();
         for &(i, k) in staying.get(&(surface, outward)).into_iter().flatten() {
             let f = &input[i].faces[k];
             let flipped = op == Op::Difference && i == 1;
@@ -1632,17 +1647,23 @@ fn assemble(
                 edge: edge(c.edge),
                 forward: c.forward != flipped,
             };
+            let loops = f.loops.iter();
+            let loops = loops.map(|l| turned(l.iter().map(copy).collect(), flipped));
+            let (loops, order) = in_order(loops.collect());
             let mut new = Face {
                 sense,
-                loops: (f.loops.iter())
-                    .map(|l| turned(l.iter().map(copy).collect(), flipped))
-                    .collect(),
+                loops,
                 ..f.clone()
             };
             if moved[surface] {
                 new.base = out.base_of(&new)?;
             } else if let Some(o) = f.outline.get().filter(|_| !flipped) {
-                new.outline = Arc::new(o.renumbered(edge)).into();
+                if order.is_sorted() {
+                    new.outline = Arc::new(o.renumbered(edge)).into();
+                } else if !out.surfaces[surface].shape.is_tube() {
+                    let part = o.part(order.into_iter());
+                    new.outline = Arc::new(part.renumbered(edge)).into();
+                }
             }
             out.faces.push(new);
         }
@@ -1670,6 +1691,7 @@ fn assemble(
             },
             known,
         )?;
+        out.faces[made..].sort_by_key(|f| f.loops.first().map_or(usize::MAX, |l| l[0].edge));
     }
     let places: HashMap<usize, usize> = known.into_iter().map(|(p, v)| (v, p)).collect();
     let mut more = Vec::new();
@@ -1764,6 +1786,24 @@ fn turned(mut l: Vec<Coedge>, back: bool) -> Vec<Coedge> {
         l.reverse();
     }
     l
+}
+
+/// Loops as `link` would find them: each starts at its first edge, and the one
+/// with the first edge of all comes first. Also where each coedge was.
+fn in_order(loops: Vec<Vec<Coedge>>) -> (Vec<Vec<Coedge>>, Vec<usize>) {
+    let mut start = 0;
+    let mut out: Vec<Vec<(Coedge, usize)>> = Vec::new();
+    for l in loops {
+        let mut l: Vec<(Coedge, usize)> = l.into_iter().zip(start..).collect();
+        start += l.len();
+        let first = (0..l.len()).min_by_key(|&i| l[i].0.edge);
+        l.rotate_left(first.unwrap_or(0));
+        out.push(l);
+    }
+    out.sort_by_key(|l| l.first().map(|c| c.0.edge));
+    let order = out.iter().flatten().map(|c| c.1).collect();
+    let loops = out.iter().map(|l| l.iter().map(|c| c.0).collect());
+    (loops.collect(), order)
 }
 
 /// Add the faces of an outward-facing surface that these coedges enclose.

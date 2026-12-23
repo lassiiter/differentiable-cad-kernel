@@ -304,7 +304,14 @@ fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
                 spline: None,
             };
             let start = [p(1), -p(2)];
-            let sides = [Side { start, arc }, line];
+            let sides = [
+                Side {
+                    start,
+                    arc,
+                    spline: None,
+                },
+                line,
+            ];
             let to = fixed([0.0, 0.0, 1.0]);
             let origin = fixed([0.0; 3]);
             let (x, y) = (fixed(X), to.clone());

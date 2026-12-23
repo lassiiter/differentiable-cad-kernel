@@ -1740,7 +1740,11 @@ fn arcs_that_end_on_their_axis_turn_right() {
             PI * r * (c * c * sin + c * r * (t + 0.5 * sin2) + r * r * (sin - sin.powi(3) / 3.0));
         let center = [v(c), v(0.0)];
         let start = |x, y| [v(x), v(y)];
-        let side = |start, arc| Side { start, arc };
+        let side = |start, arc| Side {
+            start,
+            arc,
+            spline: None,
+        };
         let whole = [
             side(start(0.0, -h), Some((center.clone(), true))),
             side(start(0.0, h), None),

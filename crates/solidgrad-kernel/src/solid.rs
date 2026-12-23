@@ -338,7 +338,7 @@ impl Tolerance {
     pub fn for_size(size: f64) -> Self {
         Tolerance {
             on: fit::now() * size,
-            clear: (3.0 * fit::now()).max(1e-7_f64.min(100.0 * fit::now())) * size,
+            clear: fit::clear() * size,
         }
     }
 }

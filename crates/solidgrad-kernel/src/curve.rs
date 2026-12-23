@@ -360,8 +360,12 @@ impl Curve {
         let pinned = self.pinned[0];
         let mut h = 0.25 * size;
         // Past the margin of a freeform surface there is nothing to follow.
-        let on = |p: &P| bounds.contains(p) && !a.runs_out(p) && !b.runs_out(p);
-        while on(&self.nodes.last().unwrap().p) {
+        let on = |p: &P| !a.runs_out(p) && !b.runs_out(p);
+        // Rounding can leave a seed beside the bounds. The curve still passes it.
+        let first = self.nodes.len();
+        while self.nodes.last().is_some_and(|n| {
+            on(&n.p) && (bounds.contains(&n.p) || first == 1 && self.nodes.len() == 1)
+        }) {
             if self.nodes.len() > 100_000 {
                 return Err(Error::Inconsistent("curve did not end"));
             }

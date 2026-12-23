@@ -2284,6 +2284,21 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
                         };
                         Ok(unit(&sub(&out.sample(e, t)?.p, &at)))
                     };
+                    let beside = |a: &Coedge, b: &Coedge| -> Result<bool> {
+                        let [mut a, mut b] = [a, b].map(|c| &out.edges[c.edge]);
+                        let len = |e: &Edge| e.range.1 - e.range.0;
+                        if len(a) < len(b) {
+                            (a, b) = (b, a);
+                        }
+                        let on = fit::now() * out.bounds.diagonal();
+                        for k in [0.25, 0.5, 0.75] {
+                            let p = out.sample(b, b.range.0 + k * (b.range.1 - b.range.0))?.p;
+                            if out.nearest_on(a, &p, on)?.is_none() {
+                                return Ok(false);
+                            }
+                        }
+                        Ok(true)
+                    };
                     let arriving = ring[ring.len() - 1];
                     let sort = |back: P, way: &dyn Fn(&Coedge) -> Result<P>| {
                         let side = cross(&back, &n);
@@ -2308,7 +2323,7 @@ fn link(out: &Solid, coedges: &[Coedge], surface: usize, sense: f64) -> Result<V
                         // An edge that runs straight back lies on the far side of
                         // a line along which the solid touches itself.
                         for t in &mut turns {
-                            if t.0 < 1e-9 {
+                            if t.0 < 1e-9 || beside(&arriving, &t.1)? {
                                 t.0 = TAU;
                             }
                         }

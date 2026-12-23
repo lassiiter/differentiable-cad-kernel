@@ -121,7 +121,8 @@ fn settle(mut p: Q, on: &[On], circles: &[Circle], corners: &[Q]) -> Q {
 ///
 /// Nothing moves by more than a few times the fit that `with_fit` allows at the moment,
 /// so by default the profiles stay as they are. Only the values move. The derivatives
-/// stay those of the numbers that were drawn.
+/// stay those of the numbers that were drawn. A profile that encloses nothing comes
+/// back without rings.
 pub fn align(profiles: &[Vec<Vec<Side>>], within: f64) -> Vec<Vec<Vec<Side>>> {
     let mut out = profiles.to_vec();
     if within <= 0.0 {
@@ -297,6 +298,18 @@ pub fn align(profiles: &[Vec<Vec<Side>>], within: f64) -> Vec<Vec<Vec<Side>>> {
     };
     if !rings.iter().zip(&drawn_sizes).all(kept) {
         return profiles.to_vec();
+    }
+    // A ring that only goes there and back encloses nothing. Without its outer
+    // ring a profile has nothing left.
+    let empty = |ring: &Vec<Side>| {
+        let [area, length] = measure(ring);
+        area.abs() <= 1e-3 * near * length
+    };
+    for profile in &mut out {
+        if profile.first().is_some_and(empty) {
+            profile.clear();
+        }
+        profile.retain(|ring| !empty(ring));
     }
     out
 }

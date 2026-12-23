@@ -911,9 +911,13 @@ fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<
                     .collect();
                 let mut seams = contacts(input, &edges, &lines, on, size, tol)?;
                 let mut traced = trace_pair(input, [i, j], &room, &seams, size);
-                if matches!(traced, Err(Error::Tangent { .. })) && seams.iter().any(|s| s.2) {
+                if matches!(traced, Err(Error::Tangent { .. }))
+                    && seams.iter().any(|s| s.2.is_some())
+                {
                     // Too close to being tangent to follow past the end of an edge.
-                    seams.iter_mut().for_each(|s| s.2 = false);
+                    for s in &mut seams {
+                        s.1 = s.2.take().unwrap_or(s.1);
+                    }
                     traced = trace_pair(input, [i, j], &room, &seams, size);
                 }
                 match traced {
@@ -982,7 +986,7 @@ fn trace_pair(
     input: &[Solid; 2],
     [i, j]: [usize; 2],
     room: &Bounds,
-    seams: &[(Edge, f64, bool)],
+    seams: &[Seam],
     size: f64,
 ) -> Result<(Vec<Curve>, Vec<Junction>)> {
     let on = [input[0].faces[i].surface, input[1].faces[j].surface];
@@ -991,7 +995,7 @@ fn trace_pair(
         for (e, reach, cross) in seams {
             if r < 0.5 * reach
                 && input[0].nearest_on(e, c, reach - r)?.is_some()
-                && !(*cross && runs_out(&input[0], e, c, r, size)?)
+                && !(cross.is_some() && runs_out(&input[0], e, c, r, size)?)
             {
                 return Ok(Near::Known);
             }
@@ -1077,10 +1081,14 @@ pub(crate) fn starting_on(s: &Surface, starts: &[(Source, P, f64)], tol: Toleran
     starts.iter().filter(on).map(|x| x.0).collect()
 }
 
-/// Those of some `edges` along which two surfaces are tangent, with the distance
-/// within which the gap between the surfaces only grows and whether they really
-/// cross there, at a small angle. `lines` are contacts found so far where there is
-/// no edge.
+/// An edge along which two surfaces are tangent, with the distance within which the
+/// gap between them only grows. Surfaces that really cross there, at a small angle, can
+/// go on crossing past its end or meet again. Where they are too close to tell, a wider
+/// distance stands in, which is the last entry.
+pub(crate) type Seam = (Edge, f64, Option<f64>);
+
+/// Those of some `edges` along which two surfaces are tangent. `lines` are contacts
+/// found so far where there is no edge.
 pub(crate) fn contacts(
     input: &[Solid; 2],
     edges: &[Source],
@@ -1088,7 +1096,7 @@ pub(crate) fn contacts(
     on: [usize; 2],
     size: f64,
     tol: Tolerance,
-) -> Result<Vec<(Edge, f64, bool)>> {
+) -> Result<Vec<Seam>> {
     let table = &input[0];
     let [a, b] = on.map(|s| &table.surfaces[s].shape);
     let mut out = Vec::new();
@@ -1101,7 +1109,7 @@ pub(crate) fn contacts(
         if norm(&cross(&normals[0], &normals[1])) > 0.2 {
             continue;
         }
-        let (mut reach, mut crossing) = (f64::INFINITY, false);
+        let (mut reach, mut wide) = (f64::INFINITY, None);
         for k in [0.0, 0.13, 0.29, 0.5, 0.71, 0.88, 1.0] {
             let x = table.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
             let (qa, qb) = (a.project(&x.p), b.project(&x.p));
@@ -1126,8 +1134,8 @@ pub(crate) fn contacts(
             // still meet again on the far side of what they go around.
             let again = 2.0 * sine / apart.max(1e-9 / size);
             if sine > 1e-8 && sine < 1e-3 && again > 0.1 * size {
+                wide = Some(wide.unwrap_or(reach).min(0.5 * again));
                 reach = reach.min(0.5 * again).min(1.0 / most.max(1e-9 / size));
-                crossing = true;
                 continue;
             }
             if !parts(apart, most, size) || sine * sine > 2.0 * apart * tol.on {
@@ -1135,8 +1143,9 @@ pub(crate) fn contacts(
             }
             let sure = a.touches_once(b).unwrap_or(0.2 * apart / (most * most));
             reach = reach.min(sure);
+            wide = wide.map(|w: f64| w.min(sure));
         }
-        out.push((e.clone(), reach, crossing));
+        out.push((e.clone(), reach, wide));
     }
     Ok(out)
 }
@@ -1905,7 +1914,8 @@ fn join_at(
             if edge.ends.is_some_and(|e| e[0] == e[1]) && !edge.pinned(0) {
                 let (p, q) = (&samples[0], &samples[samples.len() - 1]);
                 let w = edge.ends.unwrap()[0];
-                let busy = !told
+                // Being told about `v` says nothing about the far end.
+                let busy = !(told && w == v)
                     && pieces.iter().enumerate().any(|(k, p)| {
                         k != i && k != j && p.edge.ends.is_some_and(|e| e.contains(&w))
                     });

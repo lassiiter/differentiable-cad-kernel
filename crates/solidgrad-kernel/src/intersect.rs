@@ -3,7 +3,7 @@
 //! A signed distance changes by at most the distance travelled. That one fact
 //! discards space that cannot hold an intersection.
 
-use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Lookup, Sample};
+use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Lookup, Sample, LEAST_SINE};
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::surface::{Kind, Surface};
@@ -13,6 +13,11 @@ use std::f64::consts::TAU;
 
 /// Smallest box or interval examined, relative to the model size.
 const FLOOR: f64 = 1e-6;
+/// The same in a slice across parallel surfaces, which only has two directions.
+const THIN: f64 = 1e-9;
+/// How many boxes of a slice may be smaller than `FLOOR`. A place where two surfaces
+/// nearly touch takes few, but surfaces that run side by side take no end of them.
+const MOST_TINY: usize = 1000;
 /// Padding for rounding in otherwise exact bounds, relative to the model size.
 const ROUNDING: f64 = 1e-12;
 
@@ -46,20 +51,22 @@ fn drop_onto(a: &Surface, b: &Surface, mut x: P, limit: f64) -> Option<P> {
     let start = x;
     for _ in 0..30 {
         let (pa, pb) = (a.project(&x), b.project(&x));
-        let c = dot(&pa.normal, &pb.normal);
-        let det = 1.0 - c * c;
-        if det < 1e-14 {
+        // Along the first surface towards the second. This keeps its digits where
+        // the two are nearly parallel.
+        let turn = cross(&pa.normal, &pb.normal);
+        let sine = norm(&turn);
+        if sine < LEAST_SINE {
             return None;
         }
-        let ka = (c * pb.distance - pa.distance) / det;
-        let kb = (c * pa.distance - pb.distance) / det;
-        let step = add(&scale(&pa.normal, &ka), &scale(&pb.normal, &kb));
+        let side = unit(&cross(&turn, &pa.normal));
+        let far = (dot(&pa.normal, &pb.normal) * pa.distance - pb.distance) / sine;
+        let step = along(&scale(&pa.normal, &-pa.distance), far, &side);
         x = add(&x, &step);
         if dist(&x, &start) > limit {
             return None;
         }
         // Rounding moves the point more the flatter the surfaces cross.
-        if norm(&step) < 1e-14 * (1.0 + norm(&x)) / det.sqrt() {
+        if norm(&step) < 1e-14 * (1.0 + norm(&x)) / sine {
             return Some(x);
         }
     }
@@ -270,6 +277,7 @@ fn slice(
         ];
     }
     let mut out = Vec::new();
+    let mut tiny = 0;
     let mut stack = vec![([0.0; 2], half)];
     while let Some((at, half)) = stack.pop() {
         let c = along(&along(&mid, at[0], &x), at[1], &y);
@@ -292,10 +300,21 @@ fn slice(
         // again only before giving up.
         let depth = (size / r).log2();
         let look = r > 2e-4 * size && depth.rem_euclid(3.0) < 1.0;
-        if (look || r < FLOOR * size) && !line_matters(&c, way, r, bounds, size, matters)? {
+        tiny += (r < FLOOR * size) as usize;
+        let last = r < THIN * size || tiny > MOST_TINY;
+        let look = look || last || (0.5..1.0).contains(&(r / (FLOOR * size)));
+        if look && !line_matters(&c, way, r, bounds, size, matters)? {
             continue;
         }
         if r < FLOOR * size {
+            // Where they touch, rounding alone makes them cross next to it.
+            let gap = |x: &P| a.project(x).distance.abs().max(b.project(x).distance.abs());
+            let at = touch::beside(a, b, &c, size).filter(|x| gap(x) <= ROUNDING * size);
+            if let Some(at) = at {
+                return Err(Error::Tangent { at });
+            }
+        }
+        if last {
             let inside = clip(bounds, &c, way).map(|(lo, hi)| 0.5 * (lo + hi));
             let at = along(&c, inside.unwrap_or(0.0), way);
             return Err(Error::Tangent { at });
@@ -482,8 +501,10 @@ pub fn intersect_where(
     if let Some(known) = conics(a, b, size) {
         stack.clear();
         for p in known.iter().flat_map(|c| c.enter(bounds)) {
-            // Take out what rounding leaves.
-            seeds.push(drop_onto(a, b, p, 1e-9 * size).ok_or(Error::Tangent { at: p })?);
+            // Take out what rounding leaves. That is more the flatter they cross.
+            let sine = norm(&cross(&a.project(&p).normal, &b.project(&p).normal));
+            let left = 1e-9_f64.max(1e-15 / sine) * size;
+            seeds.push(drop_onto(a, b, p, left).ok_or(Error::Tangent { at: p })?);
         }
     } else if let Some(way) = &way {
         seeds = slice(a, b, way, bounds, size, &matters)?;
@@ -568,6 +589,7 @@ pub fn intersect_where(
     }
     // Seeds that no curve so far passes through start a new one.
     let mut checked = 0;
+    let mut started = None;
     loop {
         for curve in &found[checked..] {
             let known = Lookup::new(curve);
@@ -583,6 +605,11 @@ pub fn intersect_where(
         let Some(q) = seeds.first() else {
             return Ok((found, junctions));
         };
+        // The last curve started here, and does not come through.
+        if started == Some(*q) {
+            return Err(Error::Tangent { at: *q });
+        }
+        started = Some(*q);
         let straight = way.and_then(|way| {
             let (lo, hi) = clip(bounds, q, &way)?;
             let margin = 0.1 * size;
@@ -665,7 +692,11 @@ pub fn crossings(
     bounds: &Bounds,
     size: f64,
 ) -> Result<Vec<Hit>> {
-    let near = (10.0 * fit::now()).min(1e-8).max(fit::now()) * size;
+    let near = (10.0 * fit::now())
+        .min(1e-8)
+        .min(fit::clear())
+        .max(fit::now())
+        * size;
     let mut hits: Vec<Hit> = Vec::new();
     let mut stack = vec![(t0, t1)];
     while let Some((lo, hi)) = stack.pop() {

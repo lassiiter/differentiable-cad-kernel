@@ -677,6 +677,55 @@ fn operate(
                 .concat();
             part(base.solid.shelled(&name("shell"), &t, &open), &base.at)
         }
+        NodeOp::OffsetFaces {
+            target,
+            distance,
+            faces,
+        } => {
+            let by = at.get(distance)?;
+            let base = get(*target);
+            let faces = match faces {
+                Some(pick) => pick::faces(i, base, pick, at.theta, names)?,
+                None => (0..base.solid.faces.len()).collect(),
+            };
+            let moved = base.solid.offset_faces(&name("offset"), &faces, &by);
+            part(moved, &base.at)
+        }
+        NodeOp::MoveFaces {
+            target,
+            faces,
+            by,
+            axis,
+            angle_deg,
+            origin,
+        } => {
+            let axis = unit(&at.vec3(axis)?, "a rotation axis")?;
+            let (angle, by) = (radians(at.get(angle_deg)?), at.vec3(by)?);
+            let base = get(*target);
+            let origin = sum(&at.vec3(origin)?, &base.at, -1.0);
+            let faces = pick::faces(i, base, faces, at.theta, names)?;
+            let to = swing(&origin, &axis, &angle).then(&shift(by));
+            part(
+                base.solid.placed_faces(&name("move"), &faces, &to),
+                &base.at,
+            )
+        }
+        NodeOp::Draft {
+            target,
+            faces,
+            angle_deg,
+            pull,
+            neutral,
+        } => {
+            let base = get(*target);
+            let draft = kernel::Draft {
+                pull: at.vec3(pull)?,
+                neutral: sum(&at.vec3(neutral)?, &base.at, -1.0),
+                angle: radians(at.get(angle_deg)?),
+            };
+            let faces = pick::faces(i, base, faces, at.theta, names)?;
+            part(base.solid.drafted(&name("draft"), &faces, &draft), &base.at)
+        }
     }
 }
 

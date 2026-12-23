@@ -219,6 +219,86 @@ class SolidRef:
             }
         )
 
+    def _picked(self, faces: FacePick) -> list[dict[str, Any]]:
+        if not isinstance(faces, FacePick):
+            raise TypeError(f"faces must be a FacePick, got {type(faces).__name__}")
+        return faces._of(self)
+
+    def offset(self, distance: ScalarLike, faces: Optional[FacePick] = None) -> "SolidRef":
+        """Move all faces, or those that `faces` picks, outward by `distance`.
+
+        A negative distance moves them inward, and a picked hole gets smaller
+        when it is positive. The other faces grow or shrink to fit. Sharp edges
+        stay sharp. A move that would remove a face, or push one through
+        another, raises a build error.
+        """
+        node: dict[str, Any] = {
+            "op": "offset_faces",
+            "target": self._node_id,
+            "distance": self._expr(distance),
+        }
+        if faces is not None:
+            node["faces"] = self._picked(faces)
+        return self._model._add_node(node)
+
+    def move_faces(
+        self,
+        faces: FacePick,
+        by: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+        *,
+        axis: Sequence[ScalarLike] = (0.0, 0.0, 1.0),
+        angle_deg: ScalarLike = 0.0,
+        origin: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+    ) -> "SolidRef":
+        """Move the faces that `faces` picks by the vector `by`, as in
+        `part.move_faces(part.faces().holes(), (5, 0, 0))`.
+
+        The faces first turn by `angle_deg` about `axis` through `origin`. All
+        other faces stay on their surfaces and grow or shrink to fit. A face
+        that joins a moved one smoothly must be picked too, unless it only
+        slides along itself. A move that would remove a face, or push one
+        through another, raises a build error.
+        """
+        return self._model._add_node(
+            {
+                "op": "move_faces",
+                "target": self._node_id,
+                "faces": self._picked(faces),
+                "by": _vec3_dict(by, owner=self._model),
+                "axis": _vec3_dict(axis, owner=self._model),
+                "angle_deg": self._expr(angle_deg),
+                "origin": _vec3_dict(origin, owner=self._model),
+            }
+        )
+
+    def draft(
+        self,
+        faces: FacePick,
+        angle_deg: ScalarLike,
+        *,
+        pull: Sequence[ScalarLike] = (0.0, 0.0, 1.0),
+        neutral: Sequence[ScalarLike] = (0.0, 0.0, 0.0),
+    ) -> "SolidRef":
+        """Give the walls that `faces` picks a draft angle, so that the part
+        slides out of a mould along `pull`.
+
+        The outline stays as it is in the plane through the point `neutral`,
+        square to `pull`. With a positive angle the part gets slimmer along
+        `pull` from there, and holes get wider. The angle is between the wall
+        and `pull`, whatever it was before. Walls can be flat, round or freeform.
+        Walls that join smoothly need the angle together.
+        """
+        return self._model._add_node(
+            {
+                "op": "draft",
+                "target": self._node_id,
+                "faces": self._picked(faces),
+                "angle_deg": self._expr(angle_deg),
+                "pull": _vec3_dict(pull, owner=self._model),
+                "neutral": _vec3_dict(neutral, owner=self._model),
+            }
+        )
+
     def translate(self, x: ScalarLike, y: ScalarLike, z: ScalarLike) -> "SolidRef":
         """Translate the solid by `(x, y, z)` in model units."""
         return self._model._add_node(

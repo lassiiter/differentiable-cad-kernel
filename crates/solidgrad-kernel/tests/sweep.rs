@@ -13,10 +13,7 @@ fn point(p: [f64; 3]) -> [Var; 3] {
 }
 
 fn disc(r: &Var) -> Vec<Side> {
-    vec![Side {
-        start: [r.clone(), c(0.0)],
-        arc: Some(([c(0.0), c(0.0)], true)),
-    }]
+    vec![Side::arc([r.clone(), c(0.0)], [c(0.0), c(0.0)], true)]
 }
 
 fn bar(w: &Var, h: &Var) -> Vec<Side> {
@@ -324,4 +321,46 @@ fn impossible_sweeps_are_refused() {
         ..curve(&[[9.0, 0.0, 9.0], [18.0, 0.0, 0.0], [0.0; 3]])
     };
     refused(rod(), ring, &changing(c(0.5), c(0.0)), "closed path");
+}
+
+/// A smooth loop through six points, which depends on two sizes.
+fn egg(a: &Var, b: &Var) -> Vec<Side> {
+    let at = |i: usize| -> Point2 {
+        let (s, k) = (2.0 * PI * i as f64 / 6.0).sin_cos();
+        [a.clone() * c(k + 0.1 * k * k), b.clone() * c(s)]
+    };
+    vec![Side::around(&(0..6).map(at).collect::<Vec<_>>()).unwrap()]
+}
+
+#[test]
+fn a_curved_outline_follows_its_path() {
+    // Along a line it is an extrusion.
+    let sketch = Frame::ground();
+    let p = Var::parameters(&[1.5, 1.0]);
+    let up = [c(0.0), c(0.0), c(10.0)];
+    let want = extrude("post", &sketch, &[egg(&p[0], &p[1])], &up).unwrap();
+    let got = carried(
+        egg(&p[0], &p[1]),
+        &open(vec![line([0.0, 0.0, 10.0])]),
+        &Along::default(),
+    );
+    let [got, want] = [got.unwrap(), want].map(|s| s.measure().unwrap());
+    for (a, b) in [(&got.volume, &want.volume), (&got.area, &want.area)] {
+        close(a.value, b.value, 1e-10, "a post");
+        for k in 0..2 {
+            close(
+                a.gradient[k].unwrap(),
+                b.gradient[k].unwrap(),
+                1e-9,
+                "its rate",
+            );
+        }
+    }
+    let bent = |p: &[Var]| carried(egg(&p[0], &p[1]), &bend(p[2].clone()), &Along::default());
+    rates_hold(&[1.5, 1.0, 5.0], 1e-7, bent);
+    let bent = |p: &[Var]| {
+        let along = changing(p[1].clone(), p[2].clone());
+        carried(egg(&p[0], &c(1.0)), &smooth(c(4.0)), &along)
+    };
+    rates_hold(&[1.5, 0.6, 0.8], 1e-6, bent);
 }

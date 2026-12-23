@@ -1,15 +1,24 @@
-//! Solids whose walls are ruled between sections.
+//! Solids whose walls run from section to section.
+//!
+//! Each side of a section is joined to the side with the same number in the next one.
+//! Walls are ruled, or run smoothly through all sections. A section that is one smooth
+//! closed curve has no corners of its own. It is divided where the corners of its
+//! neighbour point to.
 
+use crate::boolean::steadiest;
 use crate::curve::Curve;
 use crate::error::{Error, Result};
+use crate::folds::{patches, Tube};
 use crate::intersect::{crossings, Bound};
-use crate::primitive::{face, record};
-use crate::scalar::Var;
-use crate::sketch::{check_rings, direction, Frame, Ring, Side};
+use crate::primitive::{face, record, CURVE_TOL};
+use crate::scalar::{Real, Var};
+use crate::sketch::{check_rings, direction, Frame, Point2, Ring, Side};
 use crate::solid::{Coedge, Edge, Place, Solid, Tolerance, Vertex};
 use crate::spline::Grid;
+use crate::strand::{paced, ruled, shared, sheet, weave, End, Strand};
 use crate::surface::{Kind, Surface, IDENTITY};
-use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
+use crate::vec3::{add, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
+use std::f64::consts::TAU;
 use std::sync::Arc;
 
 /// Walls that meet at a smaller sine than this need a plane across their edge.
@@ -37,19 +46,17 @@ fn plane(origin: V3<Var>, x: V3<Var>, z: V3<Var>) -> Surface<Var> {
     }
 }
 
-/// Twice the area vector of a closed polygon.
-fn area_vector(ring: &[V3<Var>]) -> P {
-    let p: Vec<P> = ring.iter().map(value).collect();
-    p.windows(2).fold([0.0; 3], |sum, w| {
-        add(&sum, &cross(&sub(&w[0], &p[0]), &sub(&w[1], &p[0])))
-    })
+fn mean<const N: usize>(points: &[[Var; N]]) -> [Var; N] {
+    let share = Var::from(1.0 / points.len() as f64);
+    let sum = |k: usize| points.iter().fold(Var::from(0.0), |s, p| s + p[k].clone());
+    std::array::from_fn(|k| sum(k) * share.clone())
 }
 
-/// The ruled wall over corners `[p, q, q above, p above]`, with its normal
-/// pointing out when `p` to `q` runs counter-clockwise. A plane is used only if
-/// the wall also stays flat as the parameters change.
-fn wall(c: [&V3<Var>; 4], size: f64) -> Result<Surface<Var>> {
-    let [p, q, r, s] = c;
+/// The plane through the corners `[p, q, q above, p above]` of a wall, with its normal
+/// pointing out when `p` to `q` runs counter-clockwise. Only if all the poles lie on it
+/// and stay there as the parameters change.
+fn flat(corners: [&V3<Var>; 4], poles: &[V3<Var>], size: f64) -> Result<Option<Surface<Var>>> {
+    let [p, q, r, s] = corners;
     let x = direction(&sub(q, p))?;
     let rise = add(&sub(s, p), &sub(r, q));
     let z = cross(&x, &rise);
@@ -57,21 +64,267 @@ fn wall(c: [&V3<Var>; 4], size: f64) -> Result<Surface<Var>> {
         return Err(Error::InvalidInput("a loft wall has no area"));
     }
     let z = direction(&z)?;
-    let flat = [r, s].iter().all(|c| {
+    let stays = |c: &V3<Var>| {
         let off = dot(&sub(c, p), &z);
         off.v.abs() < 1e-12 * size && off.d.iter().all(|d| d.abs() < 1e-11 * (1.0 + size))
-    });
-    if flat {
-        return Ok(plane(p.clone(), x, z));
+    };
+    let all = poles.iter().all(stays);
+    Ok(all.then(|| plane(p.clone(), x, z)))
+}
+
+/// A wall over rows of poles that follow `like`.
+fn wall(
+    like: &Strand<3>,
+    rows: Vec<Vec<V3<Var>>>,
+    degree: usize,
+    knots: &[(f64, usize)],
+    size: f64,
+) -> Result<Surface<Var>> {
+    if !like.closed {
+        let (low, high) = (&rows[0], &rows[rows.len() - 1]);
+        let last = low.len() - 1;
+        let corners = [&low[0], &low[last], &high[last], &high[0]];
+        // A curved wall can start and end in one line.
+        let curved = like.degree > 1 || degree > 1;
+        match flat(corners, &rows.concat(), size) {
+            Ok(Some(plane)) => return Ok(plane),
+            Err(e) if !curved => return Err(e),
+            _ => {}
+        }
     }
-    let grid = Grid::uniform([1, 1], [2, 2]);
-    let poles = vec![p.clone(), q.clone(), s.clone(), r.clone()];
-    Ok(Surface::spline(Arc::new(grid), poles))
+    Ok(sheet(like, rows, degree, knots))
+}
+
+/// One section, walked so that it turns left seen from the next one.
+struct Section {
+    frame: Frame,
+    /// The normal of its plane times the area it encloses.
+    area: P,
+    outline: Outline,
+}
+
+enum Outline {
+    /// Sides between corners.
+    Cornered(Vec<Side>),
+    /// One smooth closed curve, with a point inside.
+    Smooth(Side, Point2),
+}
+
+impl Section {
+    fn new(frame: &Frame, sides: &[Side]) -> Result<Self> {
+        let frame = frame.square()?;
+        let numbers = sides.iter().flat_map(Side::numbers);
+        let extent = numbers.map(|v| v.v.abs()).fold(0.0, f64::max);
+        let ring = [Ring::new(sides.to_vec(), extent)?];
+        check_rings(&ring, extent)?;
+        let [ring] = ring;
+        let up = value(&cross(&frame.x, &frame.y));
+        let area = scale(&up, &ring.area());
+        let outline = match &ring.sides[..] {
+            [one] => {
+                let inside = match &one.arc {
+                    Some((center, _)) => center.clone(),
+                    None => {
+                        let whole = one.strand(&one.start, &ring.shapes[0], true);
+                        let at = |k: usize| whole.at(k as f64 / 16.0);
+                        mean(&(0..16).map(at).collect::<Vec<_>>())
+                    }
+                };
+                Outline::Smooth(one.clone(), inside)
+            }
+            _ => Outline::Cornered(sides.to_vec()),
+        };
+        Ok(Section {
+            frame,
+            area,
+            outline,
+        })
+    }
+
+    /// Points that say where the section is: its corners, or the start of a smooth one.
+    fn corners(&self) -> Vec<V3<Var>> {
+        let place = |s: &Side| self.frame.place(&s.start);
+        match &self.outline {
+            Outline::Cornered(sides) => sides.iter().map(place).collect(),
+            Outline::Smooth(side, _) => vec![place(side)],
+        }
+    }
+
+    fn middle(&self) -> V3<Var> {
+        match &self.outline {
+            Outline::Cornered(_) => mean(&self.corners()),
+            Outline::Smooth(_, inside) => self.frame.place(inside),
+        }
+    }
+
+    fn reverse(&mut self) {
+        self.area = self.area.map(|x| -x);
+        match &mut self.outline {
+            Outline::Cornered(sides) => {
+                let n = sides.len();
+                // The last corner comes first.
+                let back = |i: usize| {
+                    let i = (2 * n - 2 - i) % n;
+                    sides[i].back(&sides[(i + 1) % n].start)
+                };
+                *sides = (0..n).map(back).collect();
+            }
+            Outline::Smooth(side, _) => *side = side.back(&side.start),
+        }
+    }
+
+    /// The sides as curves, for a section with corners.
+    fn strands(&self, sides: &[Side]) -> Result<Vec<Strand<3>>> {
+        let n = sides.len();
+        let numbers = sides.iter().flat_map(Side::numbers);
+        let extent = numbers.map(|v| v.v.abs()).fold(0.0, f64::max);
+        let strand = |i: usize| {
+            let next = &sides[(i + 1) % n].start;
+            let shape = sides[i].shape(next, n == 1, extent)?;
+            Ok(self.frame.lift(&sides[i].strand(next, &shape, n == 1)))
+        };
+        (0..n).map(strand).collect()
+    }
+
+    /// The normal of its plane, for which it turns left.
+    fn normal(&self) -> V3<Var> {
+        let up = cross(&self.frame.x, &self.frame.y);
+        let way = dot(&value(&up), &self.area).signum();
+        scale(&up, &way.into())
+    }
+
+    /// Divide a smooth outline in the directions of points of another section, seen from
+    /// a centre there and turned with its plane.
+    fn divided(
+        &self,
+        side: &Side,
+        inside: &Point2,
+        other: &Section,
+        to: &[V3<Var>],
+        from: &V3<Var>,
+    ) -> Result<Vec<Strand<3>>> {
+        let lost = Error::InvalidInput(
+            "the corners of a loft section do not go around a smooth one; give both the same corners",
+        );
+        let n = to.len();
+        let mut ways: Vec<Point2> = Vec::new();
+        let (here, there) = (self.normal(), other.normal());
+        let (both, along) = (add(&here, &there), dot(&here, &there));
+        if along.v < -0.999 {
+            return Err(Error::InvalidInput("loft sections turn back on each other"));
+        }
+        for p in to {
+            // The least rotation that brings one normal to the other.
+            let d = sub(p, from);
+            let k = dot(&d, &here) / (Var::from(1.0) + along.clone());
+            let d = sub(&d, &scale(&both, &k));
+            if norm(&value(&d)) == 0.0 {
+                return Err(lost);
+            }
+            ways.push([dot(&d, &self.frame.x), dot(&d, &self.frame.y)]);
+        }
+        // Both must go around once, the same way.
+        let angle = |w: &Point2| w[1].v.atan2(w[0].v);
+        let turns = (0..n).map(|i| (angle(&ways[(i + 1) % n]) - angle(&ways[i])).rem_euclid(TAU));
+        let turns: Vec<f64> = turns.collect();
+        if n > 1 && (turns.iter().any(|t| *t < 1e-6) || turns.iter().sum::<f64>() > 1.5 * TAU) {
+            return Err(lost);
+        }
+        if let Some((center, ccw)) = &side.arc {
+            let arm = [0, 1].map(|k| side.start[k].clone() - center[k].clone());
+            let length = |p: &Point2| {
+                let [x, y] = p.clone();
+                (x.clone() * x + y.clone() * y).sqrt()
+            };
+            let start = |way: &Point2| -> Side {
+                let k = length(&arm) / length(way);
+                let at = [0, 1].map(|i| center[i].clone() + way[i].clone() * k.clone());
+                Side::arc(at, center.clone(), *ccw)
+            };
+            let sides: Vec<Side> = ways.iter().map(start).collect();
+            return self.strands(&sides);
+        }
+        let numbers = side.numbers().map(|v| v.v.abs());
+        let shape = side.shape(&side.start, true, numbers.fold(0.0, f64::max))?;
+        let whole = side.strand(&side.start, &shape, true);
+        let mut cuts = Vec::new();
+        for way in &ways {
+            // How far a point lies beside the ray, and how far along it.
+            let seen = |p: [f64; 2]| {
+                let d = [p[0] - inside[0].v, p[1] - inside[1].v];
+                let [x, y] = [way[0].v, way[1].v];
+                (x * d[1] - y * d[0], x * d[0] + y * d[1])
+            };
+            let beside = |t: f64| seen(whole.sample(t).0);
+            let steps = 256;
+            let at = |k: usize| k as f64 / steps as f64;
+            let marks: Vec<(f64, f64)> = (0..=steps).map(|k| beside(at(k))).collect();
+            let hits = (0..steps).filter(|&k| {
+                let (a, b) = (marks[k], marks[k + 1]);
+                (a.0 < 0.0) != (b.0 < 0.0) && a.1.max(b.1) > 0.0
+            });
+            let hits: Vec<usize> = hits.collect();
+            let [k] = hits[..] else { return Err(lost) };
+            let (mut lo, mut hi) = (at(k), at(k + 1));
+            for _ in 0..60 {
+                let mid = 0.5 * (lo + hi);
+                if (beside(mid).0 < 0.0) == (marks[k].0 < 0.0) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            // The point stays on the ray as either of them moves.
+            let p = whole.at(lo);
+            let slope = whole.sample(lo).1;
+            let d = [0, 1].map(|i| p[i].clone() - inside[i].clone());
+            let off = way[0].clone() * d[1].clone() - way[1].clone() * d[0].clone();
+            let rate = way[0].v * slope[1] - way[1].v * slope[0];
+            if rate <= 0.0 && n > 1 || rate == 0.0 {
+                return Err(lost);
+            }
+            cuts.push(Var {
+                v: lo,
+                d: off.d.iter().map(|x| -x / rate).collect(),
+            });
+        }
+        let part = |i: usize| {
+            let mut to = cuts[(i + 1) % n].clone();
+            if to.v <= cuts[i].v {
+                to.v += 1.0;
+            }
+            self.frame.lift(&whole.part(&cuts[i], &to))
+        };
+        Ok((0..n).map(part).collect())
+    }
+}
+
+/// A wall between two sections, or through all of them.
+struct Band {
+    /// Has the degree and the knots of all rows.
+    like: Strand<3>,
+    rows: Vec<Vec<V3<Var>>>,
+    /// Those from row to row.
+    degree: usize,
+    knots: Vec<(f64, usize)>,
+}
+
+impl Band {
+    /// The edge at the start of the rows.
+    fn upright(&self) -> Strand<3> {
+        Strand {
+            degree: self.degree,
+            knots: self.knots.clone(),
+            closed: false,
+            poles: self.rows.iter().map(|r| r[0].clone()).collect(),
+        }
+    }
 }
 
 struct Builder {
     out: Solid,
     feature: String,
+    size: f64,
 }
 
 impl Builder {
@@ -80,21 +333,23 @@ impl Builder {
         self.out.surfaces.len() - 1
     }
 
-    /// Add the straight edge between two corners of the walls `between`.
-    /// `across` is a plane through the edge for walls that are nearly tangent.
+    /// Add the edge along a curve that both walls `between` contain. `across` is a
+    /// surface through it for walls that are nearly tangent.
     fn edge(
         &mut self,
         between: [usize; 2],
-        ends: [usize; 2],
+        ends: Option<[usize; 2]>,
+        path: &Strand<3>,
         across: impl FnOnce(&mut Self) -> Result<usize>,
     ) -> Result<()> {
-        let [p, q] = ends.map(|v| self.out.vertices[v].p);
         // The walls can also pass through tangency somewhere along the edge.
         let (mut least, mut most) = (f64::INFINITY, f64::NEG_INFINITY);
-        for k in 0..=8 {
-            let at = along(&p, k as f64 / 8.0, &sub(&q, &p));
+        let steps = 8 * (path.knots.len() - 1);
+        let (from, to) = path.ends();
+        for k in 0..=steps {
+            let (at, way) = path.sample(from + (to - from) * k as f64 / steps as f64);
             let [m, n] = between.map(|s| self.out.surfaces[s].shape.project(&at).normal);
-            let sine = dot(&cross(&m, &n), &unit(&sub(&q, &p)));
+            let sine = dot(&cross(&m, &n), &unit(&way));
             (least, most) = (least.min(sine), most.max(sine));
         }
         let on = if least < SMOOTH && most > -SMOOTH {
@@ -103,8 +358,14 @@ impl Builder {
             between
         };
         let [a, b] = on.map(|s| &self.out.surfaces[s].shape);
-        let curve = Curve::line(a, b, p, q);
-        for (v, s) in ends.iter().flat_map(|v| on.map(|s| (*v, s))) {
+        let curve = match ends {
+            Some(ends) if path.degree == 1 => {
+                let [p, q] = ends.map(|v| self.out.vertices[v].p);
+                Curve::line(a, b, p, q)
+            }
+            _ => path.edge(a, b, &|t| Ok(path.sample(t)), CURVE_TOL * self.size)?,
+        };
+        for (v, s) in ends.iter().flatten().flat_map(|v| on.map(|s| (*v, s))) {
             let known = &mut self.out.vertices[v].on;
             if !known.contains(&s) {
                 known.push(s);
@@ -115,57 +376,221 @@ impl Builder {
             between,
             range: (0.0, curve.length()),
             curve: Arc::new(curve),
-            ends: Some(ends),
+            ends,
         });
         Ok(())
     }
 }
 
-/// Join sections with equally many corners by ruled walls. A `closed` loft
-/// returns to its first section and has no flat ends.
+/// Join sections by ruled walls. A `closed` loft returns to its first section and has
+/// no flat ends.
 pub fn loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool) -> Result<Solid> {
-    let least = if closed { 3 } else { 2 };
-    if sections.len() < least {
-        return Err(Error::InvalidInput("a loft needs more sections"));
+    join(feature, sections, closed, false)
+}
+
+/// Join sections by walls that run smoothly through all of them, with even curvature
+/// along the way. They do not bend at the first and the last section.
+pub fn smooth_loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool) -> Result<Solid> {
+    join(feature, sections, closed, true)
+}
+
+/// Bring sections into order and divide them alike.
+fn matched(
+    sections: &[(Frame, Vec<Side>)],
+    closed: bool,
+) -> Result<(Vec<Section>, Vec<Vec<Strand<3>>>, bool)> {
+    let made: Result<Vec<Section>> = sections.iter().map(|(f, s)| Section::new(f, s)).collect();
+    let mut made = made?;
+    let last = made.len() - 1;
+    let middles: Vec<P> = made.iter().map(|s| value(&s.middle())).collect();
+    // Which way the loft goes at each section.
+    let ahead = |i: usize| -> P {
+        let (a, b) = match (closed, i) {
+            (_, 0) => (0, 1),
+            (true, _) => (i - 1, (i + 1) % (last + 1)),
+            (false, _) => (i - 1, (i + 1).min(last)),
+        };
+        sub(&middles[b], &middles[a])
+    };
+    let cornered = |s: &Section| matches!(s.outline, Outline::Cornered(_));
+    // Those with corners are drawn alike, so they turn together.
+    let first = made.iter().position(cornered);
+    let turned = first.is_some_and(|i| dot(&made[i].area, &ahead(i)) < 0.0);
+    for (i, s) in made.iter_mut().enumerate() {
+        if if cornered(s) {
+            turned
+        } else {
+            dot(&s.area, &ahead(i)) < 0.0
+        } {
+            s.reverse();
+        }
     }
-    let n = sections[0].1.len();
-    if n < 3 || sections.iter().any(|s| s.1.len() != n) {
-        let what = "loft sections need equally many corners, at least three";
-        return Err(Error::InvalidInput(what));
+    let mut strands: Vec<Option<Vec<Strand<3>>>> = Vec::new();
+    for s in &made {
+        strands.push(match &s.outline {
+            Outline::Cornered(sides) => Some(s.strands(sides)?),
+            Outline::Smooth(..) => None,
+        });
     }
-    if sections.iter().flat_map(|s| &s.1).any(|s| s.arc.is_some()) {
+    if let (None, Outline::Smooth(side, _)) = (first, &made[0].outline) {
+        strands[0] = Some(made[0].strands(std::slice::from_ref(side))?);
+    }
+    let mut counts = strands.iter().flatten().map(Vec::len);
+    let n = counts.next().unwrap_or(0);
+    if counts.any(|c| c != n) {
         return Err(Error::InvalidInput(
-            "a loft section can only have straight sides",
+            "loft sections need equally many corners, or none",
         ));
     }
-    let mut frames = Vec::new();
-    let _fit = crate::fit::at_least(crate::fit::FINEST);
-    let mut rings: Vec<Vec<V3<Var>>> = Vec::new();
-    for (frame, sides) in sections {
-        let frame = frame.square()?;
-        let reach = |s: &Side| s.start[0].v.abs().max(s.start[1].v.abs());
-        let extent = sides.iter().map(reach).fold(0.0, f64::max);
-        let ring = Ring::new(sides.clone(), extent)?;
-        check_rings(&[ring], extent)?;
-        rings.push(sides.iter().map(|s| frame.place(&s.start)).collect());
-        frames.push(frame);
+    // Smooth sections take their corners from a neighbour that has them, so that the
+    // walls do not twist.
+    while strands.iter().any(Option::is_none) {
+        let known = strands.clone();
+        for (i, s) in made.iter().enumerate() {
+            let (None, Outline::Smooth(side, inside)) = (&known[i], &s.outline) else {
+                continue;
+            };
+            let before = if i > 0 {
+                Some(i - 1)
+            } else {
+                closed.then_some(last)
+            };
+            let after = if i < last {
+                Some(i + 1)
+            } else {
+                closed.then_some(0)
+            };
+            for k in before.into_iter().chain(after) {
+                if let (Some(there), None) = (&known[k], &strands[i]) {
+                    let to: Vec<V3<Var>> = there.iter().map(|s| s.at(0.0)).collect();
+                    let from = made[k].middle();
+                    strands[i] = Some(s.divided(side, inside, &made[k], &to, &from)?);
+                }
+            }
+        }
     }
-    // Walk every section so that its corners turn left seen from the next one.
-    let step = (0..n).fold([0.0; 3], |sum, i| {
-        add(&sum, &sub(&value(&rings[1][i]), &value(&rings[0][i])))
-    });
-    let turned = dot(&area_vector(&rings[0]), &step) < 0.0;
-    if turned {
-        rings.iter_mut().for_each(|r| r.reverse());
-    }
-    let mut bounds = Bounds::empty();
-    rings
-        .iter()
-        .flatten()
-        .for_each(|p| bounds.include(&value(p), 0.0));
-    let size = bounds.diagonal();
+    let strands = strands.into_iter().flatten().collect();
+    Ok((made, strands, turned))
+}
 
-    let layers = if closed { rings.len() } else { rings.len() - 1 };
+fn join(
+    feature: &str,
+    sections: &[(Frame, Vec<Side>)],
+    closed: bool,
+    smooth: bool,
+) -> Result<Solid> {
+    if sections.len() < if closed { 3 } else { 2 } {
+        return Err(Error::InvalidInput("a loft needs more sections"));
+    }
+    let _fit = crate::fit::at_least(crate::fit::FINEST);
+    let smooth = smooth && sections.len() > 2;
+    let (sections, strands, turned) = matched(sections, closed)?;
+    let count = sections.len();
+    let n = strands[0].len();
+    let mut bounds = Bounds::empty();
+    for p in strands.iter().flatten().flat_map(|s| &s.poles) {
+        bounds.include(&value(p), 0.0);
+    }
+    let size = bounds.diagonal();
+    let layers = if closed { count } else { count - 1 };
+
+    let mut bands: Vec<Vec<Band>> = Vec::new();
+    if smooth {
+        let columns: Vec<Vec<Strand<3>>> = (0..n)
+            .map(|i| shared(&strands.iter().map(|s| &s[i]).collect::<Vec<_>>()))
+            .collect();
+        // The pace is that of a few points around the sections, taken together.
+        let marks: Vec<Vec<V3<Var>>> = strands
+            .iter()
+            .map(|s| {
+                (s.iter())
+                    .flat_map(|s| [0.0, 0.25, 0.5, 0.75].map(|t| s.at(t)))
+                    .collect()
+            })
+            .collect();
+        let gap = |l: usize| {
+            let (a, b) = (&marks[l], &marks[(l + 1) % count]);
+            let steps = a.iter().zip(b).map(|(p, q)| sub(q, p));
+            let sum = steps.fold(Var::from(0.0), |s, d| s + dot(&d, &d));
+            (sum * Var::from(1.0 / a.len() as f64)).sqrt()
+        };
+        let at = paced(&(0..layers).map(gap).collect::<Vec<_>>())?;
+        for (i, column) in columns.iter().enumerate() {
+            let points: Vec<_> = column.iter().map(|s| s.poles.clone()).collect();
+            let made = weave(&points, &at, [End::Free, End::Free], closed);
+            let band = |l: usize| Band {
+                like: column[l].clone(),
+                rows: made.strip(l),
+                degree: 3,
+                knots: vec![(at[l].v, 1), (at[l + 1].v, 1)],
+            };
+            let whole = || Band {
+                like: column[0].clone(),
+                rows: made.rows.clone(),
+                degree: 3,
+                knots: made.knots.clone(),
+            };
+            let parts = if closed {
+                (0..layers).map(band).collect()
+            } else {
+                vec![whole()]
+            };
+            for (l, part) in parts.into_iter().enumerate() {
+                if i == 0 {
+                    bands.push(vec![]);
+                }
+                bands[l].push(part);
+            }
+        }
+    } else {
+        for l in 0..layers {
+            let pair = |i: usize| {
+                let mut both = shared(&[&strands[l][i], &strands[(l + 1) % count][i]]);
+                let high = both.pop().unwrap().poles;
+                let like = both.pop().unwrap();
+                Band {
+                    rows: vec![like.poles.clone(), high],
+                    like,
+                    degree: 1,
+                    knots: vec![(0.0, 1), (1.0, 1)],
+                }
+            };
+            bands.push((0..n).map(pair).collect());
+        }
+    }
+    // Join the patches of all walls, side by side around and band by band along.
+    let mut grid = Vec::new();
+    for i in 0..n {
+        // Bands need the same knots around for their patches to line up.
+        let row = |b: &Band, poles: &Vec<V3<Var>>| Strand {
+            poles: poles.clone(),
+            ..b.like.clone()
+        };
+        let rows: Vec<Strand<3>> = (bands.iter().map(|b| &b[i]))
+            .flat_map(|b| b.rows.iter().map(|r| row(b, r)))
+            .collect();
+        let mut rows = shared(&rows.iter().collect::<Vec<_>>()).into_iter();
+        let mut side: Vec<Vec<_>> = Vec::new();
+        for b in bands.iter().map(|b| &b[i]) {
+            let rows: Vec<Strand<3>> = rows.by_ref().take(b.rows.len()).collect();
+            let poles: Vec<_> = rows.iter().map(|r| r.poles.clone()).collect();
+            let more = patches(&rows[0], &b.upright(), &poles);
+            side.resize(more.len(), vec![]);
+            side.iter_mut().zip(more).for_each(|(c, m)| c.extend(m));
+        }
+        grid.extend(side);
+    }
+    let mut tube = Tube::new(grid, closed);
+    let tol = Tolerance::for_size(size);
+    tube.check(tol.on)?;
+    // The sections that show as edges.
+    let levels: Vec<usize> = if bands.len() == layers {
+        (0..count).collect()
+    } else {
+        vec![0, count - 1]
+    };
+    let layers = bands.len();
+
     let mut b = Builder {
         out: Solid {
             surfaces: vec![],
@@ -178,24 +603,25 @@ pub fn loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool) -> Res
             fit: crate::fit::now(),
         },
         feature: feature.into(),
+        size,
     };
-    let section = |i: usize| -> Surface<Var> {
-        let f = &frames[i];
-        let up = cross(&f.x, &f.y);
-        let way = dot(&value(&up), &area_vector(&rings[i])).signum();
+    let section = |l: usize| -> Surface<Var> {
+        let s = &sections[levels[l]];
         // The first end faces back, the last one forward.
-        let way = if i == 0 && !closed { -way } else { way };
-        plane(f.origin.clone(), f.x.clone(), scale(&up, &way.into()))
+        let way = if l == 0 && !closed { -1.0 } else { 1.0 };
+        plane(
+            s.frame.origin.clone(),
+            s.frame.x.clone(),
+            scale(&s.normal(), &way.into()),
+        )
     };
     if !closed {
         b.surface("start", section(0));
-        b.surface("end", section(rings.len() - 1));
+        b.surface("end", section(levels.len() - 1));
     }
     let walls = b.out.surfaces.len();
-    for l in 0..layers {
-        let (low, high) = (&rings[l], &rings[(l + 1) % rings.len()]);
-        for i in 0..n {
-            let j = (i + 1) % n;
+    for (l, band) in bands.iter().enumerate() {
+        for (i, w) in band.iter().enumerate() {
             // Names follow the corners as they were given.
             let given = if turned { (2 * n - 2 - i) % n } else { i };
             let role = if layers == 1 {
@@ -203,51 +629,96 @@ pub fn loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool) -> Res
             } else {
                 format!("layer{l}-side{given}")
             };
-            b.surface(&role, wall([&low[i], &low[j], &high[j], &high[i]], size)?);
+            let made = wall(&w.like, w.rows.clone(), w.degree, &w.knots, size)?;
+            let mut around = Bounds::empty();
+            (w.rows.iter().flatten()).for_each(|p| around.include(&value(p), 0.0));
+            b.out.bounds = b.out.bounds.union(&around);
+            b.surface(&role, made);
         }
     }
-    for p in rings.iter().flatten() {
-        b.out.vertices.push(Vertex {
-            p: value(p),
-            on: vec![],
-        });
+    // A loop without corners has no vertices either.
+    if n > 1 {
+        for s in levels.iter().flat_map(|l| &strands[*l]) {
+            b.out.vertices.push(Vertex {
+                p: value(&s.poles[0]),
+                on: vec![],
+            });
+        }
     }
-    let corner = |l: usize, i: usize| (l % rings.len()) * n + i % n;
+    let corner = |l: usize, i: usize| (l % levels.len()) * n + i % n;
     // Edges along the sections come first, then those between them.
-    for l in 0..rings.len() {
+    for l in 0..levels.len() {
         let above = (closed || l < layers).then_some(walls + l * n);
         let below = match l {
             0 => closed.then_some(walls + (layers - 1) * n),
             _ => Some(walls + (l - 1) * n),
         };
-        let mut shared = None;
+        let mut plane = None;
         for i in 0..n {
             let end = if l == 0 { 0 } else { 1 };
             let between = [above.map_or(end, |w| w + i), below.map_or(end, |w| w + i)];
-            b.edge(between, [corner(l, i), corner(l, i + 1)], |b| {
-                Ok(*shared.get_or_insert_with(|| b.surface(&format!("section{l}"), section(l))))
+            let ends = (n > 1).then(|| [corner(l, i), corner(l, i + 1)]);
+            b.edge(between, ends, &strands[levels[l]][i], |b| {
+                Ok(*plane.get_or_insert_with(|| b.surface(&format!("section{l}"), section(l))))
             })?;
         }
     }
     let uprights = b.out.edges.len();
     for l in 0..layers {
-        for i in 0..n {
+        for i in (0..n).filter(|_| n > 1) {
             let (before, after) = (walls + l * n + (i + n - 1) % n, walls + l * n + i);
-            let (p, q) = (&rings[l][i], &rings[(l + 1) % rings.len()][i]);
-            let side = sub(&value(&rings[l][(i + 1) % n]), &value(p));
-            b.edge([after, before], [corner(l, i), corner(l + 1, i)], |b| {
-                let d = direction(&sub(q, p))?;
-                let side = unit(&side).map(Var::from);
-                let z = sub(&side, &scale(&d, &dot(&side, &d)));
-                let across = plane(p.clone(), d, direction(&z)?);
-                Ok(b.surface(&format!("layer{l}-corner{i}"), across))
-            })?;
+            let band = &bands[l][i];
+            let path = band.upright();
+            b.edge(
+                [after, before],
+                Some([corner(l, i), corner(l + 1, i)]),
+                &path,
+                |b| {
+                    let across = if path.degree == 1 {
+                        let d = direction(&sub(&path.poles[1], &path.poles[0]))?;
+                        let side = unit(&band.like.sample(0.0).1).map(Var::from);
+                        let z = sub(&side, &scale(&d, &dot(&side, &d)));
+                        plane(path.poles[0].clone(), d, direction(&z)?)
+                    } else {
+                        // Stand it on the wall.
+                        let wide = 0.02 * size;
+                        let grid =
+                            Grid::between([3, 1], [&path.knots, &[(0.0, 1), (1.0, 1)]], false);
+                        let shape = &b.out.surfaces[after].shape;
+                        let out = grid.nodes(0).into_iter().map(|t| {
+                            let normal = shape.project(&path.sample(t).0).normal;
+                            normal.map(|x| Var::from(wide * x))
+                        });
+                        let out: Vec<V3<Var>> = out.collect();
+                        let shifted = |way: f64| Strand {
+                            poles: (path.poles.iter().zip(&out))
+                                .map(|(p, n)| add(p, &scale(n, &way.into())))
+                                .collect(),
+                            ..path.clone()
+                        };
+                        ruled(&shifted(-1.0), &shifted(1.0))
+                    };
+                    Ok(b.surface(&format!("layer{l}-corner{i}"), across))
+                },
+            )?;
         }
     }
     let go = |edge: usize, forward: bool| Coedge { edge, forward };
     let mut out = b.out;
+    for v in &mut out.vertices {
+        // Walls can be tangent there. Three surfaces that are not come first.
+        let normal = |s: &usize| out.surfaces[*s].shape.project(&v.p).normal;
+        let normals: Vec<P> = v.on.iter().map(normal).collect();
+        let first = steadiest(&normals).ok_or(Error::Touching {
+            what: "surfaces do not fix a vertex",
+            at: v.p,
+        })?;
+        for (to, from) in first.into_iter().enumerate() {
+            v.on.swap(to, from);
+        }
+    }
     if !closed {
-        let last = (rings.len() - 1) * n;
+        let last = (levels.len() - 1) * n;
         let ends = [
             (0..n).rev().map(|i| go(i, false)).collect::<Vec<_>>(),
             (0..n).map(|i| go(last + i, true)).collect(),
@@ -258,22 +729,30 @@ pub fn loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool) -> Res
             out.faces.push(face(s, loops, bounds));
         }
     }
-    for l in 0..layers {
-        for i in 0..n {
+    for (l, band) in bands.iter().enumerate() {
+        for (i, w) in band.iter().enumerate() {
             let up = |i: usize| uprights + l * n + i % n;
-            let loops = vec![vec![
-                go(corner(l, i), true),
-                go(up(i + 1), true),
-                go(corner(l + 1, i), false),
-                go(up(i), false),
-            ]];
-            // A ruled wall lies between its corners.
-            let bounds = out.edge_bounds(&loops);
+            let (low, high) = (go(corner(l, i), true), go(corner(l + 1, i), false));
+            let loops = if n > 1 {
+                vec![vec![low, go(up(i + 1), true), high, go(up(i), false)]]
+            } else {
+                vec![vec![low], vec![high]]
+            };
+            let mut bounds = out.edge_bounds(&loops);
+            if w.like.degree > 1 || w.degree > 1 {
+                // A ruled wall between lines lies between its corners.
+                let rows = w.rows.iter().flatten();
+                rows.for_each(|p| bounds.include(&value(p), 0.0));
+            }
             out.faces.push(face(walls + l * n + i, loops, bounds));
         }
     }
     out.check()?;
-    out.check_apart()?;
+    for lid in (0..2).filter(|_| !closed) {
+        let s = &out.surfaces[lid].shape;
+        let on = |p: &P| Ok(out.place_on_face(lid, p, tol)? != Place::Outside);
+        tube.check_end(lid == 1, (s.origin, s.z), tol.on, &on)?;
+    }
     Ok(out)
 }
 

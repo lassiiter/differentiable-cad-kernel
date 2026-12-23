@@ -17,6 +17,7 @@ use crate::scalar::{Real, Var};
 use crate::sketch::{check_rings, direction, Frame, Point2, Ring, Shape, Side};
 use crate::solid::{Coedge, Edge, Kink, Solid, Vertex};
 use crate::spline::Grid;
+use crate::strand::Strand;
 use crate::surface::{Kind, Placement, Surface, IDENTITY};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
 use std::cell::RefCell;
@@ -69,6 +70,7 @@ struct Rib {
     to: Point2,
     /// Centre, radius, the angle of the start and that of the way to the end.
     arc: Option<(Point2, Var, Var, Var)>,
+    spline: Option<Strand<2>>,
     /// Whether it is a whole circle.
     ring: bool,
 }
@@ -91,6 +93,7 @@ impl Rib {
             to: to.clone(),
             ring: n == 1,
             arc,
+            spline: ring.sides[i].open_spline(to),
         }
     }
 
@@ -100,11 +103,31 @@ impl Rib {
             from,
             to,
             arc: None,
+            spline: None,
             ring: false,
         }
     }
 
+    fn is_straight(&self) -> bool {
+        self.arc.is_none() && self.spline.is_none()
+    }
+
+    /// Shares of the side between which it bends evenly, each with the number of times
+    /// that it is a knot of the wall.
+    fn knots(&self) -> Vec<(f64, usize)> {
+        if let Some(s) = &self.spline {
+            let same = |x: &(f64, usize)| (x.0, (DEGREE + x.1).saturating_sub(s.degree).max(1));
+            return s.knots.iter().map(same).collect();
+        }
+        let sweep = self.arc.as_ref().map_or(0.0, |a| a.3.v.abs());
+        let count = (sweep / 0.5).ceil().max(1.0) as usize;
+        (0..=count).map(|k| (k as f64 / count as f64, 1)).collect()
+    }
+
     fn at(&self, u: f64) -> Point2 {
+        if let Some(s) = &self.spline {
+            return s.at(u);
+        }
         match &self.arc {
             None => [0, 1].map(|k| {
                 self.from[k].clone() * Var::from(1.0 - u) + self.to[k].clone() * Var::from(u)
@@ -191,7 +214,7 @@ impl Sweep {
 
     /// The plane of a straight side, if it stays flat whatever the parameters are.
     fn flat(&self, layer: usize, rib: &Rib) -> Result<Option<Surface<Var>>> {
-        if rib.arc.is_some() {
+        if !rib.is_straight() {
             return Ok(None);
         }
         let ends = [rib.at(0.0), rib.at(1.0)];
@@ -235,7 +258,7 @@ impl Sweep {
         let [span] = &self.track.layers[layer][..] else {
             return Ok(None);
         };
-        if self.track.twist.is_some() {
+        if self.track.twist.is_some() || rib.spline.is_some() {
             return Ok(None);
         }
         match &span.way {
@@ -365,13 +388,8 @@ impl Sweep {
     /// A freeform surface that follows a wall to about eleven digits.
     fn fitted(&self, layer: usize, rib: &Rib) -> Result<Surface<Var>> {
         let turn = if rib.ring { TAU } else { 1.0 };
-        let first = match &rib.arc {
-            None => 1,
-            Some((.., sweep)) => (sweep.v.abs() / 0.5).ceil() as usize,
-        };
-        let mut around: Vec<(f64, usize)> = (0..=first)
-            .map(|k| (turn * k as f64 / first as f64, 1))
-            .collect();
+        let mut around = rib.knots();
+        around.iter_mut().for_each(|x| x.0 *= turn);
         // Integrals over a closed wall run along the path, and only stop at knots where
         // fewer than five derivatives agree.
         let inner = if rib.ring { DEGREE - 4 } else { 1 };
@@ -381,7 +399,7 @@ impl Sweep {
             ahead.push((0.5 * (w[0] + w[1]), inner));
         }
         ahead.push((1.0, DEGREE));
-        let across = if rib.arc.is_some() { DEGREE } else { 1 };
+        let across = if rib.is_straight() { 1 } else { DEGREE };
         loop {
             // Only the first coordinate can close up. An open side runs along the
             // second, since integrals over a face cross it along that one.
@@ -445,7 +463,7 @@ impl Sweep {
                 let off = some.iter().map(|(u, p)| dist(&s.place(p), &point(*u, v)));
                 off.fold(0.0, f64::max)
             });
-            let next_around = if rib.arc.is_none() {
+            let next_around = if rib.is_straight() {
                 around.clone()
             } else {
                 let some = few(&vs).map(|v| (v, self.plain.station(layer, v)));
@@ -482,6 +500,15 @@ impl Sweep {
     fn rim(&self, a: &Surface, b: &Surface, layer: usize, v: f64, rib: &Rib) -> Result<Curve> {
         let s = self.plain.station(layer, v);
         let at = |u: f64| s.place(&rib.at(u).map(|v| v.v));
+        let spans: Vec<f64> = rib.knots().iter().map(|x| x.0).collect();
+        if let Some(side) = &rib.spline {
+            let place = |u: f64| -> Result<(P, P)> {
+                let (p, way) = side.sample(u);
+                let way = add(&scale(&s.x, &way[0]), &scale(&s.y, &way[1]));
+                Ok((s.place(&p), unit(&way)))
+            };
+            return Curve::fitted(a, b, &place, &spans, false, CURVE_TOL * self.size);
+        }
         let Some((c, r, from, sweep)) = &rib.arc else {
             return Ok(Curve::line(a, b, at(0.0), at(1.0)));
         };
@@ -494,8 +521,6 @@ impl Sweep {
             let p = s.place(&[c[0].v + r.v * cos, c[1].v + r.v * sin]);
             Ok((p, unit(&way)))
         };
-        let count = (sweep.v.abs() / 0.5).ceil() as usize;
-        let spans: Vec<f64> = (0..=count).map(|k| k as f64 / count as f64).collect();
         Curve::fitted(a, b, &place, &spans, rib.ring, CURVE_TOL * self.size)
     }
 
@@ -536,9 +561,11 @@ impl Sweep {
     /// Points along the outline, close enough to stand for it.
     fn outline(&self, around: f64) -> Vec<Vec<[f64; 2]>> {
         let side = |s: &Shape| -> Vec<[f64; 2]> {
-            let n = s
-                .arc
-                .map_or(1, |a| (a.3.abs() / TAU * around).ceil() as usize);
+            let n = match (&s.spline, s.arc) {
+                (Some(_), _) => around as usize,
+                (None, Some(a)) => (a.3.abs() / TAU * around).ceil() as usize,
+                (None, None) => 1,
+            };
             (0..n).map(|k| s.along(k as f64 / n as f64).0).collect()
         };
         self.rings
@@ -833,10 +860,11 @@ impl Sweep {
 
     /// A box around a wall.
     fn room(&self, layer: usize, rib: &Rib) -> Bounds {
-        let count = rib
-            .arc
-            .as_ref()
-            .map_or(1, |a| (a.3.v.abs() / 0.4).ceil() as usize);
+        let count = match (&rib.spline, &rib.arc) {
+            (Some(s), _) => 8 * (s.knots.len() - 1),
+            (None, Some(a)) => (a.3.v.abs() / 0.4).ceil() as usize,
+            (None, None) => 1,
+        };
         let points: Vec<[f64; 2]> = (0..=count)
             .map(|k| rib.at(k as f64 / count as f64).map(|v| v.v))
             .collect();
@@ -850,7 +878,7 @@ impl Sweep {
                 let row: Vec<P> = points.iter().map(|p| s.place(p)).collect();
                 for (i, p) in row.iter().enumerate() {
                     let mut near: f64 = 0.0;
-                    if rib.arc.is_some() {
+                    if !rib.is_straight() {
                         let j = if i == 0 { 1 } else { i - 1 };
                         near = near.max(dist(p, &row[j]));
                     }
@@ -908,17 +936,16 @@ pub fn sweep(
     let mut extent: f64 = 0.0;
     let mut clean = Vec::new();
     for s in rings.iter().flatten() {
-        extent = extent.max(s.start[0].v.abs()).max(s.start[1].v.abs());
+        let poles = s.spline.iter().flat_map(|s| s.poles.iter().flatten());
+        extent = s
+            .start
+            .iter()
+            .chain(poles)
+            .fold(extent, |e, x| e.max(x.v.abs()));
     }
     for (i, r) in rings.iter().enumerate() {
-        let sides = r
-            .iter()
-            .map(|s| Side {
-                start: seen(&s.start),
-                arc: (s.arc.as_ref()).map(|(c, ccw)| (seen(c), *ccw == (facing > 0.0))),
-            })
-            .collect();
-        let ring = Ring::new(sides, extent)?;
+        let sides = r.iter().map(|s| s.seen(seen, facing > 0.0)).collect();
+        let ring = Ring::new(sides, extent)?.with_ends(extent)?;
         let ccw = ring.area() > 0.0;
         clean.push(if ccw == (i == 0) {
             ring

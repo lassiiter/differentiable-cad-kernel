@@ -143,10 +143,12 @@ fn rounded(w: &Var, d: &Var, r: &Var, h: &Var) -> Result<Solid> {
     let line = |x: Var, y: Var| Side {
         start: [x, y],
         arc: None,
+        spline: None,
     };
     let arc = |x: Var, y: Var, cx: Var, cy: Var| Side {
         start: [x, y],
         arc: Some(([cx, cy], true)),
+        spline: None,
     };
     let (w, d, r) = (|| w.clone(), || d.clone(), || r.clone());
     let ring = vec![

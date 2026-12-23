@@ -15,7 +15,7 @@ use crate::vec3::{add, cross, dot, norm, scale, unit, Bounds, P, V3};
 use std::sync::Arc;
 
 /// Degree and number of poles around a circle. The error is about `1e-12`.
-const AROUND: (usize, usize) = (7, 24);
+pub(crate) const AROUND: (usize, usize) = (7, 24);
 
 /// A linear map followed by a shift.
 #[derive(Clone, Debug)]

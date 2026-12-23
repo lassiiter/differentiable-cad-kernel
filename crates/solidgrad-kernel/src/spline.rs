@@ -300,6 +300,7 @@ impl Grid {
         let all: Vec<[f64; 4]> = poles.iter().enumerate().map(heavy).collect();
         let mut made: Vec<[f64; 4]> = Vec::new();
         for row in all.chunks(n) {
+            let first = made.len();
             for at in knots.windows(p + 2) {
                 // De Boor's rule, with one of the new pole's own knots at each level.
                 let k = old.partition_point(|t| *t <= at[0]) - 1;
@@ -312,6 +313,9 @@ impl Grid {
                     }
                 }
                 made.push(d[p]);
+            }
+            if self.closed {
+                *made.last_mut().unwrap() = made[first];
             }
         }
         let weights = made.iter().map(|q| q[3]).collect();
@@ -399,6 +403,43 @@ impl Grid {
             count: p + 1,
             b,
         }
+    }
+
+    /// The first pole that matters at `t` in one direction, and the weights of it and
+    /// those after it in the point and in two derivatives.
+    pub fn row(&self, k: usize, t: f64) -> (usize, Vec<[f64; 3]>) {
+        let b = self.basis(k, t);
+        (b.first, b.all().to_vec())
+    }
+
+    /// Bézier control points of a curve on the knots of one direction, for the stretch
+    /// between two neighbouring knots.
+    pub fn controls<const N: usize>(
+        &self,
+        k: usize,
+        from: f64,
+        to: f64,
+        poles: &[[f64; N]],
+    ) -> Vec<[f64; N]> {
+        let (p, s, knots) = (
+            self.degree[k],
+            self.span(k, 0.5 * (from + to)),
+            &self.knots[k],
+        );
+        let control = |m: usize| {
+            // De Boor's recurrence with a different argument at each level.
+            let mut c = poles[s - p..=s].to_vec();
+            for d in 1..=p {
+                let t = if d <= m { to } else { from };
+                for i in (d..=p).rev() {
+                    let (lo, hi) = (knots[s + i - p], knots[s + i + 1 - d]);
+                    let w = (t - lo) / (hi - lo);
+                    c[i] = std::array::from_fn(|x| (1.0 - w) * c[i - 1][x] + w * c[i][x]);
+                }
+            }
+            c[p]
+        };
+        (0..=p).map(control).collect()
     }
 
     /// Each pole that matters at `(u, v)` with its weight in the position and

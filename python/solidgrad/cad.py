@@ -533,7 +533,7 @@ class SolidRef:
 
 
 class Sketch2D:
-    """Fluent 2D sketch profile builder supporting mixed `Line` + `Arc` segments and interior holes."""
+    """Fluent 2D sketch profile builder of lines, arcs, splines and interior holes."""
 
     def __init__(
         self,
@@ -597,6 +597,61 @@ class Sketch2D:
         self._cursor = end
         return self
 
+    def bezier_to(
+        self, x: ScalarLike, y: ScalarLike, *, controls: Sequence[Sequence[ScalarLike]]
+    ) -> "Sketch2D":
+        """Append a Bézier curve from the current cursor to `(x, y)`.
+
+        `controls` are the control points between the two ends: one makes a quadratic
+        curve and two a cubic one.
+        """
+        if not controls:
+            raise ValueError("bezier_to needs at least one control point")
+        return self._curve_to(
+            "bezier", (x, y), controls=[_pt2_dict(p, owner=self._model) for p in controls]
+        )
+
+    def spline_to(
+        self,
+        points: Sequence[Sequence[ScalarLike]],
+        *,
+        start_tangent: Optional[Sequence[ScalarLike]] = None,
+        end_tangent: Optional[Sequence[ScalarLike]] = None,
+    ) -> "Sketch2D":
+        """Append a smooth curve from the current cursor through `points`, ending at the last.
+
+        A tangent is a direction of travel. Only its direction counts. Without one the
+        curve does not bend at that end.
+        """
+        if not points:
+            raise ValueError("spline_to needs at least one point")
+        fields = {"points": [_pt2_dict(p, owner=self._model) for p in points[:-1]]}
+        for name, way in (("start_tangent", start_tangent), ("end_tangent", end_tangent)):
+            if way is not None:
+                fields[name] = _pt2_dict(way, owner=self._model)
+        return self._curve_to("spline", points[-1], **fields)
+
+    def _curve_to(self, kind: str, end: Sequence[ScalarLike], **fields: Any) -> "Sketch2D":
+        if self._cursor is None:
+            raise ValueError(f"Call move_to(x0, y0) before {kind}_to(...)")
+        start = [c.to_dict() for c in self._cursor]
+        self._segments.append(
+            {"kind": kind, "start": start, "end": _pt2_dict(end, owner=self._model), **fields}
+        )
+        self._cursor = (as_expr(end[0], owner=self._model), as_expr(end[1], owner=self._model))
+        return self
+
+    def closed_spline(self, points: Sequence[Sequence[ScalarLike]]) -> "Sketch2D":
+        """Set the outer contour to one smooth closed curve through at least three points."""
+        if len(points) < 3:
+            raise ValueError("closed_spline needs at least three points")
+        return self.move_to(*points[0])._curve_to(
+            "spline",
+            points[0],
+            points=[_pt2_dict(p, owner=self._model) for p in points[1:]],
+            closed=True,
+        )
+
     def close(self) -> "Sketch2D":
         """Close the outer loop back to the starting point with a line segment."""
         if self._start is None or self._cursor is None:
@@ -619,6 +674,13 @@ class Sketch2D:
         x, y = as_expr(x0, owner=self._model), as_expr(y0, owner=self._model)
         we, he = as_expr(w, owner=self._model), as_expr(h, owner=self._model)
         return self.move_to(x, y).line_to(x + we, y).line_to(x + we, y + he).line_to(x, y + he).close()
+
+    def circle(self, cx: ScalarLike, cy: ScalarLike, r: ScalarLike) -> "Sketch2D":
+        """Set the outer contour to a circle."""
+        x, y = as_expr(cx, owner=self._model), as_expr(cy, owner=self._model)
+        re = as_expr(r, owner=self._model)
+        start = self.move_to(x + re, y)
+        return start.arc_to(x - re, y, center=(x, y)).arc_to(x + re, y, center=(x, y))
 
     def rounded_rect(
         self,
@@ -672,6 +734,18 @@ class Sketch2D:
         self._holes.append({"points": [_pt2_dict(p, owner=self._model) for p in points]})
         return self
 
+    def hole(self, outline: "Sketch2D") -> "Sketch2D":
+        """Add the closed outline of another sketch as an interior through-hole.
+
+        Only the outline's own 2D coordinates count, not the plane it was drawn on.
+        """
+        if outline._model is not self._model:
+            raise ValueError("Cannot combine sketches of different Model instances")
+        if not outline._segments or outline._holes:
+            raise ValueError("A hole needs an outline without holes of its own")
+        self._holes.append({"segments": list(outline._segments)})
+        return self
+
     def outline(self, sides: Sequence[Line | Arc]) -> "Sketch2D":
         """Set the outer loop to lines and arcs that follow each other, such as those of `Model.constraints`."""
         self._segments = [side.to_dict() for side in sides]
@@ -682,6 +756,16 @@ class Sketch2D:
         """Add an interior through-hole loop of lines and arcs that follow each other."""
         self._holes.append({"segments": [side.to_dict() for side in sides]})
         return self
+
+    def _profile(self) -> dict[str, Any]:
+        """The outer loop in its plane, as a program stores it."""
+        return _profile_dict(
+            owner=self._model,
+            origin=self._origin,
+            x_dir=self._x_dir,
+            y_dir=self._y_dir,
+            segments=self._segments,
+        )
 
     def extrude(self, depth_or_dir: ScalarLike | Sequence[ScalarLike]) -> SolidRef:
         """Extrude this 2D sketch (including arcs and holes).
@@ -699,13 +783,7 @@ class Sketch2D:
             direction = (nx * d, ny * d, nz * d)
         node: dict[str, Any] = {
             "op": "extrude",
-            "profile": _profile_dict(
-                owner=self._model,
-                origin=self._origin,
-                x_dir=self._x_dir,
-                y_dir=self._y_dir,
-                segments=self._segments,
-            ),
+            "profile": self._profile(),
             "direction": _vec3_dict(direction, owner=self._model),
         }
         if self._holes:
@@ -719,19 +797,13 @@ class Sketch2D:
         axis_origin: Optional[Sequence[ScalarLike]] = None,
         axis_dir: Optional[Sequence[ScalarLike]] = None,
     ) -> SolidRef:
-        """Revolve this 2D line profile around `axis_dir` (defaults to the sketch's `y_dir` through `origin`)."""
+        """Revolve this 2D profile around `axis_dir` (defaults to the sketch's `y_dir` through `origin`)."""
         if self._holes:
             raise ValueError("revolve does not support interior sketch holes")
         return self._model._add_node(
             {
                 "op": "revolve",
-                "profile": _profile_dict(
-                    owner=self._model,
-                    origin=self._origin,
-                    x_dir=self._x_dir,
-                    y_dir=self._y_dir,
-                    segments=self._segments,
-                ),
+                "profile": self._profile(),
                 "axis_origin": _vec3_dict(
                     axis_origin if axis_origin is not None else self._origin, owner=self._model
                 ),
@@ -1261,22 +1333,40 @@ class Model:
 
     def loft(
         self,
-        profiles: Sequence[dict[str, Any]],
+        profiles: Sequence["Sketch2D | dict[str, Any]"],
         *,
         closed: bool = False,
+        smooth: bool = False,
     ) -> SolidRef:
-        """Ruled loft across a sequence of `{"points": [...], "origin": ..., "x_dir": ..., "y_dir": ...}` profiles."""
-        encoded = [
-            _profile_dict(
-                p["points"],
-                owner=self,
-                origin=p.get("origin", (0.0, 0.0, 0.0)),
-                x_dir=p.get("x_dir", (1.0, 0.0, 0.0)),
-                y_dir=p.get("y_dir", (0.0, 1.0, 0.0)),
+        """Join sections, each a sketch or `{"points": [...], "origin": ..., "x_dir": ..., "y_dir": ...}`.
+
+        Each side of a section runs to the side with the same number in the next one, so
+        all need equally many. A circle or one closed smooth curve goes with any number.
+        The walls are straight from section to section, or with `smooth` one curved wall
+        through all of them. A `closed` loft returns to its first section.
+        """
+        encoded = []
+        for p in profiles:
+            if isinstance(p, Sketch2D):
+                if p._model is not self:
+                    raise ValueError("Cannot combine sketches of different Model instances")
+                if p._holes:
+                    raise ValueError("loft does not support interior sketch holes")
+                encoded.append(p._profile())
+                continue
+            encoded.append(
+                _profile_dict(
+                    p["points"],
+                    owner=self,
+                    origin=p.get("origin", (0.0, 0.0, 0.0)),
+                    x_dir=p.get("x_dir", (1.0, 0.0, 0.0)),
+                    y_dir=p.get("y_dir", (0.0, 1.0, 0.0)),
+                )
             )
-            for p in profiles
-        ]
-        return self._add_node({"op": "loft", "profiles": encoded, "closed": bool(closed)})
+        node: dict[str, Any] = {"op": "loft", "profiles": encoded, "closed": bool(closed)}
+        if smooth:
+            node["smooth"] = True
+        return self._add_node(node)
 
     def path(self, start: Sequence[ScalarLike] = (0.0, 0.0, 0.0)) -> SweepPath:
         """Start a path in space for `Sketch2D.sweep`."""

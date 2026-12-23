@@ -909,8 +909,14 @@ fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<
                     .filter(|e| many.binary_search(e).is_ok())
                     .copied()
                     .collect();
-                let seams = contacts(input, &edges, &lines, on, size, tol)?;
-                match trace_pair(input, [i, j], &room, &seams, size) {
+                let mut seams = contacts(input, &edges, &lines, on, size, tol)?;
+                let mut traced = trace_pair(input, [i, j], &room, &seams, size);
+                if matches!(traced, Err(Error::Tangent { .. })) && seams.iter().any(|s| s.2) {
+                    // Too close to being tangent to follow past the end of an edge.
+                    seams.iter_mut().for_each(|s| s.2 = false);
+                    traced = trace_pair(input, [i, j], &room, &seams, size);
+                }
+                match traced {
                     Err(Error::Tangent { at }) if lines.len() < 1000 => {
                         let [a, b] = on.map(|s| &input[0].surfaces[s].shape);
                         let reach = both.unwrap_or(room);
@@ -976,16 +982,16 @@ fn trace_pair(
     input: &[Solid; 2],
     [i, j]: [usize; 2],
     room: &Bounds,
-    seams: &[(Edge, f64)],
+    seams: &[(Edge, f64, bool)],
     size: f64,
 ) -> Result<(Vec<Curve>, Vec<Junction>)> {
     let on = [input[0].faces[i].surface, input[1].faces[j].surface];
     let [sa, sb] = on.map(|s| &input[0].surfaces[s].shape);
     let matters = |c: &P, r: f64| {
-        for (e, reach) in seams {
+        for (e, reach, cross) in seams {
             if r < 0.5 * reach
                 && input[0].nearest_on(e, c, reach - r)?.is_some()
-                && !runs_out(&input[0], e, c, r, size)?
+                && !(*cross && runs_out(&input[0], e, c, r, size)?)
             {
                 return Ok(Near::Known);
             }
@@ -1002,8 +1008,8 @@ fn trace_pair(
 }
 
 /// Whether an edge ends before it has passed all that lies within `r` of a point.
-/// The faces that touch along it can go on touching there, where nothing marks it.
-pub(crate) fn runs_out(table: &Solid, e: &Edge, p: &P, r: f64, size: f64) -> Result<bool> {
+/// Faces that cross along it can go on crossing there, where nothing marks it.
+fn runs_out(table: &Solid, e: &Edge, p: &P, r: f64, size: f64) -> Result<bool> {
     if e.ends.is_none() {
         return Ok(false);
     }
@@ -1072,8 +1078,9 @@ pub(crate) fn starting_on(s: &Surface, starts: &[(Source, P, f64)], tol: Toleran
 }
 
 /// Those of some `edges` along which two surfaces are tangent, with the distance
-/// within which the gap between the surfaces only grows. `lines` are contacts
-/// found so far where there is no edge.
+/// within which the gap between the surfaces only grows and whether they really
+/// cross there, at a small angle. `lines` are contacts found so far where there is
+/// no edge.
 pub(crate) fn contacts(
     input: &[Solid; 2],
     edges: &[Source],
@@ -1081,7 +1088,7 @@ pub(crate) fn contacts(
     on: [usize; 2],
     size: f64,
     tol: Tolerance,
-) -> Result<Vec<(Edge, f64)>> {
+) -> Result<Vec<(Edge, f64, bool)>> {
     let table = &input[0];
     let [a, b] = on.map(|s| &table.surfaces[s].shape);
     let mut out = Vec::new();
@@ -1094,7 +1101,7 @@ pub(crate) fn contacts(
         if norm(&cross(&normals[0], &normals[1])) > 0.2 {
             continue;
         }
-        let mut reach = f64::INFINITY;
+        let (mut reach, mut crossing) = (f64::INFINITY, false);
         for k in [0.0, 0.13, 0.29, 0.5, 0.71, 0.88, 1.0] {
             let x = table.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
             let (qa, qb) = (a.project(&x.p), b.project(&x.p));
@@ -1120,6 +1127,7 @@ pub(crate) fn contacts(
             let again = 2.0 * sine / apart.max(1e-9 / size);
             if sine > 1e-8 && sine < 1e-3 && again > 0.1 * size {
                 reach = reach.min(0.5 * again).min(1.0 / most.max(1e-9 / size));
+                crossing = true;
                 continue;
             }
             if !parts(apart, most, size) || sine * sine > 2.0 * apart * tol.on {
@@ -1128,7 +1136,7 @@ pub(crate) fn contacts(
             let sure = a.touches_once(b).unwrap_or(0.2 * apart / (most * most));
             reach = reach.min(sure);
         }
-        out.push((e.clone(), reach));
+        out.push((e.clone(), reach, crossing));
     }
     Ok(out)
 }
@@ -1277,7 +1285,9 @@ fn examine(
     let mut fewest = usize::MAX;
     for k in [0.5, 0.37, 0.71, 0.13] {
         let x = out.sample(&edge, s.range.0 + k * (s.range.1 - s.range.0))?;
-        match wedges_at(input, c, &x.p, &x.tangent, tol) {
+        let reach = [s.range.0, s.range.1].map(|t| Ok(out.sample(&edge, t)?.p));
+        let [from, to] = reach;
+        match wedges_at(input, c, &x.p, &x.tangent, [from?, to?], tol) {
             Ok(None) => return Ok(()),
             Ok(Some(w)) => {
                 // A solid can touch itself here by chance, so look elsewhere too.
@@ -1309,11 +1319,13 @@ fn wedges_at(
     c: &Carrier,
     p: &P,
     t: &P,
+    ends: [P; 2],
     tol: Tolerance,
 ) -> Result<Option<[Wedges; 2]>> {
+    let ends = Some(ends);
     let Some(faces) = c.section else {
         let place = |side: usize| input[side].locate(p, tol);
-        let wedges = |side: usize| wedges(&input[side], place(side)?, p, t, tol);
+        let wedges = |side: usize| wedges(&input[side], place(side)?, p, t, ends, tol);
         return Ok(Some([wedges(0)?, wedges(1)?]));
     };
     // Off one of the faces, it does not matter what the other has there.
@@ -1324,12 +1336,21 @@ fn wedges_at(
     let [a, b] = places;
     let (a, b) = (a?, b?);
     Ok(Some([
-        wedges(&input[0], a, p, t, tol)?,
-        wedges(&input[1], b, p, t, tol)?,
+        wedges(&input[0], a, p, t, ends, tol)?,
+        wedges(&input[1], b, p, t, ends, tol)?,
     ]))
 }
 
-pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> Result<Wedges> {
+/// One solid around a point of a curve with the direction `t`. An edge that is within
+/// the tolerance at both `ends` of the curve runs along it, however they are turned.
+pub(crate) fn wedges(
+    s: &Solid,
+    place: Place,
+    p: &P,
+    t: &P,
+    ends: Option<[P; 2]>,
+    tol: Tolerance,
+) -> Result<Wedges> {
     let side = if t[0].abs() < 0.6 {
         [1.0, 0.0, 0.0]
     } else {
@@ -1366,7 +1387,7 @@ pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> R
         }
     };
     let mut rays = Vec::new();
-    // The rays that come from the edge of a face, with the face.
+    // The rays from an edge that runs along the whole curve, with the face.
     let mut rims: Vec<(usize, usize)> = Vec::new();
     if !matches!(place, Place::Inside | Place::Outside) {
         // Where the solid touches itself, several faces and edges run together.
@@ -1393,7 +1414,12 @@ pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> R
             };
             let along = s.sample(edge, at)?.tangent;
             let sine = norm(&cross(&along, t));
-            if sine > 4e-5 {
+            // Whether it stays next to the curve all the way.
+            let mut beside = sine < 0.1 && ends.is_some();
+            for q in ends.iter().flatten() {
+                beside = beside && s.nearest_on(edge, q, tol.on)?.is_some();
+            }
+            if sine > 4e-5 && !beside {
                 if sine < 0.1 {
                     // It touches an edge here. Another place is easier to read.
                     let what = "an edge grazes an edge";
@@ -1406,7 +1432,9 @@ pub(crate) fn wedges(s: &Solid, place: Place, p: &P, t: &P, tol: Tolerance) -> R
                 for c in f.loops.iter().flatten().filter(|c| c.edge == e) {
                     let n = s.outward(f, p);
                     let way = if c.forward { 1.0 } else { -1.0 };
-                    rims.push((rays.len(), i));
+                    if beside {
+                        rims.push((rays.len(), i));
+                    }
                     rays.push(ray(f.surface, n, scale(&cross(&n, &along), &way)));
                 }
             }

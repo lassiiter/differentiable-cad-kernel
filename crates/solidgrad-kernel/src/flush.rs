@@ -15,8 +15,7 @@
 //! add up is given up, and the rate stays withheld.
 
 use crate::boolean::{
-    add_point, contacts, lies_in, runs_out, starting_on, starts, stretches, strikes, wedges,
-    Carrier, Op,
+    add_point, contacts, lies_in, starting_on, starts, stretches, strikes, wedges, Carrier, Op,
 };
 use crate::curve::Sample;
 use crate::error::{Error, Result};
@@ -838,11 +837,9 @@ impl<'a> Work<'a> {
                 let (found, met) = loop {
                     let seams = contacts(&input, &along, &lines, on, size, self.tol)?;
                     let matters = |c: &P, r: f64| {
-                        for (e, reach) in &seams {
-                            if r < 0.5 * reach
-                                && input[0].nearest_on(e, c, reach - r)?.is_some()
-                                && !runs_out(&input[0], e, c, r, size)?
-                            {
+                        for (e, reach, _) in &seams {
+                            let near = || input[0].nearest_on(e, c, reach - r);
+                            if r < 0.5 * reach && near()?.is_some() {
                                 return Ok(Near::Known);
                             }
                         }
@@ -1330,7 +1327,7 @@ impl<'a> Work<'a> {
         let mut whole = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
             let place = leaf.locate(&x.p, self.tol)?;
-            let w = wedges(leaf, place, &x.p, &x.tangent, self.tol)?;
+            let w = wedges(leaf, place, &x.p, &x.tangent, None, self.tol)?;
             let bound = |r: &crate::boolean::Ray| {
                 let own = leaf.surfaces[r.surface].shape.project(&x.p).normal;
                 (first + r.surface, dot(&own, &r.normal).signum())

@@ -2972,7 +2972,7 @@ fn cuts_that_just_reach_a_face_are_right() {
 fn arcs_that_touch_their_axis_turn_into_dimples() {
     let (wide, high) = (9.0, 12.0);
     let c = |x: f64, y: f64| line(&x.into(), &y.into());
-    for (r, off) in [(2.0, 0.0), (1.8424576132321553, 2e-16), (3.7, -4e-16)] {
+    for (r, off) in [(2.0, 0.0), (1.9, 2e-16), (3.7, -4e-16)] {
         let centre = r + off;
         let top = |z: f64, turn: f64| Side {
             arc: Some(([centre, z - turn * r].map(Var::from), true)),

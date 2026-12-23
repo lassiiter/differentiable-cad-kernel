@@ -39,5 +39,7 @@ CAD parts, and owns photos, losses and scoring.
 
 ## Writing docs
 
-Write for a person who is new to the project. Keep pages short, prefer plain words, and delete
-what is out of date. Git keeps the history.
+The README follows the form of a research repository: abstract, method, results, limitations and
+citation. Keep the tone neutral, number the tables, state the protocol behind every number, and claim
+nothing that was not measured. Write for a reader who is new to the project, in plain words. Keep pages
+short, and delete what is out of date. Git keeps the history.

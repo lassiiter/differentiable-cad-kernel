@@ -1,6 +1,6 @@
 # Contributing
 
-Follow the [install steps](README.md#install), then add the test tools:
+Follow the [install steps](README.md#installation), then add the test tools:
 
 ```bash
 uv pip install pytest pytest-xdist cadquery

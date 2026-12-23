@@ -1,6 +1,6 @@
 # Gradient benchmarks
 
-Run these from the repository root, after [installing SolidGrad](../README.md#install).
+Run these from the repository root, after [installing SolidGrad](../README.md#installation).
 
 **Operation audit.** Times 19 operations forwards and backwards, and checks each gradient against
 finite differences on the same mesh. It fails above an error of 1e-4.

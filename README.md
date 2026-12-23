@@ -1,18 +1,100 @@
-# SolidGrad
+<div align="center">
 
-**A CAD kernel with gradients built in.**
+# SolidGrad: A Natively Differentiable CAD Kernel
 
-Write a part in Python with named dimensions. SolidGrad builds the exact solid and tells
-you how its shape, volume or mass changes with each dimension. Fit those dimensions with
-PyTorch, then export to STEP, OpenUSD, MJCF or URDF.
+[Tristan Lassiter](https://github.com/lassiiter)
 
-- **Exact solids.** Faces are true planes, cylinders and splines. Meshes are only made for output.
-- **Gradients for every operation.** Sketches, extrusions, revolves, lofts, sweeps, Booleans, fillets, chamfers and shells.
-- **Clear refusals.** When it cannot build a part or a gradient does not exist, it is meant to raise an error that says why.
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-%E2%89%A53.10-blue.svg)
+![Rust](https://img.shields.io/badge/core-Rust-orange.svg)
 
-## Install
+[Method](docs/architecture/new-core.md) · [Results](docs/results.md) · [User guide](docs/guide.md) · [Citation](#citation)
 
-You need Python 3.12, Rust, a C toolchain and [uv](https://docs.astral.sh/uv/). On Linux:
+![A bracket and its normal velocity with respect to wall thickness, fillet radius and hole radius](docs/figures/teaser.png)
+
+</div>
+
+**Figure 1.** *(a)* A bracket built by SolidGrad. *(b–d)* The velocity of its surface along the outward
+normal, for each of three design parameters. Red moves outward and blue inward. Rates are computed in
+reverse mode ([source](docs/figures/teaser.py)).
+
+## Abstract
+
+> Parametric CAD models are controlled by a few dimensions, but conventional geometry kernels do not
+> say how a shape responds when those dimensions change. SolidGrad is a boundary representation
+> (B-rep) kernel that computes these derivatives as part of building the solid. Edges and vertices are
+> defined implicitly, as the places where surfaces meet, so geometry and derivatives follow from the
+> same equations. Discrete decisions use error bounds, and what cannot be decided is refused rather
+> than approximated. With a tolerance suited to rounded input, SolidGrad correctly rebuilds 98.8% of
+> 4,379 previously unseen designs with a verifiable answer, and none of them was found wrong. The
+> kernel is written in Rust, works with PyTorch, and exports to STEP, OpenUSD, MJCF and URDF.
+
+## Contributions
+
+- **Derivatives for every modeling operation.** Sketches, extrusions, revolves, lofts, sweeps, Booleans, fillets, chamfers and shells.
+- **One intersection method for all surfaces.** Planes, cylinders, cones, spheres, tori and B-splines share the same method. Direct formulas are only a shortcut for simple pairs, such as two planes.
+- **Defined behavior where faces line up.** Where no gradient exists, the kernel says so and gives one-sided rates instead.
+- **An evaluation** against Open CASCADE, NVIDIA usd-brep and adOCCT, with refusals and known errors reported.
+
+## Method
+
+Let $p$ be the design parameters and $S_i(u, v; p)$ the surfaces of a solid, with unit normals $n_i$.
+At fixed $(u, v)$, each surface moves along its normal at the rate
+
+```math
+v_i = n_i \cdot \frac{\partial S_i}{\partial p}.
+```
+
+A point $x$ on an edge must stay on both of its surfaces, and a vertex on all three:
+
+```math
+n_i \cdot \frac{\partial x}{\partial p} = v_i \quad \text{for every surface } i \text{ through } x.
+```
+
+The derivative therefore comes from a small linear system at the solved point, not from
+differentiating the iterations that found it. Integral properties are differentiated on the solid
+itself, independently of any mesh. For a fixed function $f$ over a solid $\Omega$ with boundary velocity $v_n$,
+
+```math
+\frac{d}{dp} \int_{\Omega} f \, dV = \int_{\partial \Omega} f \, v_n \, dA.
+```
+
+Setting $f = 1$ gives the volume, and higher powers of position give the moments and inertia.
+Construction steps use automatic differentiation. See [Method](docs/architecture/new-core.md) for
+the representation, the error-bounded decisions, Booleans and blends.
+
+## Results
+
+**Table 1.** Reconstruction of designs that the kernel had not been tested on before.
+*Correct* means a volume within 0.1% of the reference, and nearly always within $10^{-6}$.
+
+| Dataset | Designs | Correct | Refused or timed out | Not verifiable |
+| --- | ---: | ---: | ---: | ---: |
+| Fusion 360 Gallery [1, 2] | 1,000 | **999** | 1 | 0 |
+| Fusion 360 Gallery, complex | 500 | **490** | 10 | 0 |
+| DeepCAD [3] | 1,000 | **996** | 4 | 0 |
+| DeepCAD, complex | 1,000 | **967** | 23 | 10 |
+| WHUCAD [4], with fillets, chamfers and shells | 1,000 | **875** | 14 | 111 |
+
+These runs allow a [looser fit](docs/guide.md#parts-with-rounded-dimensions) of $5 \times 10^{-6}$ of
+the part's size, which is off by default. Without it, about a third of complex DeepCAD designs are refused.
+
+**Table 2.** Values and derivatives on 1,664 parts from Open CASCADE's own test suite.
+
+| | Correct or close | Wrong | Derivative missing | Refused |
+| --- | ---: | ---: | ---: | ---: |
+| adOCCT [5] | 1,071 | 589 | 1 | 2 |
+| SolidGrad, first run | 1,031 | 1 | 195 | 436 |
+| SolidGrad, after fixing refusals on these parts | 1,436 | **0** | 224 | 3 |
+
+One further part has no reference. The last row is not a held-out result, because these parts guided the fixes.
+
+The median time to build and measure a design is a third to a half of Open CASCADE's on designs that
+both build. [Results](docs/results.md) gives the protocol, timings, and a direct comparison with Open CASCADE.
+
+## Installation
+
+Requirements: Python 3.12, Rust, a C toolchain and [uv](https://docs.astral.sh/uv/). On Linux:
 
 ```bash
 git clone --depth 1 https://github.com/lassiiter/solidgrad.git
@@ -24,11 +106,10 @@ uv pip install 'maturin>=1.7,<2' numpy mujoco usd-core coacd
 maturin develop --release --locked --uv
 ```
 
-To run the tests, see [Contributing](CONTRIBUTING.md).
+## Quick start
 
-## Example: a cup
-
-Run it with `python examples/cup.py`.
+The following computes the derivative of a cup's mass with respect to its three dimensions, and
+exports the part. Run it with `python examples/cup.py`.
 
 ```python
 import torch
@@ -46,52 +127,62 @@ mp["mass"].backward()                           # theta.grad: how the mass chang
 sg.export_part(cup, "out/cup", name="cup", density=1100.0)   # USD, MJCF, URDF and STEP
 ```
 
-## How well it works
+The [user guide](docs/guide.md) covers measuring, fitting, one-sided rates and mesh precision.
 
-We built designs from public data sets that the kernel had not been tested on before, and
-compared the volumes with other CAD kernels and with a count that uses no kernel.
+## Limitations
 
-| Designs | Correct |
-| --- | --- |
-| Fusion 360 | 999 of 1,000 |
-| Fusion 360, complex | 490 of 500 |
-| DeepCAD | 996 of 1,000 |
-| DeepCAD, complex | 967 of 1,000 |
-| WHUCAD, with fillets, chamfers and shells | 875 of 889 |
-
-None was found wrong. The others were refused, ran out of time or could not be checked. These runs allowed the
-[looser fit](docs/guide.md#parts-with-rounded-dimensions), which is off by default. Without
-it, about a third of complex DeepCAD designs are refused.
-
-On designs that both build, it typically takes a third to a half of Open CASCADE's time.
-[Results](docs/results.md) has the details and the comparison with other kernels.
-
-## Known limits
-
-- **One known wrong shape.** Hollowing a part with an inside corner next to a slanted, opened wall can come out about 1% too light, without an error.
-- **Near misses.** Faces that almost touch are refused, unless you allow a looser fit.
+- **One known incorrect result.** Hollowing a part with an inside corner next to a slanted, opened wall can give a volume about 1% too small, without an error.
+- **Near misses.** Gaps between about $10^{-9}$ and $10^{-7}$ of the part's size are refused unless a looser fit is allowed.
 - **Blends.** Some corners are refused, such as those where more than three rounded edges meet.
-- **Freeform surfaces.** No weights (NURBS) and no pinched sides.
-- **STEP.** Export only.
-- **Gradients.** First order only.
+- **Freeform surfaces.** Rational (NURBS) weights and pinched sides are not supported.
+- **Scope.** STEP files can be written but not read, and derivatives are first order.
 
-The [design notes](docs/architecture/new-core.md#not-covered-yet) have the full list.
+The [full list](docs/architecture/new-core.md#not-covered-yet) is in the method description.
 
-## Learn more
+## Reproducibility
 
-- [Guide](docs/guide.md): holes, measuring, fitting, meshes and precision
-- [How the kernel works](docs/architecture/new-core.md)
-- [Results](docs/results.md)
-- [Goals](KERNEL_GOAL.md) and [contributing](CONTRIBUTING.md)
+[Validation](validation/README.md) describes the comparison of 151 parts with Open CASCADE, which
+generates its own geometry. The public designs in Table 1 are not redistributed here for licensing
+reasons. [Contributing](CONTRIBUTING.md) explains how to run the test suite.
 
-| Folder | What is in it |
-| --- | --- |
-| `python/solidgrad` | The Python API |
-| `crates/solidgrad-kernel` | The geometry core, in Rust, with no dependencies |
-| `crates/solidgrad-core`, `crates/solidgrad-py` | Run Python programs on the core |
-| `tests`, `benchmarks`, `validation` | Tests, timings and checks against Open CASCADE |
+```
+python/solidgrad          Python API
+crates/solidgrad-kernel   geometry core (Rust, no dependencies)
+crates/solidgrad-core     evaluates Python programs on the core
+crates/solidgrad-py       Python bindings
+tests/                    regression tests
+benchmarks/               gradient audit and timings
+validation/               independent checks against Open CASCADE
+```
+
+## Citation
+
+There is no accompanying paper yet. If you use SolidGrad in your research, please cite the software:
+
+```bibtex
+@software{lassiter2026solidgrad,
+  author  = {Lassiter, Tristan},
+  title   = {{SolidGrad}: A Natively Differentiable {CAD} Kernel},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/lassiiter/solidgrad}
+}
+```
+
+## Acknowledgements
+
+SolidGrad began as a fork of [vcad](https://github.com/muni-works/vcad) by Municipal Robotics
+Corporation. Its geometry core has since been rewritten. [Open CASCADE](https://dev.opencascade.org/)
+is used as an independent reference, and is not part of the kernel.
+
+## References
+
+1. K. D. D. Willis et al. [Fusion 360 Gallery: A Dataset and Environment for Programmatic CAD Construction from Human Design Sequences](https://arxiv.org/abs/2010.02392). *ACM Transactions on Graphics*, 2021.
+2. X. Dong et al. [HistCAD: Constraint-Aware Parametric CAD Histories for Evaluating Editability](https://arxiv.org/abs/2602.19171). arXiv:2602.19171. Source of the Fusion 360 design histories used here.
+3. R. Wu, C. Xiao and C. Zheng. [DeepCAD: A Deep Generative Network for Computer-Aided Design Models](https://arxiv.org/abs/2105.09492). *ICCV*, 2021.
+4. R. Fan et al. [A parametric and feature-based CAD dataset to support human-computer interaction for advanced 3D shape learning](https://doi.org/10.3233/ICA-240744). *Integrated Computer-Aided Engineering*, 32(1):75–96, 2025.
+5. M. Banović et al. [Algorithmic differentiation of the Open CASCADE Technology CAD kernel and its coupling with an adjoint CFD solver](https://optimization-online.org/2017/03/5931/). *Optimization Methods and Software*, 33(4–6):813–828, 2018. Software: [adOCCT](https://github.com/dlr-sp/adOCCT).
 
 ## License
 
-Apache-2.0. SolidGrad began as a fork of [vcad](https://github.com/muni-works/vcad) by
-Municipal Robotics Corporation. Its geometry core has since been rewritten. See [NOTICE](NOTICE).
+Released under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.

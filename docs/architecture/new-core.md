@@ -1,16 +1,18 @@
-# How the kernel works
+# Method
 
 `crates/solidgrad-kernel` is SolidGrad's geometry core. It is written in Rust, has no
-dependencies, and builds every Python program. This page explains its design. For
-measurements see [Results](../results.md), and for everyday use the [guide](../guide.md).
+dependencies, and builds every Python program. This page describes its representation, how it takes
+decisions, and where its derivatives come from. See [Results](../results.md) for the evaluation and
+the [user guide](../guide.md) for the Python API.
 
-In short:
+## Principles
 
 - An edge is defined as the place where two surfaces meet. Shape and gradients both follow
   from that one definition.
 - Yes/no decisions, such as "do these touch?", use error bounds. Gradients never pass
   through them.
-- All surfaces go through the same code. There are no special cases for pairs of surfaces.
+- All surfaces go through the same method. Simple pairs, such as two planes, have a direct formula as a
+  shortcut.
 - What cannot be decided is refused, with a reason.
 
 [`solidgrad-core`](../../crates/solidgrad-core/src/evaluate.rs) evaluates Python programs on this

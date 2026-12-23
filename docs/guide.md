@@ -1,6 +1,6 @@
-# Guide
+# User guide
 
-Start with the [cup example](../README.md#example-a-cup). The examples below use this plate:
+Start with the [cup example](../README.md#quick-start). The examples below use this plate:
 
 ```python
 import torch

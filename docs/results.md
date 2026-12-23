@@ -1,93 +1,112 @@
 # Results
 
-Measured in December 2026. **Correct** means that the volume is within 0.1% of the true one, and
-nearly always within one part in a million. **Refused** means an error and no part.
+This page reports how SolidGrad compares with other geometry kernels on public CAD designs, on Open
+CASCADE's own tests, and on a fixed set of parts. All runs are from December 2026.
 
-The true volume is one that two of three exact kernels agree on (SolidGrad, Open CASCADE and
-NVIDIA's usd-brep). Where no two agree, a count along thousands of lines, made without any kernel,
-decides. The designs come from public data sets and are not included in this repository.
+## Protocol
 
-## Designs the kernel had not seen
+**Kernels.** SolidGrad at commit `5d7e9408` unless noted, Open CASCADE 8.0.1, NVIDIA usd-brep 2.0.0,
+and adOCCT `698dfb21` with CoDiPack 3.1.3. SolidGrad's [looser fit](guide.md#parts-with-rounded-dimensions)
+is allowed up to $5 \times 10^{-6}$ of the part's size.
 
-Commit `5d7e9408`, with the [looser fit](guide.md#parts-with-rounded-dimensions) allowed up to 5e-6.
+**Reference volume.** The value on which two of the three exact kernels agree to $10^{-6}$. For the
+sketch-and-extrude designs, a count along thousands of lines, made without any kernel, must confirm
+it. That count also decides where no two kernels agree, to about 0.1%. SolidGrad is itself one of the
+three kernels.
 
-| Designs | Correct |
-| --- | --- |
-| Fusion 360 | 999 of 1,000 |
-| Fusion 360, complex | 490 of 500 |
-| DeepCAD | 996 of 1,000 |
-| DeepCAD, complex | 967 of 1,000 |
-| WHUCAD, with fillets, chamfers and shells | 875 of 889 |
+**Outcomes.** *Correct* is a volume within 0.1% of the reference, and nearly always within $10^{-6}$. A part
+with the right volume but clearly the wrong surface area is not correct. *Refused* is an error and no part.
+*Not verifiable* means that there is no reference.
 
-- **Complex** means at least four profiles and an arc or a circle.
-- **None of these was found wrong.** The others were refused, ran out of time, or had no answer to
-  compare with. Ten of the complex DeepCAD designs could not be checked.
-- **WHUCAD:** 1,000 designs were run. The other 111 have no known answer.
-- **Faulty files:** some DeepCAD files store a half circle bending the wrong way, which puts a
-  hole outside the part. Refusing those is right, but they count as refusals here.
-- **One wrong part is known,** from another WHUCAD set. It is a hollowed part that comes out 1% too light.
+**Sampling.** Designs were drawn at random before the kernel ran on them. *Complex* means at least four
+profiles and an arc or a circle. The datasets are cited in the [README](../README.md#references). Their
+designs are not included here, for licensing reasons.
 
-**Without the looser fit** far more is refused. In an earlier sample of 1,000 complex DeepCAD designs,
-666 were built without it and 981 with it.
+## Unseen designs
 
-## Compared with Open CASCADE
+**Table 1.** Designs that no earlier test or fix had used.
 
-These designs were used to improve SolidGrad, so they favour it. SolidGrad is again commit
-`5d7e9408` with the looser fit. Open CASCADE is 8.0.1.
+| Dataset | Designs | Correct | Refused or timed out | Not verifiable |
+| --- | ---: | ---: | ---: | ---: |
+| Fusion 360 Gallery | 1,000 | 999 | 1 | 0 |
+| Fusion 360 Gallery, complex | 500 | 490 | 10 | 0 |
+| DeepCAD | 1,000 | 996 | 4 | 0 |
+| DeepCAD, complex | 1,000 | 967 | 23 | 10 |
+| WHUCAD, with fillets, chamfers and shells | 1,000 | 875 | 14 | 111 |
 
-| Correct | SolidGrad | Open CASCADE |
-| --- | --- | --- |
-| Fusion 360 | 998 of 1,000 | 1,000 of 1,000 |
-| Fusion 360, complex | 488 of 500 | 491 of 500 |
-| DeepCAD | 995 of 1,000 | 984 of 1,000 |
-| DeepCAD, complex | 985 of 1,000 | 928 of 1,000 |
-| WHUCAD | 880 of 881 | 874 of 881 |
+- **No verifiable result was wrong.** Five DeepCAD results were first scored as wrong. A finer line count
+  showed that they are right, and they are counted as correct.
+- **Faulty input.** Some DeepCAD files store a half circle bending the wrong way, which puts a hole
+  outside the part. Refusing those is right, but they count as refusals here.
+- **Known error.** In an earlier WHUCAD sample, one hollowed part comes out 1% too light. It has no
+  agreed reference, and was found by a separate count.
+- **Effect of the looser fit.** In an earlier sample of 1,000 complex DeepCAD designs, 666 were built
+  without it and 981 with it.
 
-A part with the right volume but clearly the wrong surface area is not counted as correct.
+## Comparison with Open CASCADE
 
-## Speed
+**Table 2.** Correct results on an earlier sample. SolidGrad was improved using these designs, so
+the comparison favors it.
 
-Median milliseconds to build and measure a design, on one processor core. This was measured
-at commit `67d70c28`, on designs that every kernel gets right.
+| Dataset | Designs | SolidGrad | Open CASCADE |
+| --- | ---: | ---: | ---: |
+| Fusion 360 Gallery | 1,000 | 998 | **1,000** |
+| Fusion 360 Gallery, complex | 500 | 488 | **491** |
+| DeepCAD | 1,000 | **995** | 984 |
+| DeepCAD, complex | 1,000 | **985** | 928 |
+| WHUCAD, verifiable designs | 881 | **880** | 874 |
 
-| | DeepCAD | DeepCAD, complex | Fusion 360 |
-| --- | --- | --- | --- |
-| SolidGrad | 2.5 | 16 | 3.8 |
-| SolidGrad with all gradients | 4.0 | 45 | not timed |
+## Running time
+
+**Table 3.** Median time in milliseconds to build and measure a design, on one processor core, at commit
+`67d70c28`. The sample has 100 DeepCAD, 60 complex DeepCAD and 100 Fusion designs that every kernel gets right.
+
+| Kernel | DeepCAD | DeepCAD, complex | Fusion 360 Gallery |
+| --- | ---: | ---: | ---: |
+| SolidGrad | **2.5** | **16** | **3.8** |
+| SolidGrad, with all gradients | 4.0 | 45 | not timed |
 | Open CASCADE | 8.3 | 47 | 7.9 |
 | NVIDIA usd-brep | 16 | 130 | 32 |
 
-SolidGrad was called from Rust and the others from Python, which favours SolidGrad. The slowest
-SolidGrad design took 0.8 seconds. Designs that need the looser fit are slower, up to 2.2 seconds.
+SolidGrad was called from Rust and the others from Python, which favors SolidGrad. Its slowest design
+in this sample took 0.8 s. Designs that need the looser fit are slower, up to 2.2 s.
 
-## Gradients
+## Derivatives
 
-- **Against adOCCT**, the version of Open CASCADE with automatic gradients. On 1,664 parts from Open
-  CASCADE's own tests, adOCCT gave wrong derivatives on 588 and refused 2. SolidGrad refused 436 and
-  got one shape wrong. SolidGrad has since been improved on the same parts: it now refuses 3, and
-  none is wrong. On some parts it withholds a derivative that may exist. On the parts that were timed,
-  it was typically 4 to 6 times as fast.
-- **Where faces line up.** On 80 real designs and 339 random parts, SolidGrad gave about 51,000
-  one-sided rates. None was wrong when compared with rebuilt parts, and 532 were withheld
-  that seem to exist.
+**Table 4.** Volume, area and centroid, with their derivatives, on 1,664 parts from Open CASCADE's own
+tests. References are finite differences of rebuilt parts. *Correct* is within $10^{-6}$ plus the
+uncertainty of the reference, and *close* within $10^{-3}$.
 
-## Everyday parts
+| | Correct | Close | Wrong derivative | Wrong value | Derivative missing | Refused |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| adOCCT, best set-up for each part | 1,009 | 62 | 588 | 1 | 1 | 2 |
+| SolidGrad, first run (`eefc655b`) | 1,028 | 3 | 0 | 1 | 195 | 436 |
+| SolidGrad, after fixing refusals | 1,421 | 15 | 0 | 0 | 224 | 3 |
 
-The [gate](../validation/README.md) builds 151 parts in SolidGrad and Open CASCADE and compares
-shape, volume, area, gradients and the STEP file.
+One further part has no reference. The last row is not held out, because these parts guided the fixes. A
+derivative is *missing* if it may exist but the kernel does not return it. On 150 of these parts that
+both handle, SolidGrad's first version was a median of 6 times as fast as adOCCT.
 
-| Result | Parts |
-| --- | --- |
+**Where faces line up.** On 80 public designs and 339 random parts, SolidGrad returned about 51,000
+one-sided rates. None was wrong when compared with rebuilt parts, and 532 were withheld that seem
+to exist.
+
+## Fixed set of parts
+
+**Table 5.** The [gate](../validation/README.md): 151 parts chosen for this project, compared with Open
+CASCADE in shape, volume, area, gradients and STEP output.
+
+| Outcome | Parts |
+| --- | ---: |
 | Correct | 137 |
-| Close: Open CASCADE's own fitted fillet differs by up to 1e-5 | 5 |
-| Open CASCADE has no comparable answer, so checked by rebuilding | 8 |
+| Close: Open CASCADE's fitted fillet differs by up to $10^{-5}$ | 5 |
+| No comparable Open CASCADE result, checked by rebuilding | 8 |
 | Refused | 1 |
 | Wrong | 0 |
 
-For three curved fillets there is a separate check that uses no CAD kernel. It agrees with
-SolidGrad.
+Three curved fillets are also checked by an integral that uses no CAD kernel, and it agrees with SolidGrad.
 
-## More detail
+## Full record
 
 The [full test log](https://github.com/lassiiter/solidgrad/blob/5d7e94088/docs/architecture/new-core.md)
 records every round, including the faults that were found and fixed. Studies of the kernel that this

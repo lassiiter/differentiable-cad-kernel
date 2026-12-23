@@ -43,22 +43,42 @@ designs are not included here, for licensing reasons.
 - **Effect of the looser fit.** In an earlier sample of 1,000 complex DeepCAD designs, 666 were built
   without it and 981 with it.
 
-## Comparison with Open CASCADE
+## Comparison with other kernels
 
-**Table 2.** Correct results on an earlier sample. SolidGrad was improved using these designs, so
-the comparison favors it.
+**Table 2.** A different sample from Table 1. These designs were new to SolidGrad when this was
+measured, at commit `67d70c28`. Designs without a verifiable answer are left out.
 
-| Dataset | Designs | SolidGrad | Open CASCADE |
-| --- | ---: | ---: | ---: |
-| Fusion 360 Gallery | 1,000 | 998 | **1,000** |
-| Fusion 360 Gallery, complex | 500 | 488 | **491** |
-| DeepCAD | 1,000 | **995** | 984 |
-| DeepCAD, complex | 1,000 | **985** | 928 |
-| WHUCAD, verifiable designs | 881 | **880** | 874 |
+| Correct results | Designs | SolidGrad, default | SolidGrad, looser fit | Open CASCADE 8.0.1 | NVIDIA [usd-brep](https://github.com/NVIDIA-Omniverse/usd-brep) 2.0.0 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fusion 360 Gallery | 1,000 | 947 | 979 | **1,000** | 952 |
+| Fusion 360 Gallery, complex | 500 | 418 | 452 | **491** | 419 |
+| DeepCAD | 999 | 915 | **995** | 984 | 950 |
+| DeepCAD, complex | 1,000 | 664 | **975** | 928 | 794 |
+| WHUCAD, with fillets, chamfers and shells | 865 | 811 | 813 | **862** | 423 of 437 |
+| **Wrong without an error, all datasets** | | **4** | **4** | 70 | 14 |
+
+- **Wrong without an error.** For Open CASCADE these are 26 wrong volumes and 44 right volumes with too much
+  surface, all on sketch-and-extrude designs. SolidGrad's four are on WHUCAD, and give the
+  right result at commit `5d7e9408`.
+- **Other failures** are refusals, timeouts, crashes, or results that the kernel's own check marks as invalid.
+- **NVIDIA usd-brep** was run on the first 500 WHUCAD designs only, of which 437 are verifiable.
+- **Manifold**, which works with triangles instead of exact surfaces, was also run on the sketch-and-extrude
+  designs. It gets 3,492 of 3,499 within 0.1%, and 7 wrong without an error.
+
+**Table 3.** The same samples at commit `5d7e9408`, with the looser fit. SolidGrad was improved using these
+designs in between, so this comparison favors it.
+
+| Correct results | Designs | SolidGrad | Open CASCADE | NVIDIA usd-brep |
+| --- | ---: | ---: | ---: | ---: |
+| Fusion 360 Gallery | 1,000 | 998 | **1,000** | 952 |
+| Fusion 360 Gallery, complex | 500 | 488 | **491** | 419 |
+| DeepCAD | 999 | **995** | 984 | 950 |
+| DeepCAD, complex | 1,000 | **985** | 928 | 794 |
+| WHUCAD | 881 | **880** | 874 | 430 of 446 |
 
 ## Running time
 
-**Table 3.** Median time in milliseconds to build and measure a design, on one processor core, at commit
+**Table 4.** Median time in milliseconds to build and measure a design, on one processor core, at commit
 `67d70c28`. The sample has 100 DeepCAD, 60 complex DeepCAD and 100 Fusion designs that every kernel gets right.
 
 | Kernel | DeepCAD | DeepCAD, complex | Fusion 360 Gallery |
@@ -73,7 +93,7 @@ in this sample took 0.8 s. Designs that need the looser fit are slower, up to 2.
 
 ## Derivatives
 
-**Table 4.** Volume, area and centroid, with their derivatives, on 1,664 parts from Open CASCADE's own
+**Table 5.** Volume, area and centroid, with their derivatives, on 1,664 parts from Open CASCADE's own
 tests. References are finite differences of rebuilt parts. *Correct* is within $10^{-6}$ plus the
 uncertainty of the reference, and *close* within $10^{-3}$.
 
@@ -93,7 +113,7 @@ to exist.
 
 ## Fixed set of parts
 
-**Table 5.** The [gate](../validation/README.md): 164 parts chosen for this project, compared with Open
+**Table 6.** The [gate](../validation/README.md): 164 parts chosen for this project, compared with Open
 CASCADE in shape, volume, area, gradients and STEP output.
 
 | Outcome | Parts |

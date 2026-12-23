@@ -43,6 +43,8 @@ const PARTS: &[(&str, &[f64])] = &[
     ("rounded_brick", &[30.0, 2.0]),
     ("bevelled_brick", &[30.0, 2.0]),
     ("rounded_wedge", &[20.0, 5.0, 1.0]),
+    ("leaning_rounded_top", &[4.0, 6.0, 1.0]),
+    ("leaning_beveled_top", &[4.0, 6.0, 2.0]),
     ("mitred_brick", &[30.0, 2.0]),
     ("drilled_rounded_brick", &[30.0, 4.0, 1.5]),
     ("rounded_slanted_rim", &[30.0, 4.0, 1.0]),

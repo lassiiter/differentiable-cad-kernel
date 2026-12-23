@@ -501,11 +501,11 @@ up to 5e-6 allowed. "Before" is `main` without the changes above.
 | --- | --- | --- |
 | Fusion 360 | 979 of 1,000 | 998 of 1,000 |
 | Fusion 360, complex | 452 of 500 | 488 of 500 |
-| WHUCAD | 825 of 1,000 | 878 of 1,000 |
+| WHUCAD | 825 of 1,000 | 882 of 1,000 |
 | DeepCAD, random | 995 of 1,000 | 995 of 1,000 |
 | DeepCAD, complex | 975 of 1,000 | 984 of 1,000 |
 
-None that built before is lost. Of the 4,343 that build, 4,339 have the earlier volume or match
+None that built before is lost. Of the 4,347 that build, 4,343 have the earlier volume or match
 Open CASCADE or NVIDIA's kernel to 1e-6. The other four:
 
 - Fusion 01009814 is 3.4e-6 from Open CASCADE, within the doubt of a check with rays.
@@ -513,6 +513,13 @@ Open CASCADE or NVIDIA's kernel to 1e-6. The other four:
 - WHUCAD 100000499 is 7e-5 from Open CASCADE, whose solid is marked invalid. With only half of
   its symmetric edges rounded, both kernels agree to 1e-9 of the volume.
 - DeepCAD 0075/00758925 has only a mesh to compare with, which is 2.6e-5 away.
+
+**Blends of different width at a corner.** Two blended edges that meet at a corner can reach the
+edge they leave at different heights. The longer one now goes on across the face beside it
+until it meets the shorter one. Four WHUCAD designs need this, and all match Open CASCADE and
+NVIDIA's kernel. `blends_of_different_width_meet_at_a_corner` checks it against the overlap of
+two solids with one blend each. On a side 14 high that leans
+by 1e-3 or less, so that the heights are nearly the same, the result is right or refused.
 
 **Not covered:** part of a turn of an arc that ends on its axis, and a cut exactly along the
 axis of a surface with poles. Both are refused.
@@ -524,7 +531,8 @@ The tests are `arcs_that_pass_their_axis_turn_right`, `arcs_that_end_on_their_ax
 `a_rod_can_touch_a_slightly_larger_one_inside`, `thin_crescents_are_faces`,
 `a_very_slight_slope_can_be_cut`, `a_tip_can_stand_on_a_face`,
 `a_disc_can_touch_the_start_of_a_rounded_rim`,
-`an_edge_rounds_beside_a_pocket_that_touches_the_floor`, `a_face_can_touch_along_a_small_circle` and the
+`an_edge_rounds_beside_a_pocket_that_touches_the_floor`,
+`blends_of_different_width_meet_at_a_corner`, `a_face_can_touch_along_a_small_circle` and the
 pointed balls in `tests/mesh.rs`.
 
 ## Results: retiring the old core

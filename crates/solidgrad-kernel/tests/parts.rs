@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{build, slot, wavy};
+use common::{build, leaning, rim_of_leaning, slot, wavy};
 use solidgrad_kernel::*;
 use std::f64::consts::PI;
 
@@ -129,7 +129,7 @@ fn matches_slope(got: f64, fd: f64, value: f64, h: f64, what: &str) {
 /// differences of fresh rebuilds.
 #[test]
 fn gradients_match_rebuilds() {
-    let cases: [(&str, &[f64]); 20] = [
+    let cases: [(&str, &[f64]); 23] = [
         ("slanted_hole", &[40.0, 30.0, 8.0, 3.0, 25.0, 20.0, 15.0]),
         ("tee", &[8.0, 40.0, 5.0, 25.0, 20.0, 0.0]),
         ("tee", &[8.0, 60.0, 5.0, 35.0, 25.0, 45.0]),
@@ -145,6 +145,9 @@ fn gradients_match_rebuilds() {
         ("two_crossing_holes", &[3.5, 20.0]),
         ("drilled_rounded_brick", &[30.0, 4.0, 1.5]),
         ("rounded_wedge", &[20.0, 5.0, 1.0]),
+        ("leaning_rounded_top", &[4.0, 6.0, 2.0]),
+        ("leaning_rounded_top", &[-5.0, 3.0, 1.5]),
+        ("leaning_beveled_top", &[4.0, -6.0, 2.0]),
         ("mitred_brick", &[30.0, 2.0]),
         ("rounded_slanted_rim", &[30.0, 4.0, 1.0]),
         ("rounded_tee", &[8.0, 1.0]),
@@ -2031,5 +2034,38 @@ fn an_edge_rounds_beside_a_pocket_that_touches_the_floor() {
             );
         }
         close(rounded(&part), before - removed, 1e-12, "rounded");
+    }
+}
+
+/// Two blends that reach the edge they leave at different heights. The part is where the
+/// solids with only one of them each overlap, and as a hollow it leaves the rest of a block.
+#[test]
+fn blends_of_different_width_meet_at_a_corner() {
+    for lean in [
+        [4.0, 6.0],
+        [-5.0, 3.0],
+        [-7.0, -8.0],
+        [0.5, 0.0],
+        [9.0, -0.2],
+    ] {
+        for shape in [Shape::Round(v3(1.7)), Shape::Flat(v3(1.7))] {
+            let what = format!("lean {lean:?} {}", matches!(shape, Shape::Round(_)));
+            let bar = leaning(&v3(lean[0]), &v3(lean[1])).unwrap();
+            let some = |s: &Solid, which: &[usize]| {
+                let edges = rim_of_leaning(s, lean, which).unwrap();
+                s.blended("top", &edges, &shape).unwrap()
+            };
+            let volume = |s: &Solid| s.measure().unwrap().volume.value;
+            let sides = some(&bar, &[0, 1]);
+            let ends = some(&bar, &[2, 3]);
+            let both = volume(&boolean(&sides, &ends, Op::Intersection).unwrap());
+            close(volume(&some(&bar, &[0, 1, 2, 3])), both, 1e-11, &what);
+            let whole = block("block", [v3(60.0), v3(40.0), v3(30.0)]).unwrap();
+            let shift = [v3(-20.0), v3(-10.0), v3(-10.0)];
+            let whole = whole.moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+            let hollow = boolean(&whole, &bar, Op::Difference).unwrap();
+            let left = volume(&some(&hollow, &[0, 1, 2, 3]));
+            close(left, 72000.0 - both, 1e-11, &what);
+        }
     }
 }

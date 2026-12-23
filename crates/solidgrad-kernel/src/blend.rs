@@ -737,6 +737,16 @@ impl<'a> Rail<'a> {
         counts: impl Fn(&P) -> Result<bool>,
     ) -> Result<Option<f64>> {
         let target = &self.solid.surfaces[target].shape;
+        self.meets(side, start, target, counts)
+    }
+
+    fn meets(
+        &self,
+        side: usize,
+        start: f64,
+        target: &Surface,
+        counts: impl Fn(&P) -> Result<bool>,
+    ) -> Result<Option<f64>> {
         let gap = |s: f64| -> Result<f64> { Ok(target.project(&self.contact(side, s)?).distance) };
         let r = self.shape.size();
         let size = self.solid.bounds.diagonal();
@@ -1536,6 +1546,10 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
     let size = solid.bounds.diagonal();
     let mut tips: HashMap<Tip, usize> = HashMap::new();
     let mut cut: HashMap<(usize, usize), usize> = HashMap::new();
+    // Where two blends stop at different places of an edge that stays, by the old
+    // vertex: first the one that stops nearer to it.
+    let mut uneven: HashMap<usize, [Tip; 2]> = HashMap::new();
+    let fences: Vec<[usize; 2]> = made.iter().map(|m| [m.0[1], m.0[2]]).collect();
     let mut cross_plane: HashMap<usize, usize> = HashMap::new();
     let point = |out: &mut Solid, on: Vec<usize>, near: P| -> Result<usize> {
         let s = [0, 1, 2].map(|k| &out.surfaces[on[k]].shape);
@@ -1547,7 +1561,8 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
         Ok(out.vertices.len() - 1)
     };
     for (v, around) in corners.iter().enumerate() {
-        let fence = |t: &Tip| made[t.0].0[1 + t.1];
+        let fence = |t: &Tip| fences[t.0][t.1];
+        let mut first: Option<Tip> = None;
         for c in around {
             let (a, b) = (tip(&c.came, true), tip(&c.goes, false));
             let (t, g) = match (a, b) {
@@ -1589,10 +1604,18 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
             if let Some(&twin) = cut.get(&(g.edge, end)) {
                 let apart = dist(&out.vertices[twin].p, &out.vertices[id].p);
                 if apart > 1e-8 * size {
-                    return refuse(
-                        "blends of different width meet at a corner",
-                        solid.vertices[v].p,
-                    );
+                    let at = solid.vertices[v].p;
+                    let Some(other) = first.filter(|_| around.len() == 3 && !smooth[v]) else {
+                        return refuse("blends of different width meet at a corner", at);
+                    };
+                    let far = |v: usize| dist(&out.vertices[v].p, &at);
+                    if far(id) > far(twin) {
+                        cut.insert((g.edge, end), id);
+                        uneven.insert(v, [other, t]);
+                    } else {
+                        uneven.insert(v, [t, other]);
+                    }
+                    continue;
                 }
                 let extra = out.vertices.pop().unwrap().on;
                 for s in extra {
@@ -1603,7 +1626,36 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                 tips.insert(t, twin);
             } else {
                 cut.insert((g.edge, end), id);
+                first = Some(t);
             }
+        }
+        if let Some([short, long]) = uneven.get(&v) {
+            // The nearer one runs into the other before it gets to the edge.
+            let corner = solid.vertices[v].p;
+            let old = out.vertices[tips[short]].p;
+            let rail = &rails[short.0];
+            let blend = made[long.0].0[0];
+            let further = |p: &P| Ok(dist(p, &corner) > dist(&old, &corner));
+            let shape = &out.surfaces[blend].shape;
+            let Some(s) = rail.meets(short.1, lengths[short], shape, further)? else {
+                return refuse("blends of different width meet at a corner", corner);
+            };
+            lengths.insert(*short, s);
+            let [a, b] = [0, 1].map(|end| lengths[&(short.0, short.1, end)]);
+            let near = rail.contact(short.1, s)?;
+            if b - a < 1e-7 * rail.path.length() {
+                return refuse(
+                    "the blends at both ends of an edge run into each other",
+                    near,
+                );
+            }
+            let on = vec![rail.walls[short.1], fence(short), blend, made[short.0].0[0]];
+            let id = point(&mut out, on, near)?;
+            out.vertices[tips[short]] = out.vertices.pop().unwrap();
+            made[long.0]
+                .2
+                .include(&out.vertices[tips[short]].p, 1e-6 * size);
+            debug_assert_eq!(id, out.vertices.len());
         }
         if smooth[v] {
             let c = around
@@ -1720,6 +1772,8 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
 
     // What closes each blend at its ends, by vertex.
     let mut caps: HashMap<(usize, usize), Cap> = HashMap::new();
+    // The edge a blend has with the face beside it, before it meets a narrower blend.
+    let mut notches: HashMap<(usize, usize), Cap> = HashMap::new();
     let mut run_outs = Vec::new();
     let mut inserts: HashMap<(usize, usize, usize), Vec<Coedge>> = HashMap::new();
     let mut extra_faces: Vec<Face> = Vec::new();
@@ -1820,7 +1874,8 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
             2 => {
                 let [(i, a), (j, b)] = [here[0], here[1]];
                 let pair = [made[i].0[0], made[j].0[0]];
-                let ends = between(0);
+                let short = uneven.get(&v).map(|u| u[0]);
+                let ends = between(short.map_or(0, |t| (t.0 != i) as usize));
                 let cap = if let Some(&across) = cross_plane.get(&v) {
                     let on = [pair[0], across];
                     let c = arc(&out, 0, on)?;
@@ -1834,6 +1889,22 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
                 };
                 caps.insert((i, a), cap);
                 caps.insert((j, b), cap);
+                if let Some([short, long]) = uneven.get(&v) {
+                    let on = [made[long.0].0[0], rails[short.0].walls[short.1]];
+                    let ends = [long, short].map(|t| tips[t]);
+                    let (on, c, range) = joint(&out, on, ends, &made[long.0].2, size)?;
+                    let notch = push(&mut out, on, on, c, ends);
+                    out.edges[notch.edge].range = range;
+                    notches.insert((long.0, long.2), notch);
+                    for c in around {
+                        let from = match (tip(&c.came, true), tip(&c.goes, false)) {
+                            (Some(t), None) if t == *short => notch.to,
+                            (None, Some(t)) if t == *short => notch.from,
+                            _ => continue,
+                        };
+                        inserts.insert((c.face, c.ring, c.index), vec![notch.walk(from)]);
+                    }
+                }
             }
             _ => {
                 let round = match shape {
@@ -2109,12 +2180,16 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
             vec![vec![go(1, true)], vec![go(0, false)]]
         } else {
             let (low, high) = (caps[&(i, 0)], caps[&(i, 1)]);
-            vec![vec![
-                go(1, true),
-                high.walk(tips[&(i, 1, 1)]),
-                go(0, false),
-                low.walk(tips[&(i, 0, 0)]),
-            ]]
+            let across = |cap: Cap, end: usize, from: usize| match notches.get(&(i, end)) {
+                None => vec![cap.walk(from)],
+                Some(n) if n.from == from => vec![n.walk(from), cap.walk(n.to)],
+                Some(n) => vec![cap.walk(from), n.walk(n.to)],
+            };
+            let mut walk = vec![go(1, true)];
+            walk.extend(across(high, 1, tips[&(i, 1, 1)]));
+            walk.push(go(0, false));
+            walk.extend(across(low, 0, tips[&(i, 0, 0)]));
+            vec![walk]
         };
         let new = Face {
             sense: *sense,
@@ -2162,16 +2237,23 @@ fn joint(
         let range = (0.0, line.length());
         return Ok((on, line, range));
     }
-    let mut near = Bounds::empty();
-    near.include(&p, 0.6 * len);
-    near.include(&q, 0.6 * len);
-    let near = near.overlap(room, 0.2 * len).unwrap_or(near);
     let middle = scale(&add(&p, &q), &0.5);
     let matters = |c: &P, r: f64| {
         let within = dist(c, &middle) < 0.75 * len + r;
         Ok(if within { Near::More } else { Near::Nothing })
     };
-    let (curves, _) = intersect_where(a, b, &near, size, CURVE_TOL * size, matters)?;
+    let search = |pad: f64| {
+        let mut near = Bounds::empty();
+        near.include(&p, pad * len);
+        near.include(&q, pad * len);
+        let near = near.overlap(room, 0.2 * len).unwrap_or(near);
+        intersect_where(a, b, &near, size, CURVE_TOL * size, matters)
+    };
+    // The surfaces may touch at a place beside the curve that is asked for.
+    let (curves, _) = match search(0.6) {
+        Err(Error::Tangent { .. }) => search(0.3)?,
+        found => found?,
+    };
     for curve in curves {
         let place = |x: &P| curve.nearest(a, b, x, 1e-7 * size);
         let (Some((s, _)), Some((t, _))) = (place(&p)?, place(&q)?) else {

@@ -435,6 +435,18 @@ fn finished(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
             )?;
             all(wedge, Shape::Round(p(2)))
         }
+        // how far each side leans, size. The four edges around the top are blended, and
+        // at every corner the two blends reach the edge below at different heights.
+        "leaning_rounded_top" | "leaning_beveled_top" => {
+            let size = p(2);
+            let shape = match name {
+                "leaning_rounded_top" => Shape::Round(size),
+                _ => Shape::Flat(size),
+            };
+            let s = leaning(&p(0), &p(1))?;
+            let edges = rim_of_leaning(&s, [p(0).v, p(1).v], &[0, 1, 2, 3])?;
+            s.blended("top", &edges, &shape)
+        }
         // width, radius
         "mitred_brick" => {
             let s = brick()?;
@@ -645,4 +657,30 @@ fn touching(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
         }
         _ => Err(Error::InvalidInput("unknown part")),
     }
+}
+
+/// A bar 14 high and 10 long whose two sides lean by these amounts.
+pub fn leaning(left: &Var, right: &Var) -> Result<Solid> {
+    let c = |x: f64| Var::from(x);
+    let corners = [
+        [c(0.0), c(0.0)],
+        [c(20.0), c(0.0)],
+        [c(20.0) + right.clone(), c(14.0)],
+        [left.clone(), c(14.0)],
+    ];
+    let up = [0.0, 0.0, 10.0].map(Var::from);
+    extrude("bar", &Frame::ground(), &[polygon(&corners)], &up)
+}
+
+/// Edges around its top: those of the two sides, then those of the two ends.
+pub fn rim_of_leaning(s: &Solid, lean: [f64; 2], which: &[usize]) -> Result<Vec<usize>> {
+    let [left, right] = [lean[0], 20.0 + lean[1]];
+    let middle = 0.5 * (left + right);
+    let at = [
+        [left, 14.0, 5.0],
+        [right, 14.0, 5.0],
+        [middle, 14.0, 0.0],
+        [middle, 14.0, 10.0],
+    ];
+    which.iter().map(|k| s.edge_near(&at[*k])).collect()
 }

@@ -50,6 +50,8 @@ const PARTS: &[(&str, &[f64])] = &[
     ("rounded_wavy_rim", &[12.0, 3.0, 4.0, 1.0]),
     ("open_box", &[30.0, 1.5]),
     ("rounded_tray", &[30.0, 4.0, 1.0]),
+    ("rounded_torus_end", &[20.0, 5.0, 270.0, 1.0]),
+    ("hollow_torus_part", &[20.0, 5.0, 200.0, 1.0]),
 ];
 
 /// `PARTS`, or those with `ONLY` in their name.
@@ -143,6 +145,19 @@ fn meshes_are_closed_and_converge() {
         let (a, b) = (off(48), off(96));
         assert!(b < 0.4 * a + 1e-12, "{name}: {a} then {b}");
     });
+}
+
+/// The ball's coordinates turn when its edge is rounded. The mesh once kept
+/// the part of the ball that they covered before.
+#[test]
+fn rounded_cut_balls_are_meshed_whole() {
+    for values in [[10.0, 5.0, 1.0, 1.53, 1.0], [14.16, -9.85, 0.4, 0.31, 2.0]] {
+        let solid = build("rounded_cut_ball", &Var::parameters(&values)).unwrap();
+        let mesh = solid.mesh(96).unwrap();
+        check_shape("rounded_cut_ball", &mesh);
+        let error = volume(&mesh) / solid.measure().unwrap().volume.value - 1.0;
+        assert!(error.abs() < 1e-2, "{values:?}: volume off by {error}");
+    }
 }
 
 #[test]

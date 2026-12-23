@@ -195,6 +195,37 @@ takes a shorter step.
 - Warnings before a topology change. The trace already measures how close two
   surfaces are to tangency, which is one of the needed signals.
 
+## Results: faces that kept old coordinates
+
+Rounding the flat end of a partial torus gave a wrong shape without an error. Open CASCADE's
+test `blend/simple/J3` showed it: the volume was off by 0.3%.
+
+Rings and balls turn their coordinates away from the part's edges (`clear_poles`). A blend or an
+offset did this after its faces had worked out which part of the surface they cover, and that
+answer was kept. Now `clear_poles` works it out again for each face whose surface it turned.
+
+- **What was affected.** Blends and shells whose part has a face on a torus or a ball. Against
+  closed forms and an independent integral, on random parts:
+
+| Parts | Wrong before | Wrong now | Refused now |
+| --- | --- | --- | --- |
+| Rounded torus ends, 60 | 58 | 0 | 1 |
+| Shelled torus parts, 60 | 3 | 0 | 1 |
+| Balls cut flat, then rounded, 80 | 1 | 0 | 0 |
+| Balls cut flat, then shelled, 80 | 1 | 0 | 0 |
+| Balls cut flat, then bevelled, 80 | 0 | 0 | 0 |
+
+- **A check for this kind of fault.** The outward area vectors of a closed solid add up to
+  zero. `measure` now refuses a solid whose faces leave a gap. This check alone catches all 58
+  torus ends. It cannot see a face that is wrong by a whole ball or ring, which leaves no gap.
+- **What did not change.** The other 1,663 of Open CASCADE's tests, the 151 gate parts and 400
+  changed tests give the same numbers to the last bit, or the same refusal. The gate's counts
+  are unchanged, and none is wrong.
+
+The tests are `rounded_torus_ends_match_an_independent_integral`,
+`hollow_torus_parts_match_their_closed_forms`, `finished_cut_balls_do_not_depend_on_their_tilt`
+and `rounded_cut_balls_are_meshed_whole`.
+
 ## Results: retiring the old core
 
 The 17 old Rust packages are gone. Python runs on `solidgrad-kernel` alone, through

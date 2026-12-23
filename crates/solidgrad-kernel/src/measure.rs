@@ -4,7 +4,7 @@
 //! gathers one adjoint per surface parameter and applies the construction
 //! derivatives once at the end.
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::scalar::Var;
 use crate::solid::Solid;
 use crate::surface::{u_rate, Motion, Surface};
@@ -15,6 +15,9 @@ use std::f64::consts::TAU;
 const OUTPUTS: usize = 11;
 const PAIRS: [[usize; 2]; 6] = [[0, 0], [1, 1], [2, 2], [0, 1], [0, 2], [1, 2]];
 type Row = [f64; OUTPUTS];
+/// The largest gap between faces, as a share of their area, that can come from
+/// rounding and integration.
+const OPEN: f64 = 1e-7;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Quantity {
@@ -120,6 +123,8 @@ struct Sums {
     /// lose no digits when the solid is far from the origin.
     center: P,
     value: [Total; OUTPUTS],
+    /// The sum of the outward area vectors, which is zero for closed faces.
+    open: [Total; 3],
     /// Per surface, per surface parameter.
     adjoint: Vec<Vec<Row>>,
 }
@@ -138,6 +143,7 @@ impl Sums {
         self.value[0].add(dot(&x, &flux) / 3.0);
         self.value[1].add(weight * size);
         for (i, f) in flux.iter().enumerate() {
+            self.open[i].add(*f);
             self.value[2 + i].add(0.5 * x[i] * x[i] * f);
         }
         for (k, [i, j]) in PAIRS.into_iter().enumerate() {
@@ -166,6 +172,7 @@ impl Solid {
         let mut sums = Sums {
             center: self.bounds.center(),
             value: [Total::default(); OUTPUTS],
+            open: [Total::default(); 3],
             adjoint: self
                 .surfaces
                 .iter()
@@ -247,6 +254,12 @@ impl Solid {
                     }
                 }
             }
+        }
+        // A face that is covered in the wrong places leaves a gap.
+        let open = norm(&sums.open.map(|t| t.sum + t.lost));
+        let area = sums.value[1].sum;
+        if open > OPEN * area {
+            return Err(Error::Inconsistent("the faces of a solid leave a gap"));
         }
         Ok(self.finish(sums))
     }

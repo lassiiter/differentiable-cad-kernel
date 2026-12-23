@@ -458,6 +458,55 @@ fn finished(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
             let top = s.face_near(&[9.0, 9.0, 12.0], None)?;
             s.shelled("hollow", &p(2), &[top])
         }
+        // ring and tube radius, angle, fillet radius
+        "rounded_torus_end" | "rounded_torus_ends" => {
+            let s = torus_part(p)?;
+            let rim = |a: f64| {
+                let inner = p(0).v - p(1).v;
+                s.edge_near(&[inner * a.cos(), inner * a.sin(), 0.0])
+            };
+            let mut edges = vec![rim(degrees(&p(2)).v)?];
+            if name == "rounded_torus_ends" {
+                edges.push(rim(0.0)?);
+            }
+            s.blended("round", &edges, &Shape::Round(p(3)))
+        }
+        // ring and tube radius, angle, wall
+        "hollow_torus_part" | "torus_pipe" => {
+            let s = torus_part(p)?;
+            let flat = |i: &usize| s.surfaces[s.faces[*i].surface].shape.kind == Kind::Plane;
+            let mut open: Vec<usize> = (0..s.faces.len()).filter(flat).collect();
+            open.retain(|_| name == "torus_pipe");
+            s.shelled("hollow", &p(3), &open)
+        }
+        // ball radius, height of the flat, fillet radius or wall, tilt, spin
+        "rounded_cut_ball" | "hollow_cut_ball" => {
+            let tool = block("tool", fixed([60.0; 3]))?;
+            let tool = shifted(tool, [c(-30.0), c(-30.0), p(1)]);
+            let tool = tool.moved(Y, p(3), fixed([0.0; 3]));
+            let tool = tool.moved([0.0, 0.0, 1.0], p(4), fixed([0.0; 3]));
+            let s = boolean(&sphere("ball", p(0))?, &tool, Op::Difference)?;
+            match name {
+                "hollow_cut_ball" => s.shelled("hollow", &p(2), &[]),
+                _ => s.blended("round", &s.sharp_edges()?, &Shape::Round(p(2))),
+            }
+        }
         _ => Err(Error::InvalidInput("unknown part")),
     }
+}
+
+/// Part of a torus around the z axis, from the x axis on.
+fn torus_part(p: &dyn Fn(usize) -> Var) -> Result<Solid> {
+    let zero = || Var::from(0.0);
+    let axis = |k: usize| fixed(std::array::from_fn(|i| (i == k) as u8 as f64));
+    let frame = Frame {
+        origin: axis(3),
+        x: axis(0),
+        y: axis(2),
+    };
+    let ring = [Side {
+        start: [p(0) + p(1), zero()],
+        arc: Some(([p(0), zero()], true)),
+    }];
+    revolve("arch", &frame, &ring, &axis(3), &axis(2), &degrees(&p(2)))
 }

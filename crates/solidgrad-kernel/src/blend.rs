@@ -16,7 +16,7 @@ use crate::scalar::{Real, Var};
 use crate::sketch::direction;
 use crate::solid::{Coedge, Edge, Face, Solid, SurfaceRecord, Vertex};
 use crate::spline::Grid;
-use crate::surface::{Kind, Surface, IDENTITY};
+use crate::surface::{u_rate, Kind, Surface, IDENTITY};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P, V3};
 use std::collections::HashMap;
 use std::f64::consts::TAU;
@@ -1859,20 +1859,30 @@ impl Solid {
             return Ok(f.base);
         }
         let outline = self.outline_of(f)?;
+        if let Some(base) = outline.base_by_wraps()? {
+            return Ok(base);
+        }
+        // Look along the line of `u` that the face's edges cross most squarely.
+        // An edge that runs along such a line cannot tell its two sides.
+        let mut best = (0.0, 0.0);
         for c in f.loops.iter().flatten() {
             let e = &self.edges[c.edge];
             for k in [0.31, 0.57, 0.83] {
-                let t = e.range.0 + k * (e.range.1 - e.range.0);
-                let u = s.project(&self.sample(e, t)?.p).u;
-                let rungs = self.rungs(s, &outline, u)?;
-                if let Some(first) = rungs.first() {
-                    let covered = first.up < 0.0;
-                    let level = outline.base_at(false, u);
-                    return Ok(covered as u8 as f64 - level > 0.5);
+                let x = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
+                let q = s.project(&x.p);
+                let (su, sv) = s.tangents(q.u, q.v);
+                let square = (u_rate(&su, &sv, &x.tangent) * norm(&su)).abs();
+                if square > best.0 {
+                    best = (square, q.u);
                 }
             }
         }
-        Ok(f.base)
+        let rungs = self.rungs(s, &outline, best.1)?;
+        let Some(first) = rungs.first().filter(|_| best.0 > 1e-6) else {
+            return Err(Error::Inconsistent("a face has no edge across it"));
+        };
+        let covered = (first.up < 0.0) as u8 as f64;
+        Ok(covered - outline.base_at(false, best.1) > 0.5)
     }
 
     /// Blend these edges, given by index. Edges that continue them smoothly are

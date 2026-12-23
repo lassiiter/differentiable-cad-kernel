@@ -893,3 +893,188 @@ fn blends_that_do_not_fit_are_refused() {
         assert!(tray(t).is_err(), "wall {t}");
     }
 }
+
+/// Volume that a fillet of radius `r` takes off a flat end of a torus.
+///
+/// The ball's centre is `r` from the flat and from the tube, so it is known for
+/// every place around the tube, and with it the three surfaces that enclose the
+/// lost piece: flat, tube and fillet.
+fn lost_at_torus_end(ring: f64, tube: f64, r: f64) -> f64 {
+    let point = |face: usize, f: f64, w: f64| -> [f64; 3] {
+        let far = ring + (tube - r) * f.cos();
+        let (x, z) = ((far * far - r * r).sqrt(), (tube - r) * f.sin());
+        let turn = (r / far).asin();
+        match face {
+            0 => {
+                let rim = [ring + tube * f.cos(), tube * f.sin()];
+                [x + w * (rim[0] - x), 0.0, z + w * (rim[1] - z)]
+            }
+            1 => {
+                let far = ring + tube * f.cos();
+                let (s, c) = (w * turn).sin_cos();
+                [far * c, far * s, tube * f.sin()]
+            }
+            _ => {
+                let n = [f.cos() * turn.cos(), f.cos() * turn.sin(), f.sin()];
+                // The other end of the arc points along -y.
+                let whole = (-n[1]).acos();
+                let a = ((1.0 - w) * whole).sin() / whole.sin();
+                let b = (w * whole).sin() / whole.sin();
+                [x + r * b * n[0], r + r * (b * n[1] - a), z + r * b * n[2]]
+            }
+        }
+    };
+    let slope = |g: &dyn Fn(f64) -> [f64; 3]| -> [f64; 3] {
+        let h = 1e-3;
+        let [a, b, c, d] = [-2.0, -1.0, 1.0, 2.0].map(|k| g(k * h));
+        std::array::from_fn(|i| (a[i] - 8.0 * b[i] + 8.0 * c[i] - d[i]) / (12.0 * h))
+    };
+    let (around, across) = (200, 60);
+    let mut sum = 0.0;
+    for (face, sign) in [1.0, 1.0, -1.0].into_iter().enumerate() {
+        for i in 0..around {
+            let f = 2.0 * PI * i as f64 / around as f64;
+            for j in 0..=across {
+                let w = j as f64 / across as f64;
+                let share = match j {
+                    _ if j == 0 || j == across => 1.0,
+                    _ if j % 2 == 1 => 4.0,
+                    _ => 2.0,
+                };
+                let mut p = point(face, f, w);
+                p[0] -= ring;
+                let a = slope(&|t| point(face, f + t, w));
+                let b = slope(&|t| point(face, f, w + t));
+                let flux = p[0] * (a[1] * b[2] - a[2] * b[1])
+                    + p[1] * (a[2] * b[0] - a[0] * b[2])
+                    + p[2] * (a[0] * b[1] - a[1] * b[0]);
+                sum += sign * share * flux;
+            }
+        }
+    }
+    (sum * 2.0 * PI / (9 * around * across) as f64).abs()
+}
+
+/// Rounding or hollowing a part moves its edges, and the coordinates of rings
+/// and balls then turn away from them. Faces must be understood in the new ones.
+#[test]
+fn rounded_torus_ends_match_an_independent_integral() {
+    // The part of Open CASCADE's own test `blend/simple/J3`.
+    close(lost_at_torus_end(200.0, 50.0, 10.0), 6397.2728, 1e-7, "J3");
+    let mut draw = Draw(11);
+    let mut parts = vec![[200.0, 50.0, 270.0, 10.0], [200.0, 50.0, 90.0, 10.0]];
+    for _ in 0..8 {
+        let ring = draw.next(20.0, 40.0);
+        let tube = ring * draw.next(0.1, 0.7);
+        parts.push([
+            ring,
+            tube,
+            draw.next(60.0, 330.0),
+            tube * draw.next(0.03, 0.4),
+        ]);
+    }
+    for v in parts {
+        let whole = |v: &[f64; 4]| PI * v[1] * v[1] * v[0] * v[2].to_radians();
+        for (name, ends) in [("rounded_torus_end", 1.0), ("rounded_torus_ends", 2.0)] {
+            let what = format!("{name} {v:?}");
+            let volume = |v: &[f64; 4]| whole(v) - ends * lost_at_torus_end(v[0], v[1], v[3]);
+            let m = measured(name, &v).expect(&what).1;
+            close(m.volume.value, volume(&v), 1e-8, &what);
+            for i in 0..4 {
+                let h = 1e-3 * v[i];
+                let at = |k: f64| {
+                    let mut w = v;
+                    w[i] += k * h;
+                    volume(&w)
+                };
+                let slope = (at(-2.0) - 8.0 * at(-1.0) + 8.0 * at(1.0) - at(2.0)) / (12.0 * h);
+                let got = m.volume.gradient[i].unwrap();
+                let scale = m.volume.value / v[i];
+                let off = (got - slope).abs() / scale;
+                assert!(off < 1e-7, "{what} rate {i}: {got} against {slope}");
+            }
+        }
+    }
+}
+
+#[test]
+fn hollow_torus_parts_match_their_closed_forms() {
+    let mut draw = Draw(12);
+    // Close to half a turn is where some of these once came out wrong.
+    let mut parts = vec![[25.08, 6.37, 179.4, 3.34], [28.23, 9.3, 181.5, 4.23]];
+    for _ in 0..24 {
+        let ring = draw.next(20.0, 40.0);
+        let tube = ring * draw.next(0.1, 0.6);
+        parts.push([
+            ring,
+            tube,
+            draw.next(60.0, 330.0),
+            tube * draw.next(0.05, 0.4),
+        ]);
+    }
+    for v in parts {
+        let [ring, tube, angle, wall] = v;
+        let (turn, inner) = (angle.to_radians(), tube - wall);
+        let pipe = PI * (tube * tube - inner * inner) * ring * turn;
+        let m = measured("torus_pipe", &v).unwrap().1;
+        close(m.volume.value, pipe, 1e-10, &format!("pipe {v:?}"));
+        // The hollow ends at the wall's thickness from each flat.
+        let (around, out) = (100, 100);
+        let mut hollow = 0.0;
+        for i in 0..=out {
+            let share = [2.0, 4.0][i % 2] - (i == 0 || i == out) as u8 as f64;
+            let q = inner * i as f64 / out as f64;
+            for j in 0..around {
+                let far = ring + q * (2.0 * PI * j as f64 / around as f64).cos();
+                hollow += share * q * far * (turn - 2.0 * (wall / far).asin());
+            }
+        }
+        hollow *= inner * 2.0 * PI / (3 * out * around) as f64;
+        let volume = PI * tube * tube * ring * turn - hollow;
+        let m = measured("hollow_torus_part", &v).unwrap().1;
+        close(m.volume.value, volume, 1e-8, &format!("hollow {v:?}"));
+    }
+}
+
+#[test]
+fn finished_cut_balls_do_not_depend_on_their_tilt() {
+    let mut draw = Draw(13);
+    // Two of these once lost or gained most of the ball.
+    let mut parts = vec![
+        [10.62, -6.42, 0.9, 0.28, 1.0],
+        [14.16, -9.85, 0.4, 0.31, 2.0],
+    ];
+    for _ in 0..80 {
+        let ball = draw.next(10.0, 15.0);
+        parts.push([
+            ball,
+            ball * draw.next(-0.75, 0.8),
+            ball * draw.next(0.02, 0.1),
+            draw.next(0.0, PI),
+            draw.next(0.0, 2.0 * PI),
+        ]);
+    }
+    for v in parts {
+        let [ball, h, r, ..] = v;
+        // A ball below a height.
+        let below = |a: f64, z: f64| PI * (a * a * z - z.powi(3) / 3.0 + 2.0 / 3.0 * a.powi(3));
+        let what = format!("{v:?}");
+        let hollow = below(ball, h) - below(ball - r, h - r);
+        let m = measured("hollow_cut_ball", &v).unwrap().1;
+        close(m.volume.value, hollow, 1e-10, &what);
+        // The fillet is part of a ring, from its contact with the ball upwards.
+        let far = ((ball - r).powi(2) - (h - r).powi(2)).sqrt();
+        let (start, end) = (((h - r) / (ball - r)).asin(), PI / 2.0);
+        let steps = 400;
+        let mut fillet = 0.0;
+        for i in 0..=steps {
+            let share = [2.0, 4.0][i % 2] - (i == 0 || i == steps) as u8 as f64;
+            let c = (start + (end - start) * i as f64 / steps as f64).cos();
+            fillet += share * PI * (far + r * c).powi(2) * r * c;
+        }
+        fillet *= (end - start) / (3 * steps) as f64;
+        let volume = below(ball, (h - r) * ball / (ball - r)) + fillet;
+        let m = measured("rounded_cut_ball", &v).unwrap().1;
+        close(m.volume.value, volume, 1e-9, &what);
+    }
+}

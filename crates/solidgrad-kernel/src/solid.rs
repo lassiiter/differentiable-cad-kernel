@@ -121,6 +121,22 @@ impl Outline {
         base as u8 as f64 + passed.map(|w| w.1).sum::<f64>()
     }
 
+    /// Whether the surface's home is in the face, told from the edges that
+    /// cross the start of `v`: past an edge that enters the face it is covered.
+    /// `None` if no edge crosses there.
+    pub fn base_by_wraps(&self) -> Result<Option<bool>> {
+        let mut found = None;
+        for (u, change) in &self.wraps {
+            let passed = self.wraps.iter().filter(|w| w.0 <= *u);
+            let after = (*change > 0.0) as u8 as f64;
+            let base = after - passed.map(|w| w.1).sum::<f64>() > 0.5;
+            if *found.get_or_insert(base) != base {
+                return Err(Error::Inconsistent("face boundary does not nest"));
+            }
+        }
+        Ok(found)
+    }
+
     /// The stretches of `u` over which the start of `v` is in the face.
     pub fn base_ranges(&self, base: bool) -> Vec<(f64, f64)> {
         let mut at: Vec<f64> = self.wraps.iter().map(|w| w.0).collect();
@@ -426,7 +442,7 @@ impl Solid {
 
     /// Start `v` of a tube where no edge runs along that line, and choose a
     /// point there that no edge meets.
-    fn clear_cut(&mut self, i: usize) -> Result<()> {
+    fn clear_cut(&mut self, i: usize) -> Result<bool> {
         let s = &self.surfaces[i].shape;
         let mut seen = Vec::new();
         for e in self.edges.iter().filter(|e| e.between.contains(&i)) {
@@ -440,7 +456,7 @@ impl Solid {
             }
         }
         if seen.is_empty() {
-            return Ok(());
+            return Ok(false);
         }
         let far = |a: f64, b: f64| {
             let d = (a - b).rem_euclid(TAU);
@@ -466,18 +482,21 @@ impl Solid {
             |span| span.lo,
         );
         let record = &mut self.surfaces[i];
+        let moved = (record.shape.cut, record.shape.home) != (cut, home);
         (record.shape.cut, record.source.cut) = (cut, cut);
         (record.shape.home, record.source.home) = (home, home);
-        Ok(())
+        Ok(moved)
     }
 
     /// Turn the coordinates of closed-up surfaces so that no edge runs near a
-    /// pole. The shape and its derivatives do not change.
+    /// pole. The shape and its derivatives do not change. What faces know in
+    /// those coordinates, their outline and base, is worked out again.
     pub(crate) fn clear_poles(&mut self) -> Result<()> {
-        for i in 0..self.surfaces.len() {
+        let mut moved = vec![false; self.surfaces.len()];
+        for (i, moved) in moved.iter_mut().enumerate() {
             let s = &self.surfaces[i].shape;
             if s.is_tube() {
-                self.clear_cut(i)?;
+                *moved = self.clear_cut(i)?;
                 continue;
             }
             if s.v_range().1.is_none() {
@@ -518,6 +537,13 @@ impl Solid {
             let turned = self.surfaces[i].source.turned(&[x, cross(&best, &x), best]);
             self.surfaces[i].shape = turned.value();
             self.surfaces[i].source = turned;
+            *moved = true;
+        }
+        for i in 0..self.faces.len() {
+            if moved[self.faces[i].surface] {
+                self.faces[i].outline = Kept::default();
+                self.faces[i].base = self.base_of(&self.faces[i])?;
+            }
         }
         Ok(())
     }

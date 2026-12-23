@@ -3022,3 +3022,29 @@ fn arcs_that_touch_their_axis_turn_into_dimples() {
         }
     }
 }
+
+/// A hollow that opens at the bottom of a slot leaves the walls beside the slot whole.
+#[test]
+fn hollows_open_at_the_bottom_of_a_slot() {
+    let ([a, b, h], [d, s], t) = ([40.0, 26.0, 18.0], [15.0, 6.0], 1.5);
+    let part = block("block", [a, b, h].map(Var::from)).unwrap();
+    let slot = block("slot", [d + 1.0, s, h + 2.0].map(Var::from)).unwrap();
+    let slot = slot.moved(
+        [0.0, 0.0, 1.0],
+        0.0.into(),
+        [a - d, 9.0, -1.0].map(Var::from),
+    );
+    let part = boolean(&part, &slot, Op::Difference).unwrap();
+    let bottom = part
+        .face_near(&[a - d, 12.0, 9.0], Some(&[1.0, 0.0, 0.0]))
+        .unwrap();
+    let shell = part.shelled("wall", &Var::from(t), &[bottom]).unwrap();
+    let room = (a - 2.0 * t) * (b - 2.0 * t) - (d - t) * (s + 2.0 * t);
+    let volume = (a * b - d * s) * h - room * (h - 2.0 * t);
+    close(
+        shell.measure().unwrap().volume.value,
+        volume,
+        1e-12,
+        "shell",
+    );
+}

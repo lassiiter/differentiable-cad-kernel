@@ -2909,7 +2909,7 @@ impl Solid {
         Ok(far(0.5 * (a + b))?.min(near.0))
     }
 
-    fn sticks_out(&self, edge: usize) -> Result<bool> {
+    pub(crate) fn sticks_out(&self, edge: usize) -> Result<bool> {
         let e = &self.edges[edge];
         let mid = self.sample(e, 0.5 * (e.range.0 + e.range.1))?;
         let mut n = [[0.0; 3]; 2];

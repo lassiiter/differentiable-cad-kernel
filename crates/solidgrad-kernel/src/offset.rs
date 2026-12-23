@@ -299,6 +299,9 @@ impl Solid {
         // and stay.
         let mut new = Refaced::new(self);
         for (i, (f, by)) in self.faces.iter().zip(by).enumerate() {
+            if by.v == 0.0 && by.d.iter().all(|d| *d == 0.0) {
+                continue;
+            }
             let lift = by.clone() * Var::from(f.sense);
             let old = &self.surfaces[f.surface];
             let made = || {
@@ -744,14 +747,17 @@ impl Solid {
         if open.iter().any(|f| *f >= self.faces.len()) {
             return Err(Error::InvalidInput("there is no such face"));
         }
-        // The hollow reaches out through open faces, so that it cuts them
-        // cleanly.
-        let by: Vec<Var> = (0..self.faces.len())
-            .map(|i| match open.contains(&i) {
-                true => Var::from(0.5 * thickness.v),
-                false => -thickness.clone(),
-            })
-            .collect();
+        // The hollow reaches out through open faces, so that it cuts them cleanly. At
+        // the bottom of a slot or a pocket it would run into the walls beside it, so
+        // there it ends on the open face.
+        let mut by = vec![-thickness.clone(); self.faces.len()];
+        for &i in open {
+            let mut free = true;
+            for c in self.faces[i].loops.iter().flatten() {
+                free &= self.sticks_out(c.edge)?;
+            }
+            by[i] = Var::from(if free { 0.5 * thickness.v } else { 0.0 });
+        }
         let hollow = self.offset(feature, &by)?;
         boolean(self, &hollow, Op::Difference)
     }

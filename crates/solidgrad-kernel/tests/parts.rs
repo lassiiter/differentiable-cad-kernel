@@ -1367,3 +1367,24 @@ fn numbers_do_not_depend_on_how_close_a_cut_is() {
         assert_eq!(made(x, y).signature(), far.signature(), "at {x}, {y}");
     }
 }
+
+/// Rods that only touch, in an order where a new one meets the corner of another's
+/// box. The volume is the sum.
+#[test]
+fn touching_rods_are_all_kept() {
+    let at = [(1, 0), (3, 2), (3, -2), (-3, 2), (3, 0), (1, 2)];
+    let [r, h] = [Var::from(1.3), Var::from(4.0)];
+    let mut all: Option<Solid> = None;
+    for (n, (x, y)) in at.iter().enumerate() {
+        let [x, y] = [x, y].map(|v| Var::from(1.3 * *v as f64));
+        let rod = cylinder(&format!("rod{n}"), r.clone(), h.clone()).unwrap();
+        let rod = rod.moved([0.0, 0.0, 1.0], 0.0.into(), [x, y, 0.0.into()]);
+        all = Some(match all {
+            None => rod,
+            Some(a) => boolean(&a, &rod, Op::Union).unwrap(),
+        });
+        let volume = all.as_ref().unwrap().measure().unwrap().volume.value;
+        let one = PI * 1.3 * 1.3 * 4.0;
+        close(volume, (n + 1) as f64 * one, 1e-12, "touching rods");
+    }
+}

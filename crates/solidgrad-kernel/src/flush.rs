@@ -718,7 +718,6 @@ impl<'a> Work<'a> {
                     let t = s.range.0 + k * (s.range.1 - s.range.0);
                     self.table.sample(&edge, t)
                 };
-                let middle = at(0.5)?;
                 let ends = match s.ends {
                     [Some(a), Some(b)] => Some([a, b]),
                     _ => None,
@@ -734,8 +733,12 @@ impl<'a> Work<'a> {
                         (None, None) => true,
                         _ => false,
                     };
-                    let near = || (self.table).nearest_on(&other.edge, &middle.p, self.tol.on);
-                    if same && near()?.is_some() {
+                    let mut covers = same;
+                    for k in [0.5, 0.37, 0.71] {
+                        let near = || (self.table).nearest_on(&other.edge, &at(k)?.p, self.tol.on);
+                        covers = covers && near()?.is_some();
+                    }
+                    if covers {
                         continue 'next;
                     }
                 }

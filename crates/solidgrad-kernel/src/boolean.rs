@@ -267,10 +267,6 @@ impl Apart {
                 uses[c.edge].push((i, at, c.forward));
             }
         }
-        // `piece` puts the face first that the edge goes backward around.
-        let flipped = op == Op::Difference && side == 1;
-        uses.iter_mut()
-            .for_each(|u| u.sort_by_key(|x| x.2 != flipped));
         let whole = |f: &Face| {
             let mut edges = f.loops.iter().flatten();
             !f.loops.is_empty() && edges.all(|c| free[c.edge]) && !near(&f.bounds)
@@ -318,7 +314,6 @@ impl Apart {
                 from: Some((side, i)),
                 edge: Edge {
                     ends: e.ends.map(|v| v.map(|v| corners[v])),
-                    between: [a, b].map(|u| input[side].faces[u.0].surface),
                     ..e.clone()
                 },
                 uses: [a, b].map(|(face, _, forward)| {
@@ -1018,17 +1013,25 @@ fn examine(
         range: s.range,
         ends: None,
     };
-    let middle = out.sample(&edge, 0.5 * (s.range.0 + s.range.1))?.p;
-    // Overlapping carriers give the same stretch twice.
+    let at = |k: f64| {
+        let t = s.range.0 + k * (s.range.1 - s.range.0);
+        Ok(out.sample(&edge, t)?.p)
+    };
+    let along = [at(0.5)?, at(0.37)?, at(0.71)?];
+    // Overlapping carriers give the same stretch twice. Another that only
+    // touches this one meets it in a point.
     for p in pieces.iter() {
         let same = match (p.edge.ends, s.ends) {
             (Some([a, b]), [Some(c), Some(d)]) => (a, b) == (c, d) || (a, b) == (d, c),
             (None, [None, None]) => true,
             _ => false,
         };
-        if same
-            && matches!(out.nearest_on(&p.edge, &middle, tol.clear)?, Some((_, d)) if d <= tol.on)
-        {
+        let mut covers = same;
+        for q in &along {
+            covers = covers
+                && matches!(out.nearest_on(&p.edge, q, tol.clear)?, Some((_, d)) if d <= tol.on);
+        }
+        if covers {
             return Ok(());
         }
     }
@@ -1691,7 +1694,14 @@ fn assemble(
             },
             known,
         )?;
-        out.faces[made..].sort_by_key(|f| f.loops.first().map_or(usize::MAX, |l| l[0].edge));
+        // `split_face` puts faces in the order of their outer loops.
+        if out.faces.len() > made + 1 {
+            let first = out.faces[made..].iter().map(|f| first_edge(out, f));
+            let first = first.collect::<Result<Vec<usize>>>()?;
+            let mut faces: Vec<_> = first.into_iter().zip(out.faces.split_off(made)).collect();
+            faces.sort_by_key(|f| f.0);
+            out.faces.extend(faces.into_iter().map(|f| f.1));
+        }
     }
     let places: HashMap<usize, usize> = known.into_iter().map(|(p, v)| (v, p)).collect();
     let mut more = Vec::new();
@@ -1786,6 +1796,31 @@ fn turned(mut l: Vec<Coedge>, back: bool) -> Vec<Coedge> {
         l.reverse();
     }
     l
+}
+
+/// The edge at which the outer loop of a face starts. The part of a surface that
+/// contains its base has none, and comes last.
+fn first_edge(out: &Solid, f: &Face) -> Result<usize> {
+    let s = &out.surfaces[f.surface].shape;
+    let start = |i: usize| f.loops[i][0].edge;
+    match f.loops.len() {
+        _ if f.base => return Ok(usize::MAX),
+        0 => return Ok(usize::MAX),
+        1 => return Ok(start(0)),
+        _ if s.is_tube() => return Ok(start(0)),
+        _ => {}
+    }
+    let coedges: Vec<Coedge> = f.loops.iter().flatten().copied().collect();
+    let outline = out.outline_of(f)?;
+    let mut from = 0;
+    for (i, l) in f.loops.iter().enumerate() {
+        let sides = from..from + l.len();
+        from += l.len();
+        if opens(out, s, f.sense, &outline, sides, &coedges)?.0 {
+            return Ok(start(i));
+        }
+    }
+    Err(Error::Inconsistent("face has no outer boundary"))
 }
 
 /// Loops as `link` would find them: each starts at its first edge, and the one
@@ -2086,9 +2121,8 @@ fn split_face<'a>(
     let mut group: Vec<usize> = (0..=n).collect();
     let mut opens_up = vec![false; n];
     for i in 0..n {
-        let (winding, area, us) = sweep(out, &s, &outline, sides(i), &coedges)?;
-        let wraps = s.period().is_some_and(|p| winding.abs() > 0.5 * p);
-        opens_up[i] = whole.sense * if wraps { winding } else { area } > 0.0;
+        let (up, us) = opens(out, &s, whole.sense, &outline, sides(i), &coedges)?;
+        opens_up[i] = up;
         if opens_up[i] {
             continue;
         }
@@ -2312,6 +2346,20 @@ fn first(
         }
     }
     Ok(best.map(|b| b.1))
+}
+
+/// Whether a face lies above a loop that bounds it, and probe lines through that.
+fn opens(
+    out: &Solid,
+    s: &Surface,
+    sense: f64,
+    outline: &Outline,
+    sides: impl Iterator<Item = usize>,
+    coedges: &[Coedge],
+) -> Result<(bool, Vec<f64>)> {
+    let (winding, area, us) = sweep(out, s, outline, sides, coedges)?;
+    let wraps = s.period().is_some_and(|p| winding.abs() > 0.5 * p);
+    Ok((sense * if wraps { winding } else { area } > 0.0, us))
 }
 
 /// Net turn in `u`, signed area in `(u, v)`, and probe lines near the lowest

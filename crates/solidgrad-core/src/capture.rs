@@ -8,6 +8,7 @@ use solidgrad_kernel::{self as kernel, Gap, Kind, Measure, Mesh, Quantity};
 
 use crate::error::{CoreError, TopoSig};
 use crate::evaluate::{build, Built, Part};
+use crate::expr::At;
 use crate::mass::{mass_properties, MassProperties};
 use crate::pick::Picker;
 use crate::program::Program;
@@ -445,7 +446,11 @@ impl Capture {
 
     /// Finds and describes faces and edges.
     pub fn picker(&self) -> Result<Picker<'_>, CoreError> {
-        self.built.part.picker(&self.theta, &self.built.names)
+        let theta = At {
+            params: &self.theta,
+            solved: &self.built.solved,
+        };
+        self.built.part.picker(theta, &self.built.names)
     }
 
     fn gaps(&self) -> Result<Vec<Gap>, CoreError> {

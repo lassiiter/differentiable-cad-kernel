@@ -152,3 +152,29 @@ def test_clear_errors():
         part.fillet(1).fillet_edges(1, part.edges().concave())
     with pytest.raises(sg.CadBuildError, match="no sharp edge matches"):
         m.compile(part.fillet_edges(1, part.edges().radius(77))).faces([3.0])
+
+
+def test_picks_and_measures_follow_a_solved_sketch():
+    m = sg.Model()
+    w = m.param("w", 12.0)
+    s = m.constraints()
+    a, b, c, d = (0, 0), s.point(11, 1), s.point(10, 6), s.point(1, 6)
+    low, side, high, back = s.line(a, b), s.line(b, c), s.line(c, d), s.line(d, a)
+    s.horizontal(low)
+    s.horizontal(high)
+    s.vertical(side)
+    s.vertical(back)
+    s.length(low, w)
+    s.length(side, w / 2)
+    block = m.xy().sketch().outline([low, side, high, back]).extrude(20)
+    corner = block.edges().near((c.x, c.y, 10))
+    part = block.fillet_edges(2, corner)
+    program = m.compile(part)
+    theta = torch.tensor([12.0], dtype=torch.float64, requires_grad=True)
+    [fillet] = [f for f in program.faces(theta) if f.kind == "cylinder"]
+    assert fillet.axis[0][:2] == pytest.approx((10, 4))
+    wall = program.thinnest_wall(theta).value
+    assert wall.item() == pytest.approx(6)
+    assert torch.autograd.grad(wall, theta)[0].item() == pytest.approx(0.5)
+    [side] = program.faces(theta, part.faces().near((c.x, c.y / 3, 10)))
+    assert side.normal == pytest.approx((1, 0, 0))

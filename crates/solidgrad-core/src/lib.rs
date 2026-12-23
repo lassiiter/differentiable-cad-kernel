@@ -10,6 +10,8 @@ pub mod measured;
 pub mod pick;
 pub mod precision;
 pub mod program;
+mod second;
+mod solve;
 
 pub use capture::{export_step_bytes, Capture, ShapeChange, SurfaceCensus, INTEGRALS};
 pub use error::{CoreError, TopoSig};
@@ -18,3 +20,4 @@ pub use mass::MassProperties;
 pub use measured::Measured;
 pub use precision::{checked_f32_positions, MeshPrecisionError};
 pub use program::{NodeOp, Program, ProgramSpec};
+pub use solve::{solve, Freedom, Solved};

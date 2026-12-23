@@ -1,8 +1,10 @@
-# Contributing to SolidGrad
+# Contributing
 
-Start with the [CPU setup](README.md#cpu-quick-start). Use a clean virtual
-environment. Python tests exercise an installed wheel or an editable build.
-Rebuild the extension after native changes and restart Python.
+Follow the [install steps](README.md#installation), then add the test tools:
+
+```bash
+uv pip install pytest pytest-xdist cadquery
+```
 
 ## Check a change
 
@@ -10,37 +12,23 @@ Rebuild the extension after native changes and restart Python.
 cargo test --release --locked --no-fail-fast
 maturin develop --release --locked --uv
 python -m pytest -n auto -q -rs tests
-python scripts/check_repository.py
+python scripts/check_repository.py      # after staging
 ```
 
-For a fast iteration, run the owning crate or Python test directory first.
-For example, use `cargo test --release --locked -p solidgrad-kernel --test parts`
-and `python -m pytest -q tests/differentiation`. Install CadQuery for the
-full Python suite. Live rendering needs CUDA
-and nvdiffrast. Report skips and explain their scope.
+Rebuild with `maturin develop` after every Rust change, and restart Python. For a quick check, run
+one crate or folder, such as `cargo test --release --locked -p solidgrad-kernel --test parts` or
+`python -m pytest -q tests/differentiation`.
 
-## Where changes belong
+Tests that render need an NVIDIA GPU, CUDA and nvdiffrast. They are skipped without them.
 
-- Keep a minimal regression with the owning Rust crate or in the matching
-  Python area under [tests](tests). Use a small documented fixture when
-  generation in the test is impractical. Assert geometry and derivative
-  correctness separately. Include failure and boundary cases.
-- Reuse [benchmark drivers](benchmarks/README.md) for measurements and
-  [validation tools](validation/README.md) for independent comparisons.
-  Put raw output in `target/review/` or `artifacts/`. A report should link
-  to the immutable evidence commit and its checksums.
-- Keep a concise [decision record](docs/decisions/0001-evidence.md) for
-  changes to the architecture, interface or evidence policy. Record the
-  problem, alternatives, decision, limitations and verification plan.
+## Where things go
 
-The repository check examines the Git index. Run it after staging. The
-budget is 25 MiB for tracked content and 1 MiB per file. A larger fixture
-requires an explicit policy review. Keep run archives in
-[solidgrad-benchmarks](https://github.com/lassiiter/solidgrad-benchmarks).
+- **Tests** go with the Rust crate or in the matching folder under [tests](tests). Test the shape and
+  its gradient separately, and include cases that must fail.
+- **Timings** go in [benchmarks](benchmarks/README.md), and **checks against other kernels** in
+  [validation](validation/README.md).
+- **Raw output** goes to `target/review/` or `artifacts/`, which Git ignores. Files over 1 MiB are
+  rejected. Keep large data in [solidgrad-benchmarks](https://github.com/lassiiter/solidgrad-benchmarks).
+- **Results** worth reading go in [docs/results.md](docs/results.md).
 
-## Test tiers
-
-Pull requests and main pushes run the core Rust and installed-wheel suites
-on Linux and Windows. Scheduled Linux validation also checks revolved solids.
-A manual dispatch adds pinned benchmark verification and adOCCT report replay. Regenerating the independent adOCCT measurements
-requires the [optional native build](validation/adocct/README.md).
+Pull requests are tested on Linux and Windows.

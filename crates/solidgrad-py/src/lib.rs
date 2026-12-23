@@ -570,6 +570,29 @@ impl PyProgram {
         Ok(PyCapture { inner })
     }
 
+    /// The values that constraint systems find, their derivatives in each
+    /// parameter, the parameters where those do not exist, and for each system
+    /// how many ways it can still move and which equations repeat others.
+    #[allow(clippy::type_complexity)]
+    fn solved(
+        &self,
+        theta: Vec<f64>,
+    ) -> PyResult<(
+        Vec<f64>,
+        Vec<Vec<f64>>,
+        Vec<usize>,
+        Vec<(usize, usize, Vec<String>)>,
+    )> {
+        let out = solidgrad_core::solve(&self.inner, &theta).map_err(core_err_to_py)?;
+        let freedom = out.freedom.into_iter();
+        Ok((
+            out.values,
+            out.rates,
+            out.kinks.into_iter().collect(),
+            freedom.map(|f| (f.system, f.free, f.redundant)).collect(),
+        ))
+    }
+
     /// STEP bytes of the solid at `theta`, without a mesh.
     fn export_step_bytes(&self, py: Python<'_>, theta: Vec<f64>) -> PyResult<Py<PyBytes>> {
         let bytes = py

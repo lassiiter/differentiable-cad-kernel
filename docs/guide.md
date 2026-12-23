@@ -1,0 +1,198 @@
+# User guide
+
+Start with the [cup example](../README.md#quick-start). The examples below use this plate:
+
+```python
+import torch
+import solidgrad as sg
+
+m = sg.Model()
+width, radius = m.param("width", 40.0), m.param("radius", 5.0)
+plate = m.cube(width, 30.0, 8.0) - m.cylinder(radius, 10.0).translate(15.0, 15.0, -1.0)
+program = m.compile(plate)
+theta = program.initial_theta(dtype=torch.float64)
+```
+
+## Constrain a sketch
+
+Draw points roughly, then say what must hold. The solved points have exact derivatives in every
+dimension. This is a belt around two circles:
+
+```python
+b = sg.Model()
+big, small, gap = b.param("big", 3.0), b.param("small", 1.5), b.param("gap", 8.0)
+s = b.constraints()
+o, e = (0, 0), s.point(7, 0)                     # a plain pair stays where it is
+p1, p2, p3, p4 = s.point(0, -3), s.point(7, -1), s.point(7, 1), s.point(0, 3)
+low, high = s.line(p1, p2), s.line(p3, p4)
+right, left = s.arc(p2, p3, center=e), s.arc(p4, p1, center=o)
+for line in (low, high):
+    s.tangent(line, right)
+    s.tangent(line, left)
+s.radius(left, big)
+s.radius(right, small)
+s.distance(o, e, gap)
+s.horizontal(s.line(o, e))
+belt = b.compile(b.xy().sketch().outline([low, right, high, left]).extrude(2))
+
+sizes = belt.initial_theta()
+belt.integrals(sizes)[0].backward()              # d(volume)/d(big, small, gap)
+belt.freedom(sizes)                              # what the constraints leave open
+```
+
+- **Constraints:** `horizontal`, `vertical`, `parallel`, `perpendicular`, `angle`, `collinear`, `tangent`,
+  `equal`, `length`, `radius`, `distance`, `on`, `coincident`, `concentric`, `midpoint` and `symmetric`.
+  `zero(expression)` takes any other equation, and `value(guess)` adds any other unknown.
+- **What is left open** stays as close as possible to the drawing, which also decides between mirror images.
+- **Conflicts:** constraints that rule each other out raise `sg.CadBuildError` with their names.
+- **Large changes:** if a dimension will move a lot, use it in the drawn positions too. Otherwise the
+  sketch can jump to another solution.
+
+The [design note](decisions/0004-sketch-constraints.md) explains the method and its limits.
+
+## Cut holes
+
+Subtract a cylinder with `stock - tool`. The hole can go through, stop inside, run at an
+angle, break through a side or cross another hole.
+
+## Pick faces and edges
+
+`program.faces(theta)` and `program.edges(theta)` list what the part has, with names, kinds, sizes
+and positions. On a part you are still modelling, `faces()` and `edges()` start a pick, and each
+further call narrows it:
+
+```python
+top = plate.faces().facing((0, 0, 1))
+rim = plate.edges().between(top, plate.faces().holes())
+beveled = plate.chamfer_edges(0.5, rim)
+
+for face in program.faces(theta, top):
+    print(face.name, face.area, face.center)
+```
+
+A pick is made again at every build, so it follows the dimensions. Fillets, chamfers and shells take
+picks. It is an error if a pick finds nothing there, or if `near` has a tie. The listed
+numbers have no derivatives.
+
+## Measure a solid
+
+```python
+volume, mx, my, mz = program.plate_moments(theta)
+volume.backward()
+```
+
+| Call | Gives |
+| --- | --- |
+| `program.plate_moments(theta)` | Volume and the three first moments. Divide the moments by the volume for the centroid. |
+| `program.plate_inertia(theta)` | The six inertia components about the centroid |
+| `program.integrals(theta)` | All of these and the surface area |
+
+They work for any part, at unit density. Use them instead of the mesh when your loss is about
+volume or inertia. They are computed on the exact solid, while a mesh cuts across every curve.
+
+## Measure distances
+
+```python
+sizes = theta.detach().requires_grad_()
+wall = program.thinnest_wall(sizes)
+wall.value.backward()                            # d(thickness)/d(width, radius)
+wall.points, wall.between                        # where it is, and between which faces
+```
+
+| Call | Gives |
+| --- | --- |
+| `program.distance(theta, other)` | Shortest distance to another part of the same model, zero if they touch or overlap |
+| `program.thinnest_wall(theta)` | Shortest line through material that is square to the surface at both ends |
+| `program.bounding_box(theta)` | Least and greatest x, y and z |
+| `program.signed_distance(theta, points)` | Distance of points from the surface, negative inside |
+| `program.contains(theta, points)` | Whether points are inside or on the surface |
+
+They are measured on the exact surfaces. All but `contains` have derivatives in the dimensions, and
+`signed_distance` also in the points.
+
+- **No gradient:** backward raises `sg.DiffError` when parts touch, or when equally short lines
+  change differently, as around a shaft in the middle of its hole.
+- **Overlap:** the distance is zero without a gradient. To push parts apart, use the volume of `a & b`.
+- **Slanted walls:** sides that open by up to `opening_deg`, 30 by default, count as a wall, measured
+  where they are closest. If they meet there, the thickness is zero.
+- **Time:** most calls take milliseconds. The thinnest wall of a spring or a part with freeform
+  fillets can take from one to over ten seconds.
+
+## Fit dimensions
+
+- **`sg.TrustRegionAdam(program)`** is for losses on the mesh, such as image losses.
+- **`sg.descend(program, theta, loss_fn)`** is for losses on the integrals. It can stop
+  exactly where two faces line up, and continue from there.
+
+You write `loss_fn`. The first calls it with `(vertices, faces, meta)`, and the second with
+`(integrals, theta)`.
+
+If your loss uses particular mesh vertices or triangles, keep the mesh layout fixed:
+
+```python
+optimizer = sg.TrustRegionAdam(program, require_same_mesh_layout=True)
+result = optimizer.optimize(theta, loss_fn)
+```
+
+The optimizer then takes a shorter step whenever a step would change the triangles. To
+compare two captures yourself, use `a.same_mesh_layout(b)`.
+
+After a fit, check the rebuilt part before you rely on its export.
+
+## When a gradient does not exist
+
+If two faces are flush and only one of them moves, growing and shrinking the dimension have
+different effects. There is no single gradient, so asking for one raises `sg.DiffError` with
+the name of the dimension. You can still ask for the rate in one direction:
+
+```python
+program.slope(theta, [1.0, 0.0])     # as the first dimension grows
+program.slope(theta, [-1.0, 0.0])    # as it shrinks
+program.shape_changes(theta)         # how far each dimension can move before faces meet
+```
+
+## Parts with rounded dimensions
+
+Drawings and data sets often round their numbers, so faces that should meet miss by a hair.
+Gaps between about 1e-9 and 1e-7 of the part's size are refused, because they cannot be told
+from contact. To let the kernel close such gaps, allow a looser fit:
+
+```python
+program = m.compile(plate, fit=1e-6)    # a share of the part's size, at most 5e-6
+```
+
+It is used only when the part cannot be built otherwise. Values and gradients can then be off
+by about that share.
+
+## Freeform tops
+
+`m.bicubic_block(12., 10., 8., [lift, -1., 4., -3.])` makes a block with a curved top. The four
+numbers move the inner control points up or down, and the edges stay straight. You can cut,
+drill and join it like any other part.
+
+## Mesh precision
+
+Use `float64` dimensions and meshes for small features. If a `float32` mesh would collapse or
+turn a triangle over, SolidGrad raises `sg.CadBuildError`.
+
+If you need `float32`, for example for a renderer, put the origin near the small feature:
+
+```python
+frame = sg.MeshFrame(origin=(12.0, 5.0, 5.0))
+v, f, n, attrs, ids, meta = program.forward_with_normals(
+    theta, mesh_frame=frame, mesh_dtype=torch.float32, retain_handle=True
+)
+world_vertices = frame.points_to_world(v)
+```
+
+Keep the frame fixed during a fit. STEP files stay in world coordinates and keep full precision.
+
+## Errors
+
+| Error | Meaning |
+| --- | --- |
+| `sg.CadBuildError` | The part cannot be built or exported. The message gives a reason and, where possible, a place. |
+| `sg.DiffError` | The gradient does not exist, or could not be worked out. |
+| `sg.TopologyChangedError` | The new dimensions change how the faces connect, so the old mesh no longer fits. |
+
+All of them are `sg.SolidGradError`.

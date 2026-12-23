@@ -30,6 +30,6 @@ __pycache__/
 .idea/
 *.patch
 
-# Generated research outputs. Reviewed reports live in docs/benchmarks.
+# Generated research outputs. Reviewed results live in docs/results.md.
 /docs/results/
 /validation/occt_inner/

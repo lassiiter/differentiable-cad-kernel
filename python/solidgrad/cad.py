@@ -15,6 +15,7 @@ from .autograd import (
     BRepDiffFunction, BRepDiffNormalsFunction, CaptureMeta,
     _AtPoints, _Integrals, _Measured, _PlateInertia, _PlateIntegral, _capture_for_forward,
 )
+from .constraints import Arc, Constraints, Freedom, Line
 from .expr import Expr, ScalarLike, as_expr
 from .mesh_frame import MeshFrame
 from .pick import Edge, EdgePick, Face, FacePick, _record
@@ -590,6 +591,17 @@ class Sketch2D:
         self._holes.append({"points": [_pt2_dict(p, owner=self._model) for p in points]})
         return self
 
+    def outline(self, sides: Sequence[Line | Arc]) -> "Sketch2D":
+        """Set the outer loop to lines and arcs that follow each other, such as those of `Model.constraints`."""
+        self._segments = [side.to_dict() for side in sides]
+        self._start = self._cursor = tuple(sides[0].start)
+        return self
+
+    def outline_hole(self, sides: Sequence[Line | Arc]) -> "Sketch2D":
+        """Add an interior through-hole loop of lines and arcs that follow each other."""
+        self._holes.append({"segments": [side.to_dict() for side in sides]})
+        return self
+
     def extrude(self, depth_or_dir: ScalarLike | Sequence[ScalarLike]) -> SolidRef:
         """Extrude this 2D sketch (including arcs and holes).
 
@@ -717,6 +729,8 @@ class Model:
         self._params: list[ParamSpec] = []
         self._param_by_name: dict[str, int] = {}
         self._nodes: list[dict[str, Any]] = []
+        self._constraints: list[Constraints] = []
+        self._num_solved = 0
 
     def param(
         self,
@@ -945,6 +959,16 @@ class Model:
         """Start a fluent 2D `Sketch2D` (lines, arcs, and holes) on the specified plane."""
         return Sketch2D(self, origin=origin, x_dir=x_dir, y_dir=y_dir)
 
+    def constraints(self) -> Constraints:
+        """Start a sketch whose points are found from constraints such as "these lines are parallel"."""
+        out = Constraints(self)
+        self._constraints.append(out)
+        return out
+
+    def _solved(self) -> Expr:
+        self._num_solved += 1
+        return Expr({"op": "solved", "index": self._num_solved - 1}, owner=self)
+
     def extrude(
         self,
         points: Sequence[Sequence[ScalarLike]],
@@ -1090,6 +1114,9 @@ class Model:
             "nodes": self._nodes,
             "output": output.node_id,
         }
+        systems = [c.to_dict() for c in self._constraints]
+        if systems:
+            spec["systems"] = systems
         if fit is not None:
             if not 0. < fit <= 5e-6:
                 raise ValueError("fit must be above 0 and at most 5e-6")
@@ -1246,7 +1273,7 @@ class CompiledProgram:
         """
         from ._extrusion import extrusion_distance
 
-        return extrusion_distance(json.loads(self.spec_json), theta, points)
+        return extrusion_distance(json.loads(self.spec_json), theta, points, self._rust)
 
     def forward_with_normals(
         self,
@@ -1403,6 +1430,25 @@ class CompiledProgram:
             torch.is_grad_enabled(),
         )
         return _Integrals.apply(theta, handle)
+
+    def freedom(self, theta: torch.Tensor | Sequence[float]) -> list[Freedom]:
+        """What the constraints leave open, for each `Model.constraints` that the part uses."""
+        vals = theta.detach().cpu().tolist() if isinstance(theta, torch.Tensor) else list(theta)
+        return [Freedom(*f) for f in self._rust.solved(vals)[3]]
+
+    def values(self, theta: torch.Tensor, exprs: Sequence[ScalarLike]) -> torch.Tensor:
+        """Expressions evaluated at `theta`, such as the coordinates of solved points.
+
+        The result is differentiable. Solved values must belong to constraints
+        that the part uses.
+        """
+        from ._extrusion import _scalar, with_solved
+
+        at = theta.double()
+        if json.loads(self.spec_json).get("systems"):
+            at = with_solved(self._rust, at)
+        out = [_scalar(as_expr(e).to_dict(), at) for e in exprs]
+        return torch.stack(out) if out else at[:0]
 
     def slope(
         self,

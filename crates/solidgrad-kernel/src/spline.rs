@@ -782,11 +782,19 @@ impl Tree {
         let long = slab.is_some_and(|(_, b)| (b.hi[2] - b.lo[2]) * curvature > THICK);
         if (cone > CONE || turn > FAN || long) && depth < 24 {
             // Split across the direction in which the tangents change most. What only
-            // makes them longer does not matter.
+            // makes them longer does not matter, unless they shrink to nothing and turn back.
             let k = if cone > CONE || turn > FAN {
-                let turns =
-                    |d: &[P], t: &P| d.iter().map(|d| norm(&cross(d, t))).fold(0.0, f64::max);
-                let bend = |du: &[P], dv: &[P]| turns(du, &tu) / x + turns(dv, &tv) / y;
+                let turns = |d: &[P], t: &P, least: f64| {
+                    let part = |d: &P| {
+                        if least > 0.0 {
+                            norm(&cross(d, t))
+                        } else {
+                            norm(d)
+                        }
+                    };
+                    d.iter().map(part).fold(0.0, f64::max)
+                };
+                let bend = |du: &[P], dv: &[P]| turns(du, &tu, a) / x + turns(dv, &tv, b) / y;
                 (bend(&duv, &dvv) > bend(&duu, &dvu)) as usize
             } else {
                 let swell = |d: &[P]| d.iter().map(|d| dot(d, &axis).abs()).fold(0.0, f64::max);
@@ -1215,6 +1223,16 @@ mod tests {
     }
 
     /// The bound on the normal's turn holds for nearby queries.
+    /// A side that shrinks to a point halfway and opens again.
+    #[test]
+    fn a_collapsed_row_stays_small() {
+        let grid = Grid::uniform([1, 1], [2, 2]);
+        let [a, b] = [[-1.0, -1.0, 0.0], [1.0, -1.0, 0.0]];
+        let up = |p: P| [-3.0 * p[0], -3.0 * p[1], 8.0];
+        let tree = Tree::new(grid, vec![a, b, up(a), up(b)]);
+        assert!(tree.pieces.len() < 5000, "{} pieces", tree.pieces.len());
+    }
+
     #[test]
     fn normals_turn_no_more_than_the_bound() {
         for tree in [wavy(6.0), weighted(6.0)] {

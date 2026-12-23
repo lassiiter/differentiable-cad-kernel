@@ -1874,3 +1874,123 @@ fn a_rod_can_touch_a_slightly_larger_one_inside() {
         close(volume(Op::Intersection), 5.0 * b, 1e-9, "intersection");
     }
 }
+
+/// Two rods whose walls cross at a very small angle, with their ends in one plane. The
+/// ends differ by crescents that are hundreds of times longer than wide.
+#[test]
+fn thin_crescents_are_faces() {
+    for (r, q, off) in [(4.0, 4.001, 1.5e-3), (4.0, 4.0, 1e-3), (4.0, 4.02, 0.05)] {
+        let rod = |name: &str, r: f64, h: f64| cylinder(name, r.into(), h.into()).unwrap();
+        let shift = [0.6 * off, 0.8 * off, 0.0].map(Var::from);
+        let other = rod("b", q, 7.0).moved([0.0, 0.0, 1.0], 0.3.into(), shift);
+        let a = rod("a", r, 5.0);
+        // What the two circles share.
+        let at = |r: f64, q: f64| {
+            let x: f64 = (off * off + r * r - q * q) / (2.0 * off);
+            r * r * (x / r).acos() - x * (r * r - x * x).sqrt()
+        };
+        let share = at(r, q) + at(q, r);
+        let both = boolean(&a, &other, Op::Union).unwrap();
+        let exact = 5.0 * PI * r * r + 7.0 * PI * q * q - 5.0 * share;
+        close(both.measure().unwrap().volume.value, exact, 1e-9, "both");
+        let common = boolean(&a, &other, Op::Intersection).unwrap();
+        let volume = common.measure().unwrap().volume.value;
+        close(volume, 5.0 * share, 1e-9, "common");
+    }
+}
+
+/// A block whose top is cut at a very small angle to it.
+#[test]
+fn a_very_slight_slope_can_be_cut() {
+    for slope in [1e-3, 1e-4, 2e-5] {
+        let part = block("part", [v3(10.0), v3(6.0), v3(4.0)]).unwrap();
+        let tool = block("tool", [v3(40.0), v3(40.0), v3(5.0)]).unwrap();
+        // Turned around a line through the middle of the top.
+        let tool = tool.moved(
+            [0.0, 0.0, 1.0],
+            0.0.into(),
+            [-20.0, -20.0, 0.0].map(Var::from),
+        );
+        let tool = tool.moved(
+            [0.0, 1.0, 0.0],
+            slope.into(),
+            [5.0, 3.0, 4.0].map(Var::from),
+        );
+        let cut = boolean(&part, &tool, Op::Difference).unwrap();
+        let volume = cut.measure().unwrap().volume.value;
+        close(
+            volume,
+            240.0 - 0.5 * 25.0 * slope.tan() * 6.0,
+            1e-9,
+            "slope",
+        );
+        assert_eq!(cut.faces.len(), 7);
+    }
+}
+
+fn v3(x: f64) -> Var {
+    x.into()
+}
+
+/// A cone that stands on its tip, and a pointed ball, on a block. They share a point.
+#[test]
+fn a_tip_can_stand_on_a_face() {
+    let line = |x: f64, y: f64| line(&x.into(), &y.into());
+    let cone = turned(&[line(0.0, 0.0), line(3.0, 4.0), line(0.0, 4.0)], 2.0 * PI);
+    let arc = Side {
+        start: [0.0.into(), 0.0.into()],
+        arc: Some(([(-3.0).into(), 4.0.into()], true)),
+    };
+    let ball = turned(&[arc, line(0.0, 8.0)], 2.0 * PI);
+    for part in [cone, ball] {
+        let alone = part.measure().unwrap().volume.value;
+        let size = [v3(7.0), v3(2.0), v3(5.0)];
+        // Beside the middle, so that the tip is not on a line of symmetry.
+        let shift = [-3.1, -2.0, -2.3].map(Var::from);
+        let floor = block("floor", size).unwrap();
+        let floor = floor.moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+        let volume = |op| {
+            let made = boolean(&part, &floor, op).unwrap();
+            made.measure().unwrap().volume.value
+        };
+        close(volume(Op::Union), alone + 70.0, 1e-12, "tip on a block");
+        close(volume(Op::Difference), alone, 1e-12, "tip beside a block");
+    }
+}
+
+/// A disc on a rod whose rim is rounded off. It touches the start of the rounding from
+/// inside, with nearly the same radius.
+#[test]
+fn a_disc_can_touch_the_start_of_a_rounded_rim() {
+    for r in [2.0, 7.5, 7.95] {
+        let rod = cylinder("rod", v3(10.0), v3(6.0)).unwrap();
+        let rim = rod.edge_near(&[10.0, 0.0, 6.0]).unwrap();
+        let rod = rod.blended("rim", &[rim], &Shape::Round(v3(2.0))).unwrap();
+        let alone = rod.measure().unwrap().volume.value;
+        let disc = cylinder("disc", v3(r), v3(3.0)).unwrap();
+        let shift = [r - 8.0, 0.0, 6.0].map(Var::from);
+        let disc = disc.moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+        let both = boolean(&rod, &disc, Op::Union).unwrap();
+        let volume = both.measure().unwrap().volume.value;
+        close(volume, alone + 3.0 * PI * r * r, 1e-9, "disc");
+    }
+}
+
+/// A face that touches a ring along a circle much smaller than the part.
+#[test]
+fn a_face_can_touch_along_a_small_circle() {
+    let line = |x: f64, y: f64| line(&x.into(), &y.into());
+    let arc = Side {
+        start: [5.0.into(), 0.0.into()],
+        arc: Some(([0.3.into(), 0.0.into()], true)),
+    };
+    let sides = [line(0.0, 0.0), arc, line(0.3, 4.7), line(0.0, 4.7)];
+    let part = turned(&sides, 2.0 * PI);
+    let alone = part.measure().unwrap().volume.value;
+    let lid = block("lid", [v3(80.0), v3(3.0), v3(80.0)]).unwrap();
+    let shift = [-39.0, 4.7, -41.0].map(Var::from);
+    let lid = lid.moved([0.0, 0.0, 1.0], 0.0.into(), shift);
+    let both = boolean(&part, &lid, Op::Union).unwrap();
+    let volume = both.measure().unwrap().volume.value;
+    close(volume, alone + 19200.0, 1e-12, "lid");
+}

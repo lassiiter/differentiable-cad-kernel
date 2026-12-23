@@ -888,6 +888,18 @@ impl Surface<f64> {
         tip.into_iter().collect()
     }
 
+    /// For a point where the surface runs to its axis: a point of the surface about
+    /// `step` away from it at `u`.
+    pub(crate) fn beside_point(&self, p: &P, u: f64, step: f64) -> Option<P> {
+        let near = |v: f64| dist(&self.point(0.0, v), p) < 1e-3 * step;
+        if let Some(pole) = self.pole() {
+            let v = [-pole, pole].into_iter().find(|v| near(*v))?;
+            return Some(self.point(u, v - v.signum() * step / self.b));
+        }
+        let v = self.tip().filter(|v| near(*v))?;
+        Some(self.point(u, v + self.b.signum() * step))
+    }
+
     /// The `v` of the tip, if the surface runs to a point and ends there.
     pub fn tip(&self) -> Option<f64> {
         let cone = self.kind == Kind::Cone && self.b != 0.0;

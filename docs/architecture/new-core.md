@@ -494,13 +494,37 @@ axes are 1e-4 apart in angle, and one that takes 28 seconds.
   degenerate torus of STEP as a whole one. It read 42 of these parts back, whole, cut and
   drilled, with the same volume.
 
+**A test on other data.** 4,500 designs from Fusion 360, WHUCAD and other parts of DeepCAD, fits
+up to 5e-6 allowed. "Before" is `main` without the changes above.
+
+| Set | Before | Now |
+| --- | --- | --- |
+| Fusion 360 | 979 of 1,000 | 998 of 1,000 |
+| Fusion 360, complex | 452 of 500 | 488 of 500 |
+| WHUCAD | 825 of 1,000 | 876 of 1,000 |
+| DeepCAD, random | 995 of 1,000 | 995 of 1,000 |
+| DeepCAD, complex | 975 of 1,000 | 984 of 1,000 |
+
+None that built before is lost. Of the 4,341 that build, 4,337 have the earlier volume or match
+Open CASCADE or NVIDIA's kernel to 1e-6. The other four:
+
+- Fusion 01009814 is 3.4e-6 from Open CASCADE, within the doubt of a check with rays.
+- Fusion 01009290 is 1.3e-5 from Open CASCADE. It is a near miss, built with a fit of 5e-6.
+- WHUCAD 100000499 is 7e-5 from Open CASCADE, whose solid is marked invalid. With only half of
+  its symmetric edges rounded, both kernels agree to 1e-9 of the volume.
+- DeepCAD 0075/00758925 has only a mesh to compare with, which is 2.6e-5 away.
+
 **Not covered:** part of a turn of an arc that ends on its axis, and a cut exactly along the
 axis of a surface with poles. Both are refused.
 
 The tests are `arcs_that_pass_their_axis_turn_right`, `arcs_that_end_on_their_axis_turn_right`,
 `a_block_joins_a_part_with_a_bulging_ring`, `small_gaps_can_be_taken_as_drawn`,
 `regions_without_area_are_dropped`, `a_wedge_between_plates_stays_open`,
-`pointed_balls_are_written_with_their_poles` and the pointed balls in `tests/mesh.rs`.
+`pointed_balls_are_written_with_their_poles`, `a_ball_can_be_drawn_on_either_side_of_its_axis`,
+`a_rod_can_touch_a_slightly_larger_one_inside`, `thin_crescents_are_faces`,
+`a_very_slight_slope_can_be_cut`, `a_tip_can_stand_on_a_face`,
+`a_disc_can_touch_the_start_of_a_rounded_rim`, `a_face_can_touch_along_a_small_circle` and the
+pointed balls in `tests/mesh.rs`.
 
 ## Results: retiring the old core
 

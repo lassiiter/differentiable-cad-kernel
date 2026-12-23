@@ -2147,7 +2147,12 @@ fn holds(
             let y = cross(&n, &x);
             let mut around = Vec::new();
             for k in 0..8 {
-                let (sin, cos) = (0.3 + TAU * k as f64 / 8.0).sin_cos();
+                let turn = 0.3 + TAU * k as f64 / 8.0;
+                if let Some(q) = shape.beside_point(p, turn, step) {
+                    around.push(s.locate(&q, tol)?);
+                    continue;
+                }
+                let (sin, cos) = turn.sin_cos();
                 let q = along(&along(p, step * cos, &x), step * sin, &y);
                 let foot = shape.project(&q);
                 around.push(s.locate(&along(&q, -foot.distance, &foot.normal), tol)?);
@@ -2653,6 +2658,13 @@ fn opens(
     Ok((sense * if wraps { winding } else { area } > 0.0, us))
 }
 
+/// Signed area inside a closed chain of points.
+fn area_of(uv: &[[f64; 2]]) -> f64 {
+    let [u, v] = uv[0];
+    let part = |w: &[[f64; 2]]| (w[0][0] - u) * (w[1][1] - v) - (w[1][0] - u) * (w[0][1] - v);
+    0.5 * uv.windows(2).map(part).sum::<f64>()
+}
+
 /// Net turn in `u`, signed area in `(u, v)`, and probe lines near the lowest
 /// point first, then elsewhere along the loop.
 fn sweep(
@@ -2663,7 +2675,8 @@ fn sweep(
     coedges: &[Coedge],
 ) -> Result<(f64, f64, Vec<f64>)> {
     let mut uv: Vec<[f64; 2]> = Vec::new();
-    for i in sides {
+    let sides: Vec<usize> = sides.collect();
+    for &i in &sides {
         let mut along = out.followed(s, &outline.sides()[i])?;
         if !coedges[i].forward {
             along.reverse();
@@ -2674,16 +2687,33 @@ fn sweep(
         }
     }
     let winding = uv[uv.len() - 1][0] - uv[0][0];
-    let area = uv
-        .windows(2)
-        .map(|w| 0.5 * (w[0][0] * w[1][1] - w[1][0] * w[0][1]))
-        .sum();
+    let mut area = area_of(&uv);
     let low = (0..uv.len())
         .min_by(|&a, &b| uv[a][1].total_cmp(&uv[b][1]))
         .unwrap();
     // Skip steps that barely move in `u`: a line there would run along an edge.
     let lo = uv.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min);
     let hi = uv.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max);
+    let high = uv.iter().map(|p| p[1]).fold(f64::NEG_INFINITY, f64::max);
+    if area.abs() < 0.05 * (hi - lo) * (high - uv[low][1]) {
+        // The steps can cut off more than there is inside a thin crescent.
+        let fine = |count: usize| -> Result<f64> {
+            let mut uv: Vec<[f64; 2]> = Vec::new();
+            for &i in &sides {
+                let (e, forward) = (&out.edges[coedges[i].edge], coedges[i].forward);
+                for k in 0..=count {
+                    let share = (if forward { k } else { count - k }) as f64 / count as f64;
+                    let t = e.range.0 + share * (e.range.1 - e.range.0);
+                    let q = s.project(&out.sample(e, t)?.p);
+                    let u = uv.last().map_or(q.u, |x| x[0] + s.u_delta(q.u, x[0]));
+                    uv.push([u, q.v]);
+                }
+            }
+            Ok(area_of(&uv))
+        };
+        // The error falls with the square of the steps.
+        area = (4.0 * fine(64)? - fine(32)?) / 3.0;
+    }
     // A curve traced in very many steps has only short ones.
     let least = (hi - lo) * (1.0 / uv.len() as f64).min(1e-3);
     let mut us = Vec::new();

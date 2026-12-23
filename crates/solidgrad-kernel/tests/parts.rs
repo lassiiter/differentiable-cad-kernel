@@ -2434,6 +2434,31 @@ fn walls_can_cross_at_a_tiny_angle() {
     }
 }
 
+/// At a still smaller angle rounding hides where two walls cross. The part is right
+/// or refused, and the search for their line always ends.
+#[test]
+fn the_search_for_a_hidden_crossing_ends() {
+    let mut built = 0;
+    for k in 0..60 {
+        let slope = 10_f64.powf(-9.0 + 0.05 * k as f64);
+        let (sin, cos) = (0.3 + 0.1 * k as f64).sin_cos();
+        let turn = |(x, y): (f64, f64)| (x * cos - y * sin, x * sin + y * cos, None);
+        let y = |x: f64| 20.0 + slope * (x - 20.0);
+        let base = [(0.0, 0.0), (40.0, 0.0), (40.0, 20.0), (0.0, 20.0)].map(turn);
+        let top = [(5.0, y(5.0)), (35.0, y(35.0)), (35.0, 30.0), (5.0, 30.0)].map(turn);
+        let base = drawn("base", &base, 0.0, 10.0).unwrap();
+        let top = drawn("top", &top, 2.0, 6.0).unwrap();
+        for limit in [1.5e-9, 5e-6] {
+            if let Ok(both) = with_fit(limit, || boolean(&base, &top, Op::Union)) {
+                let volume = both.measure().unwrap().volume.value;
+                close(volume, 9800.0, 1e-6, "walls");
+                built += 1;
+            }
+        }
+    }
+    assert!(built >= 60, "{built} of 120 built");
+}
+
 /// Two cuts leave a block a wall as wide as a hair, between two arcs. The foot
 /// below it ends in one arc of almost the same size. Where that touches the wall,
 /// the strip of floor between the two is too narrow to be a face.

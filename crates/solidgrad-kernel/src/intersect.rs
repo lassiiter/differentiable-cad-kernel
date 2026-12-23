@@ -13,8 +13,11 @@ use std::f64::consts::TAU;
 
 /// Smallest box or interval examined, relative to the model size.
 const FLOOR: f64 = 1e-6;
-/// The same in a slice across parallel surfaces, where boxes are cheap.
+/// The same in a slice across parallel surfaces, which only has two directions.
 const THIN: f64 = 1e-9;
+/// How many boxes of a slice may be smaller than `FLOOR`. A place where two surfaces
+/// nearly touch takes few, but surfaces that run side by side take no end of them.
+const MOST_TINY: usize = 1000;
 /// Padding for rounding in otherwise exact bounds, relative to the model size.
 const ROUNDING: f64 = 1e-12;
 
@@ -274,6 +277,7 @@ fn slice(
         ];
     }
     let mut out = Vec::new();
+    let mut tiny = 0;
     let mut stack = vec![([0.0; 2], half)];
     while let Some((at, half)) = stack.pop() {
         let c = along(&along(&mid, at[0], &x), at[1], &y);
@@ -296,10 +300,13 @@ fn slice(
         // again only before giving up.
         let depth = (size / r).log2();
         let look = r > 2e-4 * size && depth.rem_euclid(3.0) < 1.0;
-        if (look || r < THIN * size) && !line_matters(&c, way, r, bounds, size, matters)? {
+        tiny += (r < FLOOR * size) as usize;
+        let last = r < THIN * size || tiny > MOST_TINY;
+        let look = look || last || (0.5..1.0).contains(&(r / (FLOOR * size)));
+        if look && !line_matters(&c, way, r, bounds, size, matters)? {
             continue;
         }
-        if r < THIN * size {
+        if last {
             let inside = clip(bounds, &c, way).map(|(lo, hi)| 0.5 * (lo + hi));
             let at = along(&c, inside.unwrap_or(0.0), way);
             return Err(Error::Tangent { at });
@@ -574,6 +581,7 @@ pub fn intersect_where(
     }
     // Seeds that no curve so far passes through start a new one.
     let mut checked = 0;
+    let mut started = None;
     loop {
         for curve in &found[checked..] {
             let known = Lookup::new(curve);
@@ -589,6 +597,11 @@ pub fn intersect_where(
         let Some(q) = seeds.first() else {
             return Ok((found, junctions));
         };
+        // The last curve started here, and does not come through.
+        if started == Some(*q) {
+            return Err(Error::Tangent { at: *q });
+        }
+        started = Some(*q);
         let straight = way.and_then(|way| {
             let (lo, hi) = clip(bounds, q, &way)?;
             let margin = 0.1 * size;

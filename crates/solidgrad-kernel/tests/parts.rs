@@ -2435,3 +2435,73 @@ fn a_strip_too_narrow_for_a_face_is_left_out() {
         close(volume(made.unwrap()), exact, 1e-6, "block on its foot");
     }
 }
+
+/// A disc sits in the rounded inner corner of a plate, both drawn with almost the same
+/// circle. Their edges run side by side for a while before they part, and next to the
+/// corners the two walls cross without ever being further apart than the tolerance.
+#[test]
+fn a_disc_fits_into_a_rounded_corner() {
+    for (r, h, share, z) in [
+        (9.6, 5.6e-4, 2.0, 7.2),
+        (4.0, 3.6e-4, 1.5, 7.2),
+        (6.0, 1.45e-4, 2.0, 6.0),
+        (9.6, 1e-3, 2.0, 6.0),
+        (4.0, 8e-4, 1.5, 6.0),
+    ] {
+        let e = share * h;
+        let sides = [
+            (0.0, r, Some((h, h, false))),
+            (r, 0.0, None),
+            (40.0, 0.0, None),
+            (40.0, 40.0, None),
+            (0.0, 40.0, None),
+        ];
+        let made = with_fit(5e-6, || {
+            let plate = drawn("plate", &sides, 0.0, z)?;
+            let disc = drawn("disc", &[(r, e, Some((e, e, true)))], 0.0, 6.0)?;
+            boolean(&plate, &disc, Op::Union)
+        });
+        // Look from the corner of the square: how far out both circles are.
+        let n = 20000;
+        let step = 0.5 * PI / n as f64;
+        let (mut corner, mut shared) = (0.0, 0.0);
+        for i in 0..n {
+            let (sin, cos) = ((i as f64 + 0.5) * step).sin_cos();
+            let out = |c: f64, q: f64| {
+                let b = c * (sin + cos);
+                b + (b * b - 2.0 * c * c + q * q).sqrt()
+            };
+            let (a, b) = (out(h, f64::hypot(h, r - h)), out(e, r - e));
+            corner += 0.5 * a * a * step;
+            shared += (0.5 * (b * b - a * a)).max(0.0) * step;
+        }
+        let exact = (1600.0 - corner) * z + 6.0 * (PI * (r - e).powi(2) - shared);
+        let volume = made.unwrap().measure().unwrap().volume.value;
+        close(volume, exact, 1e-7, "disc in a corner");
+    }
+}
+
+/// Two rods stand on the two sides of one plane. The outline of the second touches
+/// that of the first from inside at the top and the bottom.
+#[test]
+fn outlines_can_touch_at_two_corners() {
+    let r = 16.0;
+    for off in [1e-3, 0.1] {
+        let x = 12.0;
+        // Two arcs with their centres at a distance `off` to either side.
+        let q = r - off;
+        let y = off + (q * q - x * x).sqrt();
+        let sides = [
+            (-x, -y, Some((0.0, -off, true))),
+            (x, -y, None),
+            (x, y, Some((0.0, off, true))),
+            (-x, y, None),
+        ];
+        let rod = drawn("rod", &[(r, 0.0, Some((0.0, 0.0, true)))], 0.0, 30.0).unwrap();
+        let lens = drawn("lens", &sides, -40.0, 40.0).unwrap();
+        let both = boolean(&rod, &lens, Op::Union).unwrap();
+        let [a, b, both] = [&rod, &lens, &both].map(|s| s.measure().unwrap().volume.value);
+        close(both, a + b, 1e-12, "both rods");
+        close(a, 30.0 * PI * r * r, 1e-12, "first rod");
+    }
+}

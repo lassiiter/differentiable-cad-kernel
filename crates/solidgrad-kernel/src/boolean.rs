@@ -1624,6 +1624,7 @@ fn record(
         [None, None] if edge.curve.closed => None,
         // One smooth face runs across, whatever the curve does.
         _ if left.chunks(2).all(|w| w[0].0.surface == w[1].0.surface) => return Ok(()),
+        _ if beside_edge(input, &edge, tol)? => return Ok(()),
         _ => return Err(Error::Inconsistent("an edge ends in open space")),
     };
     for w in left.chunks(2) {
@@ -1633,6 +1634,39 @@ fn record(
         }
     }
     Ok(())
+}
+
+/// Whether two surfaces that cross along a curve stay within the tolerance of each
+/// other from there to an edge where they meet as well. That edge stands for both.
+fn beside_edge(input: &[Solid; 2], edge: &Edge, tol: Tolerance) -> Result<bool> {
+    let size = input[0].bounds.union(&input[1].bounds).diagonal();
+    let shapes = edge.on.map(|s| &input[0].surfaces[s].shape);
+    let off = |p: &P| shapes.map(|s| s.project(p).distance.abs());
+    let middle = 0.5 * (edge.range.0 + edge.range.1);
+    let p = input[0].sample(edge, middle)?.p;
+    for s in input {
+        for e in &s.edges {
+            let Some((t, d)) = s.nearest_on(e, &p, 0.01 * size)? else {
+                continue;
+            };
+            let q = s.sample(e, t)?.p;
+            if d <= tol.clear || off(&q).iter().any(|d| *d > tol.on) {
+                continue;
+            }
+            // Between the two, compare the surfaces where one of them is.
+            let mut together = true;
+            for k in 1..8 {
+                let m = along(&p, k as f64 / 8.0, &sub(&q, &p));
+                let foot = shapes[0].project(&m);
+                let m = along(&m, -foot.distance, &foot.normal);
+                together = together && off(&m)[1] <= tol.on;
+            }
+            if together {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// The edge between two faces with the material that lies between them.

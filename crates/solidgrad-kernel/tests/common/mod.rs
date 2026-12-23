@@ -403,6 +403,7 @@ fn round(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
                 &degrees(&c(360.0)),
             )
         }
+        name if name.starts_with("uneven_") => uneven(name, p),
         _ => finished(name, p),
     }
 }
@@ -560,6 +561,140 @@ fn finished(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
 }
 
 /// Part of a torus around the z axis, from the x axis on.
+/// The name of the surface below the highest flat face, for `Shape::Uneven`.
+pub fn top_name(s: &Solid) -> String {
+    let flat = |f: &&Face| {
+        let shape = &s.surfaces[f.surface].shape;
+        shape.kind == Kind::Plane && shape.z[2].abs() > 0.99
+    };
+    let faces = s.faces.iter().filter(flat);
+    let top = faces.max_by(|a, b| a.bounds.hi[2].total_cmp(&b.bounds.hi[2]));
+    s.surfaces[top.unwrap().surface].name.clone()
+}
+
+/// Chamfers of two lengths, and fillets whose radius changes along the edge.
+fn uneven(name: &str, p: &dyn Fn(usize) -> Var) -> Result<Solid> {
+    let c = |v: f64| Var::from(v);
+    let ends = |a: Var, b: Var| vec![(c(0.0), a), (c(1.0), b)];
+    let brick = || block("brick", [p(0), c(20.0), c(12.0)]);
+    let near = |s: &Solid, at: &[[f64; 3]]| {
+        let edges = at.iter().map(|p| s.edge_near(p));
+        edges.collect::<Result<Vec<usize>>>()
+    };
+    // A plate with rounded corners.
+    let plate = |r: Var| {
+        let s = block("plate", [p(0), c(20.0), c(12.0)])?;
+        let edges = s.edges_along(&[0.0, 0.0, 1.0], 0.01)?;
+        s.blended("corners", &edges, &Shape::Round(r))
+    };
+    let bevel = |s: Solid, at: &[[f64; 3]], a: Var, b: Var| {
+        let shape = Shape::Uneven([a, b], top_name(&s));
+        s.blended("finish", &near(&s, at)?, &shape)
+    };
+    let vary = |s: Solid, at: &[[f64; 3]], radii: Vec<(Var, Var)>, start: [f64; 3]| {
+        let edges = near(&s, at)?;
+        s.blended("finish", &edges, &Shape::Varying(radii, start))
+    };
+    match name {
+        // width, length on the top, length down the side
+        "uneven_bevel" => bevel(brick()?, &[[9.0, 0.0, 12.0]], p(1), p(2)),
+        "uneven_bevel_around" => {
+            let at = [
+                [9.0, 0.0, 12.0],
+                [0.0, 9.0, 12.0],
+                [9.0, 20.0, 12.0],
+                [p(0).v, 9.0, 12.0],
+            ];
+            bevel(brick()?, &at, p(1), p(2))
+        }
+        "uneven_bevel_rounded" => bevel(plate(c(4.0))?, &[[9.0, 0.0, 12.0]], p(1), p(2)),
+        // width, length on the top, length down the hole, tilt of the hole
+        "uneven_bevel_hole" => {
+            let drill = shifted(
+                cylinder("drill", c(3.0), c(40.0))?,
+                fixed([0.0, 0.0, -20.0]),
+            );
+            let drill = drill.moved(Y, degrees(&p(3)), fixed([12.0, 9.0, 12.0]));
+            let s = boolean(&brick()?, &drill, Op::Difference)?;
+            bevel(s, &[[12.0, 12.0, 12.0]], p(1), p(2))
+        }
+        // width, radius at the start, radius at the end
+        "uneven_round" => {
+            let radii = ends(p(1), p(2));
+            vary(brick()?, &[[9.0, 0.0, 12.0]], radii, [0.0; 3])
+        }
+        // width, three radii, place of the middle one
+        "uneven_round_bow" => {
+            let radii = vec![(c(0.0), p(1)), (p(4), p(2)), (c(1.0), p(3))];
+            vary(brick()?, &[[9.0, 0.0, 12.0]], radii, [0.0; 3])
+        }
+        // how far each side leans, radii
+        "uneven_round_leaning" => {
+            let s = leaning(&p(0), &p(1))?;
+            let edges = rim_of_leaning(&s, [p(0).v, p(1).v], &[0])?;
+            let shape = Shape::Varying(ends(p(2), p(3)), [0.0, 0.0, 0.0]);
+            s.blended("finish", &edges, &shape)
+        }
+        // width, radii of the two edges, which are the same where they meet
+        "uneven_round_mitre" => {
+            let at = [[9.0, 0.0, 12.0], [0.0, 9.0, 12.0]];
+            vary(brick()?, &at, ends(p(1), p(2)), [0.0, 0.0, 12.0])
+        }
+        // width, corner radius, radii at the start, half way around and three quarters
+        "uneven_round_around" => {
+            let radii = vec![
+                (c(0.0), p(2)),
+                (c(0.5), p(3)),
+                (c(0.75), p(4)),
+                (c(1.0), p(2)),
+            ];
+            vary(plate(p(1))?, &[[9.0, 0.0, 12.0]], radii, [0.0, 0.0, 12.0])
+        }
+        // width, corner radius, radii: over a side, a round corner and the next side
+        "uneven_round_chain" => {
+            let s = block("plate", [p(0), c(20.0), c(12.0)])?;
+            let edge = s.edge_near(&[0.0, 0.0, 6.0])?;
+            let s = s.blended("corner", &[edge], &Shape::Round(p(1)))?;
+            let at = [[9.0, 0.0, 12.0]];
+            vary(s, &at, ends(p(2), p(3)), [p(0).v, 0.0, 12.0])
+        }
+        // height of the step, radii: where a step meets a floor
+        "uneven_round_inside" => {
+            let step = block("step", [c(10.0), c(20.0), c(5.0) + p(0)])?;
+            let s = boolean(
+                &block("floor", [c(30.0), c(20.0), c(5.0)])?,
+                &step,
+                Op::Union,
+            )?;
+            let edges = near(&s, &[[10.0, 9.0, 5.0]])?;
+            s.blended(
+                "finish",
+                &edges,
+                &Shape::Varying(ends(p(1), p(2)), [0.0; 3]),
+            )
+        }
+        // width, tilt of the wall, radii: along half of the rim of a slanted cut
+        // `uneven_even_curved` has the first of them all along, as a plain fillet.
+        "uneven_round_curved" | "uneven_even_curved" => {
+            let rod = cylinder("rod", c(8.0), p(0))?;
+            let half = block("half", [c(40.0), c(20.0), c(60.0)])?;
+            let half = shifted(half, fixed([-20.0, 0.0, -10.0]));
+            let s = boolean(&rod, &half, Op::Intersection)?;
+            let cut = block("cut", [c(60.0), c(60.0), c(30.0)])?;
+            let cut = shifted(cut, fixed([-30.0, -30.0, 0.0]));
+            let cut = cut.moved(Y, degrees(&p(1)), [c(0.0), c(0.0), p(0) * c(0.5)]);
+            let s = boolean(&s, &cut, Op::Difference)?;
+            let z = p(0).v * 0.5;
+            let at = [[0.0, 8.0, z]];
+            if name == "uneven_even_curved" {
+                return s.blended("finish", &near(&s, &at)?, &Shape::Round(p(2)));
+            }
+            vary(s, &at, ends(p(2), p(3)), [-8.0, 0.0, z])
+        }
+        _ => Err(Error::InvalidInput("unknown part")),
+    }
+}
+
 fn torus_part(p: &dyn Fn(usize) -> Var) -> Result<Solid> {
     let zero = || Var::from(0.0);
     let axis = |k: usize| fixed(std::array::from_fn(|i| (i == k) as u8 as f64));

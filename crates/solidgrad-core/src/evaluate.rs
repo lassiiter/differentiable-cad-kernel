@@ -63,11 +63,48 @@ impl Values<'_> {
         ])
     }
 
-    /// The cross-section of an edge blend.
-    fn section(&mut self, node: &NodeOp) -> Result<Shape, CoreError> {
-        let NodeOp::EdgeBlend { size, shape, .. } = node else {
+    /// The cross-section of an edge blend on a part.
+    fn section(
+        &mut self,
+        i: usize,
+        node: &NodeOp,
+        part: &Part,
+        names: &BTreeMap<String, String>,
+    ) -> Result<Shape, CoreError> {
+        let NodeOp::EdgeBlend {
+            size,
+            shape,
+            other,
+            face,
+            radii,
+            start,
+            ..
+        } = node
+        else {
             unreachable!("only edge blends have a section")
         };
+        let bad = |what: &str| {
+            Err(CoreError::InvalidSpec(format!(
+                "node {i} edge_blend: {what}"
+            )))
+        };
+        if !radii.is_empty() {
+            let (Some(start), None) = (start, other) else {
+                return bad("changing radii need the point where they start, and no second length");
+            };
+            let radii = radii.iter().map(|[t, r]| Ok((self.get(t)?, self.get(r)?)));
+            let radii = radii.collect::<Result<_, CoreError>>()?;
+            return Ok(Shape::Varying(radii, part.local(self.plain(start)?)));
+        }
+        if let Some(other) = other {
+            let Some(face) = face else {
+                return bad("a chamfer of two lengths needs the face that the first one is on");
+            };
+            let f = pick_face(i, "edge_blend", part, face, self, names)?;
+            let name = &part.solid.surfaces[part.solid.faces[f].surface].name;
+            let by = self.all([size, other])?;
+            return Ok(Shape::Uneven(by, name.clone()));
+        }
         let (size, mut share) = (self.get(size)?, self.get(shape)?);
         let moving = share.d.iter().enumerate().filter(|(_, d)| **d != 0.0);
         if share.v <= 0.0 || share.v >= 1.0 {
@@ -614,7 +651,7 @@ fn operate(
             part(solid.blended(&name("chamfer"), &edges, &shape), home)
         }
         NodeOp::EdgeBlend { target, query, .. } => {
-            let shape = at.section(&nodes[i])?;
+            let shape = at.section(i, &nodes[i], get(*target), names)?;
             let edges = pick_edges(i, get(*target), query, at, names)?;
             // Blends do not move the part.
             let Part { solid, at: home } = get(*target);
@@ -626,7 +663,7 @@ fn operate(
             // made first leave no edge for the next. Make them all at once.
             let (mut base, mut queries) = (*target, vec![query]);
             while let NodeOp::EdgeBlend { target, query, .. } = &nodes[base] {
-                if at.section(&nodes[base])? != shape {
+                if at.section(base, &nodes[base], get(*target), names)? != shape {
                     break;
                 }
                 queries.push(query);
@@ -658,7 +695,7 @@ fn operate(
             let base = get(*target);
             let open = open_faces
                 .iter()
-                .map(|f| pick_face(i, base, f, at, names))
+                .map(|f| pick_face(i, "shell_open", base, f, at, names))
                 .collect::<Result<Vec<_>, _>>()?;
             part(base.solid.shelled(&name("shell"), &t, &open), &base.at)
         }
@@ -778,12 +815,13 @@ fn pick_edges(
 
 fn pick_face(
     i: usize,
+    op: &str,
     part: &Part,
     face: &FaceRefSpec,
     at: &Values,
     names: &BTreeMap<String, String>,
 ) -> Result<usize, CoreError> {
-    let fail = |e: String| CoreError::CadBuild(format!("node {i} shell_open: {e}"));
+    let fail = |e: String| CoreError::CadBuild(format!("node {i} {op}: {e}"));
     let solid = &part.solid;
     let mut lost = None;
     if let Some(name) = &face.name {

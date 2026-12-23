@@ -121,7 +121,12 @@ fn names_say_which_feature_made_each_edge() {
 
 /// Agreement with a difference of rebuilds, allowing for their rounding noise.
 fn matches_slope(got: f64, fd: f64, value: f64, h: f64, what: &str) {
-    let allowed = 1e-8 * fd.abs().max(1.0) + 2e-14 * value.abs() / h;
+    matches_within(2e-14, got, fd, value, h, what);
+}
+
+/// `noise` is the share by which values of rebuilds may be off.
+fn matches_within(noise: f64, got: f64, fd: f64, value: f64, h: f64, what: &str) {
+    let allowed = 1e-8 * fd.abs().max(1.0) + noise * value.abs() / h;
     assert!((got - fd).abs() <= allowed, "{what}: {got} against {fd}");
 }
 
@@ -164,9 +169,17 @@ fn gradients_match_rebuilds() {
 }
 
 fn check_gradients(name: &str, values: &[f64]) {
+    check_gradients_within(name, values, 1e-3, 2e-14);
+}
+
+/// `step` is shorter for parameters below one.
+fn check_gradients_within(name: &str, values: &[f64], step: f64, noise: f64) {
     let (solid, m) = measured(name, values).unwrap();
     for i in 0..values.len() {
-        let h = 1e-3;
+        let h = match values[i].abs() {
+            0.0 => step,
+            v => step * v.min(1.0),
+        };
         let at = |k: f64| {
             let mut v = values.to_vec();
             v[i] += k * h;
@@ -185,7 +198,8 @@ fn check_gradients(name: &str, values: &[f64]) {
                     solid.kinks
                 )
             });
-            matches_slope(
+            matches_within(
+                noise,
                 got,
                 fd,
                 q.value,
@@ -200,7 +214,8 @@ fn check_gradients(name: &str, values: &[f64]) {
                 let got = rate[i].unwrap_or_else(|| {
                     panic!("{name} vertex {v} has no rate {i}: {:?}", solid.kinks)
                 })[k];
-                matches_slope(
+                matches_within(
+                    noise,
                     got,
                     fd,
                     solid.vertices[v].p[k],
@@ -2242,4 +2257,131 @@ fn blends_do_not_cover_other_parts() {
             "a covered peg",
         );
     }
+}
+
+/// Parts with chamfers of two lengths and fillets of changing radius.
+const UNEVEN: [(&str, &[f64]); 14] = [
+    ("uneven_bevel", &[30.0, 3.0, 5.0]),
+    ("uneven_bevel_around", &[30.0, 3.0, 1.5]),
+    ("uneven_bevel_rounded", &[30.0, 2.0, 4.5]),
+    ("uneven_bevel_hole", &[30.0, 1.0, 2.0, 0.0]),
+    ("uneven_bevel_hole", &[30.0, 1.0, 2.0, 20.0]),
+    ("uneven_round", &[30.0, 2.0, 5.0]),
+    ("uneven_round_bow", &[30.0, 2.0, 4.0, 3.0, 0.4]),
+    ("uneven_round_leaning", &[4.0, 6.0, 1.0, 3.0]),
+    ("uneven_round_leaning", &[-5.0, 3.0, 3.0, 1.5]),
+    ("uneven_round_mitre", &[30.0, 3.0, 1.0]),
+    ("uneven_round_around", &[30.0, 6.0, 1.0, 3.0, 2.0]),
+    ("uneven_round_chain", &[30.0, 7.0, 1.0, 4.0]),
+    ("uneven_round_inside", &[6.0, 4.0, 1.5]),
+    ("uneven_round_curved", &[30.0, 25.0, 1.0, 2.0]),
+];
+
+#[test]
+fn uneven_blends_have_the_right_rates() {
+    std::thread::scope(|scope| {
+        for (name, values) in UNEVEN {
+            // Freeform blends are fitted, to about twelve digits.
+            scope.spawn(move || check_gradients_within(name, values, 5e-3, 1e-12));
+        }
+    });
+}
+
+#[test]
+fn uneven_blends_match_their_closed_forms() {
+    let (w, whole) = (30.0, 30.0 * 20.0 * 12.0);
+    let volume = |name: &str, values: &[f64]| measured(name, values).unwrap().1.volume;
+    // A bevel takes off a triangle. Around the top they share four pyramids.
+    let v = volume("uneven_bevel", &[w, 3.0, 5.0]);
+    close(v.value, whole - 7.5 * w, 1e-13, "bevel");
+    let (a, b) = (3.0, 1.5);
+    let v = volume("uneven_bevel_around", &[w, a, b]);
+    let lost = a * b / 2.0 * 2.0 * (w + 20.0) - 4.0 * a * a * b / 3.0;
+    close(v.value, whole - lost, 1e-13, "bevel around");
+    // Around a hole it takes off a triangle turned about the hole's axis.
+    let (a, b, r) = (1.0, 2.0, 3.0);
+    let v = volume("uneven_bevel_hole", &[w, a, b, 0.0]);
+    let lost = PI * r * r * 12.0 + a * b / 2.0 * 2.0 * PI * (r + a / 3.0);
+    close(v.value, whole - lost, 1e-13, "bevel hole");
+    // Between flat walls the section at each place is that of a plain fillet.
+    let share = 1.0 - PI / 4.0;
+    for (a, b) in [(2.0, 5.0), (5.0, 2.0), (3.0, 3.0), (0.5, 9.0)] {
+        let v = volume("uneven_round", &[w, a, b]);
+        let lost = share * w * (a * a + a * b + b * b) / 3.0;
+        close(v.value, whole - lost, 1e-11, "round");
+        let rate = -share * w * (2.0 * a + b) / 3.0;
+        close(v.gradient[1].unwrap(), rate, 1e-9, "round");
+    }
+    // Along three values the radius is a cubic spline, here a single bow.
+    let (a, m) = (2.0, 4.0);
+    let v = volume("uneven_round_bow", &[w, a, m, a, 0.5]);
+    let radius = |t: f64| a + (m - a) * (3.0 * t - 4.0 * t * t * t);
+    let n = 2000;
+    let simpson = |i: usize| match i {
+        0 => 1.0,
+        i if i == n => 1.0,
+        i => 2.0 + 2.0 * (i % 2) as f64,
+    };
+    let sum: f64 = (0..=n)
+        .map(|i| simpson(i) * radius(0.5 * i as f64 / n as f64).powi(2))
+        .sum();
+    let lost = share * w * sum / (3 * n) as f64;
+    close(v.value, whole - lost, 1e-11, "bow");
+    // One radius all along gives the plain fillet, on curved walls too.
+    let curved = [30.0, 25.0, 1.5, 1.5];
+    for (a, b) in [
+        (
+            ("uneven_round_mitre", &[w, 2.0, 2.0][..]),
+            ("mitred_brick", &[w, 2.0][..]),
+        ),
+        (
+            ("uneven_round_curved", &curved),
+            ("uneven_even_curved", &curved),
+        ),
+    ] {
+        let name = a.0;
+        let [a, b] = [a, b].map(|(name, values)| measured(name, values).unwrap().1);
+        close(a.volume.value, b.volume.value, 1e-11, name);
+        close(a.area.value, b.area.value, 1e-10, name);
+    }
+}
+
+#[test]
+fn uneven_blends_that_make_no_sense_are_refused() {
+    let brick = block("brick", [v3(30.0), v3(20.0), v3(12.0)]).unwrap();
+    let edge = brick.edge_near(&[9.0, 0.0, 12.0]).unwrap();
+    let top = common::top_name(&brick);
+    let vary = |s: &Solid, edges: &[usize], radii: &[(f64, f64)], start: [f64; 3]| {
+        let radii = radii.iter().map(|(t, r)| (v3(*t), v3(*r))).collect();
+        s.blended("x", edges, &Shape::Varying(radii, start))
+    };
+    let line = [(0.0, 1.0), (1.0, 2.0)];
+    assert!(vary(&brick, &[edge], &line, [0.0; 3]).is_ok());
+    // As near to one end as to the other.
+    assert!(vary(&brick, &[edge], &line, [15.0, 0.0, 0.0]).is_err());
+    for bad in [
+        &[(0.0, 1.0)][..],
+        &[(0.0, 1.0), (1.0, 0.0)],
+        &[(0.0, 1.0), (1.0, f64::NAN)],
+        &[(0.0, 1.0), (1.0, 13.0)],
+        &[(0.0, 1.0), (0.1, 6.0), (0.2, 1.0), (1.0, 1.0)],
+        &[],
+    ] {
+        assert!(vary(&brick, &[edge], bad, [0.0; 3]).is_err(), "{bad:?}");
+    }
+    // Three at a corner, and an edge without ends.
+    let all = brick.sharp_edges().unwrap();
+    assert!(vary(&brick, &all, &line, [0.0; 3]).is_err());
+    let rod = cylinder("rod", v3(5.0), v3(9.0)).unwrap();
+    let rim = rod.edge_near(&[5.0, 0.0, 9.0]).unwrap();
+    assert!(vary(&rod, &[rim], &line, [0.0; 3]).is_err());
+    // The named face must be beside every edge, and only on one side.
+    let bevel = |edges: &[usize], by: [f64; 2], name: &str| {
+        brick.blended("x", edges, &Shape::Uneven(by.map(v3), name.into()))
+    };
+    assert!(bevel(&[edge], [1.0, 2.0], &top).is_ok());
+    assert!(bevel(&[edge], [1.0, 2.0], "nothing").is_err());
+    assert!(bevel(&all, [1.0, 2.0], &top).is_err());
+    assert!(bevel(&[edge], [1.0, 0.0], &top).is_err());
+    assert!(bevel(&[edge], [1.0, 12.5], &top).is_err());
 }

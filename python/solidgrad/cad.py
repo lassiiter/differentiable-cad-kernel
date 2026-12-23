@@ -30,6 +30,40 @@ def _vec3_dict(v: Sequence[ScalarLike], *, owner: Any) -> list[dict[str, Any]]:
     ]
 
 
+def _face_dict(face: Any, *, owner: Any, what: str) -> dict[str, Any]:
+    """A face selector: a dict with a name, a point or an outward normal."""
+    if not isinstance(face, dict):
+        raise TypeError(f"{what} must be a dict, got {type(face).__name__}")
+    unknown = set(face.keys()) - _VALID_OPEN_FACE_KEYS
+    if unknown:
+        raise ValueError(
+            f"{what} has unknown keys {sorted(unknown)}; "
+            f"valid keys are {sorted(_VALID_OPEN_FACE_KEYS)}"
+        )
+    entry: dict[str, Any] = {}
+    if face.get("name") is not None:
+        entry["name"] = str(face["name"])
+    for key in ("point", "normal"):
+        if face.get(key) is not None:
+            entry[key] = _vec3_dict(face[key], owner=owner)
+    if not entry:
+        raise ValueError(f"{what} must specify at least one of 'name', 'point', or 'normal'")
+    return entry
+
+
+def _radii_list(radii: Sequence[Any], *, owner: Any) -> list[list[dict[str, Any]]]:
+    """Radii at equal steps along an edge, or pairs of a share of its length and a radius."""
+    pairs = [isinstance(r, (tuple, list)) for r in radii]
+    if len(pairs) < 2 or any(pairs) != all(pairs):
+        raise ValueError("a changing radius needs two or more radii, or (share, radius) pairs")
+    if not pairs[0]:
+        last = len(pairs) - 1
+        radii = [(k / last, r) for k, r in enumerate(radii)]
+    if any(len(r) != 2 for r in radii):
+        raise ValueError("each pair is a share of the edge's length and the radius there")
+    return [_pt2_dict(r, owner=owner) for r in radii]
+
+
 def _pt2_dict(p: Sequence[ScalarLike], *, owner: Any) -> list[dict[str, Any]]:
     if len(p) != 2:
         raise ValueError(f"Expected 2D point, got length {len(p)}")
@@ -173,28 +207,10 @@ class SolidRef:
         """
         if not open_faces:
             raise ValueError("shell_open requires at least one open_faces selector")
-        encoded = []
-        for idx, f in enumerate(open_faces):
-            if not isinstance(f, dict):
-                raise TypeError(f"open_faces[{idx}] must be a dict, got {type(f).__name__}")
-            unknown = set(f.keys()) - _VALID_OPEN_FACE_KEYS
-            if unknown:
-                raise ValueError(
-                    f"open_faces[{idx}] has unknown keys {sorted(unknown)}; "
-                    f"valid keys are {sorted(_VALID_OPEN_FACE_KEYS)}"
-                )
-            entry: dict[str, Any] = {}
-            if f.get("name") is not None:
-                entry["name"] = str(f["name"])
-            if f.get("point") is not None:
-                entry["point"] = _vec3_dict(f["point"], owner=self._model)
-            if f.get("normal") is not None:
-                entry["normal"] = _vec3_dict(f["normal"], owner=self._model)
-            if not entry:
-                raise ValueError(
-                    f"open_faces[{idx}] must specify at least one of 'name', 'point', or 'normal'"
-                )
-            encoded.append(entry)
+        encoded = [
+            _face_dict(f, owner=self._model, what=f"open_faces[{idx}]")
+            for idx, f in enumerate(open_faces)
+        ]
         return self._model._add_node(
             {
                 "op": "shell_open",
@@ -271,6 +287,10 @@ class SolidRef:
         direction: Optional[Sequence[ScalarLike]] = None,
         tol_deg: ScalarLike = 5.0,
         named: Optional[tuple[str, str]] = None,
+        other: Optional[ScalarLike] = None,
+        face: Optional[dict[str, Any]] = None,
+        radii: Optional[Sequence[Any]] = None,
+        start: Optional[Sequence[ScalarLike]] = None,
     ) -> "SolidRef":
         """Selective edge blend (`shape=1.0` fillet, `shape=0.0` chamfer) on a queried edge subset.
 
@@ -302,7 +322,16 @@ class SolidRef:
         Uses exact analytic cylinder blends (`fillet_plane_chain_edges`) for pure
         selective plane-plane fillets/miter chains, and falls back to `Solid::edge_blend`
         for chamfers, drilled faces with holes, and circular revolved rims.
+
+        `other` and `face` make a chamfer of two lengths, see `chamfer_edges`.
+        `radii` and `start` make a fillet of changing radius, see `fillet_edges`.
         """
+        if (other is None) != (face is None):
+            raise ValueError("a chamfer of two lengths needs both 'other' and 'face'")
+        if (radii is None) != (start is None):
+            raise ValueError("a changing radius needs 'start', a point nearest to where it begins")
+        if radii is not None and other is not None:
+            raise ValueError("a blend has either a changing radius or two lengths")
         selectors = sum(x is not None for x in (near, direction, named))
         if selectors > 1:
             raise ValueError("Specify at most one of 'near', 'direction', or 'named'")
@@ -320,26 +349,50 @@ class SolidRef:
             query = {"kind": "named", "face_a": str(named[0]), "face_b": str(named[1])}
         else:
             query = {"kind": "all"}
-        return self._model._add_node(
-            {
-                "op": "edge_blend",
-                "target": self._node_id,
-                "query": query,
-                "size": self._expr(size),
-                "shape": self._expr(shape),
-            }
-        )
+        node = {
+            "op": "edge_blend",
+            "target": self._node_id,
+            "query": query,
+            "size": self._expr(size),
+            "shape": self._expr(shape),
+        }
+        if other is not None:
+            node["other"] = self._expr(other)
+            node["face"] = _face_dict(face, owner=self._model, what="face")
+        if radii is not None:
+            node["radii"] = _radii_list(radii, owner=self._model)
+            node["start"] = _vec3_dict(start, owner=self._model)
+        return self._model._add_node(node)
 
     def fillet_edges(
         self,
-        radius: ScalarLike,
+        radius: ScalarLike | Sequence[Any],
         *,
         near: Optional[Sequence[ScalarLike]] = None,
         direction: Optional[Sequence[ScalarLike]] = None,
         tol_deg: ScalarLike = 5.0,
         named: Optional[tuple[str, str]] = None,
+        start: Optional[Sequence[ScalarLike]] = None,
     ) -> "SolidRef":
-        """Selective circular fillet of `radius` on queried edges (supports concave L-brackets and drilled plates)."""
+        """Selective circular fillet of `radius` on queried edges (supports concave L-brackets and drilled plates).
+
+        The radius can change along the edge. Give a list of radii at equal steps, or
+        of `(share, radius)` pairs with shares of the edge's length from 0 to 1, and
+        `start`, a point nearest to the end where the list begins:
+
+            part.fillet_edges([2., 5.], near=(10., 0., 12.), start=(0., 0., 12.))
+
+        Two radii change evenly and more follow a smooth curve. Edges that continue
+        each other smoothly count as one, and around a closed line of them the first
+        and last radius must be the same.
+        """
+        if isinstance(radius, (list, tuple)):
+            return self.edge_blend(
+                1.0, near=near, direction=direction, tol_deg=tol_deg, named=named,
+                radii=radius, start=start,
+            )
+        if start is not None:
+            raise ValueError("'start' only applies to a changing radius")
         return self.edge_blend(
             radius, shape=1.0, near=near, direction=direction, tol_deg=tol_deg, named=named
         )
@@ -352,10 +405,20 @@ class SolidRef:
         direction: Optional[Sequence[ScalarLike]] = None,
         tol_deg: ScalarLike = 5.0,
         named: Optional[tuple[str, str]] = None,
+        other: Optional[ScalarLike] = None,
+        face: Optional[dict[str, Any]] = None,
     ) -> "SolidRef":
-        """Selective planar chamfer of `distance` on queried edges."""
+        """Selective planar chamfer of `distance` on queried edges.
+
+        For two lengths, `distance` applies on `face` and `other` on the faces beside
+        it. `face` is a selector as in `shell_open`, with a name, a point or an
+        outward normal, and must be next to every chosen edge:
+
+            part.chamfer_edges(3., other=1., face={"normal": (0, 0, 1)}, near=(10., 0., 12.))
+        """
         return self.edge_blend(
-            distance, shape=0.0, near=near, direction=direction, tol_deg=tol_deg, named=named
+            distance, shape=0.0, near=near, direction=direction, tol_deg=tol_deg, named=named,
+            other=other, face=face,
         )
 
     def linear_pattern(

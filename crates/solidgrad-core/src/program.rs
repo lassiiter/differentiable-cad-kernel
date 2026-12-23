@@ -309,6 +309,17 @@ pub enum NodeOp {
         /// `1.0` = circular fillet, `0.0` = flat chamfer, `(0, 1)` = blended loft.
         #[serde(default = "default_blend_shape")]
         shape: Expr,
+        /// The length of a chamfer beside `face`, if it is not `size` as on it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        other: Option<Expr>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        face: Option<FaceRefSpec>,
+        /// Radii of a fillet at shares of the edge's length, from the end nearest
+        /// to `start`. If there are any, `size` is not used.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        radii: Vec<[Expr; 2]>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start: Option<[Expr; 3]>,
     },
     LinearPattern {
         target: usize,
@@ -484,11 +495,27 @@ impl NodeOp {
                 collect_vec3(plane_normal, used);
             }
             NodeOp::EdgeBlend {
-                query, size, shape, ..
+                target: _,
+                query,
+                size,
+                shape,
+                other,
+                face,
+                radii,
+                start,
             } => {
                 query.collect_params(used);
                 size.collect_params(used);
                 shape.collect_params(used);
+                for e in other.iter().chain(radii.iter().flatten()) {
+                    e.collect_params(used);
+                }
+                if let Some(f) = face {
+                    f.collect_params(used);
+                }
+                if let Some(p) = start {
+                    collect_vec3(p, used);
+                }
             }
             NodeOp::LinearPattern {
                 direction, spacing, ..

@@ -159,12 +159,19 @@ g(t) \approx \tfrac{1}{2} \, t^{\top} H \, t,
 
 where $H$ is the difference between the curvatures of the two surfaces. The kernel solves for the point and
 makes it a vertex. The curves through it leave in the directions where $t^{\top} H t = 0$. If there are
-none, the solids touch only at that point, and the topology does not change.
+none, the solids touch only at that point, and the topology does not change. If two such directions are the same,
+the curves leave side by side, and are followed back to the point from where they are apart.
+
+**Tips.** A cone, a ring that crosses its axis and a turned curve that reaches it have a point without a single
+normal. Curves leave such a point where its opening meets the other surface. Walls that run from the axis to the axis
+are divided in two, so that a face has a corner at only one end. Where an edge runs over a round end of a turned
+curve, it is divided there.
 
 **Line and point contact.** Surfaces can touch along a line, and an edge can graze a face. Neither contact
 defines its own line or point. An auxiliary surface perpendicular to the contact defines it instead, and
 moves with the parameters. Crossings that are no further apart than the tolerance count as one contact. Where a corner
-of one solid only touches the other solid, it is placed by examining its surroundings.
+of one solid only touches the other solid, it is placed by examining its surroundings. Surfaces that almost touch
+along a line are followed in steps that cannot end on the other side of that line.
 
 **One-sided derivatives.** Where faces are flush, increasing and decreasing a parameter can give different
 rates. Suppose that a union joins two solids that share a face region $R$, facing the same way, with normal
@@ -192,9 +199,14 @@ faces of the result cover, and must preserve volume and area when the whole part
 rate stays `None`.
 
 **Area at a contact.** Where two surfaces are tangent and both or neither remain in the result, moving them
-apart by $h$ changes the area on one side only, or in proportion to $h \log h$ if they also cross there. The
-derivative of the area is then `None`, while that of the volume exists. The rate is also `None`
-where the area jumps because a gap opens.
+apart by $h$ changes the area on one side only, or in proportion to $h \log h$ if they also cross there. In the first
+case `sides` holds both rates, from the curvatures at the contact. In the second the derivative of the area is
+`None` on both sides, while that of the volume exists. The rate is also `None` where the area jumps because a gap
+opens.
+
+**Sideways shifts.** Where two round faces of one radius lie on each other and one shifts sideways, the gap between
+them follows the angle between the normal and the shift. The rates are then integrated separately where each face is on
+top. The same holds for balls, rings and freeform faces.
 
 **Changes of topology.** `gaps` lists the distances between faces that do not touch and the remaining length
 of each edge, with their rates. The first of these to reach zero as a parameter moves identifies the
@@ -203,9 +215,11 @@ faces that meet. In Python, `shape_changes` follows it to the exact value by reb
 ## Tolerances
 
 Tolerances are relative to the size of the model. Points within $10^{-9}$ coincide, and points more than
-$10^{-7}$ apart do not. Anything in between is refused.
+$10^{-7}$ apart do not. What lies in between is taken as drawn: everything more than $10^{-9}$ apart is kept apart,
+and the part must pass all checks that way. A part of rounded dimensions can then have slivers and slits that the
+drawing did not mean.
 
-**Looser fit.** Drawings with rounded dimensions contain many such near misses.
+**Looser fit.** To close such slits instead, ask for a looser fit.
 `model.compile(part, fit=1e-6)` in Python, or `with_fit(limit, make)` in Rust, lets gaps up to a limit
 count as closed, but only where the part cannot be built otherwise. The limit is at most $5 \times 10^{-6}$ of the size of the part.
 Values and derivatives can be off by about that share, and `handle.fit` reports what was used. In Rust, `align`
@@ -438,8 +452,9 @@ shorter step.
 
 The following are refused, or their derivatives withheld.
 
-- Some exact contacts. In a random test of small parts on a whole-number grid 7% were
-  refused. Most are a ring that touches a flat face along a circle or at an edge.
+- Rare exact contacts. In a random test of 8,000 small parts on a whole-number grid 2 were refused. Both have a
+  ring that exactly fits another round face.
+- Freeform walls that lie within about $10^{-5}$ of each other but not on each other.
 - A fillet that has to roll from one wall onto the next, and equal pipes whose four
   fillets narrow to a point.
 - Shells and offsets of freeform faces with a sharp tip.
@@ -453,12 +468,10 @@ The following are refused, or their derivatives withheld.
 - Draft angles on a ball that is round at its top, and on a ring that crosses the neutral plane twice.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
-- In STEP files: open sheets, solids that touch themselves along an edge, and files whose edges are further
-  from their faces than the loosest fit.
-- Part of a turn of an arc that ends on its axis, and a cut exactly along the axis of a surface
-  with poles.
-- Rates to either side where balls, rings or freeform faces lie on each other, and where
-  two round faces of one radius shift sideways. They stay withheld.
+- In STEP files: open sheets, solids that touch themselves along an edge, files whose edges are further
+  from their faces than the loosest fit, and faces of a ring with a corner at both of its poles.
+- Some rates of the area that exist, at contacts where several of the cases above come together. Of 3,600 in a
+  random test 8 were withheld.
 - Warnings about solids that are hidden inside a part or do not cut it yet. Only faces of
   the part itself count.
 

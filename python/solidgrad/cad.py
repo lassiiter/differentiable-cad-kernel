@@ -1590,12 +1590,12 @@ class Model:
     def compile(self, output: SolidRef, *, fit: Optional[float] = None) -> "CompiledProgram":
         """Compile a single output `SolidRef` into a differentiable `CompiledProgram`.
 
-        Surfaces that miss each other by almost nothing are refused, because a
-        result with or without the gap could be the wrong one. Imported or rounded
-        dimensions often leave such gaps where faces were meant to meet. `fit`
-        allows that: gaps up to this share of the part's size, at most 5e-6, then
-        count as closed where the part cannot be built otherwise. Values and
-        gradients can be off by about that share. `handle.fit` tells what was used.
+        Surfaces that miss each other by almost nothing are taken as drawn, with a
+        thin slit or sliver between them. Imported or rounded dimensions often
+        leave such gaps where faces were meant to meet. `fit` closes them: gaps up
+        to this share of the part's size, at most 5e-6, then count as closed where
+        faces almost touch. Values and gradients can be off by about that share.
+        `handle.fit` tells what was used.
         """
         if output._model is not self:
             raise ValueError("Output SolidRef must belong to this Model")

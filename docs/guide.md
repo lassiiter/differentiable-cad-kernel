@@ -292,15 +292,14 @@ program.shape_changes(theta)         # how far each dimension can move before fa
 ## Parts with rounded dimensions
 
 Drawings and data sets often round their numbers, so faces that should meet miss by a hair.
-Gaps between about 1e-9 and 1e-7 of the part's size are refused, because they cannot be told
-from contact. To let the kernel close such gaps, allow a looser fit:
+Such parts are built as drawn, with a thin slit or sliver where the numbers do not agree. Only
+gaps below about 1e-9 of the part's size count as closed. To close wider ones, allow a looser fit:
 
 ```python
 program = m.compile(plate, fit=1e-6)    # a share of the part's size, at most 5e-6
 ```
 
-It is used only when the part cannot be built otherwise. Values and gradients can then be off
-by about that share.
+It is used only where faces almost touch. Values and gradients can then be off by about that share.
 
 ## Freeform tops
 

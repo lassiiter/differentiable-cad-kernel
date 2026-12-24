@@ -100,7 +100,7 @@ pub fn intersect(
 ///
 /// On the first surface, the distance to the second is stationary where the
 /// normals agree. The surfaces are tangent if that distance is also zero.
-fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junction>> {
+pub(crate) fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junction>> {
     let start = x;
     let h = 1e-4 * size;
     let na = a.project(&x).normal;

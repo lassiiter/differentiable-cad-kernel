@@ -19,6 +19,11 @@ impl Law {
     /// Through values at places from `0` to `1`. Around a closed line the first
     /// and the last value are the same, and the law passes them smoothly.
     pub fn new(points: &[(Var, Var)], closed: bool) -> Result<Law> {
+        Law::level(points, closed, [false; 2])
+    }
+
+    /// The same, but it starts, or ends, without a slope.
+    pub fn level(points: &[(Var, Var)], closed: bool, level: [bool; 2]) -> Result<Law> {
         let bad = |what| Err(Error::InvalidInput(what));
         let last = points.len().wrapping_sub(1);
         if points.len() < 2 || points[0].0.v != 0.0 || points[last].0.v != 1.0 {
@@ -34,7 +39,7 @@ impl Law {
             return bad("around a closed line a law must end as it starts");
         }
         let (at, values): (Vec<Var>, Vec<Var>) = points.iter().cloned().unzip();
-        let bends = bends(&at, &values, closed);
+        let bends = bends(&at, &values, closed, level);
         Ok(Law {
             at,
             values,
@@ -102,9 +107,9 @@ impl Law {
     }
 }
 
-/// The second derivatives of the spline. They are zero at the ends of an open
-/// line, and the same at both ends of a closed one.
-fn bends(at: &[Var], values: &[Var], closed: bool) -> Vec<Var> {
+/// The second derivatives of the spline. They are the same at both ends of a closed
+/// line. At the ends of an open one they are zero, or else the slope is.
+fn bends(at: &[Var], values: &[Var], closed: bool, level: [bool; 2]) -> Vec<Var> {
     let last = at.len() - 1;
     let zero = || Var::from(0.0);
     let two = Var::from(2.0);
@@ -112,27 +117,32 @@ fn bends(at: &[Var], values: &[Var], closed: bool) -> Vec<Var> {
     let slope = |i: usize| (values[i + 1].clone() - values[i].clone()) / gap[i].clone();
     // One row for each unknown. The rows have a dominant diagonal, so they are
     // solved without exchanging any.
-    let count = if closed { last } else { last - 1 };
+    let count = if closed { last } else { last + 1 };
     let mut rows = vec![vec![zero(); count + 1]; count];
     for (r, row) in rows.iter_mut().enumerate() {
-        let here = if closed { r } else { r + 1 };
-        let before = if here == 0 { last - 1 } else { here - 1 };
-        let mut put = |i: usize, w: Var| {
-            let unknown = match closed {
-                true => Some(i % last),
-                false => (i > 0 && i < last).then(|| i - 1),
-            };
-            if let Some(u) = unknown {
-                row[u] = row[u].clone() + w;
+        let six = Var::from(6.0);
+        if !closed && (r == 0 || r == last) {
+            let end = (r == last) as usize;
+            let (beside, k) = [(1, 0), (last.wrapping_sub(1), last.wrapping_sub(1))][end];
+            row[r] = Var::from(1.0);
+            if level[end] {
+                row[r] = two.clone() * gap[k].clone();
+                row[beside] = gap[k].clone();
+                row[count] = six * slope(k) * Var::from([1.0, -1.0][end]);
             }
-        };
-        put(before, gap[before].clone());
-        put(
-            here,
-            two.clone() * (gap[before].clone() + gap[here].clone()),
-        );
-        put(here + 1, gap[here].clone());
-        row[count] = Var::from(6.0) * (slope(here) - slope(before));
+            continue;
+        }
+        let before = if r == 0 { last - 1 } else { r - 1 };
+        let around = [
+            (before, gap[before].clone()),
+            (r, two.clone() * (gap[before].clone() + gap[r].clone())),
+            (r + 1, gap[r].clone()),
+        ];
+        for (i, w) in around {
+            let i = if closed { i % last } else { i };
+            row[i] = row[i].clone() + w;
+        }
+        row[count] = six * (slope(r) - slope(before));
     }
     for i in 0..count {
         let pivot = rows[i].clone();
@@ -147,18 +157,9 @@ fn bends(at: &[Var], values: &[Var], closed: bool) -> Vec<Var> {
         }
     }
     let found = |i: usize| rows[i][count].clone() / rows[i][i].clone();
-    match closed {
-        true => (0..=last).map(|i| found(i % last)).collect(),
-        false => (0..=last)
-            .map(|i| {
-                if i == 0 || i == last {
-                    zero()
-                } else {
-                    found(i - 1)
-                }
-            })
-            .collect(),
-    }
+    (0..=last)
+        .map(|i| found(if closed { i % last } else { i }))
+        .collect()
 }
 
 #[cfg(test)]
@@ -181,6 +182,21 @@ mod tests {
         let l = law(&[0.0, 1.0], &[2.0, 5.0], false);
         for t in [-0.5, 0.0, 0.3, 1.0, 1.4] {
             assert!((l.value(t) - (2.0 + 3.0 * t)).abs() < 1e-14, "{t}");
+        }
+    }
+
+    #[test]
+    fn a_level_end_has_no_slope() {
+        let points = [(0.0, 2.0), (0.3, 3.0), (1.0, 1.0)].map(|(t, v)| (t.into(), v.into()));
+        for level in [[true, false], [false, true], [true, true]] {
+            let l = Law::level(&points, false, level).unwrap();
+            for (end, flat) in [0.0, 1.0].into_iter().zip(level) {
+                let slope = (l.value(end + 1e-6) - l.value(end - 1e-6)) / 2e-6;
+                assert_eq!(slope.abs() < 1e-4, flat, "{end}: {slope}");
+            }
+            for (t, v) in &points {
+                assert!((l.value(t.v) - v.v).abs() < 1e-14);
+            }
         }
     }
 

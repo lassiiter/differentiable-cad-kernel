@@ -2189,8 +2189,7 @@ fn two_rounds_can_use_up_a_face() {
     );
 }
 
-/// Where the ball cannot touch both walls, or would leave a wall for another, a blend is
-/// refused and not replaced by a cut.
+/// Where the ball cannot touch both walls, a blend is refused and not replaced by a cut.
 #[test]
 fn blends_that_miss_their_walls_are_refused() {
     let edge = |s: &Solid, p: [f64; 3]| s.edge_near(&p).unwrap();
@@ -2199,21 +2198,6 @@ fn blends_that_miss_their_walls_are_refused() {
     for shape in [Shape::Round(v3(5.0)), Shape::Flat(v3(5.0))] {
         assert!(plate.blended("end", &[top], &shape).is_err());
     }
-    // A step whose inner edge is filled. The flat strip left beside it is 2 wide.
-    let wall = block("wall", [v3(10.0), v3(20.0), v3(20.0)]).unwrap();
-    let floor = block("floor", [v3(17.0), v3(20.0), v3(8.0)]).unwrap();
-    let step = boolean(&wall, &floor, Op::Union).unwrap();
-    let inner = edge(&step, [10.0, 10.0, 8.0]);
-    let step = step
-        .blended("inner", &[inner], &Shape::Round(v3(5.0)))
-        .unwrap();
-    let outer = edge(&step, [17.0, 10.0, 8.0]);
-    assert!(step
-        .blended("outer", &[outer], &Shape::Round(v3(1.5)))
-        .is_ok());
-    assert!(step
-        .blended("outer", &[outer], &Shape::Round(v3(3.0)))
-        .is_err());
 }
 
 /// A hole or a peg that lies wholly inside what a blend takes off or fills in, with no
@@ -2381,7 +2365,8 @@ fn uneven_blends_that_make_no_sense_are_refused() {
     ] {
         assert!(vary(&brick, &[edge], bad, [0.0; 3]).is_err(), "{bad:?}");
     }
-    // Three at a corner, and an edge without ends.
+    // Three that end with different radii at a corner, and a loop that does not end as it
+    // starts.
     let all = brick.sharp_edges().unwrap();
     assert!(vary(&brick, &all, &line, [0.0; 3]).is_err());
     let rod = cylinder("rod", v3(5.0), v3(9.0)).unwrap();

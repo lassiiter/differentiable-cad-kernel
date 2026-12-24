@@ -261,6 +261,18 @@ impl Curve {
 
     /// Follow the curve from `seed` until it closes or leaves `bounds`.
     pub fn trace(a: &Surface, b: &Surface, seed: P, bounds: &Bounds, tol: f64) -> Result<Curve> {
+        Self::trace_between(a, b, seed, bounds, tol, &[])
+    }
+
+    /// The same, but the curve also ends at any of these junctions.
+    pub fn trace_between(
+        a: &Surface,
+        b: &Surface,
+        seed: P,
+        bounds: &Bounds,
+        tol: f64,
+        stops: &[Junction],
+    ) -> Result<Curve> {
         let mut curve = Curve {
             nodes: vec![],
             closed: false,
@@ -274,13 +286,13 @@ impl Curve {
         let (first, sine) = curve.node(a, b, seed, 0.0);
         curve.nodes.push(first);
         curve.min_sine = sine;
-        curve.advance(a, b, 1.0, &seed, bounds, tol, &[])?;
+        curve.advance(a, b, 1.0, &seed, bounds, tol, stops)?;
         if !curve.closed {
             let ahead = std::mem::replace(&mut curve.nodes, vec![first]);
             // A ring that just leaves the bounds can do so between two nodes on one
             // way around, and closes where the other way ended.
             let end = ahead[ahead.len() - 1].p;
-            curve.advance(a, b, -1.0, &end, bounds, tol, &[])?;
+            curve.advance(a, b, -1.0, &end, bounds, tol, stops)?;
             curve.nodes.reverse();
             if curve.closed {
                 // It starts and ends at the seed.
@@ -399,12 +411,18 @@ impl Curve {
             if h < 1e-9 * size {
                 return Err(Error::Tangent { at: from.p });
             }
-            if let Some((next, gap)) = self.arrive(a, b, &from, stops) {
-                let loose = gap > tol && follows(a, b, &from, &next, bounds);
+            if let Some((next, gap)) = self.arrive(a, b, &from, way, stops) {
+                let (p, q) = if way > 0.0 {
+                    (&from, &next)
+                } else {
+                    (&next, &from)
+                };
+                let loose = gap > tol && follows(a, b, p, q, bounds);
                 if gap <= tol || loose {
+                    let end = (way > 0.0) as usize;
                     self.nodes.push(next);
-                    self.pinned[1] = true;
-                    self.loose[1] = loose;
+                    self.pinned[end] = true;
+                    self.loose[end] = loose;
                     if !loose {
                         self.tolerance = self.tolerance.max(gap);
                     }
@@ -471,12 +489,13 @@ impl Curve {
         a: &Surface,
         b: &Surface,
         from: &Node,
+        way: f64,
         stops: &[Junction],
     ) -> Option<(Node, f64)> {
         for j in stops {
             let ahead = sub(&j.p, &from.p);
             let d = norm(&ahead);
-            if d > j.reach || dot(&ahead, &from.tangent) < 0.5 * d {
+            if d > j.reach || way * dot(&ahead, &from.tangent) < 0.5 * d {
                 continue;
             }
             let along_arm = |x: &P| -dot(x, &ahead);
@@ -485,11 +504,16 @@ impl Curve {
                 .iter()
                 .max_by(|x, y| along_arm(x).total_cmp(&along_arm(y)))?;
             let next = Node {
-                t: from.t + d,
+                t: from.t + way * d,
                 p: j.p,
-                tangent: scale(arm, &-1.0),
+                tangent: scale(arm, &-way),
             };
-            return Some((next, self.gap(a, b, from, &next)));
+            let (p, q) = if way > 0.0 {
+                (from, &next)
+            } else {
+                (&next, from)
+            };
+            return Some((next, self.gap(a, b, p, q)));
         }
         None
     }

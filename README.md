@@ -25,8 +25,8 @@ reverse mode ([source](docs/figures/teaser.py)).
 > (B-rep) kernel that computes these derivatives as part of building the solid. Edges and vertices are
 > defined implicitly, as the places where surfaces meet, so geometry and derivatives follow from the
 > same equations. Discrete decisions use error bounds, and what cannot be decided is refused rather
-> than approximated. With a tolerance suited to rounded input, SolidGrad correctly rebuilds 98.8% of
-> 4,379 previously unseen designs with a verifiable answer, and none of them was found wrong. The
+> than approximated. With a tolerance suited to rounded input, SolidGrad correctly rebuilds 99.4% of
+> 3,785 previously unseen designs with a verifiable answer, and none of them was found wrong. The
 > kernel is written in Rust, works with PyTorch, reads STEP, and exports to STEP, OpenUSD, MJCF and URDF.
 
 ## Contributions
@@ -69,26 +69,26 @@ Every modeling and measuring operation carries derivatives with respect to its d
 
 | Area | Operations |
 | --- | --- |
-| [Sketches](docs/guide.md#constrain-a-sketch) | Lines, arcs, Bézier curves and splines, with 16 kinds of geometric constraint |
+| [Sketches](docs/guide.md#constrain-a-sketch) | Lines, arcs, Bézier curves and splines, with 16 kinds of geometric constraint, and [text](docs/guide.md#write-text) from a font file |
 | [Solids](docs/guide.md#draw-curves-and-loft-between-sections) | Extrusions, revolves, ruled and smooth lofts, [sweeps](docs/guide.md#sweep-along-a-path) along lines, arcs and splines, and Booleans |
-| [Changing faces](docs/guide.md#change-faces) | Fillets, chamfers, shells, face offsets, moved faces and draft angles |
+| [Changing faces](docs/guide.md#change-faces) | [Fillets](docs/guide.md#round-and-bevel-edges) with fixed or varying radius, chamfers with one or two lengths, shells, face offsets, moved faces and draft angles |
 | [Selection](docs/guide.md#pick-faces-and-edges) | Faces and edges chosen by type, direction, size or position, again at every build |
-| [Measurement](docs/guide.md#measure-distances) | Volume, area, inertia, distances, wall thickness, bounding boxes and signed distance |
+| [Measurement](docs/guide.md#measure-distances) | Volume, area, inertia, distances, wall thickness, bounding boxes, signed distance and [cross-sections](docs/guide.md#cut-a-cross-section) |
 | [STEP input](docs/guide.md#read-a-step-file) | Solids from a file, which have no parameters of their own but can be modified with new ones |
 
 ## Results
 
 **Table 1.** Reconstruction of designs that the kernel had not been tested on before.
-*Correct* means a volume within 0.1% of the reference, and nearly always within $10^{-6}$. Measured at
-commit `5d7e9408`.
+*Correct* means a volume within 0.1% of the reference, and nearly always within $10^{-6}$. Each row is the
+latest version that was tested on new designs of that kind.
 
-| Dataset | Designs | Correct | Refused or timed out | Not verifiable |
-| --- | ---: | ---: | ---: | ---: |
-| Fusion 360 Gallery [1, 2] | 1,000 | **999** | 1 | 0 |
-| Fusion 360 Gallery, complex | 500 | **490** | 10 | 0 |
-| DeepCAD [3] | 1,000 | **996** | 4 | 0 |
-| DeepCAD, complex | 1,000 | **967** | 23 | 10 |
-| WHUCAD [4], with fillets, chamfers and shells | 1,000 | **875** | 14 | 111 |
+| Dataset | Designs | Correct | Refused or timed out | Not verifiable | Commit |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Fusion 360 Gallery [1, 2] | 1,000 | **1,000** | 0 | 0 | `2e6531f7` |
+| Fusion 360 Gallery, complex | 205 | **205** | 0 | 0 | `d9d54416` |
+| DeepCAD [3] | 1,000 | **997** | 3 | 0 | `2e6531f7` |
+| DeepCAD, complex | 1,000 | **993** | 7 | 0 | `2e6531f7` |
+| WHUCAD [4], with fillets, chamfers and shells | 655 | **567** | 13 | 75 | `d9d54416` |
 
 These runs allow a [looser fit](docs/guide.md#parts-with-rounded-dimensions) of $5 \times 10^{-6}$ of
 the part's size, which is off by default. Without it, about a third of complex DeepCAD designs are refused.
@@ -145,6 +145,13 @@ uv pip install 'maturin>=1.7,<2' numpy mujoco usd-core coacd
 maturin develop --release --locked --uv
 ```
 
+To use SolidGrad without changing it, install it straight from the repository. This compiles it, so it needs Rust and a C
+toolchain too. There is no release on PyPI yet.
+
+```bash
+uv pip install "solidgrad @ git+https://github.com/lassiiter/solidgrad.git"
+```
+
 ## Quick start
 
 The following computes the derivative of a cup's mass with respect to its three dimensions, and
@@ -173,7 +180,7 @@ The [user guide](docs/guide.md) covers sketch constraints, measuring, fitting, o
 - **Near misses.** Gaps between about $10^{-9}$ and $10^{-7}$ of the part's size are refused unless a looser fit is allowed.
 - **Blends.** Some corners are refused, such as those where more than three rounded edges meet.
 - **Freeform surfaces.** Surfaces with a side pinched to a point are refused.
-- **STEP input.** Open sheets and solids made only of flat facets are refused. Of 3,153 solids in 666 public files, 2,914 are read and 200 are open sheets ([details](docs/results.md#reading-step-files)).
+- **STEP input.** Open sheets and solids made only of flat facets are refused. Of 3,135 solids in 649 public files, 2,896 are read and 200 are open sheets ([details](docs/results.md#reading-step-files)).
 - **Scope.** Derivatives are first order.
 
 The [full list](docs/architecture/new-core.md#limitations) is in the method description.
@@ -181,8 +188,8 @@ The [full list](docs/architecture/new-core.md#limitations) is in the method desc
 ## Reproducibility
 
 [Validation](validation/README.md) describes the comparison of 187 parts with Open CASCADE, which
-generates its own geometry. 170 are correct, 5 are close, 11 have no comparable Open CASCADE result and are checked
-by rebuilding, 1 is refused, and none is wrong. The public designs in Table 1 are not redistributed here for licensing
+generates its own geometry. 170 are correct, 6 are close, 11 have no comparable Open CASCADE result and are checked
+by rebuilding, and none is refused or wrong. The public designs in Table 1 are not redistributed here for licensing
 reasons. [Contributing](CONTRIBUTING.md) explains how to run the test suite.
 
 ```

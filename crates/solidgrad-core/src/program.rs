@@ -25,6 +25,17 @@ pub enum SegmentSpec {
         #[serde(default = "default_true")]
         ccw: bool,
     },
+    /// An arc of an ellipse, or all of it if it ends where it starts. The first radius
+    /// lies at `rotation_deg` from the sketch's x axis.
+    EllipseArc {
+        start: [Expr; 2],
+        end: [Expr; 2],
+        center: [Expr; 2],
+        radii: [Expr; 2],
+        rotation_deg: Expr,
+        #[serde(default = "default_true")]
+        ccw: bool,
+    },
     /// A Bézier curve with control points between its ends.
     Bezier {
         start: [Expr; 2],
@@ -57,6 +68,7 @@ impl SegmentSpec {
         let others: Vec<&[Expr; 2]> = match self {
             SegmentSpec::Line { .. } => vec![],
             SegmentSpec::Arc { center, .. } => vec![center],
+            SegmentSpec::EllipseArc { center, radii, .. } => vec![center, radii],
             SegmentSpec::Bezier { controls, .. } => controls.iter().collect(),
             SegmentSpec::Spline {
                 points,
@@ -72,12 +84,16 @@ impl SegmentSpec {
         for e in [start, end].into_iter().chain(others).flatten() {
             e.collect_params(used);
         }
+        if let SegmentSpec::EllipseArc { rotation_deg, .. } = self {
+            rotation_deg.collect_params(used);
+        }
     }
 
     pub fn ends(&self) -> (&[Expr; 2], &[Expr; 2]) {
         match self {
             SegmentSpec::Line { start, end }
             | SegmentSpec::Arc { start, end, .. }
+            | SegmentSpec::EllipseArc { start, end, .. }
             | SegmentSpec::Bezier { start, end, .. }
             | SegmentSpec::Spline { start, end, .. } => (start, end),
         }

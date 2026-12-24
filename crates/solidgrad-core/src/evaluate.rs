@@ -194,7 +194,7 @@ impl<'a> Values<'a> {
         for s in segments {
             let (start, end) = s.ends();
             let start = self.all([&start[0], &start[1]])?;
-            let end = self.all([&end[0], &end[1]])?;
+            let mut end = self.all([&end[0], &end[1]])?;
             let side = match s {
                 SegmentSpec::Line { .. } => Side::line(start),
                 SegmentSpec::Arc { center, ccw, .. } => {
@@ -209,6 +209,32 @@ impl<'a> Values<'a> {
                         "an arc's ends are not on one circle",
                     )?;
                     Side::arc(start, c, *ccw)
+                }
+                SegmentSpec::EllipseArc {
+                    center,
+                    radii,
+                    rotation_deg,
+                    ccw,
+                    ..
+                } => {
+                    let ellipse = kernel::Ellipse {
+                        center: self.all([&center[0], &center[1]])?,
+                        radii: self.all([&radii[0], &radii[1]])?,
+                        turn: radians(self.get(rotation_deg)?),
+                    };
+                    let whole =
+                        segments.len() == 1 && [0, 1].map(|k| start[k].v == end[k].v) == [true; 2];
+                    let made = if whole {
+                        ellipse.whole()
+                    } else {
+                        ellipse.between(&start, &end, *ccw)
+                    };
+                    let made =
+                        made.map_err(|e| CoreError::CadBuild(format!("sketch profile: {e}")))?;
+                    if whole {
+                        end = made.start.clone();
+                    }
+                    made
                 }
                 SegmentSpec::Bezier { controls, .. } => Side::bezier(start, self.points(controls)?),
                 SegmentSpec::Spline {

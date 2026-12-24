@@ -48,11 +48,16 @@ fn check(name: &str, values: &[f64], make: impl Fn(&[Var]) -> Result<Section>) -
             let [a, b, d, e] = [0, 1, 2, 3].map(|j| numbers(&near[j])[i].value);
             let slope = (a - 8.0 * b + 8.0 * d - e) / (12.0 * h);
             let got = q.gradient[k].unwrap_or_else(|| panic!("{name} {i} has no rate {k}"));
-            close(
-                got,
-                slope,
-                1e-7,
-                &format!("{name} number {i} parameter {k}"),
+            // The numbers are rounded in proportion to their size, and the step divides that.
+            // Second moments share the size of the largest.
+            let size = match i {
+                0..=3 => q.value.abs(),
+                _ => own.spread.iter().fold(0.0, |m, q| q.value.abs().max(m)),
+            };
+            let rounding = 1e-13 * size / h;
+            assert!(
+                (got - slope).abs() <= 1e-7 * slope.abs().max(1.0) + rounding,
+                "{name} number {i} parameter {k}: {got} against {slope}"
             );
         }
     }

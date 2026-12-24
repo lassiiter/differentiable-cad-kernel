@@ -349,8 +349,8 @@ class SolidRef:
     def scale(self, x: ScalarLike, y: ScalarLike, z: ScalarLike) -> "SolidRef":
         """Scale the solid by strictly positive `(x, y, z)`.
 
-        Non-uniform scale supports planes, bilinear loft panels and complete
-        spline panels from sweep_helix. Circular quadrics require uniform scale.
+        Stretched unevenly, round faces become freeform faces of the exact shape. A cone with
+        faces on both sides of its tip can only be scaled evenly.
         """
         return self._model._add_node(
             {

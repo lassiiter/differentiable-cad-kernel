@@ -16,7 +16,7 @@ use crate::solid::{
 };
 use crate::spline::Grid;
 use crate::surface::{Kind, Placement, Surface};
-use crate::vec3::{add, along, cross, dist, dot, norm, sub, unit, Bounds, P, V3};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
 use std::sync::Arc;
 
 /// Degree of an offset freeform surface.
@@ -91,7 +91,26 @@ pub(crate) fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<V
         along(&m.p, by.v, &s.shape.normal_motion(u, v).n)
     };
     let sample = |u: f64, v: f64| moved(s, u, v, by);
-    let made = fitted(knots, [DEGREE; 2], old.closed, &sample, &target, size)?;
+    let mut tips = [const { None }; 2];
+    for end in (0..2).filter(|end| old.pinched[*end]) {
+        let ((u, _), v) = (old.reach(0), old.reach(1));
+        let v = [v.0, v.1][end];
+        let p = moved(s, u, v, &0.0.into());
+        let at = p.each_ref().map(|x| x.v);
+        if s.shape
+            .points()
+            .iter()
+            .any(|sharp| dist(sharp, &at) < 1e-9 * size)
+        {
+            return refuse("a freeform face with a sharp tip cannot be offset", at);
+        }
+        let normal = sub(&moved(s, u, v, &1.0.into()), &p);
+        tips[end] = Some(Tip {
+            p: add(&p, &scale(&normal, by)),
+            normal,
+        });
+    }
+    let made = fitted(knots, [DEGREE; 2], old.closed, tips, &sample, &target, size)?;
     made.ok_or(Error::Touching {
         what: "a freeform face bends too sharply for this offset",
         at: s.shape.point(old.reach(0).0, old.reach(1).0),
@@ -101,12 +120,49 @@ pub(crate) fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<V
 /// Knots of a surface to be, each with its number of repeats.
 pub(crate) type Knots = [Vec<(f64, usize)>; 2];
 
+/// A point to which a surface runs smoothly, with the normal there.
+#[derive(Clone)]
+pub(crate) struct Tip {
+    p: V3<Var>,
+    normal: V3<Var>,
+}
+
+impl Tip {
+    /// Let the surface run to it at the start or end of `v`. The poles that are beside it
+    /// lie in its tangent plane, except for rounding.
+    fn close(&self, grid: &mut Grid, poles: &mut [V3<Var>], end: usize) {
+        grid.pinched[end] = true;
+        let (row, rows) = (grid.count(0), grid.count(1));
+        let (first, next) = [(0, 1), (rows - 1, rows - 2)][end];
+        poles[first * row..][..row].fill(self.p.clone());
+        for p in &mut poles[next * row..][..row] {
+            let off = dot(&sub(p, &self.p), &self.normal);
+            *p = sub(p, &scale(&self.normal, &off));
+        }
+    }
+}
+
+/// The surface when it runs to these points at the start and end of `v`.
+fn closed_at(s: Surface<Var>, tips: &[Option<Tip>; 2]) -> Surface<Var> {
+    let Some(net) = s.net.as_ref().filter(|_| tips.iter().any(|t| t.is_some())) else {
+        return s;
+    };
+    let (mut grid, mut poles) = ((*net.grid).clone(), net.poles.clone());
+    for (end, tip) in tips.iter().enumerate() {
+        if let Some(tip) = tip {
+            tip.close(&mut grid, &mut poles, end);
+        }
+    }
+    Surface::spline(Arc::new(grid), poles)
+}
+
 /// A freeform surface through given points, with more knots added until it
 /// follows them to about eleven digits. `None` if that takes too many.
 pub(crate) fn fitted(
     mut knots: Knots,
     degree: [usize; 2],
     closed: [bool; 2],
+    tips: [Option<Tip>; 2],
     sample: &dyn Fn(f64, f64) -> V3<Var>,
     target: &dyn Fn(f64, f64) -> P,
     size: f64,
@@ -179,12 +235,12 @@ pub(crate) fn fitted(
             }
         }
         if worst <= 1e-11 * size {
-            return Ok(Some(out));
+            return Ok(Some(closed_at(out, &tips)));
         }
         // Straight lines take two knots where a curved strip may take many.
-        let most = if degree[1] > 1 { 2500 } else { 400 };
+        let most = if degree[1] > 1 { 10000 } else { 400 };
         if next[0].len() * next[1].len() > most {
-            return Ok((worst < 1e-9 * size).then_some(out));
+            return Ok((worst < 1e-9 * size).then(|| closed_at(out, &tips)));
         }
         knots = next;
     }

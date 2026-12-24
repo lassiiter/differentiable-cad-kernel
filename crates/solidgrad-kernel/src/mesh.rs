@@ -252,6 +252,18 @@ impl Ruler {
         }
     }
 
+    /// Into how many equal parts to divide a stretch, at least `count`, so that none
+    /// passes over a whole piece.
+    fn parts(&self, from: f64, to: f64, mut count: usize) -> usize {
+        loop {
+            let at = |i: usize| self.at(from + (to - from) * i as f64 / count as f64);
+            if (0..count).all(|i| (at(i + 1) - at(i)).abs() <= 1.0) || count > 100_000 {
+                return count;
+            }
+            count += count.div_ceil(8);
+        }
+    }
+
     fn at(&self, t: f64) -> f64 {
         let b = &self.marks;
         if b.is_empty() {
@@ -1009,7 +1021,10 @@ impl Builder<'_> {
                 let step = self.step / self.finest(f) as f64;
                 let count = match known {
                     Some(b) => b.1[k],
-                    None => ((to - from).abs() / step).ceil().max(1.0) as usize,
+                    None => {
+                        let count = ((to - from).abs() / step).ceil().max(1.0) as usize;
+                        self.rulers[f.surface][0].parts(from, to, count)
+                    }
                 };
                 fans.push(count);
                 for i in 0..=count {
@@ -1047,7 +1062,11 @@ impl Builder<'_> {
             Some(_) => return Err(Error::Inconsistent("a face changed its kind")),
             None => {
                 let step = self.step / self.finest(f) as f64;
-                let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, &ends, step)?;
+                let around = |axis: usize| {
+                    let count = (TAU / step).ceil().max(3.0) as usize;
+                    self.rulers[f.surface][axis].parts(0.0, TAU, count)
+                };
+                let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, &ends, &around)?;
                 let (middles, tris) =
                     self.divide(&s, &self.rulers[f.surface], &uv, &points, &chart, walks)?;
                 (chart, middles, tris)

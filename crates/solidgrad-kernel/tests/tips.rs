@@ -336,3 +336,71 @@ fn turned_curves_can_end_on_the_axis() {
         );
     });
 }
+
+/// Every face moves out by the same distance, so the volume grows by the area.
+#[test]
+fn faces_that_run_to_a_smooth_tip_can_be_offset() {
+    let stretch = |s: Solid| s.mapped(&map(&STRETCH.map(Var::from)));
+    let round = |p: &[Var]| {
+        let r = [p[0].clone(), 3.5.into(), 2.0.into(), 0.0.into()];
+        let z = [0.0.into(), 2.5.into(), p[1].clone(), p[1].clone()];
+        bullet(&r, &z, 360.0)
+    };
+    let part = |name: &str, p: &[Var]| match name {
+        "ball" => stretch(sphere("ball", p[0].clone())?),
+        "ring" => stretch(torus("ring", p[0].clone(), p[1].clone())?),
+        "bullet" => round(p),
+        // The edge runs around the tip, but not always forwards.
+        _ => {
+            let half = block("half", [20.0, 20.0, 20.0].map(Var::from))?;
+            let to = [p[2].clone(), (-10.0).into(), (-10.0).into()];
+            let half = half.moved([0.0, 0.0, 1.0], 0.0.into(), to);
+            boolean(&round(p)?, &half, Op::Difference)
+        }
+    };
+    let shapes: [(&str, &[f64]); 4] = [
+        ("ball", &[5.0]),
+        ("ring", &[7.0, 2.5]),
+        ("bullet", &[2.5, 5.5]),
+        ("cut bullet", &[2.5, 5.5, 0.4]),
+    ];
+    together(&shapes, |(name, values)| {
+        let n = values.len();
+        let moved = |by: f64, more: f64| {
+            let all: Vec<f64> = values.iter().map(|x| x + more).chain([by]).collect();
+            let p = Var::parameters(&all);
+            let s = part(name, &p).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let out = s.offset("wall", &vec![p[n].clone(); s.faces.len()]);
+            out.unwrap_or_else(|e| panic!("{name} by {by}: {e}"))
+        };
+        for by in [-0.2, 0.2] {
+            let s = moved(by, 0.0);
+            let m = s.measure().unwrap();
+            let rate = m.volume.gradient[n].unwrap();
+            println!("{name} by {by}: off {:.1e}", rate / m.area.value - 1.0);
+            assert!(
+                (rate / m.area.value - 1.0).abs() < 1e-8,
+                "{name} by {by}: the volume grows by {rate}, not {}",
+                m.area.value
+            );
+            // The sizes of the part move at once.
+            let [low, high] = [-1e-4, 1e-4].map(|x| moved(by, x).measure().unwrap().volume.value);
+            let slope = (high - low) / 2e-4;
+            let got: f64 = m.volume.gradient[..n].iter().map(|g| g.unwrap()).sum();
+            assert!(
+                (got / slope - 1.0).abs() < 1e-6,
+                "{name} by {by}: the volume changes by {slope}, not {got}"
+            );
+            let mesh = s.mesh(24).unwrap_or_else(|e| panic!("{name} by {by}: {e}"));
+            assert!(mesh.triangles.len() > 50);
+        }
+    });
+}
+
+#[test]
+fn a_sharp_tip_is_not_offset() {
+    let s = cone("cone", 5.0.into(), 0.0.into(), 8.0.into()).unwrap();
+    let s = s.mapped(&map(&STRETCH.map(Var::from))).unwrap();
+    let out = s.offset("wall", &vec![0.2.into(); s.faces.len()]);
+    assert!(out.unwrap_err().to_string().contains("sharp tip"));
+}

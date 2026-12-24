@@ -287,6 +287,7 @@ impl Draft {
             [around, across],
             [DEGREE, 1],
             [closed, false],
+            [const { None }; 2],
             &sample,
             &target,
             size,

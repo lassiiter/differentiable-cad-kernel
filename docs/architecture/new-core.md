@@ -421,7 +421,8 @@ The following are refused, or their derivatives withheld.
   refused. Most are a ring that touches a flat face along a circle or at an edge.
 - A fillet that has to roll from one wall onto the next, and equal pipes whose four
   fillets narrow to a point.
-- Shells and offsets of walls that are tangent on only a part of their common edge.
+- Shells and offsets of walls that are tangent on only a part of their common edge, and of
+  freeform faces with a sharp tip.
 - Rounding the edge of a freeform wall by more than about half the radius at which the wall bends.
 - A radius that varies along an edge without ends, or on three fillets at one corner.
 - Uneven scaling of a cone with faces on both sides of its tip, and of a ring that only touches its axis.

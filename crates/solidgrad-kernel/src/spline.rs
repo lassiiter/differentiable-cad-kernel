@@ -27,7 +27,7 @@ const THICK: f64 = 0.1;
 const FAR: f64 = 0.5;
 /// A surface that runs to a point has a normal there if it leaves the point in a plane,
 /// to within this share of the distance to the next poles.
-const FLAT: f64 = 1e-9;
+const FLAT: f64 = 1e-8;
 
 /// Degrees and knots of a surface. Poles are stored apart, row by row in `v`.
 #[derive(Clone, Debug, PartialEq)]

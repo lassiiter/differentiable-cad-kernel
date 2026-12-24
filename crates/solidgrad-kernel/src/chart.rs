@@ -58,15 +58,19 @@ impl Chart {
 
 const FAILED: Error = Error::Inconsistent("a face could not be laid out flat");
 
+/// The smallest step around a point that is worth a corner of its own.
+const NARROW: f64 = 1e-9;
+
 /// Lay out loops that have the face on their left as seen along the normal
-/// times `sense`. Moves the nodes of a tube by whole turns, and adds loops.
+/// times `sense`. Moves the nodes of a tube by whole turns, and adds loops. `parts` says
+/// into how many a whole turn along `u` or `v` has to be divided.
 pub(crate) fn lay_out(
     s: &Surface,
     sense: f64,
     uv: &mut Vec<[f64; 2]>,
     rims: Vec<Rim>,
     tips: &[f64],
-    step: f64,
+    parts: &dyn Fn(usize) -> usize,
 ) -> Result<(Chart, Vec<Loop>)> {
     let mut chart = Chart::default();
     if rims.iter().any(|r| r.turns[1] != 0) {
@@ -91,7 +95,7 @@ pub(crate) fn lay_out(
         .collect();
     if let [low, high] = *tips {
         // The face goes from one point to the other, and all around.
-        let count = (TAU / step).ceil().max(3.0) as usize;
+        let count = parts(0);
         for (row, v) in [low, high].into_iter().enumerate() {
             let first = uv.len();
             for k in 0..count {
@@ -112,15 +116,24 @@ pub(crate) fn lay_out(
         }
     } else if let [v] = *tips {
         let rim = walks.iter().find(|w| w.turns != 0).ok_or(FAILED)?;
-        let mut nodes = Vec::new();
+        // Where the rim runs back along `u`, the row at the point waits for it.
+        let way = -f64::from(rim.turns.signum());
+        let mut row: Vec<f64> = Vec::new();
         for &i in rim.nodes.iter().rev() {
-            nodes.push(uv.len() + nodes.len());
-            chart.extra.push(Extra {
-                at: [uv[i][0], v],
-                tip: true,
-                twin: 0,
-            });
+            let u = uv[i][0];
+            let gone = |from: &f64| way * (u - from);
+            if row.last().is_none_or(|last| gone(last) > NARROW)
+                && row.first().is_none_or(|first| gone(first) < TAU - NARROW)
+            {
+                row.push(u);
+            }
         }
+        let nodes = (uv.len()..uv.len() + row.len()).collect();
+        chart.extra.extend(row.into_iter().map(|u| Extra {
+            at: [u, v],
+            tip: true,
+            twin: 0,
+        }));
         let turns = -rim.turns;
         uv.extend(chart.extra.iter().map(|e| e.at));
         walks.push(Loop { nodes, turns });
@@ -225,7 +238,7 @@ pub(crate) fn lay_out(
         let y = chart.flat(uv[w.nodes[0]])[1];
         shift(&chart, uv, w, [0.0, (y - at).rem_euclid(TAU) - (y - at)]);
     }
-    let count = (TAU / step).ceil().max(3.0) as usize;
+    let count = parts(chart.axis);
     let first = uv.len();
     for (row, y) in [at, at + TAU].into_iter().enumerate() {
         for k in 0..count {

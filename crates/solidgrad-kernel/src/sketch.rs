@@ -1196,6 +1196,7 @@ fn prism(
         kinks: vec![],
         history: None,
         fit: fit::now(),
+        near_misses: fit::missed(),
     };
     let numbers = loops
         .iter()

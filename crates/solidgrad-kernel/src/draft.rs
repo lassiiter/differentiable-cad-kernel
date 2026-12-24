@@ -488,7 +488,7 @@ impl Solid {
     /// out of a mould.
     pub fn drafted(&self, feature: &str, faces: &[usize], draft: &Draft) -> Result<Solid> {
         let chosen = self.listed(faces)?;
-        let _fit = crate::fit::at_least(self.fit);
+        let _fit = crate::fit::from(&[self]);
         let size = self.bounds.diagonal();
         let pull = draft.checked()?;
         let way = plain(&pull);

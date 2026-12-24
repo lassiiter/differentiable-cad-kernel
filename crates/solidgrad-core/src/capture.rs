@@ -219,6 +219,10 @@ impl Capture {
     pub fn fit(&self) -> f64 {
         self.built.part.solid.fit
     }
+    /// Whether faces that almost touch were left apart, as drawn.
+    pub fn near_misses(&self) -> bool {
+        self.built.part.solid.near_misses
+    }
     pub fn build_ms(&self) -> f64 {
         self.build_ms
     }

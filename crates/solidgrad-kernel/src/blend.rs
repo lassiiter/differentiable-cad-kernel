@@ -3667,7 +3667,7 @@ impl Solid {
         if edges.iter().any(|e| *e >= self.edges.len()) {
             return Err(Error::InvalidInput("there is no such edge"));
         }
-        let _fit = crate::fit::at_least(self.fit);
+        let _fit = crate::fit::from(&[self]);
         let mut solid = self.clone();
         let mut left = self.continued(edges)?;
         let mut round = 0;
@@ -3856,7 +3856,7 @@ impl Solid {
             }
         }
         let sets = &all[..];
-        let _fit = crate::fit::at_least(self.fit);
+        let _fit = crate::fit::from(&[self]);
         let mut order: Vec<usize> = (0..sets.len()).collect();
         order.sort_by(|a, b| sets[*b].1.size().v.total_cmp(&sets[*a].1.size().v));
         let mut at: Vec<Vec<(usize, usize)>> = vec![vec![]; self.vertices.len()];

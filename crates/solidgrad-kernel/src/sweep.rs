@@ -155,6 +155,7 @@ pub fn helix(feature: &str, tube: Var, radius: Var, height: Var, turns: Var) -> 
         kinks: vec![],
         history: None,
         fit: crate::fit::now(),
+        near_misses: crate::fit::missed(),
     };
     let size = bounds.diagonal();
     let mut around = Vec::new();

@@ -1105,6 +1105,7 @@ impl Roller<'_> {
                 kinks: vec![],
                 history: None,
                 fit: crate::fit::now(),
+                near_misses: crate::fit::missed(),
             },
             known: HashMap::new(),
             size,

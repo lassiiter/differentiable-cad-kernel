@@ -12,6 +12,7 @@
 //! it may have been meant to touch. `with_fit` can take that as drawn. Every solid records the fit it was made with, and later operations on it
 //! start from there.
 
+use crate::solid::Solid;
 use std::cell::Cell;
 
 pub(crate) const FINEST: f64 = 1e-9;
@@ -24,12 +25,15 @@ struct Fit {
     limit: f64,
     /// Whether what is just further apart than the fit counts as apart.
     apart: bool,
+    /// Whether near misses were taken as drawn so far.
+    missed: bool,
 }
 
 const STRICT: Fit = Fit {
     now: FINEST,
     limit: FINEST,
     apart: false,
+    missed: false,
 };
 
 thread_local!(static FIT: Cell<Fit> = const { Cell::new(STRICT) });
@@ -37,6 +41,11 @@ thread_local!(static FIT: Cell<Fit> = const { Cell::new(STRICT) });
 /// The fit in force.
 pub(crate) fn now() -> f64 {
     FIT.get().now
+}
+
+/// Whether near misses were taken as drawn so far, for a solid made here.
+pub(crate) fn missed() -> bool {
+    FIT.get().missed
 }
 
 /// The fit that `with_fit` tries at the moment, as a share of the size.
@@ -80,6 +89,17 @@ pub(crate) fn at_least(fit: f64) -> Scope {
     Scope(before)
 }
 
+/// `at_least` as loose as these solids were made, to go on from them.
+pub(crate) fn from(solids: &[&Solid]) -> Scope {
+    let scope = at_least(solids.iter().fold(0.0, |f, s| s.fit.max(f)));
+    let missed = missed() || solids.iter().any(|s| s.near_misses);
+    FIT.set(Fit {
+        missed,
+        ..FIT.get()
+    });
+    scope
+}
+
 /// Take what is further apart than the fit as apart until the scope ends.
 pub(crate) fn as_drawn() -> Scope {
     let before = FIT.get();
@@ -94,7 +114,14 @@ pub(crate) fn as_drawn() -> Scope {
 /// near misses are still refused.
 pub(crate) fn settled() -> Option<Scope> {
     let Fit { limit, apart, .. } = FIT.get();
-    (limit <= FINEST && !apart).then(as_drawn)
+    (limit <= FINEST && !apart).then(|| {
+        let scope = as_drawn();
+        FIT.set(Fit {
+            missed: true,
+            ..FIT.get()
+        });
+        scope
+    })
 }
 
 /// Loosen the fit within the current scope, if that is allowed.
@@ -133,6 +160,7 @@ pub fn with_fit<T, E>(limit: f64, make: impl Fn() -> Result<T, E>) -> Result<T, 
         FIT.set(Fit {
             limit,
             apart: apart || FIT.get().apart,
+            missed: apart || FIT.get().missed,
             ..FIT.get()
         });
         for step in steps() {

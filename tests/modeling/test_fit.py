@@ -1,5 +1,6 @@
 """Faces that were meant to meet can miss by rounding. A looser fit accepts them."""
 import math
+import warnings
 
 import pytest
 import torch
@@ -38,3 +39,21 @@ def test_the_finest_fit_is_used_where_it_works():
 def test_a_fit_has_limits(fit):
     with pytest.raises(ValueError, match="fit"):
         rods(1., fit=fit)
+
+
+def test_near_misses_taken_as_drawn_are_reported():
+    def tower(gap, **options):
+        m = sg.Model()
+        up = m.param("height", 6.)
+        plate = m.box(20., 20., 2.)
+        return m.compile(plate | m.box(4., 2., up).translate(gap, 5., 2.), **options)
+
+    theta = torch.tensor([6.], dtype=torch.float64)
+    with pytest.warns(sg.NearMissWarning, match="fit"):
+        h = tower(2e-6).capture(theta)
+    assert h.near_misses
+    assert h.plate_moments()[0] == pytest.approx(848., rel=1e-9)
+    for clean in tower(2e-6, fit=1e-6), tower(1e-3), tower(0.):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            assert not clean.capture(theta).near_misses

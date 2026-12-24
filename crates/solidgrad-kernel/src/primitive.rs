@@ -72,6 +72,7 @@ pub fn block(feature: &str, size: [Var; 3]) -> Result<Solid> {
         kinks: vec![],
         history: None,
         fit: crate::fit::now(),
+        near_misses: crate::fit::missed(),
     };
     // Surface 2i is the low side of axis i and 2i + 1 the high side.
     for i in 0..3 {
@@ -247,6 +248,7 @@ fn capped(feature: &str, side: Surface<Var>, radii: [f64; 2], height: Var) -> Re
         kinks: vec![],
         history: None,
         fit: crate::fit::now(),
+        near_misses: crate::fit::missed(),
     };
     let mut room = bounds;
     room.include(&bounds.lo, 0.1 * bounds.diagonal());
@@ -374,5 +376,6 @@ pub fn sphere(feature: &str, radius: Var) -> Result<Solid> {
         kinks: vec![],
         history: None,
         fit: crate::fit::now(),
+        near_misses: crate::fit::missed(),
     })
 }

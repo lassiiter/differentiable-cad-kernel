@@ -361,7 +361,7 @@ impl Solid {
 
     /// `offset`, where all pieces keep their neighbours.
     fn offset_whole(&self, by: &[Var], name: &dyn Fn(usize) -> String) -> Result<Solid> {
-        let _fit = crate::fit::at_least(self.fit);
+        let _fit = crate::fit::from(&[self]);
         let size = self.bounds.diagonal();
         // Edges whose walls are tangent on only part of them, with that surface.
         let mut bent: Vec<(usize, usize)> = vec![];
@@ -444,7 +444,7 @@ impl Solid {
     /// where those meet, and all pieces keep their neighbours. Refused if that
     /// takes a piece away or makes the solid run into itself.
     pub(crate) fn reseated(&self, new: Refaced, reach: Reach) -> Result<Solid> {
-        let _fit = crate::fit::at_least(self.fit);
+        let _fit = crate::fit::from(&[self]);
         let size = self.bounds.diagonal();
         let Refaced {
             mut out,
@@ -1018,7 +1018,7 @@ impl Solid {
         let f = &self.faces[i];
         let foot = self.surfaces[f.surface].shape.project(p);
         let q = along(p, -foot.distance, &foot.normal);
-        let _fit = crate::fit::at_least(self.fit);
+        let _fit = crate::fit::from(&[self]);
         let tol = Tolerance::for_size(self.bounds.diagonal());
         let mut best = f64::INFINITY;
         if self.place_on_face(i, &q, tol)? != Place::Outside {

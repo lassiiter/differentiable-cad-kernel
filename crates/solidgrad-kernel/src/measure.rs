@@ -249,7 +249,7 @@ impl Sums {
 impl Solid {
     /// Volume, area and moments with their rates.
     pub fn measure(&self) -> Result<Measure> {
-        let _fit = fit::at_least(self.fit);
+        let _fit = fit::from(&[self]);
         let sums = self.integrate()?;
         let mut out = self.finish(&sums);
         if out.volume.value < 0.0 {
@@ -265,7 +265,7 @@ impl Solid {
     }
 
     pub(crate) fn integrate(&self) -> Result<Sums> {
-        let _fit = fit::at_least(self.fit);
+        let _fit = fit::from(&[self]);
         let mut sums = Sums {
             center: self.bounds.center(),
             value: [Total::default(); OUTPUTS],

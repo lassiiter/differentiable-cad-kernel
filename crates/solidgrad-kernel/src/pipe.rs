@@ -701,6 +701,7 @@ impl Sweep {
             kinks: vec![],
             history: None,
             fit: crate::fit::now(),
+            near_misses: crate::fit::missed(),
         };
         if !closed {
             let mut start = self.section(0, 0.0)?;

@@ -536,6 +536,7 @@ impl Shell {
             kinks: vec![],
             history: None,
             fit: fit::now(),
+            near_misses: fit::missed(),
         };
         for ((s, shape), name) in self.surfaces.iter().zip(shapes).zip(&self.names) {
             out.surfaces.push(SurfaceRecord {

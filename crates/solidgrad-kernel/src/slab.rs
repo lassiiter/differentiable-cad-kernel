@@ -412,6 +412,7 @@ impl Solid {
             kinks: vec![],
             history: None,
             fit: crate::fit::now(),
+            near_misses: crate::fit::missed(),
         };
         out.surfaces.extend(to.cloned());
         let mut around = f.bounds;

@@ -294,3 +294,42 @@ fn profiles_with_curved_sides_are_put_back_together() {
         [2, 4, 1, 3]
     );
 }
+
+#[test]
+fn a_part_of_a_turned_ellipse_encloses_its_exact_area() {
+    // A piece of cake. Its area is half the product of the radii with the angle that
+    // belongs to it on the circle from which the ellipse is stretched.
+    let (from, to) = (0.4, 2.9_f64);
+    let make = |p: &[Var]| {
+        let on = |s: f64| {
+            let (x, y) = (p[0].clone() * c(s.cos()), p[1].clone() * c(s.sin()));
+            let (sin, cos) = p[2].clone().sin_cos();
+            [
+                x.clone() * cos.clone() - y.clone() * sin.clone(),
+                x * sin + y * cos,
+            ]
+        };
+        let ellipse = Ellipse {
+            center: at(0.0, 0.0),
+            radii: [p[0].clone(), p[1].clone()],
+            turn: p[2].clone(),
+        };
+        let (a, b) = (on(from), on(to));
+        let sides = vec![
+            Side::line(at(0.0, 0.0)),
+            ellipse.between(&a, &b, true)?,
+            Side::line(b),
+        ];
+        extrude("cake", &Frame::ground(), &[sides], &up(&p[3]))
+    };
+    let m = rates_match(&make, &[5.0, 2.0, 0.6, 3.0], 1e-8);
+    let area = 0.5 * 5.0 * 2.0 * (to - from);
+    assert!((m.volume.value / (3.0 * area) - 1.0).abs() < 1e-9);
+    let rates: Vec<f64> = m.volume.gradient.iter().map(|g| g.unwrap()).collect();
+    for (own, exact) in rates
+        .iter()
+        .zip([3.0 * area / 5.0, 3.0 * area / 2.0, 0.0, area])
+    {
+        assert!((own - exact).abs() < 1e-8, "{rates:?}");
+    }
+}

@@ -540,5 +540,6 @@ impl Solid {
         self.faces.append(&mut o.faces);
         self.bounds = self.bounds.union(&o.bounds);
         self.fit = self.fit.max(o.fit);
+        self.near_misses |= o.near_misses;
     }
 }

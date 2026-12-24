@@ -109,6 +109,7 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
         kinks: vec![],
         history: None,
         fit: crate::fit::now(),
+        near_misses: crate::fit::missed(),
     };
     // The surface of each side, unless the side lies on the axis.
     let mut place: Vec<Option<usize>> = Vec::new();

@@ -820,6 +820,7 @@ fn join(
             kinks: vec![],
             history: None,
             fit: crate::fit::now(),
+            near_misses: crate::fit::missed(),
         },
         feature: feature.into(),
         size,

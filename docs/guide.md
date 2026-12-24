@@ -294,7 +294,8 @@ program.shape_changes(theta)         # how far each dimension can move before fa
 
 Drawings and data sets often round their numbers, so faces that should meet miss by a hair.
 Such parts are built as drawn, with a thin slit or sliver where the numbers do not agree. Only
-gaps below about 1e-9 of the part's size count as closed. To close wider ones, allow a looser fit:
+gaps below about 1e-9 of the part's size count as closed. Building such a part gives an `sg.NearMissWarning`,
+and `handle.near_misses` is then true. To close wider gaps, allow a looser fit:
 
 ```python
 program = m.compile(plate, fit=1e-6)    # a share of the part's size, at most 5e-6

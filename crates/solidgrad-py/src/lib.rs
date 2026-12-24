@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use pyo3::create_exception;
-use pyo3::exceptions::{PyException, PyValueError};
+use pyo3::exceptions::{PyException, PyUserWarning, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use solidgrad_core::{
@@ -14,6 +14,12 @@ create_exception!(_solidgrad, SolidGradError, PyException);
 create_exception!(_solidgrad, TopologyChangedError, SolidGradError);
 create_exception!(_solidgrad, CadBuildError, SolidGradError);
 create_exception!(_solidgrad, DiffError, SolidGradError);
+create_exception!(
+    solidgrad,
+    NearMissWarning,
+    PyUserWarning,
+    "Faces that almost touch were left apart, as drawn."
+);
 
 fn positions_f32<'py>(
     py: Python<'py>,
@@ -218,6 +224,12 @@ impl PyCapture {
     #[getter]
     fn fit(&self) -> f64 {
         self.inner.fit()
+    }
+
+    /// Whether faces that almost touch were left apart, as drawn.
+    #[getter]
+    fn near_misses(&self) -> bool {
+        self.inner.near_misses()
     }
 
     #[getter]
@@ -599,6 +611,11 @@ impl PyProgram {
         let inner = py
             .allow_threads(move || Capture::new(program, theta, segments, expected))
             .map_err(core_err_to_py)?;
+        if inner.near_misses() {
+            let text = c"Some faces almost touch and were taken as drawn, which can leave a \
+                thin slit or sliver. compile(..., fit=1e-6) closes such gaps.";
+            PyErr::warn(py, &py.get_type::<NearMissWarning>(), text, 1)?;
+        }
         Ok(PyCapture { inner })
     }
 
@@ -675,6 +692,7 @@ fn _solidgrad(py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?;
     m.add("CadBuildError", py.get_type::<CadBuildError>())?;
     m.add("DiffError", py.get_type::<DiffError>())?;
+    m.add("NearMissWarning", py.get_type::<NearMissWarning>())?;
     m.add_function(wrap_pyfunction!(mesh_frame::_check_mesh_frame, m)?)?;
     m.add_function(wrap_pyfunction!(_list_step, m)?)?;
     m.add_function(wrap_pyfunction!(_step_problem, m)?)?;

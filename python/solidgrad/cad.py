@@ -1595,7 +1595,8 @@ class Model:
         leave such gaps where faces were meant to meet. `fit` closes them: gaps up
         to this share of the part's size, at most 5e-6, then count as closed where
         faces almost touch. Values and gradients can be off by about that share.
-        `handle.fit` tells what was used.
+        `handle.fit` tells what was used, and `handle.near_misses` whether something
+        was left apart as drawn. Building such a part gives a `NearMissWarning`.
         """
         if output._model is not self:
             raise ValueError("Output SolidRef must belong to this Model")

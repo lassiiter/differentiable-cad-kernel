@@ -168,7 +168,7 @@ pub(crate) type Settled<'a> = &'a dyn Fn(&[Solid; 2], [usize; 2]) -> bool;
 
 /// `boolean`, for solids that were made to fit each other.
 pub(crate) fn boolean_knowing(a: &Solid, b: &Solid, op: Op, settled: Settled) -> Result<Solid> {
-    let _from = fit::at_least(a.fit.max(b.fit));
+    let _from = fit::from(&[a, b]);
     let mut first = None;
     for step in fit::steps() {
         let _at = fit::at_least(step);
@@ -218,6 +218,7 @@ fn boolean_at(a: &Solid, b: &Solid, op: Op, settled: Settled) -> Result<Solid> {
         kinks,
         history: None,
         fit: fit::now(),
+        near_misses: fit::missed(),
     };
     let mut notes = Notes::default();
     for (on, p) in &pinches {
@@ -950,7 +951,7 @@ pub(crate) fn strikes(
                     if sides.iter().all(|d| d * gap.signum() > gap.abs()) {
                         done.push((hit.t - step, hit.t + step));
                     } else if sides.iter().all(|d| d * gap.signum() < gap.abs())
-                        && !done.contains(&(t, t))
+                        && !done.iter().any(|d| d.0 == d.1 && (d.0 - t).abs() <= step)
                     {
                         done.push((t, t));
                     } else if beside()? {

@@ -270,6 +270,10 @@ pub struct Solid {
     pub(crate) history: Option<Arc<History>>,
     /// How closely its parts fit together, as a share of its size.
     pub fit: f64,
+    /// Whether faces that almost touch were taken as drawn on the way. There may be a
+    /// thin slit or sliver that only comes from rounded dimensions, and `with_fit`
+    /// would close it.
+    pub near_misses: bool,
 }
 
 /// A parameter that moves apart surfaces which now coincide, so that growing
@@ -1193,7 +1197,7 @@ impl Solid {
         outer.sort_by(|a, b| a.0.total_cmp(&b.0));
         let bodies: Vec<Solid> = outer.iter().map(|o| part(&o.1, 1.0)).collect();
         let mut out: Vec<_> = outer.into_iter().map(|o| (o.1, vec![])).collect();
-        let _fit = fit::at_least(self.fit);
+        let _fit = fit::from(&[self]);
         let tol = Tolerance::for_size(self.bounds.diagonal());
         for shell in inner {
             let f = &self.faces[shell[0]];
@@ -1622,7 +1626,7 @@ impl Solid {
     /// `check`, where only some edges, given by index, are new. The others came
     /// unchanged from a solid that was checked.
     pub(crate) fn check_new(&self, new: impl Fn(usize) -> bool) -> Result<()> {
-        let _fit = fit::at_least(self.fit);
+        let _fit = fit::from(&[self]);
         let size = self.bounds.diagonal();
         let mut uses = vec![[0; 2]; self.edges.len()];
         for f in &self.faces {

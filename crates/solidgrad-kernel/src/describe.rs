@@ -98,7 +98,7 @@ impl Solid {
 
     /// A description of every edge, by index.
     pub fn describe_edges(&self) -> Result<Vec<EdgeInfo>> {
-        let _fit = fit::at_least(self.fit);
+        let _fit = fit::from(&[self]);
         let size = self.bounds.diagonal();
         let mut sides = vec![[usize::MAX; 2]; self.edges.len()];
         for (i, f) in self.faces.iter().enumerate() {

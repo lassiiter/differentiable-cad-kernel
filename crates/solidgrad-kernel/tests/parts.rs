@@ -1822,6 +1822,59 @@ fn small_gaps_can_be_taken_as_drawn() {
     }
 }
 
+/// The rounded end of a bar starts just before its top, so it rises above the plate it
+/// lies in by less than can be told from rounding.
+#[test]
+fn an_arc_can_barely_rise_above_a_face() {
+    let mut taken = 0;
+    for i in 1..60 {
+        let (r, off) = (8.0, 2e-4 * f64::from(i));
+        let rise = r - (r * r - off * off).sqrt();
+        let make = || {
+            let plate = drawn_within(
+                0.0,
+                "plate",
+                &[
+                    (-40.0, 0.0, None),
+                    (-40.0, -30.0, None),
+                    (40.0, -30.0, None),
+                    (40.0, 0.0, None),
+                ],
+                0.0,
+                10.0,
+            )?;
+            // Its centre is `off` beyond where the straight side ends.
+            let end = (20.0 + off, rise - r);
+            let bar = drawn_within(
+                0.0,
+                "bar",
+                &[
+                    (20.0, 0.0, Some((end.0, end.1, false))),
+                    (end.0 + r, end.1, None),
+                    (0.0, end.1, None),
+                    (0.0, 0.0, None),
+                ],
+                5.0,
+                10.0,
+            )?;
+            boolean(&plate, &bar, Op::Union)
+        };
+        let close_to = |part: &Solid| {
+            let volume = part.measure().unwrap().volume.value;
+            let low = 20.0 * (r - rise) + r * off + PI * r * r / 4.0;
+            close(volume, 80.0 * 30.0 * 10.0 + 5.0 * low, 1e-6, "volume");
+        };
+        // Without a looser fit it is refused or says that something was left as drawn.
+        if let Ok(part) = make() {
+            assert!(part.near_misses || !(1.2e-7..8e-6).contains(&rise));
+            close_to(&part);
+            taken += 1;
+        }
+        close_to(&with_fit(5e-6, make).unwrap());
+    }
+    assert!(taken > 0);
+}
+
 /// A ring that hangs over a plate, or dips into it by so little that the two circles in
 /// which they meet almost touch.
 #[test]

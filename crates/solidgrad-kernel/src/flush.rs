@@ -136,6 +136,7 @@ impl History {
                 kinks: vec![],
                 history: None,
                 fit: fit::now(),
+                near_misses: fit::missed(),
             };
             for s in leaves {
                 let n = out.surfaces.len();

@@ -217,7 +217,7 @@ faces that meet. In Python, `shape_changes` follows it to the exact value by reb
 Tolerances are relative to the size of the model. Points within $10^{-9}$ coincide, and points more than
 $10^{-7}$ apart do not. What lies in between is taken as drawn: everything more than $10^{-9}$ apart is kept apart,
 and the part must pass all checks that way. A part of rounded dimensions can then have slivers and slits that the
-drawing did not mean.
+drawing did not mean, and `near_misses` is true for it.
 
 **Looser fit.** To close such slits instead, ask for a looser fit.
 `model.compile(part, fit=1e-6)` in Python, or `with_fit(limit, make)` in Rust, lets gaps up to a limit
@@ -252,7 +252,8 @@ parameter that separates them.
 
 **Self-intersection of lofts.** Before a loft is accepted, its walls are divided into Bézier pieces. Two
 pieces are clear of each other if a plane separates their control points. Neighboring pieces are clear if
-every step around the loft and along it leads onwards. Other pairs are divided again, and what remains
+every step around the loft and along it leads onwards. This includes pieces with only a narrow strip between them, taken
+together with that strip. Other pairs are divided again, and what remains
 undecided at the end is refused.
 
 **Sweeps.** A sweep carries an outline along lines, arcs and cubic curves. The frame of the outline follows

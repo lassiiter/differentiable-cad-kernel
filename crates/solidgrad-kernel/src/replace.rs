@@ -75,7 +75,7 @@ impl Solid {
         by: &[Var],
         name: &dyn Fn(usize) -> String,
     ) -> Result<Solid> {
-        let _fit = crate::fit::at_least(self.fit);
+        let _fit = crate::fit::from(&[self]);
         let mut base = self.clone();
         let mut lifts: Vec<Option<(Var, String)>> = vec![None; self.surfaces.len()];
         for (i, (f, by)) in self.faces.iter().zip(by).enumerate() {
@@ -414,7 +414,7 @@ impl Solid {
         still: Option<Plane>,
         carried: Option<Placement<f64>>,
     ) -> Result<Solid> {
-        let _fit = crate::fit::at_least(self.fit);
+        let _fit = crate::fit::from(&[self]);
         // Faces on one surface that part get a copy each.
         let mut base = self.clone();
         let mut goals: Vec<(usize, Option<&str>)> = Vec::new();

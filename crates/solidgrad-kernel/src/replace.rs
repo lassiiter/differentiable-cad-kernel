@@ -11,7 +11,7 @@ use crate::scalar::{Real, Var};
 use crate::sketch::{extrude, polygon, Frame};
 use crate::solid::{Coedge, Face, Place, Solid, SurfaceRecord, Tolerance};
 use crate::surface::{Kind, Placement, Surface};
-use crate::vec3::{add, along, cross, dot, norm, scale, sub, unit, P, V3};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P, V3};
 use std::cell::Cell;
 
 /// Sets the number of a surface apart from its name.
@@ -96,12 +96,150 @@ impl Solid {
         let mut refused = None;
         let work = Cell::new(EFFORT * (lifts.len() + 4));
         for steps in STEPS {
-            match base.offset_in_steps(&lifts, steps, &work) {
+            let done = base.offset_in_steps(&lifts, steps, &work);
+            match done.and_then(|s| self.check_offset(&s, by).map(|_| s)) {
                 Err(e) => refused = refused.or(Some(e)),
                 done => return done,
             }
         }
         Err(refused.unwrap())
+    }
+
+    /// Check the edges of an offset. No face may have passed them, and the faces next to
+    /// them must come from one that moves to there.
+    fn check_offset(&self, result: &Solid, by: &[Var]) -> Result<()> {
+        let tol = Tolerance::for_size(self.bounds.diagonal());
+        let far = by.iter().map(|b| b.v.abs()).fold(0.0, f64::max);
+        let slack = 1e-6 * far + 10.0 * tol.clear;
+        // How far a face goes together with all those around it.
+        let corners: Vec<Vec<usize>> = (self.faces.iter())
+            .map(|f| {
+                let edges = f
+                    .loops
+                    .iter()
+                    .flatten()
+                    .map(|c| (c.edge, self.edges[c.edge].ends));
+                let of = |(e, ends): (usize, Option<[usize; 2]>)| {
+                    let n = self.vertices.len();
+                    ends.map_or(vec![n + e], |ends| ends.to_vec())
+                };
+                edges.flat_map(of).collect()
+            })
+            .collect();
+        let together = |i: usize| {
+            let near = |j: &usize| corners[*j].iter().any(|v| corners[i].contains(v));
+            let around = (0..by.len())
+                .filter(near)
+                .map(|j| by[j].v * by[i].v.signum());
+            around.fold(by[i].v.abs(), f64::min)
+        };
+        let together: Vec<f64> = (0..by.len()).map(together).collect();
+        // How far a point is ahead of a face that moves.
+        let ahead = |i: usize, q: &P| {
+            let f = &self.faces[i];
+            let up = self.surfaces[f.surface].shape.project(q).distance * f.sense;
+            up * by[i].v.signum()
+        };
+        let passed = |faces: &[usize], from: &P, q: &P| -> Result<bool> {
+            let way = by[faces[0]].v;
+            let all = |i: &usize| {
+                let ahead = ahead(*i, q);
+                by[*i].v * way > 0.0 && ahead > -slack && ahead < together[*i] - slack
+            };
+            if dist(from, q) <= slack || !faces.iter().all(all) {
+                return Ok(false);
+            }
+            let side = if way < 0.0 {
+                Place::Inside
+            } else {
+                Place::Outside
+            };
+            for part in [0.02, 0.35, 0.65, 0.98] {
+                if self.locate(&along(from, part, &sub(q, from)), tol)? != side {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        };
+        let left = |i: usize, q: &P| by[i].v.abs() - ahead(i, q);
+        // Whether one of these faces arrives at a point with that normal.
+        let reached = |faces: &[usize], q: &P, n: &P| {
+            faces
+                .iter()
+                .all(|i| by[*i].v == 0.0 || left(*i, q) > -1e-3 * far)
+                && faces.iter().any(|i| {
+                    left(*i, q).abs() < 1e-3 * far
+                        && dot(&self.outward(&self.faces[*i], q), n) > 0.99
+                })
+        };
+        for f in &result.faces {
+            for c in f.loops.iter().flatten() {
+                let e = &result.edges[c.edge];
+                for part in [0.0, 0.21, 0.5, 0.83] {
+                    let q = result
+                        .sample(e, e.range.0 + part * (e.range.1 - e.range.0))?
+                        .p;
+                    let n = result.outward(f, &q);
+                    let mut from_one = false;
+                    for (faces, from) in self.below(&q, 2.0 * far + slack, tol)? {
+                        if passed(&faces, &from, &q)? {
+                            return refuse("moved faces leave a part behind", q);
+                        }
+                        from_one |= reached(&faces, &q, &n);
+                    }
+                    if !from_one {
+                        return refuse("moved faces take a part too much", q);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The faces that have a point straight below `q` and not further than `far`, one by
+    /// one, and also those that meet at an edge or a corner next to it.
+    fn below(&self, q: &P, far: f64, tol: Tolerance) -> Result<Vec<(Vec<usize>, P)>> {
+        let mut out = Vec::new();
+        for (i, f) in self.faces.iter().enumerate() {
+            if f.bounds.touches_ball(q, far) {
+                let foot = self.surfaces[f.surface].shape.project(q);
+                let foot = along(q, -foot.distance, &foot.normal);
+                if self.place_on_face(i, &foot, tol)? != Place::Outside {
+                    out.push((vec![i], foot));
+                }
+            }
+        }
+        let beside = |edge: &dyn Fn(usize) -> bool| -> Vec<usize> {
+            let has = |i: &usize| self.faces[*i].loops.iter().flatten().any(|c| edge(c.edge));
+            (0..self.faces.len()).filter(has).collect()
+        };
+        for (i, e) in self.edges.iter().enumerate() {
+            if let Some((t, _)) = self.nearest_on(e, q, far)? {
+                let x = self.sample(e, t)?;
+                if dot(&sub(q, &x.p), &x.tangent).abs() <= tol.clear {
+                    out.push((beside(&|c| c == i), x.p));
+                }
+            }
+        }
+        for (i, v) in self.vertices.iter().enumerate() {
+            if dist(&v.p, q) > far {
+                continue;
+            }
+            let faces = beside(&|c| self.edges[c].ends.is_some_and(|e| e.contains(&i)));
+            let n: Vec<P> = faces
+                .iter()
+                .map(|i| self.outward(&self.faces[*i], &v.p))
+                .collect();
+            // Two walls alone leave a direction free, in which nothing moves.
+            let corner = n.iter().any(|a| {
+                let more = |b: &P| n.iter().any(|c| dot(&cross(a, b), c).abs() > 1e-3);
+                n.iter().any(more)
+            });
+            if corner {
+                out.push((faces, v.p));
+            }
+        }
+        Ok(out)
     }
 
     /// Give a face a surface of its own.

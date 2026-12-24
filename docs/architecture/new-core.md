@@ -317,7 +317,9 @@ solid between its old and its new place that ends on the faces beside it. The ro
 out and cut from it on the way in. A feature that moves as a whole, such as a hole, is closed first and made again in
 its new place. A face can be cut away before its turn although its own move would bring it back. The corners and
 edges of the result show this, since they then lie in the room of a face. The next attempt moves that face first, and
-smaller steps are tried after that. If no order passes the check, the offset is refused.
+smaller steps are tried after that. An offset is also compared with the part that it came from. No edge may lie where
+the faces below it have passed, and each face beside an edge must come from one below it. If no order passes the
+checks, the offset is refused.
 
 **Walls that become tangent.** Along the edge between a square and a circle in a loft, the walls cross at the square
 and are tangent at the circle. Such an edge moves within a ruled surface from its old place $p$ to its new one $q$, in

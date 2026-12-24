@@ -404,3 +404,37 @@ fn unclear_moves_are_refused() {
     assert!(go(5.0).is_ok());
     assert!(go(9.0).is_err());
 }
+
+/// A narrow step goes as a whole when the walls beside it move further than it is deep.
+#[test]
+fn narrow_steps_leave_nothing_behind() {
+    // Lengths, corners, the way the walls move, and the exact volume then.
+    type Blocks = [([f64; 3], [f64; 3]); 3];
+    let cases: [(Blocks, f64, f64); 1] = [(
+        [
+            ([15.0, 38.0, 15.0], [0.0, 0.0, 0.0]),
+            ([13.0, 11.0, 14.0], [7.0, 5.0, 12.5]),
+            ([18.0, 18.0, 15.0], [7.5, 0.0, 11.0]),
+        ],
+        -3.2,
+        3565.456,
+    )];
+    for (blocks, by, want) in cases {
+        let mut parts = blocks.iter().enumerate().map(|(i, (size, corner))| {
+            at(boxed(*size), fixed(*corner)).renamed(&format!("part {i}"))
+        });
+        let first = parts.next().unwrap();
+        let s = parts.fold(first, |s, p| boolean(&s, &p, Op::Union).unwrap());
+        let m = every(&s, &Var::parameters(&[by])[0])
+            .unwrap()
+            .measure()
+            .unwrap();
+        assert!((m.volume.value - want).abs() < 1e-9, "{}", m.volume.value);
+        let rate = m.volume.gradient[0].unwrap();
+        assert!(
+            (rate - m.area.value).abs() < 1e-8,
+            "{rate} {}",
+            m.area.value
+        );
+    }
+}

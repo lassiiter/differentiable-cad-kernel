@@ -595,15 +595,16 @@ fn equal_pipes_meet_at_junctions() {
     close(left.measure().unwrap().volume.value, one, 1e-13, "rest");
 }
 
-/// Growing one of two equal pipes reconnects the edges. Volume still has a rate.
+/// Growing one of two equal pipes reconnects the edges. Volume and area still have
+/// a rate, as one face takes over from the other, and only the corner has none.
 #[test]
-fn parting_a_junction_leaves_area_without_a_rate() {
+fn parting_a_junction_leaves_the_corner_without_a_rate() {
     let p = Var::parameters(&[8.0, 8.0]);
     let solid = crossed([p[0].clone(), p[1].clone()], Op::Intersection).unwrap();
     let m = solid.measure().unwrap();
     for i in 0..2 {
         close(m.volume.gradient[i].unwrap(), 512.0, 1e-12, "volume rate");
-        assert_eq!(m.area.gradient[i], None);
+        close(m.area.gradient[i].unwrap(), 128.0, 1e-12, "area rate");
         assert_eq!(solid.vertex_rate(0).unwrap()[i], None);
     }
 }

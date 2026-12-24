@@ -139,6 +139,97 @@ impl Dice {
 
 const COUNT: usize = 5;
 
+/// Round parts that touch in a point. Moving them together joins them, and area
+/// is lost over an ellipse whose size follows from how both bend.
+#[test]
+fn touching_in_a_point_has_an_area_rate_to_each_side() {
+    let p = Var::parameters(&[5.0]);
+    let ball = |x: Var| at(sphere("ball", var(2.0)).unwrap(), [x, var(0.0), var(0.0)]);
+    let other = sphere("other", var(3.0)).unwrap();
+    let m = boolean(&other, &ball(p[0].clone()), Op::Union).unwrap();
+    let m = m.measure().unwrap();
+    both(&m.volume, 0, [0.0; 2], "two balls, volume");
+    both(&m.area, 0, [24.0 / 5.0 * PI, 0.0], "two balls, area");
+    let rod = cylinder("rod", var(3.0), var(20.0)).unwrap();
+    let rod = at(rod, [0.0, 0.0, -10.0].map(var));
+    let m = boolean(&rod, &ball(p[0].clone()), Op::Union).unwrap();
+    let want = 4.0 * PI / (0.5 * (0.5 + 1.0 / 3.0_f64)).sqrt();
+    both(&m.measure().unwrap().area, 0, [want, 0.0], "on a rod");
+    // From inside, only the way out makes an opening.
+    let p = Var::parameters(&[1.0]);
+    let m = boolean(&other, &ball(p[0].clone()), Op::Difference).unwrap();
+    let m = m.measure().unwrap();
+    both(&m.area, 0, [0.0, -24.0 * PI], "a hollow");
+}
+
+/// Two equal rods side by side, one shifted sideways, so each gets ahead on
+/// one half.
+#[test]
+fn equal_round_faces_can_shift_sideways() {
+    let p = Var::parameters(&[0.0]);
+    let rod = |h: f64| cylinder("rod", var(2.0), var(h)).unwrap();
+    let upper = at(rod(4.0), [p[0].clone(), var(0.0), var(1.0)]);
+    let m = boolean(&rod(3.0), &upper, Op::Union).unwrap();
+    let m = m.measure().unwrap();
+    both(&m.volume, 0, [-8.0, 8.0], "volume");
+    both(&m.area, 0, [-12.0, 12.0], "area");
+    let tapered = || cone("cone", var(2.0), var(1.0), var(3.0)).unwrap();
+    let shifted = at(tapered(), [p[0].clone(), var(0.0), var(0.0)]);
+    let m = boolean(&tapered(), &shifted, Op::Union).unwrap();
+    let m = m.measure().unwrap();
+    both(&m.volume, 0, [-9.0, 9.0], "cones, volume");
+    // The sides grow by twice their slant height, and the ends by their widths.
+    let area = 2.0 * 10.0_f64.sqrt() + 6.0;
+    both(&m.area, 0, [-area, area], "cones, area");
+}
+
+/// Equal balls and equal rings in one place, that grow or move apart.
+#[test]
+fn balls_and_rings_that_coincide_have_a_rate_to_each_side() {
+    let p = Var::parameters(&[2.0, 0.0]);
+    let ball = |r: Var, y: Var| at(sphere("ball", r).unwrap(), [var(0.0), y, var(0.0)]);
+    let two = |op| {
+        let moved = ball(p[0].clone(), p[1].clone());
+        boolean(&ball(var(2.0), var(0.0)), &moved, op).unwrap()
+    };
+    let m = two(Op::Union).measure().unwrap();
+    both(&m.volume, 0, [0.0, 16.0 * PI], "grown, volume");
+    both(&m.area, 0, [0.0, 16.0 * PI], "grown, area");
+    both(&m.volume, 1, [-4.0 * PI, 4.0 * PI], "shifted, volume");
+    both(&m.area, 1, [-4.0 * PI, 4.0 * PI], "shifted, area");
+
+    // Seven eighths of one of them, so its face has edges.
+    let corner = block("corner", [4.0; 3].map(var)).unwrap();
+    let rest = boolean(&ball(var(2.0), var(0.0)), &corner, Op::Difference).unwrap();
+    let moved = ball(p[0].clone(), p[1].clone());
+    let m = boolean(&rest, &moved, Op::Intersection).unwrap();
+    let m = m.measure().unwrap();
+    both(&m.volume, 0, [14.0 * PI, 0.0], "cut, volume");
+    both(&m.area, 0, [17.0 * PI, 0.0], "cut, area");
+    both(
+        &m.volume,
+        1,
+        [3.0 * PI, -4.0 * PI],
+        "cut and shifted, volume",
+    );
+
+    let p = Var::parameters(&[1.0, 0.0]);
+    let ring = |r: Var, z: Var| at(torus("ring", var(3.0), r).unwrap(), [var(0.0), var(0.0), z]);
+    let moved = ring(p[0].clone(), p[1].clone());
+    let m = boolean(&ring(var(1.0), var(0.0)), &moved, Op::Union).unwrap();
+    let m = m.measure().unwrap();
+    let around = 6.0 * PI;
+    both(&m.volume, 0, [0.0, 2.0 * PI * around], "thicker, volume");
+    both(&m.area, 0, [0.0, 2.0 * PI * around], "thicker, area");
+    both(
+        &m.volume,
+        1,
+        [-2.0 * around, 2.0 * around],
+        "raised, volume",
+    );
+    both(&m.area, 1, [-2.0 * around, 2.0 * around], "raised, area");
+}
+
 /// Blocks and rods on a coarse grid, so that many faces line up.
 fn random(seed: u64, p: &[Var]) -> Result<Solid> {
     let mut dice = Dice(seed.wrapping_mul(7919));

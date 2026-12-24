@@ -33,6 +33,11 @@ use std::f64::consts::TAU;
 use std::rc::Rc;
 use std::sync::Arc;
 
+mod meeting;
+mod sweep;
+
+use sweep::{halving, start};
+
 /// How a solid was made from solids whose own rates all exist.
 #[derive(Clone, Debug)]
 pub(crate) struct History {
@@ -69,7 +74,7 @@ pub(crate) struct Spot {
     /// Whether two surfaces may be tangent there. If they part, area can change
     /// faster than any rate.
     pub tangent: bool,
-    /// Whether it stands for a curve through it.
+    /// Whether it stands for a curve through it along which surfaces cross.
     pub line: bool,
 }
 
@@ -229,9 +234,25 @@ struct Mosaic {
     sheet: usize,
     /// The surface that stands for the sheet.
     surface: usize,
+    /// The same surface with coordinates that suit the seams.
+    chart: Surface,
     seams: Vec<Seam>,
+    /// Stretches of `u` where `v` runs to its far end, or starts over, and the
+    /// part of the sheet that holds that place.
+    tops: Vec<((f64, f64), usize)>,
     /// Every combination of leaves that was found.
     kinds: Vec<Vec<Beside>>,
+}
+
+impl Mosaic {
+    /// The index of a combination of leaves.
+    fn kind(&mut self, kind: Vec<Beside>) -> usize {
+        let known = self.kinds.iter().position(|k| *k == kind);
+        known.unwrap_or_else(|| {
+            self.kinds.push(kind);
+            self.kinds.len() - 1
+        })
+    }
 }
 
 /// Which leaves come first along the normal. Those in one group stay together.
@@ -259,6 +280,8 @@ struct Around {
     /// The leaves that have a say, and how the result follows from them.
     wedges: Vec<Wedge>,
     rest: Rest,
+    /// Per way, whether tangent faces may part here without adding area at once.
+    calm: Vec<bool>,
 }
 
 struct Work<'a> {
@@ -423,7 +446,8 @@ impl<'a> Work<'a> {
         let sheets = self.sheets()?;
         let parted = |s: &Sheet| s.parted.iter().any(|p| *p);
         let mut open: Vec<bool> = sheets.iter().map(parted).collect();
-        self.look_at_spots(history, &sheets, &mut open, &mut known)?;
+        let mut gains = vec![[0.0; OUTPUTS]; self.ways];
+        self.look_at_spots(history, &sheets, &mut open, &mut gains, &mut known)?;
         let mut mosaics = Vec::new();
         let on: Vec<Option<usize>> = (0..whole.surfaces.len())
             .map(|s| self.sheet_of(&sheets, &probes(whole, s)?))
@@ -442,7 +466,6 @@ impl<'a> Work<'a> {
             }
         }
         // What the result's own faces say, where nothing parts.
-        let mut gains = vec![[0.0; OUTPUTS]; self.ways];
         let solved = |s: usize| mosaics.iter().any(|m| m.sheet == s);
         let driven = whole.surfaces.iter().map(|s| self.driven(s, ways));
         let driven: Vec<Vec<Vec<f64>>> = driven.collect();
@@ -457,28 +480,28 @@ impl<'a> Work<'a> {
             }
         }
         for (e, slides) in whole.edges.iter().zip(&sums.slides) {
-            let mut kept = true;
+            let (mut kept, mut covered) = (true, false);
             for m in &mosaics {
                 if self.runs_on(whole, e, &sheets[m.sheet])? {
                     kept = false;
                     let p = whole.sample(e, 0.5 * (e.range.0 + e.range.1))?.p;
-                    if !self.covers(m, &p)? {
-                        known.iter_mut().for_each(|k| k[1] = false);
-                    }
+                    covered |= self.covers(m, &p)?;
                 }
             }
-            let crowded = match kept {
-                true => self.crowded(whole, e, &on, &sheets)?,
-                false => 0.0,
+            let crowded = match (kept, covered) {
+                (true, _) => self.crowded(whole, e, &on, &sheets)?,
+                (_, true) => 0.0,
+                // Another face touches a sheet here, and nothing on the sheet changes.
+                _ => 1.0,
             };
             if crowded > 0.0 {
                 // More faces than the edge's own may trim it once they move.
                 let middle = whole.sample(e, 0.5 * (e.range.0 + e.range.1))?;
-                let sum = self.around(&middle).and_then(|around| {
+                let sum = self.around(&middle, &sheets).and_then(|around| {
                     let mut grow = |x: &Sample| match crowded {
                         1.0 => self.lengthening(&around, x),
                         // They leave it on the way.
-                        _ => match self.around(x) {
+                        _ => match self.around(x, &sheets) {
                             Ok(around) => self.lengthening(&around, x),
                             Err(_) => vec![f64::NAN; self.ways],
                         },
@@ -504,7 +527,7 @@ impl<'a> Work<'a> {
         }
         for (i, m) in mosaics.iter().enumerate() {
             self.sweep(m, &sums.center, &mut gains, &mut known)?;
-            self.slide(&mosaics[..i], m, &mut gains, &mut known)?;
+            self.slide(&mosaics[..i], m, &sheets, &mut gains, &mut known)?;
         }
         let rows = gains.iter().zip(&known).map(|(g, known)| {
             let rates = sums.about_middle(g);
@@ -605,13 +628,15 @@ impl<'a> Work<'a> {
         Ok(out)
     }
 
-    /// Find the sheets through curves where area may change at two rates, and
-    /// the ways for which it changes at none.
+    /// Find the sheets through curves where area may change at two rates, the area
+    /// gained around points where faces touch, and the ways for which area changes
+    /// at no rate.
     fn look_at_spots(
         &self,
         history: &History,
         sheets: &[Sheet],
         open: &mut [bool],
+        gains: &mut [Row],
         known: &mut [[bool; 2]],
     ) -> Result<()> {
         let mut seen: Vec<Spot> = Vec::new();
@@ -647,26 +672,24 @@ impl<'a> Work<'a> {
             if !self.matters(&fixed) {
                 continue;
             }
-            let home = |s: &usize| sheets.iter().position(|x| x.members.contains(s));
-            // The normals tell whether surfaces are in fact tangent there.
             if spot.tangent {
-                for (i, a) in faces.iter().enumerate() {
-                    for b in faces[..i].iter().filter(|b| home(b) != home(a)) {
-                        let ((n, x), (m, y)) = (self.speed(*a, p), self.speed(*b, p));
-                        if norm(&cross(&n, &m)) > 1e-6 {
-                            continue;
-                        }
-                        let flip = dot(&n, &m).signum();
-                        for (k, (x, y)) in known.iter_mut().zip(x.iter().zip(&y)) {
-                            k[1] &= !differ(*x, flip * y);
-                        }
-                    }
+                let grown = self.parting(sheets, p);
+                for (k, (known, gain)) in known.iter_mut().zip(gains.iter_mut()).enumerate() {
+                    // Along a curve there is either none of it or no end to it.
+                    let gained = grown.as_ref().map_or(f64::NAN, |g| g[k]);
+                    let gained = if spot.line && gained != 0.0 {
+                        f64::NAN
+                    } else {
+                        gained
+                    };
+                    known[1] &= gained.is_finite();
+                    gain[1] += if gained.is_finite() { gained } else { 0.0 };
                 }
             }
+            let home = |s: &usize| sheets.iter().position(|x| x.members.contains(s));
             let homes: Vec<usize> = faces.iter().filter_map(home).collect();
             if spot.line && !homes.iter().any(|h| open[*h]) {
-                let straight = |h: &&usize| self.shape(sheets[**h].members[0]).is_ruled();
-                match homes.iter().find(straight) {
+                match homes.first() {
                     Some(h) => open[*h] = true,
                     None => known.iter_mut().for_each(|k| k[1] = false),
                 }
@@ -693,9 +716,6 @@ impl<'a> Work<'a> {
     fn mosaic(&self, sheets: &[Sheet], id: usize, area: f64) -> Result<Mosaic> {
         let sheet = &sheets[id];
         let rep = sheet.members[0];
-        if !self.shape(rep).is_ruled() {
-            return Err(LOST);
-        }
         let (mut carriers, mut points) = self.curves(sheet)?;
         self.cross(sheet, &carriers, &mut points)?;
         for c in &mut carriers {
@@ -704,7 +724,9 @@ impl<'a> Work<'a> {
         let mut out = Mosaic {
             sheet: id,
             surface: rep,
+            chart: self.shape(rep).clone(),
             seams: vec![],
+            tops: vec![],
             kinds: vec![],
         };
         for c in &carriers {
@@ -753,21 +775,78 @@ impl<'a> Work<'a> {
                     }
                 }
                 let [a, b] = beside.unwrap();
-                let beside = [a, b].map(|kind| {
-                    let known = out.kinds.iter().position(|k| *k == kind);
-                    known.unwrap_or_else(|| {
-                        out.kinds.push(kind);
-                        out.kinds.len() - 1
-                    })
-                });
+                let beside = [a, b].map(|kind| out.kind(kind));
                 out.seams.push(Seam {
                     edge: Edge { ends, ..edge },
                     beside,
                 });
             }
         }
+        self.lay_out(sheet, &mut out)?;
         self.balanced(&out, area)?;
         Ok(out)
+    }
+
+    /// Choose coordinates that start and end clear of the seams, and find what lies
+    /// there.
+    fn lay_out(&self, sheet: &Sheet, m: &mut Mosaic) -> Result<()> {
+        let shape = m.chart.clone();
+        let (_, Some(top)) = start(&shape) else {
+            return Ok(());
+        };
+        let mut along: Vec<Sample> = Vec::new();
+        for s in m.seams.iter().filter(|s| s.beside[0] != s.beside[1]) {
+            for w in Solid::spans(&s.edge).windows(2) {
+                for k in 0..6 {
+                    let t = w[0] + (w[1] - w[0]) * k as f64 / 5.0;
+                    along.push(self.table.sample(&s.edge, t)?);
+                }
+            }
+        }
+        m.chart = shape.clear_of(&along);
+        let at_top = |m: &mut Mosaic, u: f64, v: f64| -> Result<usize> {
+            let p = m.chart.point(u, v);
+            let kind = self.kind_at(sheet, &p, &m.chart.project(&p).normal)?;
+            Ok(m.kind(kind))
+        };
+        if !shape.is_tube() {
+            let kind = at_top(m, 0.0, top - 1e-3)?;
+            m.tops.push(((0.2345, 0.2345 + TAU), kind));
+            return Ok(());
+        }
+        // Where seams cross the line at which `v` starts over.
+        let mut stops = Vec::new();
+        for s in m.seams.iter().filter(|s| s.beside[0] != s.beside[1]) {
+            let spans = self.table.spans_on(&s.edge, &m.chart)?;
+            let count = spans.len() - 1;
+            let step = |i: usize| 1e-6 * (spans[i + 1] - spans[i]);
+            for i in 0..count {
+                let before = match (i, s.edge.ends) {
+                    (0, Some(_)) => continue,
+                    (0, None) => spans[count] - step(count - 1),
+                    _ => spans[i] - step(i - 1),
+                };
+                let place = |t: f64| -> Result<_> {
+                    Ok(m.chart.project(&self.table.sample(&s.edge, t)?.p))
+                };
+                let (a, b) = (place(before)?, place(spans[i] + step(i))?);
+                if (a.v - b.v).abs() > 0.5 * TAU {
+                    stops.push(a.u + 0.5 * m.chart.u_delta(a.u, b.u));
+                }
+            }
+        }
+        stops.sort_by(f64::total_cmp);
+        match (stops.first().copied(), m.chart.period()) {
+            (Some(first), Some(period)) => stops.push(first + period),
+            (None, Some(period)) => stops.extend([0.0, period].map(|u| u + 0.2345)),
+            // Nothing lies beyond the ends of a thread.
+            _ => {}
+        }
+        for w in stops.windows(2).filter(|w| w[1] > w[0]) {
+            let kind = at_top(m, 0.5 * (w[0] + w[1]), m.chart.cut)?;
+            m.tops.push(((w[0], w[1]), kind));
+        }
+        Ok(())
     }
 
     /// The curves on a sheet along which leaves change, and their known corners.
@@ -1002,62 +1081,26 @@ impl<'a> Work<'a> {
             let q = along(&x.p, way * step, &left);
             let foot = shape.project(&q);
             let q = along(&q, -foot.distance, &foot.normal);
-            let mut out = Vec::new();
-            for (leaf, first) in self.leaves.iter().zip(&self.first) {
-                out.push(match leaf.locate(&q, self.tol)? {
-                    Place::Inside => Beside::Inside,
-                    Place::Outside => Beside::Outside,
-                    Place::Face(i) if sheet.members.contains(&(first + leaf.faces[i].surface)) => {
-                        let up = dot(&leaf.outward(&leaf.faces[i], &q), &foot.normal) > 0.0;
-                        Beside::Ends(first + leaf.faces[i].surface, up)
-                    }
-                    _ => return Err(LOST),
-                });
-            }
-            Ok(out)
+            self.kind_at(sheet, &q, &foot.normal)
         };
         Ok([look(1.0)?, look(-1.0)?])
     }
 
-    /// How the leaves that end in a part of a sheet are ordered beside a point,
-    /// for each way of moving. `side` points into the part.
-    fn orders(&self, kind: &[Beside], shape: &Surface, p: &P, side: &P) -> Vec<Order> {
-        let ahead = along(p, 1e-3 * self.size, side);
-        let n = shape.project(p).normal;
-        let speeds: Vec<Option<[Vec<f64>; 2]>> = kind
-            .iter()
-            .map(|b| match b {
-                Beside::Ends(s, _) => Some([p, &ahead].map(|p| {
-                    let (m, r) = self.speed(*s, p);
-                    let flip = dot(&n, &m).signum();
-                    r.into_iter().map(|r| flip * r).collect()
-                })),
-                _ => None,
-            })
-            .collect();
-        let order = |k: usize| {
-            let mut out: Order = Vec::new();
-            for (i, v) in speeds.iter().enumerate() {
-                let Some([here, there]) = v else { continue };
-                // Faces that only hinge at the point part beside it.
-                let before = |j: usize| {
-                    let [a, b] = speeds[j].as_ref().unwrap();
-                    if differ(a[k], here[k]) {
-                        a[k].total_cmp(&here[k])
-                    } else if differ(b[k], there[k]) {
-                        b[k].total_cmp(&there[k])
-                    } else {
-                        std::cmp::Ordering::Equal
-                    }
-                };
-                match out.binary_search_by(|g| before(g[0])) {
-                    Ok(at) => out[at].push(i),
-                    Err(at) => out.insert(at, vec![i]),
+    /// What every leaf does at a point inside a part of a sheet.
+    fn kind_at(&self, sheet: &Sheet, q: &P, normal: &P) -> Result<Vec<Beside>> {
+        let mut out = Vec::new();
+        for (leaf, first) in self.leaves.iter().zip(&self.first) {
+            out.push(match leaf.locate(q, self.tol)? {
+                Place::Inside => Beside::Inside,
+                Place::Outside => Beside::Outside,
+                Place::Face(i) if sheet.members.contains(&(first + leaf.faces[i].surface)) => {
+                    let up = dot(&leaf.outward(&leaf.faces[i], q), normal) > 0.0;
+                    Beside::Ends(first + leaf.faces[i].surface, up)
                 }
-            }
-            out
-        };
-        (0..self.ways).map(order).collect()
+                _ => return Err(LOST),
+            });
+        }
+        Ok(out)
     }
 
     /// The faces of the result in a part of a sheet with this order.
@@ -1091,7 +1134,8 @@ impl<'a> Work<'a> {
     /// Check that the seams enclose every part, and that the result's own faces
     /// are where they say.
     fn balanced(&self, m: &Mosaic, area: f64) -> Result<()> {
-        let shape = self.shape(m.surface);
+        let shape = &m.chart;
+        let (base, top) = start(shape);
         let covered: Vec<bool> = (m.kinds.iter())
             .map(|kind| {
                 let all: Order = vec![(0..kind.len())
@@ -1117,7 +1161,7 @@ impl<'a> Work<'a> {
                 turns[s.beside[0]] += du;
                 turns[s.beside[1]] -= du;
                 let mut flat = 0.0;
-                down(shape, q[0], q[1], &mut |_, n, w| flat += w * norm(n))?;
+                down(shape, q[0], (base, q[1]), &mut |n, w| flat += w * norm(n));
                 for (kind, way) in [(s.beside[0], 1.0), (s.beside[1], -1.0)] {
                     if covered[kind] {
                         found -= way * du * flat;
@@ -1126,12 +1170,25 @@ impl<'a> Work<'a> {
                 Ok(())
             })?;
         }
+        for (range, _) in m.tops.iter().filter(|t| covered[t.1]) {
+            let rule = gauss(24);
+            let wide = rule.iter().map(|(x, w)| {
+                let u = 0.5 * (range.0 + range.1) + 0.5 * (range.1 - range.0) * x;
+                let mut flat = 0.0;
+                let reach = (base, top.unwrap_or(base));
+                down(shape, u, reach, &mut |n, w| flat += w * norm(n));
+                0.5 * (range.1 - range.0) * w * flat
+            });
+            found += wide.sum::<f64>();
+        }
         let counts = |kind: usize| {
             let ends = |b: &Beside| matches!(b, Beside::Ends(..));
             m.kinds[kind].iter().any(ends)
         };
         let shut = ends.iter().all(|((kind, _), n)| *n == 0 || !counts(*kind));
-        let round = |k: usize| shape.period().is_none() || turns[k].abs() < 1e-6;
+        // A part that goes all the way round has two ends, or runs to a point.
+        let free = shape.period().is_none() || top.is_some() || shape.tip().is_some();
+        let round = |k: usize| free || turns[k].abs() < 1e-6;
         let shut = shut && (0..turns.len()).all(|k| round(k) || !counts(k));
         if !shut || (found - area).abs() > 1e-8 * (self.size * self.size + area) {
             return Err(LOST);
@@ -1171,124 +1228,13 @@ impl<'a> Work<'a> {
         Ok(false)
     }
 
-    /// Integrate the rates of the faces over all parts of a sheet, apart from
-    /// what happens to area at their edges.
-    fn sweep(
-        &self,
-        m: &Mosaic,
-        center: &P,
-        gains: &mut [Row],
-        known: &mut [[bool; 2]],
-    ) -> Result<()> {
-        let shape = self.shape(m.surface);
-        // As in `balanced`, but parts also differ by the order of their faces.
-        let mut ends: Vec<HashMap<(usize, Order, usize), i32>> = vec![HashMap::new(); self.ways];
-        let mut turns: Vec<HashMap<(usize, Order), f64>> = vec![HashMap::new(); self.ways];
-        for s in &m.seams {
-            let kinds = s.beside.map(|k| &m.kinds[k]);
-            let sides = [1.0, -1.0];
-            let mut orders: Option<[Vec<Order>; 2]> = None;
-            let mut lost = vec![false; self.ways];
-            self.walk(shape, &s.edge, &mut |x, _, _| {
-                let left = cross(&shape.project(&x.p).normal, &x.tangent);
-                let here = [0, 1].map(|i| {
-                    let side = scale(&left, &sides[i]);
-                    self.orders(kinds[i], shape, &x.p, &side)
-                });
-                let first = orders.get_or_insert_with(|| here.clone());
-                for (k, lost) in lost.iter_mut().enumerate() {
-                    *lost |= (0..2).any(|i| first[i][k] != here[i][k]);
-                }
-                Ok(())
-            })?;
-            let orders = orders.unwrap();
-            let layers = [0, 1].map(|i| {
-                let all = orders[i].iter().map(|o| self.layers(kinds[i], o));
-                all.collect::<Vec<_>>()
-            });
-            for k in 0..self.ways {
-                let jumps = layers.iter().any(|l| l[k].jumps);
-                known[k] = [known[k][0] && !lost[k], known[k][1] && !lost[k] && !jumps];
-                for i in 0..2 {
-                    if let Some([a, b]) = s.edge.ends {
-                        let key = |v| (s.beside[i], orders[i][k].clone(), v);
-                        *ends[k].entry(key(a)).or_default() -= sides[i] as i32;
-                        *ends[k].entry(key(b)).or_default() += sides[i] as i32;
-                    }
-                }
-            }
-            if s.beside[0] == s.beside[1] && orders[0] == orders[1] {
-                continue;
-            }
-            let mut used: Vec<usize> = Vec::new();
-            for l in layers.iter().flatten().flat_map(|l| &l.faces) {
-                if !used.contains(&l.0) {
-                    used.push(l.0);
-                }
-            }
-            let place = |f: usize| used.iter().position(|s| *s == f).unwrap();
-            self.walk(shape, &s.edge, &mut |_, [u, v], du| {
-                for k in 0..self.ways {
-                    for i in 0..2 {
-                        let key = (s.beside[i], orders[i][k].clone());
-                        *turns[k].entry(key).or_default() += sides[i] * du;
-                    }
-                }
-                down(shape, u, v, &mut |v, area, w| {
-                    let p = shape.point(u, v);
-                    let n = shape.project(&p).normal;
-                    let speeds: Vec<Vec<f64>> = (used.iter())
-                        .map(|f| {
-                            let (m, r) = self.speed(*f, &p);
-                            let flip = dot(&n, &m).signum();
-                            r.into_iter().map(|r| flip * r).collect()
-                        })
-                        .collect();
-                    let x = sub(&p, center);
-                    let spread = spreading(shape, u, v) * dot(&unit(area), &n);
-                    for (i, layers) in layers.iter().enumerate() {
-                        let w = -sides[i] * du * w * norm(area);
-                        for (k, (l, g)) in layers.iter().zip(gains.iter_mut()).enumerate() {
-                            let speed = |f: usize| speeds[place(f)][k];
-                            let mut swept = 0.0;
-                            for (f, below) in &l.faces {
-                                swept += if *below { speed(*f) } else { -speed(*f) };
-                            }
-                            swept *= w;
-                            g[0] += swept;
-                            if let [(f, _)] = l.faces[..] {
-                                g[1] += w * speed(f) * spread;
-                            }
-                            for i in 0..3 {
-                                g[2 + i] += x[i] * swept;
-                            }
-                            for (o, [i, j]) in PAIRS.into_iter().enumerate() {
-                                g[5 + o] += x[i] * x[j] * swept;
-                            }
-                        }
-                    }
-                })
-            })?;
-        }
-        let counts = |k: usize| m.kinds[k].iter().any(|b| matches!(b, Beside::Ends(..)));
-        for k in 0..self.ways {
-            let shut = ends[k].iter().all(|(key, n)| *n == 0 || !counts(key.0));
-            let mut round = turns[k].iter();
-            let round =
-                shape.period().is_none() || round.all(|(key, t)| t.abs() < 1e-6 || !counts(key.0));
-            if !shut || !round {
-                known[k] = [false; 2];
-            }
-        }
-        Ok(())
-    }
-
     /// Add the area that faces gain or lose around the seams of a sheet, apart
     /// from seams that lie on the sheets before it.
     fn slide(
         &self,
         before: &[Rc<Mosaic>],
         m: &Mosaic,
+        sheets: &[Sheet],
         gains: &mut [Row],
         known: &mut [[bool; 2]],
     ) -> Result<()> {
@@ -1309,7 +1255,7 @@ impl<'a> Work<'a> {
                     _ => known.iter_mut().for_each(|k| k[1] = false),
                 }
             }
-            let Ok(around) = self.around(&at(0.5)?) else {
+            let Ok(around) = self.around(&at(0.5)?, sheets) else {
                 known.iter_mut().for_each(|k| k[1] = false);
                 continue;
             };
@@ -1323,7 +1269,7 @@ impl<'a> Work<'a> {
     }
 
     /// The leaves in the plane across a curve.
-    fn around(&self, x: &Sample) -> Result<Around> {
+    fn around(&self, x: &Sample, sheets: &[Sheet]) -> Result<Around> {
         let mut wedges_of = Vec::new();
         let mut whole = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
@@ -1356,9 +1302,23 @@ impl<'a> Work<'a> {
             wedges_of.extend(wedge);
         }
         let rest = self.tree.given(&mut whole.into_iter());
+        // Faces that part show where only one or none did. What that adds is counted
+        // elsewhere, but not if there is no end to it.
+        let faces: Vec<usize> = (wedges_of.iter().flat_map(|w| &w.faces))
+            .map(|f| f.0)
+            .collect();
+        let normals = faces.iter().map(|s| self.shape(*s).project(&x.p).normal);
+        let normals: Vec<P> = normals.collect();
+        let level = |a: &P, b: &P| norm(&cross(a, b)) < 1e-6;
+        let tangent = (0..normals.len()).any(|i| (0..i).any(|j| level(&normals[i], &normals[j])));
+        let calm = match tangent.then(|| self.parting(sheets, &x.p)) {
+            Some(Ok(gained)) => gained.iter().map(|g| *g == 0.0).collect(),
+            _ => vec![false; self.ways],
+        };
         Ok(Around {
             wedges: wedges_of,
             rest,
+            calm,
         })
     }
 
@@ -1457,7 +1417,7 @@ impl<'a> Work<'a> {
                         && differ(a.2[k], b.2[k]))
                 });
                 let (sum, rays) = outline(&|i| lines[i].2[k]);
-                if torn || rays != still {
+                if torn || rays != still && !around.calm[k] {
                     f64::NAN
                 } else {
                     sum
@@ -1473,34 +1433,12 @@ impl<'a> Work<'a> {
         e: &Edge,
         f: &mut dyn FnMut(&Sample) -> Vec<f64>,
     ) -> Result<Vec<f64>> {
-        let rule = gauss(8);
-        let mut part = |a: f64, b: f64| -> Result<Vec<f64>> {
-            let mut out = vec![0.0; self.ways];
-            for (x, w) in &rule {
-                let at = home.sample(e, 0.5 * (a + b) + 0.5 * (b - a) * x)?;
-                let w = 0.5 * (b - a) * w * at.speed;
-                out.iter_mut().zip(f(&at)).for_each(|(o, y)| *o += w * y);
-            }
-            Ok(out)
-        };
-        let mut total = vec![0.0; self.ways];
-        for w in Solid::spans(e).windows(2) {
-            let mut todo = vec![(w[0], w[1], part(w[0], w[1])?, 0)];
-            while let Some((a, b, whole, depth)) = todo.pop() {
-                let mid = 0.5 * (a + b);
-                let (left, right) = (part(a, mid)?, part(mid, b)?);
-                let sum = |i: usize| left[i] + right[i];
-                let size: f64 = (0..self.ways).map(|i| sum(i).abs()).fold(0.0, f64::max);
-                let near = |i: usize| (sum(i) - whole[i]).abs() < 1e-11 * (self.size + size);
-                if depth == 30 || (0..self.ways).all(|i| sum(i).is_nan() || near(i)) {
-                    (0..self.ways).for_each(|i| total[i] += sum(i));
-                } else {
-                    todo.push((a, mid, left, depth + 1));
-                    todo.push((mid, b, right, depth + 1));
-                }
-            }
-        }
-        Ok(total)
+        let units = vec![self.size; self.ways];
+        let sum = halving(&Solid::spans(e), &units, &mut |t| {
+            let at = home.sample(e, t)?;
+            Ok(f(&at).into_iter().map(|y| y * at.speed).collect())
+        })?;
+        Ok(sum.0)
     }
 }
 
@@ -1533,17 +1471,30 @@ fn drifting(center: &P, size: f64, count: usize) -> Placement {
     Placement::rotation(&axis.map(Var::from), &slow(turn), shift.map(slow))
 }
 
-/// Points of a surface where its faces' edges are, with its normals there. None
-/// if no face uses it.
+/// Points of a surface at its faces' edges and away from them, with its normals
+/// there. None if no face uses it. Two surfaces can touch all along an edge, so
+/// points on edges alone would not tell them apart.
 fn probes(s: &Solid, surface: usize) -> Result<Vec<(P, P)>> {
     let shape = &s.surfaces[surface].shape;
     let mut out = Vec::new();
     for f in s.faces.iter().filter(|f| f.surface == surface) {
+        let mut last: Option<P> = None;
         for c in f.loops.iter().flatten().take(12) {
             let e = &s.edges[c.edge];
             for k in [0.03, 0.31, 0.67] {
                 let p = s.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?.p;
-                out.push((p, shape.project(&p).normal));
+                let q = shape.project(&p);
+                out.push((p, q.normal));
+                let beside = match last.replace(p) {
+                    // Between two edges, as a freeform surface may end at them.
+                    Some(last) if shape.extent().is_some() => {
+                        let q = shape.project(&scale(&add(&p, &last), &0.5));
+                        shape.point(q.u, q.v)
+                    }
+                    None if shape.extent().is_some() => continue,
+                    _ => shape.point(q.u + 0.4, shape.inward(q.v, 0.1 * s.bounds.diagonal())),
+                };
+                out.push((beside, shape.project(&beside).normal));
             }
         }
         if f.loops.is_empty() {
@@ -1571,23 +1522,18 @@ fn around(c: &Carrier, pad: f64) -> Bounds {
     out
 }
 
-/// Visit Gauss points from the start of `v` to a point, with the area vector and
-/// the step in `v`.
-fn down(shape: &Surface, u: f64, v: f64, visit: &mut dyn FnMut(f64, &P, f64)) -> Result<()> {
-    let base = shape.v_range().0;
-    if (shape.tip()).is_some_and(|tip| (tip < base) != (tip < v)) {
-        return Err(LOST);
-    }
+/// Visit Gauss points along a line of constant `u`, with the area vector and the
+/// step in `v`.
+fn down(shape: &Surface, u: f64, reach: (f64, f64), visit: &mut dyn FnMut(&P, f64)) {
     let rule = gauss(shape.v_order());
-    for w in strip(&shape.kinks(1), base, v).windows(2) {
+    for w in strip(&shape.kinks(1), reach.0, reach.1).windows(2) {
         let half = 0.5 * (w[1] - w[0]);
         for (y, wy) in &rule {
             let v = w[0] + half * (1.0 + y);
             let (su, sv) = shape.tangents(u, v);
-            visit(v, &cross(&su, &sv), half * wy);
+            visit(&cross(&su, &sv), half * wy);
         }
     }
-    Ok(())
 }
 
 /// How fast area grows, as a share, when a surface moves along its area vector.

@@ -58,6 +58,8 @@ pub(crate) struct Ray {
     blur: f64,
 }
 
+/// Where to look at how surfaces part along a curve.
+const ALONG: [f64; 5] = [0.1, 0.3, 0.5, 0.7, 0.9];
 /// Rays closer than this point the same way.
 const SAME_ANGLE: f64 = 1e-7;
 /// Rays closer than this may belong to faces that touch.
@@ -213,6 +215,14 @@ fn boolean_at(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
         add_point(&mut points, p, tol)?;
     }
     pierce(&input, &mut points, size, tol)?;
+    for (on, p) in tangent_corners(&input, op, &points, tol)? {
+        note_pinch(&mut out, on, &p);
+        notes.spots.push(Spot {
+            at: p,
+            tangent: true,
+            line: false,
+        });
+    }
     // New edges come first, then those of each solid in turn.
     let mut sources: Vec<Option<Source>> = vec![None; carriers.len()];
     for (side, s) in input.iter().enumerate() {
@@ -1101,6 +1111,41 @@ fn pinched(input: &[Solid; 2], faces: [usize; 2], op: Op, p: &P, tol: Tolerance)
     Ok(nested == (op == Op::Difference))
 }
 
+/// The vertices at which a face of one solid is `pinched` by one of the other. It can
+/// be that the two only have this point in common, though their surfaces touch along
+/// a line.
+fn tangent_corners(
+    input: &[Solid; 2],
+    op: Op,
+    points: &[P],
+    tol: Tolerance,
+) -> Result<Vec<([usize; 2], P)>> {
+    let mut out = Vec::new();
+    for p in points {
+        let near = |s: &Solid| -> Vec<(usize, P)> {
+            let faces = s.faces.iter().enumerate();
+            let near = faces.filter(|(_, f)| f.bounds.touches_ball(p, tol.on));
+            let feet = near.map(|(i, f)| (i, &s.surfaces[f.surface].shape));
+            let feet = feet.map(|(i, shape)| (i, shape.project(p), shape.is_tip(p)));
+            let on = feet.filter(|(_, q, tip)| q.distance.abs() <= tol.on && !tip);
+            on.map(|(i, q, _)| (i, q.normal)).collect()
+        };
+        let [a, b] = [0, 1].map(|k| near(&input[k]));
+        for (i, n) in &a {
+            for (j, m) in &b {
+                let on = [input[0].faces[*i].surface, input[1].faces[*j].surface];
+                if on[0] != on[1]
+                    && norm(&cross(n, m)) < 1e-6
+                    && pinched(input, [*i, *j], op, p, tol)?
+                {
+                    out.push((on, *p));
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Parting such faces changes area in one direction only. If they also cross at
 /// that point, the area changes faster than any rate.
 fn note_pinch(out: &mut Solid, on: [usize; 2], p: &P) {
@@ -1669,13 +1714,16 @@ fn record(
     let kinks = leaving(input, &edge, &rays, p);
     if !kinks.is_empty() && (left.len() != 2 || !touching) {
         add_kinks(out, &kinks);
-        notes.spots.push(Spot {
-            at: *p,
-            tangent: touching || left.len() != 2,
-            line: true,
-        });
+        for k in ALONG {
+            let t = edge.range.0 + k * (edge.range.1 - edge.range.0);
+            notes.spots.push(Spot {
+                at: input[0].sample(&edge, t)?.p,
+                tangent: touching || left.len() != 2,
+                line: !touching,
+            });
+        }
     } else if !kinks.is_empty() {
-        for k in [0.1, 0.3, 0.5, 0.7, 0.9] {
+        for k in ALONG {
             let t = edge.range.0 + k * (edge.range.1 - edge.range.0);
             let at = input[0].sample(&edge, t)?.p;
             notes.contacts.push(Contact {

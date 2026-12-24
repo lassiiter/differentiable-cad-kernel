@@ -1,5 +1,6 @@
 //! Surfaces. Everything outside this file uses only the shared interface.
 
+use crate::curve::Sample;
 use crate::error::{Error, Result};
 use crate::scalar::{Jet, Real, Var};
 use crate::spline::{Grid, Tree};
@@ -851,6 +852,62 @@ impl Surface<f64> {
             Kind::Torus | Kind::Helix => (self.cut, Some(self.cut + TAU)),
             Kind::Spline => (self.breaks(1)[0], None),
             _ => (0.0, None),
+        }
+    }
+
+    /// The same surface with its poles, or the place where `v` starts over, moved
+    /// away from curves on it that pass through these points.
+    pub(crate) fn clear_of(&self, along: &[Sample]) -> Surface {
+        let mut out = self.clone();
+        if self.kind == Kind::Sphere {
+            let near = |z: &P| {
+                let beside = along.iter();
+                let beside = beside.map(|s| dot(&unit(&sub(&s.p, &self.origin)), z).abs());
+                beside.fold(0.0, f64::max)
+            };
+            // Evenly spread over half a ball.
+            let ways = (0..60).map(|i| {
+                let (h, turn) = ((i as f64 + 0.5) / 60.0, 2.4 * i as f64);
+                let r = (1.0 - h * h).sqrt();
+                [r * turn.cos(), r * turn.sin(), h]
+            });
+            out.z = ways
+                .min_by(|a, b| near(a).total_cmp(&near(b)))
+                .unwrap_or(self.z);
+            let side = [0, 1, 2].map(|i| (out.z[i].abs() < 0.6) as u8 as f64);
+            out.x = unit(&cross(&out.z, &side));
+            out.y = cross(&out.z, &out.x);
+        } else if self.is_tube() {
+            // Curves may cross the start of `v`, but not run along it.
+            let places: Vec<(f64, f64)> = along
+                .iter()
+                .map(|s| {
+                    let q = self.project(&s.p);
+                    let across = dot(&unit(&self.tangents(q.u, q.v).1), &s.tangent);
+                    (q.v, across.abs())
+                })
+                .collect();
+            let clear = |cut: &f64| {
+                let room = places.iter().map(|(v, across)| {
+                    let d = (v - cut).rem_euclid(TAU);
+                    d.min(TAU - d) + across
+                });
+                room.fold(f64::INFINITY, f64::min)
+            };
+            let cuts = (0..24).map(|i| self.cut + TAU * i as f64 / 24.0);
+            let best = cuts.max_by(|a, b| clear(a).total_cmp(&clear(b)));
+            out.cut = best.unwrap_or(self.cut);
+        }
+        out
+    }
+
+    /// A `v` some way from this one, by `step` where `v` is a length, that stays clear
+    /// of any point the surface runs to.
+    pub(crate) fn inward(&self, v: f64, step: f64) -> f64 {
+        match self.kind {
+            Kind::Sphere | Kind::Torus | Kind::Helix => v - 0.3 * v.signum(),
+            Kind::Cone => v + step * (v - self.tip().unwrap_or(0.0)).signum(),
+            _ => v + step,
         }
     }
 

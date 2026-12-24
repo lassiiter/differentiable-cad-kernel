@@ -5,7 +5,7 @@
 //! around the curve. Combining the wedges says what the result looks like
 //! there, whether faces cross, lie flush or continue smoothly.
 
-use crate::curve::{meet, Curve, Junction};
+use crate::curve::{meet, Curve, Junction, Sample};
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::flush::{Contact, History, Notes, Spot};
@@ -422,7 +422,8 @@ fn share_surfaces(
         .for_each(|v| v.on.iter_mut().for_each(|s| *s += n));
     b.faces.iter_mut().for_each(|f| f.surface += n);
     for theirs in n..a.surfaces.len() {
-        let mut shared: Option<(usize, bool)> = None;
+        // Those of the first solid that are the same, and how far off each is.
+        let mut same: Vec<(usize, bool, f64)> = Vec::new();
         let mut around = None;
         for ours in 0..n {
             let meet = b.faces.iter().filter(|f| f.surface == theirs).any(|g| {
@@ -439,22 +440,29 @@ fn share_surfaces(
                 Some(points) => points,
                 None => around.insert(probes(&b, theirs)?),
             };
-            let Some(same_way) = coincide(&b, ours, theirs, points, tol) else {
-                continue;
-            };
-            kinks.extend(parting(&b, ours, theirs, same_way, true)?);
-            // It can also join surfaces that were apart in the first solid.
-            match shared {
-                Some((one, way)) => {
-                    rename(&mut a, ours, one, way == same_way);
-                    rename(&mut b, ours, one, way == same_way);
-                }
-                None => shared = Some((ours, same_way)),
+            if let Some((same_way, off)) = coincide(&b, ours, theirs, points, tol) {
+                same.push((ours, same_way, off));
             }
         }
-        if let Some((ours, same_way)) = shared {
-            rename(&mut b, theirs, ours, same_way);
+        // The closest one, where that differs by more than rounding.
+        let least = same.iter().map(|x| x.2).fold(f64::INFINITY, f64::min);
+        let close = |x: &&(usize, bool, f64)| x.2 <= 2.0 * least + 1e-3 * tol.on;
+        let Some(&(one, way, _)) = same.iter().find(close) else {
+            continue;
+        };
+        for &(ours, same_way, _) in &same {
+            // It can also join surfaces that were apart in the first solid, unless
+            // edges between surfaces that hardly cross would then be elsewhere.
+            if ours != one {
+                if !stays(&a, ours, one, tol)? {
+                    continue;
+                }
+                rename(&mut a, ours, one, way == same_way);
+                rename(&mut b, ours, one, way == same_way);
+            }
+            kinks.extend(parting(&b, ours, theirs, same_way, true)?);
         }
+        rename(&mut b, theirs, one, way);
     }
     // A face on another surface than before has other coordinates.
     for (new, old, shift) in [(&mut a, first, 0), (&mut b, second, n)] {
@@ -465,6 +473,23 @@ fn share_surfaces(
         }
     }
     Ok(([a, b], kinks))
+}
+
+/// Whether the edges on surface `from` stay where they are on `to` instead.
+fn stays(s: &Solid, from: usize, to: usize, tol: Tolerance) -> Result<bool> {
+    let shape = |i: usize| &s.surfaces[i].shape;
+    for e in s.edges.iter().filter(|e| e.on.contains(&from)) {
+        let other = e.on[(e.on[0] == from) as usize];
+        for k in [0.0, 0.5, 1.0] {
+            let p = s.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?.p;
+            let q = shape(to).project(&p);
+            let sine = norm(&cross(&q.normal, &shape(other).project(&p).normal));
+            if q.distance.abs() > tol.on * sine {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
 }
 
 /// Use surface `to` in place of `from`, which has the same shape.
@@ -516,10 +541,17 @@ fn probes(s: &Solid, surface: usize) -> Result<Vec<P>> {
     Ok(out)
 }
 
-/// Whether two surfaces are the same, and if so whether their normals agree. The
-/// `points` are on the second.
-fn coincide(s: &Solid, ours: usize, theirs: usize, points: &[P], tol: Tolerance) -> Option<bool> {
+/// Whether two surfaces are the same, and if so whether their normals agree and
+/// how far off they are. The `points` are on the second.
+fn coincide(
+    s: &Solid,
+    ours: usize,
+    theirs: usize,
+    points: &[P],
+    tol: Tolerance,
+) -> Option<(bool, f64)> {
     let mut way = None;
+    let mut off = 0.0_f64;
     for p in points {
         let q = s.surfaces[ours].shape.project(p);
         let c = dot(&q.normal, &s.surfaces[theirs].shape.project(p).normal);
@@ -528,8 +560,9 @@ fn coincide(s: &Solid, ours: usize, theirs: usize, points: &[P], tol: Tolerance)
             return None;
         }
         way = Some(c > 0.0);
+        off = off.max(q.distance.abs());
     }
-    way
+    way.map(|way| (way, off))
 }
 
 /// Parameters that move two coincident surfaces apart.
@@ -917,11 +950,11 @@ fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<
                 let mut seams = contacts(input, &edges, &lines, on, size, tol)?;
                 let mut traced = trace_pair(input, [i, j], &room, &seams, size);
                 if matches!(traced, Err(Error::Tangent { .. }))
-                    && seams.iter().any(|s| s.2.is_some())
+                    && seams.iter().any(|s| s.wide.is_some())
                 {
                     // Too close to being tangent to follow past the end of an edge.
                     for s in &mut seams {
-                        s.1 = s.2.take().unwrap_or(s.1);
+                        s.reach = s.wide.take().unwrap_or(s.reach);
                     }
                     traced = trace_pair(input, [i, j], &room, &seams, size);
                 }
@@ -997,21 +1030,36 @@ fn trace_pair(
 ) -> Result<(Vec<Curve>, Vec<Junction>)> {
     let on = [input[0].faces[i].surface, input[1].faces[j].surface];
     let [sa, sb] = on.map(|s| &input[0].surfaces[s].shape);
-    let matters = |c: &P, r: f64| {
-        for (e, reach, cross) in seams {
+    let matters = |c: &P, r: f64, sure: bool| {
+        for s in seams {
+            let (e, reach, wide) = (&s.edge, s.reach, s.wide);
             if r < 0.5 * reach
                 && input[0].nearest_on(e, c, reach - r)?.is_some()
-                && !(cross.is_some() && runs_out(&input[0], e, c, r, size)?)
+                && !(wide.is_some() && runs_out(&input[0], e, c, r, size)?)
             {
                 return Ok(Near::Known);
+            }
+            // That distance fits where the surfaces part the least. Elsewhere on
+            // the edge it can be wider.
+            let most = s.best.min(0.01 * size);
+            if wide.is_none() && 2.0 * reach < most && r < 0.5 * most {
+                if let Some((t, d)) = input[0].nearest_on(e, c, most - r)? {
+                    let x = input[0].sample(e, t)?;
+                    let (apart, bend) = bends_apart([sa, sb], &x, size);
+                    // Surfaces that lean a little really cross, and can do so again.
+                    let [na, nb] = [sa, sb].map(|s| s.project(&x.p).normal);
+                    let exact = norm(&cross(&na, &nb)) < 1e-8;
+                    if exact && d + r < 0.2 * apart / (bend * bend) {
+                        return Ok(Near::Known);
+                    }
+                }
             }
         }
         // Checking the faces costs more than splitting a box, so check
         // now and then only.
         let level = (0.002 * size / r).log2();
-        let more = level < 0.0
-            || level.rem_euclid(3.0) >= 1.0
-            || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?;
+        let more =
+            !sure && level < 0.0 || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?;
         Ok(if more { Near::More } else { Near::Nothing })
     };
     intersect_where(sa, sb, room, size, CURVE_TOL * size, matters)
@@ -1087,11 +1135,34 @@ pub(crate) fn starting_on(s: &Surface, starts: &[(Source, P, f64)], tol: Toleran
     starts.iter().filter(on).map(|x| x.0).collect()
 }
 
-/// An edge along which two surfaces are tangent, with the distance within which the
-/// gap between them only grows. Surfaces that really cross there, at a small angle, can
-/// go on crossing past its end or meet again. Where they are too close to tell, a wider
-/// distance stands in, which is the last entry.
-pub(crate) type Seam = (Edge, f64, Option<f64>);
+/// An edge along which two surfaces are tangent.
+pub(crate) struct Seam {
+    pub edge: Edge,
+    /// The distance within which the gap between the surfaces only grows.
+    pub reach: f64,
+    /// Surfaces that really cross there, at a small angle, can go on crossing past the
+    /// end of the edge or meet again. Where they are too close to tell, this wider
+    /// distance stands in.
+    wide: Option<f64>,
+    /// The most that `reach` could be on a part of the edge.
+    best: f64,
+}
+
+/// How much differently two surfaces bend across an edge along which they are tangent,
+/// and how much either could bend there.
+fn bends_apart([a, b]: [&Surface; 2], x: &Sample, size: f64) -> (f64, f64) {
+    let h = 1e-4 * size;
+    let [na, nb] = [a, b].map(|s| s.project(&x.p).normal);
+    let across = unit(&cross(&na, &x.tangent));
+    let [p, q] = [h, -h].map(|h| along(&x.p, h, &across));
+    let bend = |s: &Surface| {
+        let back = scale(&s.project(&q).normal, &-1.0);
+        dot(&add(&s.project(&p).normal, &back), &across) / (2.0 * h)
+    };
+    let flip = dot(&na, &nb).signum();
+    let most = (a.normal_change(&x.p, h) + b.normal_change(&x.p, h)) / h;
+    ((bend(a) - flip * bend(b)).abs(), most)
+}
 
 /// Those of some `edges` along which two surfaces are tangent. `lines` are contacts
 /// found so far where there is no edge.
@@ -1115,7 +1186,7 @@ pub(crate) fn contacts(
         if norm(&cross(&normals[0], &normals[1])) > 0.2 {
             continue;
         }
-        let (mut reach, mut wide) = (f64::INFINITY, None);
+        let (mut reach, mut wide, mut best) = (f64::INFINITY, None, 0.0_f64);
         for k in [0.0, 0.13, 0.29, 0.5, 0.71, 0.88, 1.0] {
             let x = table.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
             let (qa, qb) = (a.project(&x.p), b.project(&x.p));
@@ -1124,17 +1195,7 @@ pub(crate) fn contacts(
             if off > tol.on || sine > 0.1 {
                 continue 'edges;
             }
-            // Compare how the surfaces bend across the edge.
-            let h = 1e-4 * size;
-            let across = unit(&cross(&qa.normal, &x.tangent));
-            let [p, q] = [h, -h].map(|h| along(&x.p, h, &across));
-            let bend = |s: &Surface| {
-                let back = scale(&s.project(&q).normal, &-1.0);
-                dot(&add(&s.project(&p).normal, &back), &across) / (2.0 * h)
-            };
-            let flip = dot(&qa.normal, &qb.normal).signum();
-            let apart = (bend(a) - flip * bend(b)).abs();
-            let most = (a.normal_change(&x.p, h) + b.normal_change(&x.p, h)) / h;
+            let (apart, most) = bends_apart([a, b], &x, size);
             // Surfaces that cross at a small angle meet again. Either that is far
             // away, or between the two curves they do not part. Two that bend alike
             // still meet again on the far side of what they go around.
@@ -1149,9 +1210,15 @@ pub(crate) fn contacts(
             }
             let sure = a.touches_once(b).unwrap_or(0.2 * apart / (most * most));
             reach = reach.min(sure);
+            best = best.max(sure);
             wide = wide.map(|w: f64| w.min(sure));
         }
-        out.push((e.clone(), reach, wide));
+        out.push(Seam {
+            edge: e.clone(),
+            reach,
+            wide,
+            best,
+        });
     }
     Ok(out)
 }
@@ -2110,7 +2177,7 @@ fn assemble(
         // Faces of such a surface stay all together, and the base with them.
         let free = !staying.contains_key(&(surface, outward));
         let base =
-            s.has_base() && free && had && holds(input, op, surface, sense, &s.base_point(), tol)?;
+            s.has_base() && free && had && holds(input, op, surface, sense, &s.base_side(), tol)?;
         let bounds = around[&surface];
         let loops = link(out, &coedges, surface, sense)?;
         let known = |c: &Coedge| {
@@ -2593,6 +2660,21 @@ pub(crate) fn split_face<'a>(
     let mut group: Vec<usize> = (0..=n).collect();
     let mut opens_up = vec![false; n];
     for i in 0..n {
+        if let Some(p) = out.slit(&whole.loops[i])? {
+            // It is a hole in the piece above whatever is met first going down.
+            let q = s.project(&p);
+            let mut below: Option<(f64, usize)> = None;
+            for x in out.steps(&s, &outline, q.u)? {
+                let v = out.rung(&s, &outline, q.u, &x)?.v;
+                if owner[x.coedge] != i && v < q.v && below.is_none_or(|b| v > b.0) {
+                    below = Some((v, owner[x.coedge]));
+                }
+            }
+            let (from, to) = (group[i], group[below.map_or(n, |b| b.1)]);
+            let moved = group.iter_mut().filter(|g| **g == from);
+            moved.for_each(|g| *g = to);
+            continue;
+        }
         let (up, us) = opens(out, &s, whole.sense, &outline, sides(i), &coedges)?;
         opens_up[i] = up;
         if opens_up[i] {
@@ -2818,6 +2900,35 @@ fn first(
         }
     }
     Ok(best.map(|b| b.1))
+}
+
+impl Solid {
+    /// A point of a loop that runs along some edges and back along others in the same
+    /// place, as where a cut only just reaches a face from behind. `None` for others.
+    fn slit(&self, ring: &[Coedge]) -> Result<Option<P>> {
+        let near = 2.0 * crate::fit::now() * self.bounds.diagonal();
+        let middle = |c: &Coedge| -> Result<P> {
+            let e = &self.edges[c.edge];
+            Ok(self.sample(e, 0.5 * (e.range.0 + e.range.1))?.p)
+        };
+        let from = |c: &Coedge| self.edges[c.edge].ends.map(|e| e[!c.forward as usize]);
+        let to = |c: &Coedge| self.edges[c.edge].ends.map(|e| e[c.forward as usize]);
+        let mut found = None;
+        for a in ring {
+            let mut paired = false;
+            for b in ring.iter().filter(|b| b.edge != a.edge) {
+                if from(a).is_some() && from(a) == to(b) && to(a) == from(b) {
+                    let (p, q) = (middle(a)?, middle(b)?);
+                    paired |= dist(&p, &q) <= near;
+                    found = Some(p);
+                }
+            }
+            if !paired {
+                return Ok(None);
+            }
+        }
+        Ok(found)
+    }
 }
 
 /// Whether a face lies above a loop that bounds it, and probe lines through that.

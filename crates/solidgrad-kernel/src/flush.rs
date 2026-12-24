@@ -837,16 +837,16 @@ impl<'a> Work<'a> {
                 let other = self.shape(on[1]);
                 let (found, met) = loop {
                     let seams = contacts(&input, &along, &lines, on, size, self.tol)?;
-                    let matters = |c: &P, r: f64| {
-                        for (e, reach, _) in &seams {
-                            let near = || input[0].nearest_on(e, c, reach - r);
-                            if r < 0.5 * reach && near()?.is_some() {
+                    let matters = |c: &P, r: f64, sure: bool| {
+                        for s in &seams {
+                            let near = || input[0].nearest_on(&s.edge, c, s.reach - r);
+                            if r < 0.5 * s.reach && near()?.is_some() {
                                 return Ok(Near::Known);
                             }
                         }
                         let level = (0.002 * size / r).log2();
-                        let more =
-                            level < 0.0 || level.rem_euclid(3.0) >= 1.0 || leaf.reaches(i, c, r)?;
+                        let more = !sure && (level < 0.0 || level.rem_euclid(3.0) >= 1.0)
+                            || leaf.reaches(i, c, r)?;
                         Ok(if more { Near::More } else { Near::Nothing })
                     };
                     match intersect_where(shape, other, &room, size, tol, matters) {

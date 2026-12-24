@@ -334,6 +334,10 @@ impl Patch {
 
     /// Cut off one well-shaped corner after another.
     fn clip(&mut self, mut ring: Vec<Corner>) -> Result<()> {
+        // Between an arc and its chord there is nothing until the arc is divided.
+        if ring.len() < 3 {
+            return Err(FAILED);
+        }
         let ear = |s: &Self, ring: &[Corner], i: usize| -> f64 {
             let n = ring.len();
             let t = [ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]];

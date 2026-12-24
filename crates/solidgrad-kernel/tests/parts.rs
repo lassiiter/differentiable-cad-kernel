@@ -2762,3 +2762,449 @@ fn outlines_can_touch_at_two_corners() {
         close(a, 30.0 * PI * r * r, 1e-12, "first rod");
     }
 }
+
+/// A straight bar runs smoothly into a bend with the same outline. The walls are
+/// tangent all around the joint, and next to it they also cross where the bend starts
+/// off sideways.
+#[test]
+fn a_bar_runs_into_a_bend() {
+    let line = |x: f64, y: f64| (x, y, None);
+    let arc = |x: f64, y: f64, cx: f64, cy: f64| (x, y, Some((cx, cy, true)));
+    let round = vec![arc(2.0, 0.0, 0.0, 0.0), arc(-2.0, 0.0, 0.0, 0.0)];
+    let quarters = vec![
+        arc(2.0, 0.0, 0.0, 0.0),
+        arc(0.0, 2.0, 0.0, 0.0),
+        arc(-2.0, 0.0, 0.0, 0.0),
+        arc(0.0, -2.0, 0.0, 0.0),
+    ];
+    let square = [(-2.0, -2.0), (2.0, -2.0), (2.0, 2.0), (-2.0, 2.0)];
+    let square = square.map(|(x, y)| line(x, y)).to_vec();
+    let rounded = vec![
+        line(-3.0, -3.0),
+        arc(3.0, -3.0, 3.0, -2.0),
+        line(4.0, -2.0),
+        arc(4.0, 2.0, 3.0, 2.0),
+        line(3.0, 3.0),
+        arc(-3.0, 3.0, -3.0, 2.0),
+        line(-4.0, 2.0),
+        arc(-4.0, -2.0, -3.0, -2.0),
+    ];
+    let cases = [
+        (square, 8.0, 16.0),
+        (round, 8.0, 4.0 * PI),
+        (quarters, 8.0, 4.0 * PI),
+        (rounded, 12.0, 44.0 + PI),
+    ];
+    for (sides, reach, area) in cases {
+        let bar = drawn("bar", &sides, -10.0, 10.0).unwrap();
+        let side = |&(x, y, arc): &Drawn| Side {
+            start: [x, y].map(Var::from),
+            arc: arc.map(|(cx, cy, left)| ([cx, cy].map(Var::from), left)),
+            spline: None,
+        };
+        let ring: Vec<Side> = sides.iter().map(side).collect();
+        let at = [reach, 0.0, 0.0].map(Var::from);
+        let axis = [0.0, 1.0, 0.0].map(Var::from);
+        for degrees in [90.0_f64, 30.0, 200.0] {
+            let angle = degrees.to_radians();
+            let bend = revolve("bend", &Frame::ground(), &ring, &at, &axis, &angle.into());
+            let both = boolean(&bar, &bend.unwrap(), Op::Union).unwrap();
+            let volume = both.measure().unwrap().volume.value;
+            close(volume, area * (10.0 + reach * angle), 1e-9, "pipe");
+        }
+    }
+}
+
+/// Pieces of a grid with bent sides, as profiles of one sketch. Joined in the sketch,
+/// any of them give the same volume, walls and ends as each extruded by itself.
+#[test]
+fn pieces_of_a_puzzle_join_in_the_sketch() {
+    let mut draw = Draw(11);
+    let n = 4;
+    for round in 0..12 {
+        let mut corner = vec![[0.0; 2]; (n + 1) * (n + 1)];
+        for (k, c) in corner.iter_mut().enumerate() {
+            let (i, j) = (k % (n + 1), k / (n + 1));
+            *c = [i, j].map(|x| 10.0 * x as f64 + draw.next(-1.5, 1.5));
+        }
+        // How far out each side bends, to the right of its way up or across.
+        let mut bends = std::collections::HashMap::new();
+        for a in 0..corner.len() {
+            for b in [a + 1, a + n + 1] {
+                let bend = draw.next(-1.0, 1.0);
+                bends.insert((a, b), if bend.abs() < 0.4 { 0.0 } else { bend });
+            }
+        }
+        let side = |a: usize, b: usize| {
+            let start = corner[a].map(Var::from);
+            let (key, way) = ((a.min(b), a.max(b)), if a < b { 1.0 } else { -1.0 });
+            let bend = way * bends[&key];
+            if bend == 0.0 {
+                return Side {
+                    start,
+                    arc: None,
+                    spline: None,
+                };
+            }
+            let (p, q) = (corner[a], corner[b]);
+            let d = [q[0] - p[0], q[1] - p[1]];
+            let l = d[0].hypot(d[1]);
+            let r = (0.25 * l * l + bend * bend) / (2.0 * bend);
+            let off = (r - bend) / l;
+            let c = [
+                0.5 * (p[0] + q[0]) - off * d[1],
+                0.5 * (p[1] + q[1]) + off * d[0],
+            ];
+            Side {
+                start,
+                arc: Some((c.map(Var::from), bend > 0.0)),
+                spline: None,
+            }
+        };
+        let cell = |i: usize, j: usize| {
+            let a = i + j * (n + 1);
+            let around = [a, a + 1, a + n + 2, a + n + 1];
+            let mut ring: Vec<Side> = (0..4)
+                .map(|k| side(around[k], around[(k + 1) % 4]))
+                .collect();
+            if (i + j) % 2 == 1 {
+                // Drawn the other way around.
+                ring = (0..4)
+                    .map(|k| side(around[3 - k], around[(6 - k) % 4]))
+                    .collect();
+            }
+            vec![ring]
+        };
+        let mut cells = Vec::new();
+        for i in 0..n {
+            for j in 0..n {
+                // The first two rounds take all pieces, and all but one in the middle.
+                let skip = match round {
+                    0 => false,
+                    1 => (i, j) == (1, 2),
+                    _ => draw.next(0.0, 1.0) < 0.4,
+                };
+                if !skip {
+                    cells.push(cell(i, j));
+                }
+            }
+        }
+        let up = [0.0.into(), 0.0.into(), 3.0.into()];
+        let build = |p: &[Vec<Side>]| extrude("p", &Frame::ground(), p, &up).unwrap();
+        let volume = |s: &Solid| s.measure().unwrap().volume.value;
+        let apart: f64 = cells.iter().map(|p| volume(&build(p))).sum();
+        let joined = unite(&cells, 0.0);
+        let whole: f64 = joined.iter().map(|p| volume(&build(p))).sum();
+        close(whole, apart, 1e-12, "puzzle");
+        match round {
+            0 => assert_eq!((joined.len(), joined[0].len()), (1, 1)),
+            1 => assert_eq!((joined.len(), joined[0].len()), (1, 2)),
+            _ => {}
+        }
+        // Nothing is left that shares a side.
+        assert_eq!(unite(&joined, 0.0).len(), joined.len());
+    }
+}
+
+/// A disc fills the hole of a ring, also when only one of them has corners there.
+#[test]
+fn discs_fill_holes_in_the_sketch() {
+    let circle = |r: f64| {
+        let arc = Some(([0.0.into(), 0.0.into()], true));
+        let start = [r.into(), 0.0.into()];
+        vec![Side {
+            start,
+            arc,
+            spline: None,
+        }]
+    };
+    let halves = |up: f64| {
+        let end = |x: f64| [Var::from(x * up), Var::from(0.0)];
+        let arc = Some((end(0.0), true));
+        let round = Side {
+            start: end(4.0),
+            arc,
+            spline: None,
+        };
+        vec![vec![round, line(&end(-4.0)[0], &end(0.0)[1])]]
+    };
+    let ring = vec![circle(7.0), circle(4.0)];
+    let whole = unite(&[ring.clone(), vec![circle(4.0)]], 0.0);
+    assert_eq!((whole.len(), whole[0].len()), (1, 1));
+    let whole = unite(&[halves(1.0), ring.clone(), halves(-1.0)], 0.0);
+    assert_eq!((whole.len(), whole[0].len(), whole[0][0].len()), (1, 1, 1));
+    // What overlaps stays as it is, and so do walls that a parameter moves apart.
+    assert_eq!(unite(&[ring.clone(), vec![circle(7.0)]], 0.0).len(), 2);
+    let r = &Var::parameters(&[4.0])[0];
+    let mut moving = circle(4.0);
+    moving[0].start[0] = r.clone();
+    assert_eq!(unite(&[ring.clone(), vec![moving.clone()]], 0.0).len(), 2);
+    assert_eq!(
+        unite(&[vec![circle(7.0), moving.clone()], vec![moving]], 0.0).len(),
+        1
+    );
+}
+
+/// Three walls bent around circles much wider than the part, with a rod across each.
+/// Points on them have fewer digits than the size of the part suggests.
+#[test]
+fn rods_cross_walls_of_very_wide_circles() {
+    for wide in [3e2, 3e3, 3e4] {
+        let at = |k: f64, r: f64| {
+            let a = (90.0 + 120.0 * k).to_radians();
+            (r * a.cos(), r * a.sin())
+        };
+        let half = 20.0 * 3.0_f64.sqrt();
+        let far = (wide * wide - half * half).sqrt() - 20.0;
+        let wall = |k: usize| {
+            let ((x, y), (cx, cy)) = (at(k as f64, 40.0), at(k as f64 + 2.0, far));
+            (x, y, Some((cx, cy, true)))
+        };
+        let sides: Vec<Drawn> = (0..3).map(wall).collect();
+        let plate = drawn("plate", &sides, 0.0, 5.0).unwrap();
+        let bump = wide * wide * (half / wide).asin() - half * (far + 20.0);
+        let area = 0.75 * 3.0_f64.sqrt() * 1600.0 + 3.0 * bump;
+        let own = plate.measure().unwrap().volume.value;
+        close(own, 5.0 * area, 1e-9, "plate");
+        for r in [9.0, 11.3] {
+            let (x, y) = at(1.5, 19.0);
+            let rod = drawn("rod", &[(x + r, y, Some((x, y, true)))], -1.0, 7.0).unwrap();
+            let volume = |op| {
+                let both = boolean(&plate, &rod, op).unwrap();
+                assert_eq!(both.fit, 1e-9);
+                both.measure().unwrap().volume.value
+            };
+            let (cut, common) = (volume(Op::Difference), volume(Op::Intersection));
+            close(cut + common, own, 1e-11, "plate in two");
+            close(
+                volume(Op::Union),
+                own + 7.0 * PI * r * r - common,
+                1e-11,
+                "union",
+            );
+        }
+    }
+}
+
+/// A wall that lies on one of two that are almost in line belongs to the one that it
+/// matches. On the other, the edge at its end would be far off, because the next wall
+/// also starts at a small angle.
+#[test]
+fn a_wall_joins_the_closest_of_two_in_line() {
+    let c = |x: f64, y: f64| [Var::from(x), Var::from(y)];
+    let up = [0.0.into(), 0.0.into(), 30.0.into()];
+    let make = |p: &[Point2]| extrude("part", &Frame::ground(), &[polygon(p)], &up).unwrap();
+    for (bend, tilt) in [(3e-3, 5e-7), (1e-2, 5e-7), (3e-3, 2e-7)] {
+        // Over the second plate, from left to right: a long wall, a short one, and one
+        // that turns away a little.
+        let above = make(&[
+            c(-41.0, 40.0 * tilt),
+            c(-1.0, 0.0),
+            c(0.0, 0.0),
+            c(3.0, 3.0 * bend),
+            c(3.0, 2.0),
+            c(-41.0, 2.0),
+        ]);
+        // They are too far apart for the finest fit.
+        let gap = -5e-7;
+        let below = make(&[c(-1.0, gap), c(-1.0, -40.0), c(2.0, -40.0), c(0.0, 0.0)]);
+        let volume = |s: &Solid| s.measure().unwrap().volume.value;
+        let both = with_fit(1e-6, || boolean(&above, &below, Op::Union)).unwrap();
+        assert!(both.fit > 1e-9);
+        close(
+            volume(&both),
+            volume(&above) + volume(&below),
+            1e-6,
+            "plates",
+        );
+    }
+}
+
+/// The walls inside a chamfered block run along the chamfers too, also where a face
+/// beside a chamfer is open.
+#[test]
+fn chamfered_blocks_are_hollowed() {
+    let ([a, b, h], w, t) = ([40.0, 26.0, 18.0], 5.0, 1.5);
+    let slant = t * 2.0_f64.sqrt();
+    let part = block("block", [a, b, h].map(Var::from)).unwrap();
+    let edge = |s: &Solid, p: [f64; 3]| s.edge_near(&p).unwrap();
+    let hollow = |s: &Solid, open: [f64; 3], facing: [f64; 3]| {
+        let face = s.face_near(&open, Some(&facing)).unwrap();
+        let shell = s.shelled("wall", &Var::from(t), &[face]).unwrap();
+        shell.measure().unwrap().volume.value
+    };
+    let (up, down) = ([0.0, 0.0, 1.0], [0.0, 0.0, -1.0]);
+    let (top, bottom) = ([18.0, 13.0, h], [18.0, 13.0, 0.0]);
+
+    let one = [edge(&part, [a, 13.0, h])];
+    let one = part.blended("cut", &one, &Shape::Flat(w.into())).unwrap();
+    let all = (a * h - w * w / 2.0) * b;
+    let room = |leg: f64| ((a - 2.0 * t) * (h - t) - leg * leg / 2.0) * (b - 2.0 * t);
+    let leg = w - 2.0 * t + slant;
+    close(hollow(&one, bottom, down), all - room(leg), 1e-12, "bottom");
+    close(hollow(&one, top, up), all - room(leg + t), 1e-12, "top");
+
+    // Four faces meet at each corner of the chamfers.
+    let four = [[a, 13.0, h], [0.0, 13.0, h], [20.0, 0.0, h], [20.0, b, h]];
+    let four = four.map(|p| edge(&part, p));
+    let four = part.blended("cut", &four, &Shape::Flat(w.into())).unwrap();
+    let volume =
+        |a: f64, b: f64, h: f64, w: f64| a * b * h - (a + b) * w * w + 4.0 / 3.0 * w.powi(3);
+    let all = volume(a, b, h, w);
+    let room = volume(a - 2.0 * t, b - 2.0 * t, h - t, leg);
+    close(hollow(&four, bottom, down), all - room, 1e-12, "four");
+}
+
+/// A fillet that runs around rounded corners may be almost as large as they are.
+#[test]
+fn rims_round_corners_little_larger_than_their_fillet() {
+    let ([a, b, h], corner) = ([40.0, 26.0, 18.0], 5.0);
+    let part = block("block", [a, b, h].map(Var::from)).unwrap();
+    let upright = part.edges_along(&[0.0, 0.0, 1.0], 1e-6).unwrap();
+    let part = part.blended("side", &upright, &Shape::Round(corner.into()));
+    let part = part.unwrap();
+    let rim = part.edge_near(&[20.0, 0.0, h]).unwrap();
+    for share in [0.3, 0.6, 2.0 / 3.0, 0.8, 0.95] {
+        let r = share * corner;
+        let done = part
+            .blended("rim", &[rim], &Shape::Round(r.into()))
+            .unwrap();
+        let level = |inset: f64| {
+            let round = (corner - inset).powi(2);
+            (a - 2.0 * inset) * (b - 2.0 * inset) - (4.0 - PI) * round
+        };
+        let slice = |turn: f64| level(r - r * turn.cos()) * r * turn.cos();
+        let volume = level(0.0) * (h - r) + integral(0.0, 0.5 * PI, slice);
+        let what = format!("share {share}");
+        close(done.measure().unwrap().volume.value, volume, 1e-10, &what);
+    }
+}
+
+/// A cut that ends on a face from behind, along a line, leaves a slit without width in
+/// that face. The part is whole there.
+#[test]
+fn cuts_that_just_reach_a_face_are_right() {
+    let ([a, b, h], long) = ([40.0, 26.0, 18.0], 12.0);
+    let part = block("block", [a, b, h].map(Var::from)).unwrap();
+    let round = cylinder("rod", 9.0.into(), h.into()).unwrap();
+    // The first corner is on the wall `x = 0`, and the others are inside.
+    let wedge = |y: f64, z: f64| {
+        let corners = [(0.0, y), (11.0, y - 4.0), (14.0, y + 6.0)].map(|(x, y)| (x, y, None));
+        drawn("wedge", &corners, z, long).unwrap()
+    };
+    let area = 0.5 * (11.0 * 6.0 + 4.0 * 14.0);
+    for (what, z, inside) in [("within", 3.0, long), ("through", -2.0, 10.0)] {
+        let cut = boolean(&part, &wedge(12.0, z), Op::Difference).unwrap();
+        let volume = |s: &Solid| s.measure().unwrap().volume.value;
+        close(volume(&cut), a * b * h - area * inside, 1e-12, what);
+        // It can be worked on like any other.
+        let less = boolean(&cut, &round, Op::Difference).unwrap();
+        let both = boolean(&cut, &round, Op::Intersection).unwrap();
+        close(volume(&less) + volume(&both), volume(&cut), 1e-10, what);
+    }
+}
+
+/// An arc that touches the axis it turns about makes a ring that ends in a point there.
+#[test]
+fn arcs_that_touch_their_axis_turn_into_dimples() {
+    let (wide, high) = (9.0, 12.0);
+    let c = |x: f64, y: f64| line(&x.into(), &y.into());
+    for (r, off) in [(2.0, 0.0), (1.9, 2e-16), (3.7, -4e-16)] {
+        let centre = r + off;
+        let top = |z: f64, turn: f64| Side {
+            arc: Some(([centre, z - turn * r].map(Var::from), true)),
+            ..c(
+                if turn > 0.0 { r } else { 0.0 },
+                if turn > 0.0 { z } else { z + r },
+            )
+        };
+        // A dimple in the top, one in the bottom, and one in both.
+        let lost = 2.0 * PI * r.powi(3) * (0.5 - PI / 4.0 + 1.0 / 3.0);
+        for (above, below) in [(true, false), (false, true), (true, true)] {
+            let mut ring = vec![];
+            match below {
+                true => ring.extend([top(0.0, -1.0), c(r, 0.0)]),
+                false => ring.push(c(0.0, 0.0)),
+            }
+            ring.extend([c(wide, 0.0), c(wide, high)]);
+            match above {
+                true => ring.extend([top(high, 1.0), c(0.0, high - r)]),
+                false => ring.push(c(0.0, high)),
+            }
+            let at = [0.0; 3].map(Var::from);
+            let up = [0.0, 1.0, 0.0].map(Var::from);
+            let turn = (2.0 * PI).into();
+            let part = revolve("dish", &Frame::ground(), &ring, &at, &up, &turn).unwrap();
+            let count = above as u8 as f64 + below as u8 as f64;
+            let volume = PI * wide * wide * high - count * lost;
+            let what = format!("radius {r}, above {above}, below {below}");
+            close(part.measure().unwrap().volume.value, volume, 1e-12, &what);
+            // Cut in two beside the points.
+            let half = block("half", [20.0, 40.0, 40.0].map(Var::from)).unwrap();
+            let half = half.moved(
+                [0.0, 0.0, 1.0],
+                0.0.into(),
+                [0.3, -20.0, -20.0].map(Var::from),
+            );
+            let piece = |op| {
+                boolean(&part, &half, op)
+                    .unwrap()
+                    .measure()
+                    .unwrap()
+                    .volume
+                    .value
+            };
+            let sum = piece(Op::Difference) + piece(Op::Intersection);
+            close(sum, volume, 1e-10, &what);
+        }
+    }
+}
+
+/// A hollow that opens at the bottom of a slot leaves the walls beside the slot whole.
+#[test]
+fn hollows_open_at_the_bottom_of_a_slot() {
+    let ([a, b, h], [d, s], t) = ([40.0, 26.0, 18.0], [15.0, 6.0], 1.5);
+    let part = block("block", [a, b, h].map(Var::from)).unwrap();
+    let slot = block("slot", [d + 1.0, s, h + 2.0].map(Var::from)).unwrap();
+    let slot = slot.moved(
+        [0.0, 0.0, 1.0],
+        0.0.into(),
+        [a - d, 9.0, -1.0].map(Var::from),
+    );
+    let part = boolean(&part, &slot, Op::Difference).unwrap();
+    let bottom = part
+        .face_near(&[a - d, 12.0, 9.0], Some(&[1.0, 0.0, 0.0]))
+        .unwrap();
+    let shell = part.shelled("wall", &Var::from(t), &[bottom]).unwrap();
+    let room = (a - 2.0 * t) * (b - 2.0 * t) - (d - t) * (s + 2.0 * t);
+    let volume = (a * b - d * s) * h - room * (h - 2.0 * t);
+    close(
+        shell.measure().unwrap().volume.value,
+        volume,
+        1e-12,
+        "shell",
+    );
+}
+
+/// A round ends at the wall beside it, also where a step of the search for that place
+/// lands right on the wall.
+#[test]
+fn rounds_end_where_a_step_lands_on_the_wall() {
+    // The search goes by an eighth of the radius. Along this slope it takes twelve steps
+    // back from the corner to the wall. Further from the origin, places are often equal.
+    let volume = |r: f64, far: f64| {
+        let corners = [(0.0, 0.0), (38.0, 0.0), (14.0, 16.0), (0.0, 16.0)];
+        let corners = corners.map(|(x, y)| (x, y + far, None));
+        let part = drawn("lean", &corners, 0.0, 9.0).unwrap();
+        let edges = [[26.0, 8.0 + far, 9.0], [38.0, far, 4.0]];
+        let edges = edges.map(|p| part.edge_near(&p).unwrap());
+        let round = part.blended("rim", &edges, &Shape::Round(r.into()));
+        round.map(|s| s.measure().unwrap().volume.value)
+    };
+    for k in 0..40 {
+        let r = 0.7 + 0.0187 * k as f64;
+        let [here, near, away] = [0.0, 16.0, 100.0].map(|far| volume(r, far).unwrap());
+        close(near, here, 1e-12, "a little away");
+        close(away, here, 1e-12, "further away");
+    }
+}

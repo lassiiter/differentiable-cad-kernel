@@ -132,18 +132,27 @@ Three curved fillets are also checked by an integral that uses no CAD kernel, an
 **Table 7.** Designs that build on the earlier samples, before and after fixing what refused them. These
 samples guided the fixes, so this is a regression test and not an estimate for unseen designs.
 
-| Dataset | Designs | At `5d7e9408` | At `d9d54416` |
-| --- | ---: | ---: | ---: |
-| Fusion 360 Gallery | 1,000 | 998 | 999 |
-| Fusion 360 Gallery, complex | 500 | 488 | 499 |
-| DeepCAD | 1,000 | 995 | 995 |
-| DeepCAD, complex | 1,000 | 984 | 986 |
-| WHUCAD | 1,000 | 902 | 902 |
+| Dataset | Designs | At `5d7e9408` | At `d9d54416` | At `097375f1` |
+| --- | ---: | ---: | ---: | ---: |
+| Fusion 360 Gallery | 1,000 | 998 | 999 | 999 |
+| Fusion 360 Gallery, complex | 500 | 488 | 499 | 499 |
+| DeepCAD | 1,000 | 995 | 995 | 997 |
+| DeepCAD, complex | 1,000 | 984 | 986 | 990 |
+| WHUCAD | 1,000 | 902 | 902 | 902 |
 
-No design that built before is lost, and Table 5 is unchanged. The fixes concern crossings that almost
-touch, the order of faces around an edge, sketch corners that rounding crosses twice, and edges that pass
-just beside a face. None depends on a kind of surface. Several designs that are still refused have
-outlines that cross themselves.
+No design that built before is lost, and Table 5 is unchanged. Up to `d9d54416` the fixes concern crossings that
+almost touch, the order of faces around an edge, sketch corners that rounding crosses twice, and edges that pass
+just beside a face. Those up to `097375f1` concern profiles that lie side by side, walls that almost line up, very
+large radii, shells of chamfered parts, fillets almost as large as the corner they follow, cuts that end exactly on a
+face, and arcs that touch their axis. None depends on a kind of surface.
+
+A later sample contained 62 refused designs with a known answer. At `097375f1`, 29 of them build: 14 of 35 from Fusion
+and DeepCAD and 15 of 27 from WHUCAD, one of which takes half a minute. These designs guided the fixes too. Of those still
+refused, several have outlines that cross themselves, and in five WHUCAD designs a blend runs past the edge of its face.
+
+The shells of three WHUCAD designs changed. Their volumes at `d9d54416` were 0.1% to 1.1% too small, without an error,
+because the hollow cut into the walls beside an opened slot. One now agrees with Open CASCADE and NVIDIA usd-brep,
+one with NVIDIA usd-brep only, and one has no valid reference.
 
 ## Reading STEP files
 

@@ -65,8 +65,10 @@ fn drop_onto(a: &Surface, b: &Surface, mut x: P, limit: f64) -> Option<P> {
         if dist(&x, &start) > limit {
             return None;
         }
-        // Rounding moves the point more the flatter the surfaces cross.
-        if norm(&step) < 1e-14 * (1.0 + norm(&x)) / sine {
+        // Rounding moves the point more the flatter the surfaces cross, and the wider
+        // the circles are that the point is measured from.
+        let far = dist(&x, &a.origin).max(dist(&x, &b.origin));
+        if norm(&step) < 1e-14 * (1.0 + norm(&x) + far) / sine {
             return Some(x);
         }
     }
@@ -91,7 +93,7 @@ pub fn intersect(
     size: f64,
     tol: f64,
 ) -> Result<Vec<Curve>> {
-    Ok(intersect_where(a, b, bounds, size, tol, |_, _| Ok(Near::More))?.0)
+    Ok(intersect_where(a, b, bounds, size, tol, |_, _, _| Ok(Near::More))?.0)
 }
 
 /// Find the junction of two surfaces near `x`, if there is one.
@@ -222,7 +224,7 @@ fn line_matters(
     r: f64,
     bounds: &Bounds,
     size: f64,
-    matters: &impl Fn(&P, f64) -> Result<Near>,
+    matters: &impl Fn(&P, f64, bool) -> Result<Near>,
 ) -> Result<bool> {
     let far = |t: f64| along(c, t, way);
     let margin = [0, 1, 2].map(|i| (bounds.lo[i] - r, bounds.hi[i] + r));
@@ -233,13 +235,13 @@ fn line_matters(
     let mut open: Vec<(f64, f64)> = clip(&wide, c, way).into_iter().collect();
     while let Some((lo, hi)) = open.pop() {
         let (t, reach) = (0.5 * (lo + hi), 0.5 * (hi - lo));
-        if matters(&far(t), reach.hypot(r))? != Near::More {
+        if matters(&far(t), reach.hypot(r), false)? != Near::More {
             continue;
         }
         if reach <= r.max(1e-3 * size) {
             // Unless a known contact line runs along the whole of it.
             for t in [lo, t, hi] {
-                if matters(&far(t), r)? != Near::Known {
+                if matters(&far(t), r, false)? != Near::Known {
                     return Ok(true);
                 }
             }
@@ -258,7 +260,7 @@ fn slice(
     way: &P,
     bounds: &Bounds,
     size: f64,
-    matters: &impl Fn(&P, f64) -> Result<Near>,
+    matters: &impl Fn(&P, f64, bool) -> Result<Near>,
 ) -> Result<Vec<P>> {
     let side = if way[0].abs() < 0.6 {
         [1.0, 0.0, 0.0]
@@ -482,19 +484,22 @@ fn conics(a: &Surface, b: &Surface, size: f64) -> Option<Vec<Conic>> {
     }
 }
 
-/// `intersect`, but tangency is ignored inside balls that do not `matter`. Also
+/// `intersect`, but what lies inside balls that do not `matter` is ignored. Also
 /// returns the junctions of the curves, and points where the surfaces only touch.
+///
+/// `matters` may say `More` without looking closely, unless its last argument is true.
 pub fn intersect_where(
     a: &Surface,
     b: &Surface,
     bounds: &Bounds,
     size: f64,
     tol: f64,
-    matters: impl Fn(&P, f64) -> Result<Near>,
+    matters: impl Fn(&P, f64, bool) -> Result<Near>,
 ) -> Result<(Vec<Curve>, Vec<Junction>)> {
     let mut seeds: Vec<P> = Vec::new();
     let mut junctions: Vec<Junction> = Vec::new();
     let mut stack = vec![*bounds];
+    let mut stuck: Vec<P> = Vec::new();
     // Surfaces that both slide along a line meet in lines like it.
     let ways = [a.z, b.z, unit(&cross(&a.z, &b.z))];
     let way = ways.into_iter().find(|z| a.slides(z) && b.slides(z));
@@ -542,7 +547,8 @@ pub fn intersect_where(
                 continue;
             };
             if bounds.contains(&q) {
-                if !a.runs_out(&q) && !b.runs_out(&q) {
+                let wanted = matters(&c, r, true)? != Near::Nothing;
+                if wanted && !a.runs_out(&q) && !b.runs_out(&q) {
                     seeds.push(q);
                 }
                 continue;
@@ -565,14 +571,26 @@ pub fn intersect_where(
             if on_tip(a, b, &c, r, size) || on_tip(b, a, &c, r, size) {
                 continue;
             }
-            if matters(&c, r)? != Near::More {
+            if matters(&c, r, false)? != Near::More {
+                continue;
+            }
+            if stuck.iter().any(|p| dist(p, &c) < 0.01 * size) {
                 continue;
             }
             if r < FLOOR * size {
-                return Err(Error::Tangent { at: c });
+                // Where a contact line ends or crosses another curve, nothing tells
+                // its direction. Look for a clearer place on it.
+                if touch::beside(a, b, &c, size).is_some() {
+                    return Err(Error::Tangent { at: c });
+                }
+                stuck.push(c);
+                continue;
             }
         }
         stack.extend(cell.split());
+    }
+    if let Some(at) = stuck.first() {
+        return Err(Error::Tangent { at: *at });
     }
     let mut found: Vec<Curve> = Vec::new();
     for j in &junctions {

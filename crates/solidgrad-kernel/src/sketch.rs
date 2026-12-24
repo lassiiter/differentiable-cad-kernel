@@ -303,7 +303,7 @@ fn sub2(a: &Point2, b: &Point2) -> Point2 {
 fn len2(a: &Point2) -> Var {
     (a[0].clone() * a[0].clone() + a[1].clone() * a[1].clone()).sqrt()
 }
-fn val2(a: &Point2) -> [f64; 2] {
+pub(crate) fn val2(a: &Point2) -> [f64; 2] {
     [a[0].v, a[1].v]
 }
 fn same(a: &Point2, b: &Point2, tol: f64) -> bool {
@@ -356,7 +356,7 @@ impl Shape {
     }
 
     /// Twice the area swept from the origin.
-    fn area(&self) -> f64 {
+    pub(crate) fn area(&self) -> f64 {
         if let Some(s) = &self.spline {
             return s.area();
         }
@@ -416,7 +416,7 @@ impl Shape {
     }
 
     /// Whether a point lies on the side.
-    fn passes(&self, p: [f64; 2], slack: f64) -> bool {
+    pub(crate) fn passes(&self, p: [f64; 2], slack: f64) -> bool {
         if self.spline.is_some() {
             return self.holds(p, slack);
         }
@@ -453,7 +453,7 @@ impl Shape {
     }
 
     /// Cut a line or an arc in two at a point on it.
-    fn split(&self, p: [f64; 2]) -> [Shape; 2] {
+    pub(crate) fn split(&self, p: [f64; 2]) -> [Shape; 2] {
         let arc = self.arc.map(|(c, r, from, sweep)| {
             let at = (p[1] - c[1]).atan2(p[0] - c[0]);
             let turn = ((at - from) * sweep.signum()).rem_euclid(TAU);
@@ -478,7 +478,7 @@ impl Shape {
         ]
     }
 
-    fn length(&self) -> f64 {
+    pub(crate) fn length(&self) -> f64 {
         if let Some(s) = &self.spline {
             return s.length();
         }
@@ -732,7 +732,11 @@ impl Ring {
     }
 
     /// A point on this ring that none of the others passes through, if there is one.
-    fn free_point<'a>(&self, others: impl Iterator<Item = &'a Ring>, size: f64) -> [f64; 2] {
+    pub(crate) fn free_point<'a>(
+        &self,
+        others: impl Iterator<Item = &'a Ring>,
+        size: f64,
+    ) -> [f64; 2] {
         let others: Vec<&Ring> = others.collect();
         let free = |p: &[f64; 2]| {
             let shapes = others.iter().flat_map(|r| &r.shapes);
@@ -747,7 +751,7 @@ impl Ring {
     }
 
     /// Whether a point lies inside, by the total angle the ring turns around it.
-    fn contains(&self, p: [f64; 2]) -> bool {
+    pub(crate) fn contains(&self, p: [f64; 2]) -> bool {
         let past = |s: &Shape| {
             let [lo, hi] = s.bounds();
             [lo[0] > p[0], lo[1] > p[1], hi[0] < p[0], hi[1] < p[1]]
@@ -782,14 +786,14 @@ impl Ring {
 }
 
 /// Two sides that touch without crossing, away from a corner they share.
-struct Touch {
+pub(crate) struct Touch {
     /// Ring and side of each.
     at: [(usize, usize); 2],
     p: [f64; 2],
 }
 
 /// Find where sides touch, and refuse those that cross.
-fn touches(rings: &[&Ring], size: f64) -> Result<Vec<Touch>> {
+pub(crate) fn touches(rings: &[&Ring], size: f64) -> Result<Vec<Touch>> {
     let clear = 1e-7 * size;
     let round = ROUND * size;
     let gap = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);

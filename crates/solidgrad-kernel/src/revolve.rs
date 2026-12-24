@@ -12,7 +12,7 @@ use crate::spline::Grid;
 use crate::strand::{values, Strand};
 use crate::surface::{Kind, Placement, Surface, IDENTITY};
 use crate::vec3::{cross, dot, sub, Bounds, V3};
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::sync::Arc;
 
 fn zero() -> Var {
@@ -293,7 +293,7 @@ pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
         let loops: Vec<_> = ends.into_iter().filter_map(ring_of).collect();
         let s = &out.surfaces[surface].shape;
         let base = s.has_base() && {
-            let p = s.base_point();
+            let p = s.base_side();
             let at = [p[0].hypot(p[1]), p[2]];
             match ring.shapes[i].arc {
                 // Only the tip can be a base here.
@@ -319,7 +319,7 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
         size,
         place,
         senses,
-        boxes,
+        mut boxes,
         circles,
     } = turned(feature, sides)?;
     let n = ring.sides.len();
@@ -492,6 +492,40 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
         lines.push([here, here + (wall.is_some()) as usize]);
     }
     out.clear_poles()?;
+    // What the walls sweep over is less than a full turn.
+    let swept = |b: &Bounds, near: f64| {
+        let [far, low, high] = [b.hi[0], b.lo[2], b.hi[2]];
+        let mut room = Bounds::empty();
+        let mut reach = |r: f64, a: f64| {
+            let (s, c) = a.sin_cos();
+            for z in [low, high] {
+                room.include(&[r * c, r * s, z], 0.0);
+            }
+        };
+        for a in [from.v, to.v] {
+            reach(near, a);
+            reach(far, a);
+        }
+        let quarters = (from.v / FRAC_PI_2).ceil() as i32..=(to.v / FRAC_PI_2).floor() as i32;
+        quarters.for_each(|k| reach(far, k as f64 * FRAC_PI_2));
+        room
+    };
+    out.bounds = Bounds::empty();
+    for (i, b) in boxes
+        .iter_mut()
+        .enumerate()
+        .filter(|(i, _)| place[*i].is_some())
+    {
+        let shape = &ring.shapes[i];
+        let mut near = shape.a[0].min(shape.b[0]);
+        if let Some(([r, z], radius, ..)) = shape.arc {
+            if shape.holds([r - radius, z], 0.0) {
+                near = r - radius;
+            }
+        }
+        *b = swept(b, near.max(0.0));
+        out.bounds = out.bounds.union(b);
+    }
     let go = |edge: usize, forward: bool| Coedge { edge, forward };
     for (i, wall) in place.iter().enumerate() {
         let Some(wall) = *wall else { continue };
@@ -510,7 +544,7 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
         };
         let s = &out.surfaces[wall].shape;
         let base = s.has_base() && ring.sides[i].arc.is_some() && {
-            let p = s.base_point();
+            let p = s.base_side();
             let at = [p[0].hypot(p[1]), p[2]];
             let turn = (p[1].atan2(p[0]) - from.v).rem_euclid(TAU);
             ring.shapes[i].holds(at, 0.0) && turn < to.v - from.v

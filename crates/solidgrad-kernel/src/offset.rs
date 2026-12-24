@@ -14,7 +14,7 @@ use crate::scalar::Var;
 use crate::solid::{Coedge, Edge, Face, Place, Solid, SurfaceRecord, Tolerance, Vertex};
 use crate::spline::Grid;
 use crate::surface::{Kind, Placement, Surface};
-use crate::vec3::{add, along, cross, dist, dot, sub, unit, Bounds, P, V3};
+use crate::vec3::{add, along, cross, dist, dot, norm, sub, unit, Bounds, P, V3};
 use std::sync::Arc;
 
 /// Degree of an offset freeform surface.
@@ -277,7 +277,9 @@ impl Solid {
                 .collect();
             // Smoothly joined faces lie on a third surface to define the edge.
             let same = |b: &&Var| b.v == sides[0].v && b.d == sides[0].d;
-            if e.has_helper() && !sides.iter().all(same) {
+            let held = self.held(e)?;
+            let helped = held.iter().any(|s| !e.between.contains(s));
+            if helped && !sides.iter().all(same) {
                 let at = self.sample(e, e.range.0)?.p;
                 return refuse("a face can only be opened at sharp edges", at);
             }
@@ -287,7 +289,7 @@ impl Solid {
                 let [m, n] = e
                     .between
                     .map(|s| self.surfaces[s].shape.project(&x.p).normal);
-                if e.has_helper() && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
+                if helped && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
                     let what = "walls that are tangent on only part of their edge cannot be offset";
                     return refuse(what, x.p);
                 }
@@ -297,6 +299,9 @@ impl Solid {
         // and stay.
         let mut new = Refaced::new(self);
         for (i, (f, by)) in self.faces.iter().zip(by).enumerate() {
+            if by.v == 0.0 && by.d.iter().all(|d| *d == 0.0) {
+                continue;
+            }
             let lift = by.clone() * Var::from(f.sense);
             let old = &self.surfaces[f.surface];
             let made = || {
@@ -349,17 +354,26 @@ impl Solid {
             }
         };
         let mut around: Vec<Vec<usize>> = vec![vec![]; self.vertices.len()];
-        for (e, faces) in self.edges.iter().zip(&beside) {
+        // The surfaces that meet at each corner now, without those that only
+        // helped to make it.
+        let mut meets: Vec<Vec<usize>> = vec![vec![]; self.vertices.len()];
+        let held = (self.edges.iter())
+            .map(|e| self.held(e))
+            .collect::<Result<Vec<_>>>()?;
+        for ((e, faces), held) in self.edges.iter().zip(&beside).zip(&held) {
             for v in e.ends.into_iter().flatten() {
                 around[v].extend(faces);
+                meets[v].extend(faces.map(|f| self.faces[f].surface));
+                meets[v].extend(held);
             }
         }
         out.vertices.clear();
-        for (v, faces) in self.vertices.iter().zip(&around) {
-            let on =
-                v.on.iter()
-                    .map(|s| follow(*s, faces, v.p))
-                    .collect::<Result<Vec<_>>>()?;
+        for ((v, faces), meets) in self.vertices.iter().zip(&around).zip(&meets) {
+            let on = self
+                .pins(v, meets)
+                .into_iter()
+                .map(|s| follow(s, faces, v.p))
+                .collect::<Result<Vec<_>>>()?;
             let shape = |k: usize| &out.surfaces[on[k]].shape;
             let p = meet([shape(0), shape(1), shape(2)], carry(&v.p, faces))?;
             if (3..on.len()).any(|k| shape(k).project(&p).distance.abs() > 1e-8 * size) {
@@ -369,8 +383,8 @@ impl Solid {
             out.vertices.push(Vertex { p, on });
         }
         out.edges.clear();
-        for (e, faces) in self.edges.iter().zip(&beside) {
-            let new = self.moved_edge(&out, e, *faces, &moves, &follow, &carry)?;
+        for ((e, faces), held) in self.edges.iter().zip(&beside).zip(&held) {
+            let new = self.moved_edge(&out, e, *held, *faces, &moves, &follow, &carry)?;
             out.edges.push(new);
         }
         // How far each edge went.
@@ -414,6 +428,46 @@ impl Solid {
         out.check_apart()?;
         self.check_kept(&out)?;
         Ok(out)
+    }
+
+    /// The two surfaces that define an edge: those of the faces beside it where
+    /// they cross, and else the ones it was made with.
+    fn held(&self, e: &Edge) -> Result<[usize; 2]> {
+        if !e.has_helper() {
+            return Ok(e.on);
+        }
+        for part in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let p = self
+                .sample(e, e.range.0 + part * (e.range.1 - e.range.0))?
+                .p;
+            let [a, b] = e.between.map(|s| self.surfaces[s].shape.project(&p).normal);
+            if norm(&cross(&a, &b)) < 1e-2 {
+                return Ok(e.on);
+            }
+        }
+        Ok(e.between)
+    }
+
+    /// The surfaces that hold a corner in place, first three that fix it. Those
+    /// not among the ones that `meets` lists count only where it needs them.
+    fn pins(&self, v: &Vertex, meets: &[usize]) -> Vec<usize> {
+        let normal = |s: usize| self.surfaces[s].shape.project(&v.p).normal;
+        let mut on = v.on.clone();
+        on.retain(|s| meets.contains(s));
+        for k in 2..on.len() {
+            for j in 1..k {
+                for i in 0..j {
+                    let [a, b, c] = [i, j, k].map(|x| normal(on[x]));
+                    if dot(&cross(&a, &b), &c).abs() > 1e-2 {
+                        on.swap(0, i);
+                        on.swap(1, j);
+                        on.swap(2, k);
+                        return on;
+                    }
+                }
+            }
+        }
+        v.on.clone()
     }
 
     /// Check that a copy of this solid with other surfaces still encloses its
@@ -525,7 +579,7 @@ impl Solid {
                 let Some(room) = self.shared_room(i, j, room) else {
                     continue;
                 };
-                let matters = |c: &P, r: f64| {
+                let matters = |c: &P, r: f64, _: bool| {
                     let both = self.reaches(i, c, r)? && self.reaches(j, c, r)?;
                     Ok(if both { Near::More } else { Near::Nothing })
                 };
@@ -565,6 +619,7 @@ impl Solid {
         &self,
         out: &Solid,
         e: &Edge,
+        held: [usize; 2],
         faces: [usize; 2],
         moves: &[usize],
         follow: Follow,
@@ -585,7 +640,7 @@ impl Solid {
             }
         };
         let mut middle = carried(&old);
-        let [x, y] = e.on.map(|s| follow(s, &faces, old.p));
+        let [x, y] = held.map(|s| follow(s, &faces, old.p));
         let on = [x?, y?];
         let first = self.faces[faces[0]].surface == e.between[0];
         let between = [!first as usize, first as usize].map(|k| moves[faces[k]]);
@@ -692,14 +747,17 @@ impl Solid {
         if open.iter().any(|f| *f >= self.faces.len()) {
             return Err(Error::InvalidInput("there is no such face"));
         }
-        // The hollow reaches out through open faces, so that it cuts them
-        // cleanly.
-        let by: Vec<Var> = (0..self.faces.len())
-            .map(|i| match open.contains(&i) {
-                true => Var::from(0.5 * thickness.v),
-                false => -thickness.clone(),
-            })
-            .collect();
+        // The hollow reaches out through open faces, so that it cuts them cleanly. At
+        // the bottom of a slot or a pocket it would run into the walls beside it, so
+        // there it ends on the open face.
+        let mut by = vec![-thickness.clone(); self.faces.len()];
+        for &i in open {
+            let mut free = true;
+            for c in self.faces[i].loops.iter().flatten() {
+                free &= self.sticks_out(c.edge)?;
+            }
+            by[i] = Var::from(if free { 0.5 * thickness.v } else { 0.0 });
+        }
         let hollow = self.offset(feature, &by)?;
         boolean(self, &hollow, Op::Difference)
     }

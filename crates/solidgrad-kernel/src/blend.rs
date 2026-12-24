@@ -271,7 +271,7 @@ impl Path {
     /// The length at which the curve passes nearest to a point.
     fn nearest(&self, p: &P) -> Result<f64> {
         let nodes = &self.curve.nodes;
-        let mut best = (f64::INFINITY, 0.0);
+        let mut best = (f64::INFINITY, 0.0, 0.0);
         for i in 1..nodes.len() {
             for k in 0..=4 {
                 let share = k as f64 / 4.0;
@@ -279,22 +279,57 @@ impl Path {
                 let d = dist(&self.eval(t)?.p, p);
                 if d < best.0 {
                     let len = self.marks[i] - self.marks[i - 1];
-                    best = (d, self.marks[i - 1] + share * len);
+                    best = (d, self.marks[i - 1] + share * len, len);
                 }
             }
         }
-        let mut s = best.1;
-        for _ in 0..20 {
+        let limit = |s: f64| match self.curve.closed {
+            true => s,
+            false => s.clamp(0.0, self.length()),
+        };
+        // How far along the curve the point still is. It changes sign where the
+        // point is nearest.
+        let ahead = |s: f64| -> Result<f64> {
             let x = self.at(s)?;
-            let step = dot(&sub(p, &x.p), &x.tangent);
-            s += 0.8 * step;
-            if !self.curve.closed {
-                s = s.clamp(0.0, self.length());
+            Ok(dot(&sub(p, &x.p), &x.tangent))
+        };
+        let here = ahead(best.1)?;
+        let way = here.signum();
+        let (mut a, mut b) = ((best.1, here), (best.1, here));
+        for k in 1..=4 {
+            if b.1 * way <= 0.0 {
+                break;
             }
-            if step.abs() < 1e-12 * self.length() {
+            let s = limit(best.1 + way * 0.25 * k as f64 * best.2);
+            (a, b) = (b, (s, ahead(s)?));
+        }
+        if b.1 * way > 0.0 {
+            // An open curve that ends before it.
+            return Ok(b.0);
+        }
+        for _ in 0..60 {
+            if (b.0 - a.0).abs() < 1e-13 * self.length() || b.1 == 0.0 {
+                break;
+            }
+            // A secant step, or a halving where that does not help.
+            let mut m = b.0 - b.1 * (b.0 - a.0) / (b.1 - a.1);
+            let (lo, hi) = (a.0.min(b.0), a.0.max(b.0));
+            if !(m > lo && m < hi) {
+                m = 0.5 * (lo + hi);
+            }
+            let next = (m, ahead(m)?);
+            if next.1 * b.1 < 0.0 {
+                a = b;
+            } else {
+                a.1 *= 0.5;
+            }
+            let step = (next.0 - b.0).abs();
+            b = next;
+            if step < 1e-14 * self.length() {
                 break;
             }
         }
+        let s = b.0;
         Ok(s)
     }
 }
@@ -956,6 +991,9 @@ impl<'a> Rail<'a> {
                 if next.1 * last.1 <= 0.0 {
                     let (mut a, mut b) = (last, next);
                     for _ in 0..60 {
+                        if b.1 == 0.0 {
+                            break;
+                        }
                         // A secant step, or a halving where that does not help.
                         let mut m = b.0 - b.1 * (b.0 - a.0) / (b.1 - a.1);
                         let (lo, hi) = (a.0.min(b.0), a.0.max(b.0));
@@ -2704,7 +2742,7 @@ fn joint(
         return Ok((on, line, range));
     }
     let middle = scale(&add(&p, &q), &0.5);
-    let matters = |c: &P, r: f64| {
+    let matters = |c: &P, r: f64, _: bool| {
         // Where a freeform blend runs out, far past its edges, nothing is wanted.
         let used = r > 1e-3 * len || !a.runs_out(c) && !b.runs_out(c);
         let within = used && dist(c, &middle) < 0.75 * len + r;
@@ -3230,7 +3268,7 @@ impl Solid {
         Ok(far(0.5 * (a + b))?.min(near.0))
     }
 
-    fn sticks_out(&self, edge: usize) -> Result<bool> {
+    pub(crate) fn sticks_out(&self, edge: usize) -> Result<bool> {
         let e = &self.edges[edge];
         let mid = self.sample(e, 0.5 * (e.range.0 + e.range.1))?;
         let mut n = [[0.0; 3]; 2];

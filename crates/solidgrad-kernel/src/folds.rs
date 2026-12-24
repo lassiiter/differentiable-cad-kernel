@@ -3,7 +3,8 @@
 //! The walls form a grid of Bézier patches, around the tube and along it. Two pieces of
 //! it are clear of each other if a plane separates their hulls. Pieces that touch are
 //! clear of each other if every step that goes further around, further along, or both,
-//! also goes further in one fixed direction that belongs to it. Pieces that show neither
+//! also goes further in one fixed direction that belongs to it. A narrow strip between two
+//! pieces is looked at together with them. Pieces that show neither
 //! are divided, across their longer direction. The answer is therefore never a guess: walls that only just miss each
 //! other take longer, and at some depth they count as touching.
 
@@ -224,6 +225,44 @@ fn opens(cells: &[Rc<Cell>], rows: usize) -> bool {
     })
 }
 
+/// The most pieces in one direction from one of a pair to the other.
+const BLOCK: usize = 6;
+
+/// The pieces in one direction from place `a` to place `b`, with both, by how often each
+/// is halved and its place. What lies between them is in pieces as large as possible, so
+/// a narrow patch between two others is one piece however often those are halved.
+/// `None` if that takes too many.
+fn between(
+    a: usize,
+    b: usize,
+    level: usize,
+    count: usize,
+    round: bool,
+) -> Option<Vec<(usize, usize)>> {
+    let n = count << level;
+    let (mut from, mut to) = (a.min(b), a.max(b));
+    if round && to - from > n / 2 {
+        (from, to) = (to, from + n);
+    }
+    let mut out = vec![(level, from)];
+    let mut at = from + 1;
+    while at < to {
+        let mut up = 0;
+        while up < level && (at >> up).is_multiple_of(2) && at + (2 << up) <= to {
+            up += 1;
+        }
+        out.push((level - up, (at % n) >> up));
+        at += 1 << up;
+        if out.len() >= BLOCK {
+            return None;
+        }
+    }
+    if to > from {
+        out.push((level, to % n));
+    }
+    Some(out)
+}
+
 /// A flat end of a tube, by a point of its plane and its normal.
 pub(crate) type Lid = (P, P);
 
@@ -368,26 +407,28 @@ impl Tube {
 
     fn clear(&mut self, pair: &Pair, clear: f64) -> bool {
         let (level, [a, b]) = (pair.level, pair.places);
-        let counts = [self.base.len() << level[0], self.base[0].len() << level[1]];
-        // The places that a neighbour and this piece take up in one direction.
-        let span = |k: usize, round: bool| -> Option<Vec<usize>> {
-            let (x, y, n) = (a[k], b[k], counts[k]);
-            match () {
-                _ if x == y => Some(vec![x]),
-                _ if x + 1 == y || (round && x == n - 1 && y == 0) => Some(vec![x, y]),
-                _ if y + 1 == x || (round && y == n - 1 && x == 0) => Some(vec![y, x]),
-                _ => None,
-            }
+        let counts = [self.base.len(), self.base[0].len()];
+        let around = between(a[0], b[0], level[0], counts[0], true);
+        let along = between(a[1], b[1], level[1], counts[1], self.closed);
+        let block = around.zip(along);
+        let next = |k: usize| {
+            let (gap, n) = (a[k].abs_diff(b[k]), counts[k] << level[k]);
+            gap <= 1 || gap == n - 1 && (k == 0 || self.closed)
         };
-        if let (Some(u), Some(v)) = (span(0, true), span(1, self.closed)) {
-            let mut cells = Vec::new();
-            for i in u {
-                cells.extend(v.iter().map(|j| self.cell(level, [i, *j])));
+        if !(next(0) && next(1)) {
+            let (a, b) = (self.cell(level, a), self.cell(level, b));
+            if a.apart(&b, clear) {
+                return true;
             }
-            return opens(&cells, v.len());
         }
-        let (a, b) = (self.cell(level, a), self.cell(level, b));
-        a.apart(&b, clear)
+        let Some((u, v)) = block else {
+            return false;
+        };
+        let mut cells = Vec::new();
+        for (l, i) in &u {
+            cells.extend(v.iter().map(|(m, j)| self.cell([*l, *m], [*i, *j])));
+        }
+        opens(&cells, v.len())
     }
 
     /// Check that the walls touch the flat end only along its rim. `inside` tells for a

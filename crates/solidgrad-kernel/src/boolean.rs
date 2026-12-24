@@ -48,14 +48,14 @@ pub(crate) struct Ray {
     pub angle: f64,
     pub surface: usize,
     /// Direction into the face, and the outward normal.
-    dir: P,
+    pub dir: P,
     pub normal: P,
     /// Whether material lies on the side of increasing angle.
     pub material_after: bool,
     /// Curvature towards increasing angle, to order tangent faces.
-    bend: f64,
+    pub bend: f64,
     /// How far off that can be.
-    blur: f64,
+    pub blur: f64,
 }
 
 /// Where to look at how surfaces part along a curve.
@@ -565,8 +565,7 @@ fn coincide(
     for p in points {
         let q = s.surfaces[ours].shape.project(p);
         let c = dot(&q.normal, &s.surfaces[theirs].shape.project(p).normal);
-        let turned = (3e2 * fit::now()).powi(2).max(1e-12);
-        if q.distance.abs() > tol.on || c.abs() < 1.0 - turned {
+        if q.distance.abs() > tol.on || c.abs() < 1.0 - fit::turned() {
             return None;
         }
         way = Some(c > 0.0);
@@ -669,8 +668,9 @@ pub(crate) fn strikes(
 ) -> Result<Vec<P>> {
     let mut points = Vec::new();
     let whole = clear_start(path, e, s, tol)?;
+    // Ranges without a crossing, and places between two crossings close together.
     let mut done: Vec<(f64, f64)> = Vec::new();
-    let off = |t: f64| Ok(s.project(&path.at(t)?.p).distance);
+    let off = |t: f64| -> Result<f64> { Ok(s.project(&path.at(t)?.p).distance) };
     'again: loop {
         let open = between_contacts(path, whole, s, known, size, tol)?;
         for range in without(open, &done) {
@@ -714,14 +714,19 @@ pub(crate) fn strikes(
                 };
                 let touch = path.at(t)?.p;
                 if gap.abs() > tol.on {
-                    // It stays on one side after all, or it goes through and
-                    // comes back. The gap grows away from here.
+                    // It stays on one side after all, and the gap grows away
+                    // from here, or it goes through and comes back.
                     let step = 1e-5 * size;
-                    let grows = off(t + step)?.abs().min(off(t - step)?.abs());
-                    if grows <= gap.abs() {
+                    let beside = [off(t - step)?, off(t + step)?];
+                    if beside.iter().all(|d| d * gap.signum() > gap.abs()) {
+                        done.push((hit.t - step, hit.t + step));
+                    } else if beside.iter().all(|d| d * gap.signum() < gap.abs())
+                        && !done.contains(&(t, t))
+                    {
+                        done.push((t, t));
+                    } else {
                         return Err(Error::Touching { what, at });
                     }
-                    done.push((hit.t - step, hit.t + step));
                     continue 'again;
                 }
                 if !holds(&touch)? {

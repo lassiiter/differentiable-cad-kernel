@@ -49,6 +49,12 @@ pub(crate) fn clear() -> f64 {
     }
 }
 
+/// How far the cosine of the angle between two faces may be from one for them to count
+/// as one face.
+pub(crate) fn turned() -> f64 {
+    (3e2 * now()).powi(2).max(1e-12)
+}
+
 /// Restores the fit from before when it goes.
 pub(crate) struct Scope(Fit);
 
@@ -63,6 +69,16 @@ pub(crate) fn at_least(fit: f64) -> Scope {
     let before = FIT.get();
     let now = before.now.max(fit).min(LOOSEST);
     FIT.set(Fit { now, ..before });
+    Scope(before)
+}
+
+/// Take what is further apart than the fit as apart until the scope ends.
+pub(crate) fn as_drawn() -> Scope {
+    let before = FIT.get();
+    FIT.set(Fit {
+        apart: true,
+        ..before
+    });
     Scope(before)
 }
 

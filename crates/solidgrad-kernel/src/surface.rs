@@ -905,7 +905,7 @@ impl Surface<f64> {
     /// of any point the surface runs to.
     pub(crate) fn inward(&self, v: f64, step: f64) -> f64 {
         match self.kind {
-            Kind::Sphere | Kind::Torus | Kind::Helix => v - 0.3 * v.signum(),
+            Kind::Sphere | Kind::Torus | Kind::Helix => v - 0.1 * v.signum(),
             Kind::Cone => v + step * (v - self.tip().unwrap_or(0.0)).signum(),
             _ => v + step,
         }

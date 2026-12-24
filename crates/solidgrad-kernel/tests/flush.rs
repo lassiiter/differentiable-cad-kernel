@@ -183,6 +183,48 @@ fn equal_round_faces_can_shift_sideways() {
     both(&m.area, 0, [-area, area], "cones, area");
 }
 
+/// A plate with rounded ends, and two bars along its straight side. The ends pass into
+/// that side smoothly, so past them a bar and the plate part at no angle, and how
+/// long both show depends on where the round part starts.
+#[test]
+fn a_smooth_edge_can_move_along_a_shared_face() {
+    let p = Var::parameters(&[1.0]);
+    let k = |v: f64| p[0].clone() * var(v);
+    let line = |x: f64, y: f64| Side {
+        start: [var(x), k(y)],
+        arc: None,
+        spline: None,
+    };
+    let arc = |x: f64, y: f64| Side {
+        start: [var(x), k(y)],
+        arc: Some(([var(13.0), k(y)], true)),
+        spline: None,
+    };
+    let level = Frame {
+        origin: [0.0, 0.0, -6.0].map(var),
+        x: [1.0, 0.0, 0.0].map(var),
+        y: [0.0, 1.0, 0.0].map(var),
+    };
+    let outline = vec![
+        arc(0.0, -20.0),
+        line(26.0, -20.0),
+        arc(26.0, 20.0),
+        line(0.0, 20.0),
+    ];
+    let up = [0.0, 0.0, 12.0].map(var);
+    let plate = extrude("plate", &level, &[outline], &up).unwrap();
+    let short = block("short", [var(4.0), k(40.0), var(3.0)]).unwrap();
+    let short = at(short, [var(-4.0), k(-20.0), var(2.0)]);
+    let long = block("long", [k(4.0), var(80.0), var(3.0)]).unwrap();
+    let long = at(long, [k(-4.0), var(-40.0), var(2.0)]);
+    let part = boolean(&plate, &short, Op::Union).unwrap();
+    let part = boolean(&part, &long, Op::Union).unwrap();
+    let m = part.measure().unwrap();
+    both(&m.volume, 0, [12960.0, 13440.0], "volume");
+    // Found by rebuilding with steps of 1e-5.
+    both(&m.area, 0, [3120.0, 3464.0], "area");
+}
+
 /// Equal balls and equal rings in one place, that grow or move apart.
 #[test]
 fn balls_and_rings_that_coincide_have_a_rate_to_each_side() {

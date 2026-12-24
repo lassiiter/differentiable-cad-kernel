@@ -449,7 +449,9 @@ impl Solid {
             learn(&mut out.volume, 0, size.powi(2));
             learn(&mut out.area, 1, size);
             for i in 0..3 {
-                learn(&mut out.centroid[i], 2 + i, 1.0);
+                // Thin parts have little volume to divide by.
+                let thin = (size.powi(3) / out.volume.value).clamp(1.0, 100.0);
+                learn(&mut out.centroid[i], 2 + i, size * thin);
             }
             for i in 0..6 {
                 learn(&mut out.spread[i], 5 + i, size.powi(4));

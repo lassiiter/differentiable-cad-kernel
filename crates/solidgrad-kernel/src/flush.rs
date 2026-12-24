@@ -15,7 +15,7 @@
 //! add up is given up, and the rate stays withheld.
 
 use crate::boolean::{
-    add_point, contacts, lies_in, starting_on, starts, stretches, strikes, wedges, Carrier, Op,
+    add_point, contacts, lies_in, starting_on, starts, stretches, strikes, wedges, Carrier, Op, Ray,
 };
 use crate::curve::Sample;
 use crate::error::{Error, Result};
@@ -271,8 +271,23 @@ struct Layers {
 struct Wedge {
     /// With the sign of each surface's normal that points out.
     faces: Vec<(usize, f64)>,
+    rays: [Ray; 2],
+    /// The surface that says where two faces pass into each other smoothly.
+    turn: Option<usize>,
     /// Whether the leaf lies behind both surfaces, or behind any of them.
     all: bool,
+}
+
+/// A line in the plane across a curve, where a face of a leaf crosses it.
+struct Line {
+    leaf: usize,
+    normal: [f64; 2],
+    speeds: Vec<f64>,
+}
+
+/// The sine of the angle from one direction to another.
+fn turn(a: &[f64; 2], b: &[f64; 2]) -> f64 {
+    a[0] * b[1] - a[1] * b[0]
 }
 
 /// Everything around a curve that shapes the result there.
@@ -319,6 +334,8 @@ impl Solid {
         ways: &[Vec<f64>],
     ) -> Option<Vec<[Option<f64>; OUTPUTS]>> {
         let history = self.history.as_ref()?;
+        // The solid is made, so nothing in it is in doubt any more.
+        let _drawn = fit::as_drawn();
         let mut out = vec![[None; OUTPUTS]; ways.len()];
         let mut mosaics = HashMap::new();
         // What fails where some faces part says nothing about ways that keep them
@@ -444,6 +461,22 @@ impl<'a> Work<'a> {
             }
         }
         let sheets = self.sheets()?;
+        // Faces that were taken for one when the solid was made have to be here too.
+        let named = |name: &String, s: &Sheet| {
+            let mut names = s.members.iter().map(|&m| &self.table.surfaces[m].name);
+            names.any(|n| n == name)
+        };
+        for k in whole.kinks.iter().filter(|k| k.volume) {
+            let one = |s: &Sheet| k.between.iter().all(|name| named(name, s));
+            if sheets.iter().any(one) {
+                continue;
+            }
+            for (known, way) in known.iter_mut().zip(ways) {
+                if way.get(k.parameter).is_some_and(|w| *w != 0.0) {
+                    *known = [false; 2];
+                }
+            }
+        }
         let parted = |s: &Sheet| s.parted.iter().any(|p| *p);
         let mut open: Vec<bool> = sheets.iter().map(parted).collect();
         let mut gains = vec![[0.0; OUTPUTS]; self.ways];
@@ -587,7 +620,7 @@ impl<'a> Work<'a> {
     fn agrees(&self, s: usize, points: &[(P, P)]) -> bool {
         points.iter().all(|(p, n)| {
             let q = self.shape(s).project(p);
-            q.distance.abs() <= self.tol.on && dot(&q.normal, n).abs() > 1.0 - 1e-12
+            q.distance.abs() <= self.tol.on && dot(&q.normal, n).abs() > 1.0 - fit::turned()
         })
     }
 
@@ -806,7 +839,7 @@ impl<'a> Work<'a> {
         m.chart = shape.clear_of(&along);
         let at_top = |m: &mut Mosaic, u: f64, v: f64| -> Result<usize> {
             let p = m.chart.point(u, v);
-            let kind = self.kind_at(sheet, &p, &m.chart.project(&p).normal)?;
+            let kind = self.kind_at(sheet, &p, &m.chart.project(&p).normal, self.tol)?;
             Ok(m.kind(kind))
         };
         if !shape.is_tube() {
@@ -1072,25 +1105,36 @@ impl<'a> Work<'a> {
                 }
             }
         }
-        if step < 1e-6 * self.size {
+        if step < 1e-3 * self.tol.on {
             return Err(LOST);
         }
+        // Nothing is closer than the step, so less than that has to be clear.
+        let tol = Tolerance {
+            clear: self.tol.clear.min(0.1 * step),
+            on: self.tol.on.min(0.05 * step),
+        };
         let n = shape.project(&x.p).normal;
         let left = cross(&n, &x.tangent);
         let look = |way: f64| -> Result<Vec<Beside>> {
             let q = along(&x.p, way * step, &left);
             let foot = shape.project(&q);
             let q = along(&q, -foot.distance, &foot.normal);
-            self.kind_at(sheet, &q, &foot.normal)
+            self.kind_at(sheet, &q, &foot.normal, tol)
         };
         Ok([look(1.0)?, look(-1.0)?])
     }
 
     /// What every leaf does at a point inside a part of a sheet.
-    fn kind_at(&self, sheet: &Sheet, q: &P, normal: &P) -> Result<Vec<Beside>> {
+    fn kind_at(&self, sheet: &Sheet, q: &P, normal: &P, tol: Tolerance) -> Result<Vec<Beside>> {
         let mut out = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
-            out.push(match leaf.locate(q, self.tol)? {
+            // With a finer tolerance, a face of the sheet may no longer count as on it.
+            let mut own = (0..leaf.surfaces.len()).map(|s| first + s);
+            let off = |s: usize| self.shape(s).project(q).distance.abs();
+            if own.any(|s| sheet.members.contains(&s) && off(s) > tol.on && off(s) <= self.tol.on) {
+                return Err(LOST);
+            }
+            out.push(match leaf.locate(q, tol)? {
                 Place::Inside => Beside::Inside,
                 Place::Outside => Beside::Outside,
                 Place::Face(i) if sheet.members.contains(&(first + leaf.faces[i].surface)) => {
@@ -1275,7 +1319,7 @@ impl<'a> Work<'a> {
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
             let place = leaf.locate(&x.p, self.tol)?;
             let w = wedges(leaf, place, &x.p, &x.tangent, None, self.tol)?;
-            let bound = |r: &crate::boolean::Ray| {
+            let bound = |r: &Ray| {
                 let own = leaf.surfaces[r.surface].shape.project(&x.p).normal;
                 (first + r.surface, dot(&own, &r.normal).signum())
             };
@@ -1283,6 +1327,8 @@ impl<'a> Work<'a> {
                 [] => None,
                 [a, b] if a.surface == b.surface => Some(Wedge {
                     faces: vec![bound(a)],
+                    rays: [*a, *b],
+                    turn: None,
                     all: true,
                 }),
                 [a, b] if a.material_after != b.material_after => {
@@ -1291,8 +1337,11 @@ impl<'a> Work<'a> {
                     if width.min(TAU - width) < 1e-5 {
                         return Err(LOST);
                     }
+                    let faces = vec![bound(a), bound(b)];
                     Some(Wedge {
-                        faces: vec![bound(a), bound(b)],
+                        turn: self.wall([faces[0].0, faces[1].0], &x.p)?,
+                        faces,
+                        rays: [*a, *b],
                         all: width < 0.5 * TAU,
                     })
                 }
@@ -1322,6 +1371,18 @@ impl<'a> Work<'a> {
         })
     }
 
+    /// The helper surface that defines an edge between two tangent surfaces.
+    fn wall(&self, between: [usize; 2], p: &P) -> Result<Option<usize>> {
+        for e in self.table.edges.iter().filter(|e| e.has_helper()) {
+            if e.between.iter().all(|s| between.contains(s))
+                && self.table.nearest_on(e, p, self.tol.on)?.is_some()
+            {
+                return Ok(e.on.into_iter().find(|s| !between.contains(s)));
+            }
+        }
+        Ok(None)
+    }
+
     /// How fast the outline of the result across a curve grows, for each way.
     /// Not a number where faces appear or vanish.
     fn lengthening(&self, around: &Around, x: &Sample) -> Vec<f64> {
@@ -1331,99 +1392,172 @@ impl<'a> Work<'a> {
         };
         let right = one(&x.tangent);
         let up = cross(&x.tangent, &right);
+        let flat = |v: &P| [&right, &up].map(|a| dot(v, a));
         // Lines, by leaf, with their normals and speeds.
-        let mut lines: Vec<(usize, [f64; 2], Vec<f64>)> = Vec::new();
+        let mut lines: Vec<Line> = Vec::new();
+        let mut turns: Vec<Line> = Vec::new();
         let mut matter = Vec::new();
         around.rest.leaves(&mut matter);
         for i in matter {
-            for (s, sign) in &around.wedges[i].faces {
+            let wedge = &around.wedges[i];
+            for (s, sign) in &wedge.faces {
                 let (n, speeds) = self.speed(*s, &x.p);
-                let n = [&right, &up].map(|a| sign * dot(&n, a));
-                lines.push((i, n, speeds.iter().map(|v| sign * v).collect()));
+                lines.push(Line {
+                    leaf: i,
+                    normal: flat(&scale(&n, sign)),
+                    speeds: speeds.iter().map(|v| sign * v).collect(),
+                });
+            }
+            if let Some(wall) = wedge.turn {
+                let (n, speeds) = self.speed(wall, &x.p);
+                turns.push(Line {
+                    leaf: i,
+                    normal: flat(&n),
+                    speeds,
+                });
             }
         }
-        let turn = |a: &[f64; 2], b: &[f64; 2]| a[0] * b[1] - a[1] * b[0];
-        let flat = |w: &[(usize, [f64; 2], Vec<f64>)]| turn(&w[0].1, &w[1].1).abs() < 1e-7;
-        if lines.windows(2).all(flat) {
+        let level = |w: &[Line]| turn(&w[0].normal, &w[1].normal).abs() < 1e-7;
+        if turns.is_empty() && lines.windows(2).all(level) {
             return vec![0.0; self.ways];
         }
-        let outline = |far: &dyn Fn(usize) -> f64| {
-            let (mut sum, mut rays) = (0.0, 0);
-            for (j, (_, n, _)) in lines.iter().enumerate() {
-                let parallel = |i: usize| turn(&lines[i].1, n).abs() < 1e-7;
-                // `1` or `-1` if a line is this one, with the same normal or not.
-                let same = |i: usize| -> f64 {
-                    let way = (lines[i].1[0] * n[0] + lines[i].1[1] * n[1]).signum();
-                    let one = parallel(i) && !differ(far(i), way * far(j));
-                    if one {
-                        way
-                    } else {
-                        0.0
-                    }
-                };
-                if (0..j).any(|i| same(i) != 0.0) {
-                    continue;
-                }
-                let at = |s: f64| [n[0] * far(j) - n[1] * s, n[1] * far(j) + n[0] * s];
-                let mut cuts: Vec<f64> = (0..lines.len())
-                    .filter(|&i| !parallel(i))
-                    .map(|i| {
-                        let ([a, b], o) = (lines[i].1, at(0.0));
-                        (far(i) - a * o[0] - b * o[1]) / (b * n[0] - a * n[1])
-                    })
-                    .collect();
-                cuts.sort_by(f64::total_cmp);
-                let shows = |s: f64| {
-                    let q = at(s);
-                    let state = |side: f64| {
-                        let behind = |i: usize| match same(i) {
-                            0.0 => lines[i].1[0] * q[0] + lines[i].1[1] * q[1] < far(i),
-                            way => way * side < 0.0,
-                        };
-                        around.rest.state(&|l| {
-                            let mut mine = (0..lines.len()).filter(|&i| lines[i].0 == l);
-                            if around.wedges[l].all {
-                                mine.all(behind)
-                            } else {
-                                mine.any(behind)
-                            }
-                        })
-                    };
-                    state(1.0) != state(-1.0)
-                };
-                for w in cuts.windows(2) {
-                    if w[1] > w[0] && shows(0.5 * (w[0] + w[1])) {
-                        sum += w[1] - w[0];
-                    }
-                }
-                let first = cuts.first().copied().unwrap_or(0.0);
-                let last = cuts.last().copied().unwrap_or(0.0);
-                let past = 1.0 + (last - first);
-                for (end, way) in [(first, -1.0), (last, 1.0)] {
-                    if shows(end + way * past) {
-                        sum -= way * end;
-                        rays += 1;
-                    }
-                }
-            }
-            (sum, rays)
-        };
-        let still = outline(&|_| 0.0).1;
+        let still = self.outline(around, [&lines, &turns], [&right, &up], &|_| 0.0);
         (0..self.ways)
             .map(|k| {
                 let torn = (0..around.wedges.len()).any(|l| {
-                    let mine: Vec<_> = lines.iter().filter(|x| x.0 == l).collect();
-                    matches!(mine[..], [a, b] if turn(&a.1, &b.1).abs() < 1e-7
-                        && differ(a.2[k], b.2[k]))
+                    let mine: Vec<_> = lines.iter().filter(|x| x.leaf == l).collect();
+                    matches!(mine[..], [a, b] if turn(&a.normal, &b.normal).abs() < 1e-7
+                        && differ(a.speeds[k], b.speeds[k]))
                 });
-                let (sum, rays) = outline(&|i| lines[i].2[k]);
-                if torn || rays != still && !around.calm[k] {
-                    f64::NAN
-                } else {
-                    sum
+                let far = |l: &Line| l.speeds[k];
+                match (
+                    &still,
+                    self.outline(around, [&lines, &turns], [&right, &up], &far),
+                ) {
+                    (Some((_, still)), Some((sum, rays)))
+                        if !torn && (rays == *still || around.calm[k]) =>
+                    {
+                        sum
+                    }
+                    _ => f64::NAN,
                 }
             })
             .collect()
+    }
+
+    /// How long the outline of the result is across a curve, with its lines as `far`
+    /// from there as given, less what its rays had before. Also counts those rays.
+    /// Faces that are tangent count as many times as they show, though no space is
+    /// between them to first order.
+    fn outline(
+        &self,
+        around: &Around,
+        [lines, turns]: [&[Line]; 2],
+        [right, up]: [&P; 2],
+        far: &dyn Fn(&Line) -> f64,
+    ) -> Option<(f64, usize)> {
+        let (mut sum, mut rays) = (0.0, 0);
+        for (j, own) in lines.iter().enumerate() {
+            let n = own.normal;
+            let parallel = |i: usize| turn(&lines[i].normal, &n).abs() < 1e-7;
+            // `1` or `-1` if a line is this one, with the same normal or not.
+            let same = |i: usize| -> f64 {
+                let way = (lines[i].normal[0] * n[0] + lines[i].normal[1] * n[1]).signum();
+                let one = parallel(i) && !differ(far(&lines[i]), way * far(own));
+                if one {
+                    way
+                } else {
+                    0.0
+                }
+            };
+            if (0..j).any(|i| same(i) != 0.0) {
+                continue;
+            }
+            let at = |s: f64| [n[0] * far(own) - n[1] * s, n[1] * far(own) + n[0] * s];
+            let meets = |l: &Line| {
+                let ([a, b], o) = (l.normal, at(0.0));
+                (far(l) - a * o[0] - b * o[1]) / (b * n[0] - a * n[1])
+            };
+            // Where leaves pass from one face of this line to another.
+            let here: Vec<(usize, f64)> = (turns.iter())
+                .filter(|t| (0..lines.len()).any(|i| lines[i].leaf == t.leaf && same(i) != 0.0))
+                .map(|t| (t.leaf, meets(t)))
+                .collect();
+            let mut cuts: Vec<f64> = (0..lines.len())
+                .filter(|&i| !parallel(i))
+                .map(|i| meets(&lines[i]))
+                .chain(here.iter().map(|t| t.1))
+                .collect();
+            cuts.sort_by(f64::total_cmp);
+            let shows = |s: f64| -> Option<usize> {
+                let q = at(s);
+                let state = |l: usize, side: f64| {
+                    let behind = |i: usize| match same(i) {
+                        0.0 => {
+                            lines[i].normal[0] * q[0] + lines[i].normal[1] * q[1] < far(&lines[i])
+                        }
+                        way => way * side < 0.0,
+                    };
+                    let mut mine = (0..lines.len()).filter(|&i| lines[i].leaf == l);
+                    if around.wedges[l].all {
+                        mine.all(behind)
+                    } else {
+                        mine.any(behind)
+                    }
+                };
+                // The leaves that end at this line, by how their faces bend away.
+                let mut ends: Vec<(usize, f64, f64)> = Vec::new();
+                for l in 0..around.wedges.len() {
+                    if state(l, 1.0) == state(l, -1.0) {
+                        continue;
+                    }
+                    let place = here.iter().find(|t| t.0 == l).map_or(0.0, |t| t.1);
+                    let along = |r: &Ray| {
+                        let d = [right, up].map(|a| dot(&r.dir, a));
+                        d[1] * n[0] - d[0] * n[1]
+                    };
+                    let way = (s - place).signum();
+                    // At a corner that has moved, the only face on this line may
+                    // reach back past the curve.
+                    let rays = around.wedges[l].rays.iter();
+                    let ray = rays.max_by(|a, b| {
+                        let fits = |r: &Ray| along(r).abs() + 0.5 * along(r) * way;
+                        fits(a).total_cmp(&fits(b))
+                    })?;
+                    // It bends towards the side a quarter turn on from its direction.
+                    ends.push((l, -along(ray) * ray.bend, ray.blur));
+                }
+                ends.sort_by(|a, b| a.1.total_cmp(&b.1));
+                let mut held: Vec<bool> =
+                    (0..around.wedges.len()).map(|l| state(l, -1.0)).collect();
+                let mut last = around.rest.state(&|l| held[l]);
+                let mut count = 0;
+                for (i, (l, bend, blur)) in ends.iter().enumerate() {
+                    held[*l] = !held[*l];
+                    let together =
+                        |x: &(usize, f64, f64)| x.1 - bend <= 1e-6 / self.size + 3.0 * (x.2 + blur);
+                    if ends.get(i + 1).is_some_and(together) {
+                        continue;
+                    }
+                    let now = around.rest.state(&|l| held[l]);
+                    count += (now != last) as usize;
+                    last = now;
+                }
+                Some(count)
+            };
+            for w in cuts.windows(2).filter(|w| w[1] > w[0]) {
+                sum += shows(0.5 * (w[0] + w[1]))? as f64 * (w[1] - w[0]);
+            }
+            let first = cuts.first().copied().unwrap_or(0.0);
+            let last = cuts.last().copied().unwrap_or(0.0);
+            let past = 1.0 + (last - first);
+            for (end, way) in [(first, -1.0), (last, 1.0)] {
+                let count = shows(end + way * past)?;
+                sum -= way * end * count as f64;
+                rays += count;
+            }
+        }
+        Some((sum, rays))
     }
 
     /// Integrate along an edge something that may change its slope suddenly.
@@ -1492,7 +1626,7 @@ fn probes(s: &Solid, surface: usize) -> Result<Vec<(P, P)>> {
                         shape.point(q.u, q.v)
                     }
                     None if shape.extent().is_some() => continue,
-                    _ => shape.point(q.u + 0.4, shape.inward(q.v, 0.1 * s.bounds.diagonal())),
+                    _ => shape.point(q.u + 0.1, shape.inward(q.v, 0.02 * s.bounds.diagonal())),
                 };
                 out.push((beside, shape.project(&beside).normal));
             }

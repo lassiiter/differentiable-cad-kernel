@@ -1226,7 +1226,21 @@ impl Solid {
                 continue;
             }
             let s = &self.surfaces[f.surface].shape;
-            for h in crossings(ray, (0.0, length), s, &f.bounds, length)? {
+            for mut h in crossings(ray, (0.0, length), s, &f.bounds, length)? {
+                if !h.clean && h.t == 0.0 {
+                    // It starts next to the surface, and leaves it or goes through
+                    // right away.
+                    let foot = s.project(&ray.from);
+                    let slope = dot(&ray.dir, &foot.normal);
+                    if slope.abs() > 0.1 {
+                        if foot.distance * slope > 0.0 {
+                            continue;
+                        }
+                        h.t = (foot.distance / slope).abs();
+                        h.at = crate::intersect::Path::at(ray, h.t)?;
+                        h.clean = true;
+                    }
+                }
                 match self.place_on_face(i, &h.at.p, tol) {
                     Ok(Place::Outside) => continue,
                     Ok(Place::Face(_)) if h.clean => {}

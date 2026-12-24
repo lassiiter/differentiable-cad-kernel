@@ -156,21 +156,21 @@ one with NVIDIA usd-brep only, and one has no valid reference.
 
 ## Reading STEP files
 
-**Table 8.** 666 public STEP files: electronic components, mechanical parts and the samples of two STEP libraries.
+**Table 8.** 649 public STEP files: electronic components, mechanical parts and the samples of two STEP libraries.
 They guided the work on the reader, so this is a regression test too.
 
 | Files | Number |
 | --- | ---: |
-| Every solid read | 581 |
+| Every solid read | 564 |
 | Some solids refused | 36 |
 | Not finished in 20 seconds | 6 |
 | No solids in them, or not a STEP file | 43 |
 
-These files hold 3,153 solids. 2,914 are read and 200 are refused because they are open sheets. The other 39 are
+These files hold 3,135 solids. 2,896 are read and 200 are refused because they are open sheets. The other 39 are
 refused for reasons that the [method](architecture/new-core.md#limitations) lists.
 
-Open CASCADE measured 2,720 of the solids too. Volume and area agree within 1e-6 for 2,662, and within 1% for another
-41. The other 17 come from three component files and one sample. There Open CASCADE's own numbers contradict each
+Open CASCADE measured 2,890 of the solids too. Volume and area agree within 1e-6 for 2,820, and within 1% for another
+53. The other 17 come from three component files and one sample. There Open CASCADE's own numbers contradict each
 other, or a closed form or a fine mesh sides with SolidGrad.
 
 ## Full record

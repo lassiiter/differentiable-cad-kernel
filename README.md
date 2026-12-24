@@ -180,7 +180,7 @@ The [user guide](docs/guide.md) covers sketch constraints, measuring, fitting, o
 - **Near misses.** Gaps between about $10^{-9}$ and $10^{-7}$ of the part's size are refused unless a looser fit is allowed.
 - **Blends.** Some corners are refused, such as those where more than three rounded edges meet.
 - **Freeform surfaces.** Surfaces with a side pinched to a point are refused.
-- **STEP input.** Open sheets and solids made only of flat facets are refused. Of 3,153 solids in 666 public files, 2,914 are read and 200 are open sheets ([details](docs/results.md#reading-step-files)).
+- **STEP input.** Open sheets and solids made only of flat facets are refused. Of 3,135 solids in 649 public files, 2,896 are read and 200 are open sheets ([details](docs/results.md#reading-step-files)).
 - **Scope.** Derivatives are first order.
 
 The [full list](docs/architecture/new-core.md#limitations) is in the method description.

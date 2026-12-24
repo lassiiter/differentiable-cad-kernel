@@ -3323,3 +3323,24 @@ fn the_fit_that_is_tried_can_be_read() {
     assert_eq!(*tried.borrow(), [1e-9, 1e-8, 1e-7]);
     assert_eq!(fit_now(), 1e-9);
 }
+
+/// A rod sticks out of both sides of a block, by so little that the circle where it
+/// leaves the top hardly leaves the space around the block. The circle is one ring
+/// however the steps along it fall.
+#[test]
+fn rings_that_hardly_leave_the_block_are_followed_once() {
+    let (long, high, r, from, len) = (98.0, 130.0, 28.0, 122.0, 22.0);
+    for i in 0..150 {
+        let share = 0.85 + 0.001 * i as f64;
+        let d = share * r;
+        let part = block("block", [long, 2.0 * d, high].map(Var::from)).unwrap();
+        let rod = cylinder("rod", r.into(), len.into()).unwrap();
+        let at = [0.5 * long, d, from].map(Var::from);
+        let rod = rod.moved([0.0, 0.0, 1.0], 0.0.into(), at);
+        let both = boolean(&part, &rod, Op::Union).unwrap();
+        // The rod between the sides of the block.
+        let inside = 2.0 * r * r * (share.asin() + share * (1.0 - share * share).sqrt());
+        let exact = long * 2.0 * d * high + PI * r * r * len - inside * (high - from);
+        close(both.measure().unwrap().volume.value, exact, 1e-9, "volume");
+    }
+}

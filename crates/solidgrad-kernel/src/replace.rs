@@ -248,21 +248,29 @@ impl Solid {
         carried: Option<Placement<f64>>,
     ) -> Result<Solid> {
         let _fit = crate::fit::at_least(self.fit);
+        // Faces on one surface that part get a copy each.
+        let mut base = self.clone();
+        let mut goals: Vec<(usize, Option<&str>)> = Vec::new();
         let mut moves: Vec<Move> = Vec::new();
-        for (f, to) in self.faces.iter().zip(to) {
-            let Some(to) = to else { continue };
-            if !moves.iter().any(|m| m.from == f.surface) {
+        for (i, to) in to.iter().enumerate() {
+            let goal = to.as_ref().map(|to| to.name.as_str());
+            let from = self.faces[i].surface;
+            let first = goals.iter().position(|g| g.0 == from);
+            if let Some(first) = first {
+                let known = goals.iter().find(|g| g.0 == from && g.1 == goal);
+                if known.is_some() && goals[first].1 == goal {
+                    continue;
+                }
+                base.part_from(i);
+            }
+            goals.push((from, goal));
+            if let Some(to) = to {
                 moves.push(Move {
-                    from: f.surface,
+                    from: base.faces[i].surface,
                     to: Some(to.clone()),
                     by: None,
                 });
             }
-        }
-        let mut rest = self.faces.iter().zip(to).zip(chosen);
-        if rest.any(|((f, to), c)| !c && to.is_none() && moves.iter().any(|m| m.from == f.surface))
-        {
-            return Err(Error::InvalidInput("only a part of a surface would move"));
         }
         let together = carried.is_some() && moves.len() > 1;
         if let Some(place) = carried {
@@ -270,7 +278,7 @@ impl Solid {
                 return Ok(done);
             }
         }
-        let now = self.marked();
+        let now = base.marked();
         for m in &mut moves {
             if let Some(to) = &mut m.to {
                 to.name = format!("{}{MARK}{}", m.from, to.name);
@@ -331,10 +339,20 @@ impl Solid {
             let (out, mut early, ended) = start.in_order(moves, &order, &blocked, still, work)?;
             for m in moves {
                 let Some(to) = &m.to else { continue };
-                let on = |f: &&Face| out.surfaces[f.surface].name == to.name;
-                for f in out.faces.iter().filter(on) {
+                for (i, f) in out.faces.iter().enumerate() {
+                    if out.surfaces[f.surface].name != to.name {
+                        continue;
+                    }
                     let mut old = self.faces.iter().filter(|o| o.surface == m.from);
-                    if old.all(|o| o.sense != f.sense) {
+                    // A ring that becomes a cone can have its normal on the other side.
+                    let kinds = [&self.surfaces[m.from], to].map(|s| s.shape.kind);
+                    let other = kinds[0] == Kind::Torus && kinds[1] != Kind::Torus;
+                    let p = out.points_around(i)?[0];
+                    let turned = |o: &Face| match other {
+                        true => dot(&self.outward(o, &p), &out.outward(f, &p)) < 0.0,
+                        false => o.sense != f.sense,
+                    };
+                    if old.all(turned) {
                         return refuse("a moved face would turn around", f.bounds.center());
                     }
                 }
@@ -423,6 +441,11 @@ impl Solid {
             now = next;
             left.retain(|i| *i != k && !last.contains(i));
             left.extend(last.into_iter().filter(|i| *i != k));
+        }
+        for f in &now.faces {
+            if now.surfaces[f.surface].name.contains(WAIT) {
+                return refuse("a part of a moved face stays behind", f.bounds.center());
+            }
         }
         for s in &mut now.surfaces {
             if let Some((_, rest)) = s.name.split_once(WAIT) {
@@ -650,17 +673,20 @@ impl Solid {
         if s.kind != Kind::Spline {
             range[0] = [0.0, turn];
         }
-        match s.kind {
-            Kind::Sphere => range[1] = [-0.25 * turn, 0.25 * turn],
-            Kind::Torus | Kind::Helix => range[1] = [0.0, turn],
-            _ => {}
-        }
+        // A band can be much narrower than the ball or the tube that it lies on.
+        let whole = match s.kind {
+            Kind::Sphere => Some([-0.25 * turn, 0.25 * turn]),
+            Kind::Torus | Kind::Helix => Some([0.0, turn]),
+            _ => None,
+        };
+        let ranges = [Some(range[1]), whole];
         let tol = Tolerance::for_size(self.bounds.diagonal());
-        for i in 0..24 {
+        for (i, across) in (0..24).flat_map(|i| ranges.map(|r| (i, r))) {
+            let Some(across) = across else { continue };
             for j in 0..9 {
                 let at = |r: [f64; 2], part: f64| r[0] + part * (r[1] - r[0]);
                 let u = at(range[0], (i as f64 + 0.5) / 24.0);
-                let p = s.point(u, at(range[1], (j as f64 + 0.5) / 9.0));
+                let p = s.point(u, at(across, (j as f64 + 0.5) / 9.0));
                 if matches!(
                     self.place_on_face(face, &p, tol),
                     Ok(Place::Inside | Place::Face(_))
@@ -711,28 +737,29 @@ impl Solid {
             if hi.max(-lo) <= tol.on {
                 continue;
             }
-            if lo >= -tol.on || hi <= tol.on {
+            let old = &self.surfaces[self.faces[f].surface];
+            let shape = &old.shape;
+            let planes = match still {
+                Some(plane) => stays(&old.source, &target.source, plane, tol),
+                None => hinge(shape, &target.shape).into_iter().collect(),
+            };
+            if planes.len() < 2 && (lo >= -tol.on || hi <= tol.on) {
                 let outwards = hi > -lo;
                 out.push((self.swept(f, to, outwards, hi.max(-lo))?, outwards));
                 continue;
             }
+            if planes.is_empty() {
+                return refuse("a moved face crosses its old place", shape.origin);
+            }
             // Divide the face where it stays.
-            let shape = &self.surfaces[self.faces[f].surface].shape;
-            let line;
-            let (at, way) = match still {
-                Some(plane) => plane,
-                None => match hinge(shape, &target.shape) {
-                    Some(found) => {
-                        line = found;
-                        (&line.0, &line.1)
+            for k in 0..=planes.len() {
+                let mut part = self.clone();
+                for (plane, side) in [(k.checked_sub(1), 1.0), (Some(k), -1.0)] {
+                    if let Some((at, way)) = plane.and_then(|k| planes.get(k)) {
+                        part = boolean(&part, &self.half(at, way, side)?, Op::Intersection)?;
+                        part.history = None;
                     }
-                    None => return refuse("a moved face crosses its old place", shape.origin),
-                },
-            };
-            for side in [1.0, -1.0] {
-                let half = self.half(at, way, side)?;
-                let mut part = boolean(self, &half, Op::Intersection)?;
-                part.history = None;
+                }
                 for g in on(&part) {
                     // The other faces on this surface have their own turn.
                     let inside = |p: &P| Ok(self.place_on_face(f, p, tol)? != Place::Outside);
@@ -1034,6 +1061,43 @@ impl Solid {
         self.faces
             .iter_mut()
             .for_each(|f| f.outline = Default::default());
+    }
+}
+
+/// The planes in which a wall that leans stays where it was, from low to high. A ball or a
+/// ring can cross its cone twice.
+fn stays(
+    old: &Surface<Var>,
+    new: &Surface<Var>,
+    (at, way): Plane,
+    tol: Tolerance,
+) -> Vec<(V3<Var>, V3<Var>)> {
+    let still = (at.clone(), way.clone());
+    let bulges = matches!(old.kind, Kind::Sphere | Kind::Torus);
+    if !bulges || !matches!(new.kind, Kind::Cone | Kind::Cylinder) {
+        return vec![still];
+    }
+    let height = dot(&sub(&new.origin, &old.origin), &new.z);
+    let mut width = new.a.clone();
+    if old.kind == Kind::Torus {
+        width = width - old.a.clone();
+    }
+    let mut slope = Var::from(0.0);
+    if new.kind == Kind::Cone {
+        let (sin, cos) = new.b.clone().sin_cos();
+        slope = sin / cos;
+    }
+    let square = Var::from(1.0) + slope.clone() * slope.clone();
+    let up = Var::from(-2.0) * (width * slope + height) / square;
+    if up.v.abs() <= 10.0 * tol.clear {
+        return vec![still];
+    }
+    let more = (add(&new.origin, &scale(&new.z, &up)), way.clone());
+    let along_way = dot(&sub(&more.0, at), way).v;
+    if along_way > 0.0 {
+        vec![still, more]
+    } else {
+        vec![more, still]
     }
 }
 

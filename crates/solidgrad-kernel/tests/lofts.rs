@@ -352,19 +352,38 @@ fn round_lofts_become_shells() {
         body.shelled("wall", &p[1], &[end])
     };
     rates_match(&hollow, &[5.0, 0.3], 1e-6);
-    // Between creased walls the smooth part of an edge has no place to go to.
-    let zero = c(0.0);
-    let corner = loft(
-        "body",
-        &[square(&c(4.0), &zero), disc(&c(3.0), &zero, &c(6.0))],
-        false,
-    )
-    .unwrap();
-    let error = corner
-        .shelled("wall", &c(0.3), &[])
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("only part of their edge"), "{error}");
+}
+
+/// The walls between a square and a circle cross at its corners and are tangent at the top.
+#[test]
+fn walls_that_become_tangent_can_be_offset() {
+    let make = |p: &[Var]| {
+        let low = square(&c(4.0), &c(0.0));
+        loft("body", &[low, disc(&p[0], &c(0.0), &c(6.0))], false)
+    };
+    let thick = |p: &[Var]| {
+        let body = make(p)?;
+        body.offset("wall", &vec![p[1].clone(); body.faces.len()])
+    };
+    let wide = thick(&Var::parameters(&[3.0, 0.2])).unwrap();
+    for m in [
+        wide.measure().unwrap(),
+        rates_match(&thick, &[3.0, -0.3], 1e-6),
+    ] {
+        // A solid grows by its area.
+        let grows = m.volume.gradient[1].unwrap();
+        assert!((grows / m.area.value - 1.0).abs() < 1e-9);
+    }
+    let cup = |p: &[Var]| {
+        let body = make(p)?;
+        let end = |f: &usize| {
+            let s = &body.surfaces[body.faces[*f].surface].shape;
+            s.kind == Kind::Plane && s.origin[2] > 1.0
+        };
+        let end = (0..body.faces.len()).find(end).unwrap();
+        body.shelled("wall", &p[1], &[end])
+    };
+    rates_match(&cup, &[3.0, 0.3], 1e-6);
 }
 
 #[test]

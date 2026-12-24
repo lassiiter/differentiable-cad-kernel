@@ -1,5 +1,9 @@
 //! Faces moved, offset and drafted, against closed forms and rebuilt parts.
 
+#[path = "common/rates.rs"]
+mod rates;
+
+use rates::rates_match;
 use solidgrad_kernel::*;
 use std::f64::consts::PI;
 
@@ -228,6 +232,107 @@ fn freeform_and_slanted_walls_lean_all_the_way_round() {
     check("slanted hole", &[4.0, 0.3, 0.1], part, exact);
     // An upright hole that can tip over still has all its rates.
     check("upright hole", &[4.0, 0.0, 0.1], part, exact);
+}
+
+/// The part of a solid between two level planes.
+fn between(s: &Solid, low: &Var, high: &Var) -> Result<Solid> {
+    let slab = block(
+        "slab",
+        [40.0.into(), 40.0.into(), high.clone() - low.clone()],
+    )?;
+    let by = [(-20.0).into(), (-20.0).into(), low.clone()];
+    let slab = slab.moved([0.0, 0.0, 1.0], 0.0.into(), by);
+    boolean(s, &slab, Op::Intersection)
+}
+
+#[test]
+fn balls_and_rings_become_cones() {
+    // radius, neutral height, draft, ends
+    let half = |p: &[f64]| (p[0] * p[0] - p[1] * p[1]).sqrt();
+    let lean = |p: &[f64], z: f64| (z - p[1]) * p[2].tan();
+    for angle in [0.1, 0.0, -0.2] {
+        let at = [3.0, 0.5, angle, -1.0, 2.0];
+        let part = |p: &[Var]| {
+            let s = between(&sphere("ball", p[0].clone())?, &p[3], &p[4])?;
+            let up = Draft {
+                neutral: [0.0.into(), 0.0.into(), p[1].clone()],
+                ..up(0.0, p[2].clone())
+            };
+            s.drafted("d", &of_kind(&s, Kind::Sphere), &up)
+        };
+        let exact = |p: &[f64]| PI * integral(p[3], p[4], |z| (half(p) - lean(p, z)).powi(2));
+        check("ball", &at, part, exact);
+        let part = |p: &[Var]| {
+            let s = between(&torus("ring", 8.0.into(), p[0].clone())?, &p[3], &p[4])?;
+            let up = Draft {
+                neutral: [0.0.into(), 0.0.into(), p[1].clone()],
+                ..up(0.0, p[2].clone())
+            };
+            s.drafted("d", &of_kind(&s, Kind::Torus), &up)
+        };
+        let exact = |p: &[f64]| 32.0 * PI * integral(p[3], p[4], |z| half(p) - lean(p, z));
+        check("ring", &at, part, exact);
+    }
+    // On a wider foot, which the cone covers.
+    let part = |p: &[Var]| {
+        let ball = between(&sphere("ball", p[0].clone())?, &(-1.0).into(), &2.0.into())?;
+        let foot = cylinder("foot", 3.05.into(), 1.0.into())?;
+        let foot = foot.moved([0.0, 0.0, 1.0], 0.0.into(), fixed([0.0, 0.0, -2.0]));
+        let s = boolean(&ball, &foot, Op::Union)?;
+        s.drafted("d", &of_kind(&s, Kind::Sphere), &up(0.5, p[1].clone()))
+    };
+    let exact = |p: &[f64]| {
+        let p = [p[0], 0.5, p[1]];
+        PI * (3.05f64.powi(2) + integral(-1.0, 2.0, |z| (half(&p) - lean(&p, z)).powi(2)))
+    };
+    check("ball on a foot", &[3.0, 0.1], part, exact);
+    // A round top is no wall, and half a ring has two.
+    let round = [
+        sphere("ball", 3.0.into()),
+        torus("ring", 8.0.into(), 3.0.into()),
+    ];
+    for s in round {
+        let s = between(&s.unwrap(), &0.0.into(), &10.0.into()).unwrap();
+        assert!(s.drafted("d", &walls(&s), &up(1.0, 0.1.into())).is_err());
+    }
+}
+
+#[test]
+fn a_ring_can_lean_to_one_side() {
+    let part = |p: &[Var]| {
+        let s = between(
+            &torus("ring", 8.0.into(), p[0].clone())?,
+            &(-1.0).into(),
+            &1.0.into(),
+        )?;
+        let (sin, cos) = p[2].clone().sin_cos();
+        let pull = [sin, 0.0.into(), cos];
+        let lean = Draft {
+            pull,
+            ..up(0.5, p[1].clone())
+        };
+        s.drafted("d", &of_kind(&s, Kind::Torus), &lean)
+    };
+    rates_match(&part, &[3.0, 0.1, 0.1], 1e-7);
+    // All along the walls, the normal keeps its angle to the pull.
+    let s = part(&[3.0, 0.1, 0.1].map(Var::from)).unwrap();
+    let pull = [0.1f64.sin(), 0.0, 0.1f64.cos()];
+    for f in s
+        .faces
+        .iter()
+        .filter(|f| s.surfaces[f.surface].shape.kind == Kind::Spline)
+    {
+        for c in &f.loops[0] {
+            let e = &s.edges[c.edge];
+            for k in 0..5 {
+                let t = e.range.0 + 0.2 * k as f64 * (e.range.1 - e.range.0);
+                let p = s.sample(e, t).unwrap().p;
+                let n = s.surfaces[f.surface].shape.project(&p).normal;
+                let up: f64 = (0..3).map(|i| n[i] * pull[i] * f.sense).sum();
+                assert!((up - 0.1f64.sin()).abs() < 1e-8, "{up}");
+            }
+        }
+    }
 }
 
 fn drilled(x: &Var, r: &Var) -> Result<Solid> {

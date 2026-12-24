@@ -16,8 +16,12 @@ use crate::solid::{
 };
 use crate::spline::Grid;
 use crate::surface::{Kind, Placement, Surface};
-use crate::vec3::{add, along, cross, dist, dot, norm, sub, unit, Bounds, P, V3};
+use crate::vec3::{along, cross, dist, dot, norm, sub, unit, Bounds, P, V3};
 use std::sync::Arc;
+
+/// Strips of a fitted surface thinner than this share of it are not divided. What is still
+/// off there is a kink in what it should follow.
+const THIN: f64 = 1e-5;
 
 /// Degree of an offset freeform surface.
 const DEGREE: usize = 7;
@@ -166,9 +170,10 @@ pub(crate) fn fitted(
         for on_nodes in [true, false] {
             for k in (0..2).filter(|k| degree[*k] > 1) {
                 next[k] = vec![knots[k][0]];
+                let least = THIN * (knots[k][knots[k].len() - 1].0 - knots[k][0].0);
                 for w in knots[k].windows(2) {
                     worst = worst.max(poor(k, w, false));
-                    if poor(k, w, on_nodes) > 0.5e-11 * size {
+                    if poor(k, w, on_nodes) > 0.5e-11 * size && w[1].0 - w[0].0 > least {
                         next[k].push((0.5 * (w[0].0 + w[1].0), 1));
                     }
                     next[k].push(w[1]);
@@ -183,7 +188,7 @@ pub(crate) fn fitted(
         }
         // Straight lines take two knots where a curved strip may take many.
         let most = if degree[1] > 1 { 2500 } else { 400 };
-        if next[0].len() * next[1].len() > most {
+        if next == knots || next[0].len() * next[1].len() > most {
             return Ok((worst < 1e-9 * size).then_some(out));
         }
         knots = next;
@@ -204,6 +209,10 @@ pub(crate) struct Refaced {
     pub helpers: Vec<usize>,
     /// Where the marked faces were taken as a whole.
     pub carried: Option<(Placement<f64>, Vec<bool>)>,
+    /// How far each face goes out, for an offset.
+    pub lifts: Option<Vec<f64>>,
+    /// Faces whose new surface has its normal on the other side.
+    pub turned: Vec<usize>,
     /// Surfaces made so far, by the old one and by what was done to it.
     pub made: Vec<(usize, Var, usize)>,
 }
@@ -217,6 +226,8 @@ impl Refaced {
             faces: s.faces.iter().map(|f| f.surface).collect(),
             helpers: (0..s.surfaces.len()).collect(),
             carried: None,
+            lifts: None,
+            turned: vec![],
             made: vec![],
         }
     }
@@ -278,15 +289,30 @@ impl Solid {
         if by.len() != self.faces.len() {
             return Err(Error::InvalidInput("an offset needs a distance per face"));
         }
-        self.offset_whole(by, name)
-            .or_else(|e| self.offset_in_turn(by, name).map_err(|_| e))
+        let widest = by.iter().map(|b| b.v.abs()).fold(0.0, f64::max);
+        self.tried(widest, &self.lifts(by), &|s, in_turn| match in_turn {
+            false => s.offset_whole(by, name),
+            true => s.offset_in_turn(by, name),
+        })
+    }
+
+    /// The furthest that freeform surfaces go against and along their normals.
+    fn lifts(&self, by: &[Var]) -> [f64; 2] {
+        let free = |f: &Face| self.surfaces[f.surface].shape.net.is_some();
+        let faces = self.faces.iter().zip(by).filter(|x| free(x.0));
+        faces.fold([0.0, 0.0], |[lo, hi], (f, by)| {
+            let lift = f.sense * by.v;
+            [lift.min(lo), lift.max(hi)]
+        })
     }
 
     /// `offset`, where all pieces keep their neighbours.
     fn offset_whole(&self, by: &[Var], name: &dyn Fn(usize) -> String) -> Result<Solid> {
         let _fit = crate::fit::at_least(self.fit);
         let size = self.bounds.diagonal();
-        for e in &self.edges {
+        // Edges whose walls are tangent on only part of them, with that surface.
+        let mut bent: Vec<(usize, usize)> = vec![];
+        for (i, e) in self.edges.iter().enumerate() {
             let sides: Vec<&Var> = (self.faces.iter().zip(by))
                 .filter(|(f, _)| e.between.contains(&f.surface))
                 .map(|x| x.1)
@@ -299,15 +325,31 @@ impl Solid {
                 let at = self.sample(e, e.range.0)?.p;
                 return refuse("a face can only be opened at sharp edges", at);
             }
-            // That surface stays. The edge only stays on it if the faces are tangent all along.
+            if !helped || sides[0].v == 0.0 {
+                continue;
+            }
+            // That surface stays if the faces are tangent all along the edge.
             for k in [0.0, 0.17, 0.39, 0.61, 0.83, 1.0] {
                 let x = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
                 let [m, n] = e
                     .between
                     .map(|s| self.surfaces[s].shape.project(&x.p).normal);
-                if helped && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
-                    let what = "walls that are tangent on only part of their edge cannot be offset";
-                    return refuse(what, x.p);
+                if dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
+                    let helpers: Vec<_> = held
+                        .into_iter()
+                        .filter(|s| !e.between.contains(s))
+                        .collect();
+                    let alone = |s: usize| {
+                        self.edges.iter().filter(|e| e.on.contains(&s)).count() == 1
+                            && self.faces.iter().all(|f| f.surface != s)
+                    };
+                    if helpers.len() != 1 || !alone(helpers[0]) {
+                        let what =
+                            "walls that are tangent on only part of their edge cannot be offset";
+                        return refuse(what, x.p);
+                    }
+                    bent.push((i, helpers[0]));
+                    break;
                 }
             }
         }
@@ -323,7 +365,22 @@ impl Solid {
             let made = || Ok((name(i), lifted(old, &lift, size)?));
             new.put(i, lift.clone(), made)?;
         }
+        for (i, helper) in bent {
+            let beside = |f: &usize| {
+                let mut edges = self.faces[*f].loops.iter().flatten();
+                edges.any(|c| c.edge == i)
+            };
+            let faces: Vec<usize> = (0..self.faces.len()).filter(beside).collect();
+            let &[a, b] = &faces[..] else {
+                let at = self.sample(&self.edges[i], self.edges[i].range.0)?.p;
+                return refuse("a seam with a bend cannot be offset", at);
+            };
+            let made = self.mitre(&self.edges[i], [a, b], &by[a])?;
+            let name = format!("{}/edge", name(a));
+            new.helpers[helper] = new.add(name, made);
+        }
         let widest = by.iter().map(|b| b.v.abs()).fold(0.0, f64::max);
+        new.lifts = Some(by.iter().map(|b| b.v).collect());
         self.reseated(new, Reach::Within(widest))
     }
 
@@ -338,11 +395,14 @@ impl Solid {
             faces: moves,
             helpers,
             carried,
+            lifts,
+            turned,
             ..
         } = new;
         // Where to look for a point that some faces share.
-        let carry = |p: &P, faces: &[usize]| match &carried {
-            Some((to, marked)) if faces.iter().any(|f| marked[*f]) => to.point(p),
+        let carry = |p: &P, faces: &[usize]| match (&carried, &lifts) {
+            (Some((to, marked)), _) if faces.iter().any(|f| marked[*f]) => to.point(p),
+            (_, Some(lifts)) => self.lifted_point(p, faces, lifts),
             _ => *p,
         };
         // The faces beside each edge: first the one to its left.
@@ -397,7 +457,16 @@ impl Solid {
         }
         out.edges.clear();
         for ((e, faces), held) in self.edges.iter().zip(&beside).zip(&held) {
-            let new = self.moved_edge(&out, e, *held, *faces, &moves, &follow, &carry)?;
+            let new = self.moved_edge(
+                &out,
+                e,
+                *held,
+                *faces,
+                &moves,
+                &follow,
+                &carry,
+                lifts.is_none(),
+            )?;
             out.edges.push(new);
         }
         // How far each edge went.
@@ -427,6 +496,11 @@ impl Solid {
             bounds.include(&f.bounds.hi, 1.01 * widest);
             let mut new = Face {
                 surface: moves[i],
+                sense: if turned.contains(&i) {
+                    -f.sense
+                } else {
+                    f.sense
+                },
                 bounds: bounds.union(&out.edge_bounds(&f.loops)),
                 outline: Default::default(),
                 ..f.clone()
@@ -441,6 +515,25 @@ impl Solid {
         out.check_apart()?;
         self.check_kept(&out)?;
         Ok(out)
+    }
+
+    /// About where a point goes that some faces share when these are lifted.
+    fn lifted_point(&self, p: &P, faces: &[usize], lifts: &[f64]) -> P {
+        let mut to = *p;
+        let mut known: Vec<P> = vec![];
+        for &f in faces {
+            let n = self.outward(&self.faces[f], p);
+            // What this one adds to those before it.
+            let fresh = known.iter().fold(n, |x, k| along(&x, -dot(&x, k), k));
+            let sine = norm(&fresh);
+            if sine < 0.2 {
+                continue;
+            }
+            let way = unit(&fresh);
+            to = along(&to, (lifts[f] - dot(&sub(&to, p), &n)) / sine, &way);
+            known.push(way);
+        }
+        to
     }
 
     /// The two surfaces that define an edge: those of the faces beside it where
@@ -638,6 +731,7 @@ impl Solid {
         moves: &[usize],
         follow: Follow,
         carry: &dyn Fn(&P, &[usize]) -> P,
+        rigid: bool,
     ) -> Result<Edge> {
         let old = self.sample(e, 0.5 * (e.range.0 + e.range.1))?;
         let gone = || Error::Touching {
@@ -646,13 +740,15 @@ impl Solid {
         };
         // The edge is looked for around here.
         let carried = |old: &Sample| {
-            let (start, ahead) = (carry(&old.p, &faces), add(&old.p, &old.tangent));
+            let step = 1e-4 * self.bounds.diagonal();
+            let (start, ahead) = (carry(&old.p, &faces), along(&old.p, step, &old.tangent));
             Sample {
                 p: start,
                 tangent: unit(&sub(&carry(&ahead, &faces), &start)),
                 speed: old.speed,
             }
         };
+        let mut from = old.p;
         let mut middle = carried(&old);
         let [x, y] = held.map(|s| follow(s, &faces, old.p));
         let on = [x?, y?];
@@ -683,7 +779,8 @@ impl Solid {
                 if seed.is_some() {
                     break;
                 }
-                middle = carried(&self.sample(e, e.range.0 + part * (e.range.1 - e.range.0))?);
+                let old = self.sample(e, e.range.0 + part * (e.range.1 - e.range.0))?;
+                (from, middle) = (old.p, carried(&old));
                 seed = settle(a, b, middle.p, &middle.p, &middle.tangent);
             }
         }
@@ -692,9 +789,11 @@ impl Solid {
             edge: self.edges.iter().position(|x| std::ptr::eq(x, e)).unwrap(),
             forward: true,
         }]]);
-        let shift = dist(&seed, &middle.p);
+        let shift = dist(&seed, &middle.p) + if rigid { 0.0 } else { dist(&middle.p, &from) };
         let own = room;
-        let own_ends = own.corners().map(|p| carry(&p, &faces));
+        let own_ends = own
+            .corners()
+            .map(|p| if rigid { carry(&p, &faces) } else { p });
         for p in own_ends
             .iter()
             .chain(corners.iter().flatten())
@@ -789,13 +888,11 @@ impl Solid {
             let name = &self.surfaces[self.faces[f].surface].name;
             format!("{feature}/{name}")
         };
-        let hollow = match self.offset_whole(&by, &name) {
-            Ok(hollow) => hollow,
-            Err(e) => self
-                .offset_in_turn(&by, &name)
-                .or_else(|_| self.hollowed(feature, thickness, open, &out, &name))
-                .map_err(|_| e)?,
-        };
+        let hollow = self.tried(thickness.v, &self.lifts(&by), &|s, in_turn| match in_turn {
+            false => s.offset_whole(&by, &name),
+            true => (s.offset_in_turn(&by, &name))
+                .or_else(|_| s.hollowed(feature, thickness, open, &out, &name)),
+        })?;
         boolean(self, &hollow, Op::Difference)
     }
 

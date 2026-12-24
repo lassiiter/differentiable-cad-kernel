@@ -364,3 +364,70 @@ fn a_curved_outline_follows_its_path() {
     };
     rates_hold(&[1.5, 0.6, 0.8], 1e-6, bent);
 }
+
+/// Past its ends, a curved bar goes on straight.
+#[test]
+fn curved_bars_grow_past_their_ends() {
+    let long = |by: f64| {
+        let rod = sweep(
+            "rod",
+            &Frame::ground(),
+            &[disc(&c(1.0))],
+            &smooth(c(3.0)),
+            &Along::default(),
+        );
+        rod.unwrap().measure().unwrap().volume.value / PI + by
+    };
+    // For each outline, its area once it is grown.
+    let round = |r: f64, d: f64| PI * (r + d).powi(2);
+    let flat = |r: f64, d: f64| 4.0 * (r + d).powi(2);
+    type Case<'a> = (
+        &'a dyn Fn(&Var) -> Vec<Side>,
+        &'a dyn Fn(f64, f64) -> f64,
+        f64,
+    );
+    let cases: [Case; 2] = [
+        (&disc, &round, 0.3),
+        (
+            &|r| bar(&(r.clone() * c(2.0)), &(r.clone() * c(2.0))),
+            &flat,
+            0.2,
+        ),
+    ];
+    for (outline, area, by) in cases {
+        let rod = |r: &Var| {
+            let path = smooth(c(3.0));
+            sweep(
+                "rod",
+                &Frame::ground(),
+                &[outline(r)],
+                &path,
+                &Along::default(),
+            )
+            .unwrap()
+        };
+        let m = |values: [f64; 2], moved: bool| {
+            let p = Var::parameters(&values);
+            let s = rod(&p[0]);
+            let s = if moved {
+                let level = |f: &usize| s.surfaces[s.faces[*f].surface].shape.kind == Kind::Plane;
+                let end = (0..s.faces.len()).rfind(level).unwrap();
+                s.offset_faces("longer", &[end], &p[1])
+            } else {
+                s.offset("wider", &vec![p[1].clone(); s.faces.len()])
+            };
+            s.unwrap().measure().unwrap()
+        };
+        let wide = m([1.0, by], false);
+        let exact = area(1.0, by) * long(2.0 * by);
+        assert!((wide.volume.value / exact - 1.0).abs() < 1e-7);
+        // Growing by a little adds the area of all faces, or of the ends too for a wider rod.
+        let rates: Vec<f64> = wide.volume.gradient.iter().map(|g| g.unwrap()).collect();
+        assert!((rates[1] / wide.area.value - 1.0).abs() < 1e-8);
+        let ends = 2.0 * area(1.0, by);
+        assert!((rates[0] / (wide.area.value - ends) - 1.0).abs() < 1e-7);
+        let pulled = m([1.0, 3.0], true);
+        assert!((pulled.volume.value / (area(1.0, 0.0) * long(3.0)) - 1.0).abs() < 1e-7);
+        assert!((pulled.volume.gradient[1].unwrap() / area(1.0, 0.0) - 1.0).abs() < 1e-8);
+    }
+}

@@ -46,17 +46,12 @@ def test_two_bore_rates_and_web(order, method, tmp_path):
     path = tmp_path/"narrow.step"
     for gap in (-1e-6, 0., 5e-9):
         values = [2., 1.5, .5, 12.+gap]
-        if order == "AFB":
-            # The finish is there already, and the second bore just touches it or takes
-            # a sliver off.
-            apart = p.capture([2., 1.5, .5, 12.00001]).plate_moments()[0]
-            assert p.capture(values).plate_moments()[0] == pytest.approx(apart, rel=1e-10)
-            continue
-        with pytest.raises(dc.CadBuildError):
-            p.capture(values)
-        with pytest.raises(dc.CadBuildError):
-            p.export_step(values, path)
-        assert not path.exists()
+        # The second bore just touches the finish or takes a sliver off, whichever is
+        # made first.
+        apart = p.capture([2., 1.5, .5, 12.00001]).plate_moments()[0]
+        assert p.capture(values).plate_moments()[0] == pytest.approx(apart, rel=1e-10)
+        last = part("AFB", method).capture(values).plate_moments()[0]
+        assert p.capture(values).plate_moments()[0] == pytest.approx(last, rel=1e-12)
     p.export_step([2., 1.5, .5, 12.00001], path)
     solid = cq.importers.importStep(str(path)).val()
     assert solid.isValid() and len(solid.Solids()) == 1

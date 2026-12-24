@@ -3727,6 +3727,9 @@ impl Solid {
             apart.push(with.into_iter().flatten().chain([edge]).collect());
             groups = apart;
         }
+        let names: Vec<Vec<String>> = (groups.iter())
+            .map(|g| g.iter().map(|e| self.edge_name(*e)).collect())
+            .collect();
         let same = |edges: &[usize]| stage(self, edges, &vec![shape; edges.len()], feature);
         let mut start = Stage {
             solid: self.clone(),
@@ -3746,12 +3749,34 @@ impl Solid {
             Ok(Some(made)) => made,
             _ => self.rolled(&start.solid, &hard, shape, feature)?,
         };
+        // Past the end of a wall a blend goes on where nothing is left to blend. Two that
+        // run into each other there would leave a ridge that neither of them has. They may
+        // just meet on the wall between them.
+        let near = 1e-7 * self.bounds.diagonal();
+        let mut walls: Vec<usize> = (edges.iter())
+            .flat_map(|e| self.edges[*e].between)
+            .collect();
+        walls.sort_unstable();
+        walls.dedup();
+        for e in &made.edges {
+            let of = e.between.map(|w| &made.surfaces[w].name);
+            let own = |g: &Vec<String>, w: &String| g.iter().any(|n| w.contains(n));
+            if !of.iter().all(|w| w.starts_with(feature))
+                || names.iter().any(|g| of.iter().all(|w| own(g, w)))
+            {
+                continue;
+            }
+            let p = made.sample(e, 0.5 * (e.range.0 + e.range.1))?.p;
+            let on = |w: &usize| self.surfaces[*w].shape.project(&p).distance.abs() < 0.01 * near;
+            if !walls.iter().any(on) {
+                return refuse("two blends run into each other", p);
+            }
+        }
         // Where the edges went that are still there, and those at the ends of blends.
         let mut names: HashMap<String, Vec<usize>> = HashMap::new();
         for i in 0..made.edges.len() {
             names.entry(made.edge_name(i)).or_default().push(i);
         }
-        let near = 1e-7 * self.bounds.diagonal();
         let mut kept = vec![None; self.edges.len()];
         for (i, e) in self.edges.iter().enumerate() {
             let mut found = Vec::new();

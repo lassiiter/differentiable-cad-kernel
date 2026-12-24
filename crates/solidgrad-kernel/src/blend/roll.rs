@@ -1898,7 +1898,13 @@ impl Solid {
             }
             // Those that end on one ball touch each other only there.
             for v in self.edges[edge].ends.into_iter().flatten() {
-                if let Some(c) = roller.corner(v)? {
+                let corner = roller.corner(v)?;
+                let here = roller.at_vertex(v);
+                if corner.is_none() && here.iter().filter(|e| edges.contains(e)).count() > 2 {
+                    // Such a corner has a face of its own, which no cell here makes.
+                    return refuse(NOT_YET, self.vertices[v].p);
+                }
+                if let Some(c) = corner {
                     let own = blend_name(feature, 0, &roller.corner_name(&c));
                     let ends = [0, all.len() - 1].map(|k| blend_name(feature, k, &name));
                     let near = kin.entry(own.clone()).or_default();

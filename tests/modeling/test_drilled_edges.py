@@ -24,14 +24,17 @@ def plate(method, *, rounded=False, pick=False):
     return m.compile(result.rotate(32., -12., 13.).translate(-3., 4., 7.))
 
 
-def right_or_refused(p, values, method, size, holes):
+def right_or_refused(p, values, method, size, holes, corners=0.):
     """Holes that reach the blend: refused, or the volume of a box drilled after its blend."""
     try:
         got = p.plate_moments(torch.tensor(values, dtype=torch.float64), circle_segments=48)
     except dc.CadBuildError:
         return False
     m = dc.Model()
-    part = getattr(m.cube(20., 15., 10.), method)(size, near=(10., 0., 10.))
+    stock = m.cube(20., 15., 10.)
+    if corners:
+        stock = stock.fillet_edges(corners, direction=(0., 0., 1.))
+    part = getattr(stock, method)(size, near=(10., 0., 10.))
     for x, y, radius in holes:
         part = part - m.cylinder(radius, 12.).translate(x, y, -1.)
     q = m.compile(part)
@@ -73,8 +76,7 @@ def test_exterior_guards(method, tmp_path):
     rounded = plate(method, rounded=True)
     with pytest.raises(dc.CadBuildError, match=REFUSED):
         rounded.capture([*dims[:-1], 1.5])
-    with pytest.raises(dc.CadBuildError, match=REFUSED):
-        rounded.capture([20., 10., 2.5, 2., .5])
+    assert right_or_refused(rounded, [20., 10., 2.5, 2., .5], method, .5, [(8., 2.5, 2.)], 1.5)
     with pytest.raises(dc.CadBuildError, match=REFUSED):
         rounded.capture([20., 1., 7., 2., 1.])
 

@@ -35,11 +35,23 @@ def test_both_moments_and_web(a, b, tmp_path):
         return -math.pi*(4.*r*c*u+3.*c*c*w)
 
     assert grad.tolist() == pytest.approx([0., slope(a, 2., .5), slope(b, 1.5, .35)], abs=1e-9)
-    # The two stems are separated even at a negative rim gap.
+    # The two stems are separated even at a negative rim gap. The part is what a plate for
+    # each of them has in common.
+    m = dc.Model()
+    x = m.param("x", 15.)
+    single = [m.cube(20., 15., 10.) - m.cylinder(r, 12.).translate(at, 7., -1.)
+              for r, at in ((2., 8.), (1.5, x))]
+    single = [getattr(single[0], a)(.5, near=(10., 7., 10.)),
+              getattr(single[1], b)(.35, near=(x+1.5, 7., 10.))]
+    shared = m.compile(single[0] & single[1])
     for gap in (-.1, 0., 5e-9):
         if gap < 0. and a == b == "fillet_edges":
             continue  # the second ball rolls onto the first fillet, see below
         dims = [12.35+gap, .5, .35]
+        if a == "chamfer_edges" or (b == "chamfer_edges" and gap >= 0.):
+            got = p.capture(dims).plate_moments()[0]
+            assert got == pytest.approx(shared.capture(dims[:1]).plate_moments()[0], rel=1e-12)
+            continue
         with pytest.raises(dc.CadBuildError):
             p.capture(dims)
         with pytest.raises(dc.CadBuildError):

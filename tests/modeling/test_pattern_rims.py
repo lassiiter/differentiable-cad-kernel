@@ -71,6 +71,13 @@ def test_nearest_competitors():
     p = model(pick=(5.+1.5+(10.-1.5-1.25)/2., 5., 10.))
     with pytest.raises(dc.CadBuildError, match="equally near"):
         p.capture(p.initial_theta())
+    # A rim that runs into the next hole, as if that had been drilled last.
     p = model(pick=(6.5, 5., 10.), second_x=8.1)
-    with pytest.raises(dc.CadBuildError, match="walls of a solid cross|tangent|coincident|almost meet|grazes|touch"):
-        p.capture(p.initial_theta())
+    m = dc.Model()
+    part = m.cube(20., 15., 10.) - m.cylinder(1.5, 12.).translate(5., 5., -1.)
+    part = part.chamfer_edges(.35, near=(6.5, 5., 10.))
+    for x, y, r in ((8.1, 5., 1.25), (10., 10., 1.)):
+        part = part - m.cylinder(r, 12.).translate(x, y, -1.)
+    last = m.compile(part)
+    volumes = [q.plate_moments(q.initial_theta())[0].item() for q in (p, last)]
+    assert volumes[0] == pytest.approx(volumes[1], rel=1e-12)

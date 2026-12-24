@@ -84,7 +84,7 @@ def test_tight_corner(first):
     p = plate(True, False, first, 10., tight=True)
     h = p.capture([0., 0., .5], circle_segments=48)
     # The chamfers of the rim and of the corner meet at .501. After that they
-    # cross. Both work if the chamfer around the plate is made last.
+    # cross. Which is made first does not matter.
     if first:
         def volume(lip):
             t = torch.tensor([0., 0., lip], dtype=torch.float64, requires_grad=True)
@@ -96,9 +96,10 @@ def test_tight_corner(first):
         (a, _), (_, rate), (b, _) = map(volume, (.5009, .501, .5011))
         assert rate == pytest.approx((b-a)/2e-4, abs=1e-5)
     else:
+        other = plate(True, False, True, 10., tight=True)
         for lip in (.501, .511):
-            with pytest.raises(dc.CadBuildError):
-                p.capture([0., 0., lip], circle_segments=48)
+            got, want = (q.capture([0., 0., lip]).plate_moments()[0] for q in (p, other))
+            assert got == pytest.approx(want, rel=1e-12)
     for lip in (.500001, .5009):
         edit = [0., 0., lip]
         fresh = p.capture(edit, circle_segments=48)

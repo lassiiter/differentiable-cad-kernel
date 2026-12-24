@@ -560,3 +560,31 @@ fn blends_meet_across_an_edge_that_stays_sharp() {
     let edges = [[14.0, 16.0, 5.0], [19.0, 12.0, 5.0]];
     in_either_order("notch", &notched, &edges, [12.4, 16.0], [1.0, 2.0]);
 }
+
+/// Chamfers on all edges of a box have a flat facet at each corner. Once the walls are used
+/// up, nothing makes these facets.
+#[test]
+fn blends_that_use_up_a_wall_are_whole_or_refused() {
+    let solid = block("box", [c(20.0), c(8.0), c(6.0)]).unwrap();
+    let all: Vec<usize> = (0..solid.edges.len()).collect();
+    let flat = |size: f64| solid.blended("chamfer", &all, &Shape::Flat(c(size)));
+    let want = |size: f64| 960.0 - 68.0 * size.powi(2) + 16.0 * size.powi(3) / 3.0;
+    close(volume(&flat(2.9).unwrap()), want(2.9), 1e-12, "before");
+    for size in [3.0, 3.001] {
+        assert!(flat(size).is_err(), "{size}");
+    }
+    // Blends along the box may just meet on the walls between them, and not overlap.
+    let along = |e: &usize| {
+        let e = &solid.edges[*e];
+        solid.sample(e, e.range.0).unwrap().tangent[0].abs() > 0.9
+    };
+    let along: Vec<usize> = all.iter().copied().filter(along).collect();
+    assert_eq!(along.len(), 4);
+    let shapes: [(fn(Var) -> Shape, f64); 2] = [(Shape::Flat, 0.5), (Shape::Round, 1.0 - PI / 4.0)];
+    for (shape, share) in shapes {
+        let made = solid.blended("blend", &along, &shape(c(3.0))).unwrap();
+        let want = 960.0 - 4.0 * 20.0 * 9.0 * share;
+        close(volume(&made), want, 1e-12, "just meeting");
+        assert!(solid.blended("blend", &along, &shape(c(3.001))).is_err());
+    }
+}

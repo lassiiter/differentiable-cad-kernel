@@ -45,13 +45,26 @@ def test_third_rim_respects_first_finish(method, tmp_path):
     grad, = torch.autograd.grad(volume, t)
     u, w = (.5, 1./3.) if method == "chamfer_edges" else (1.-math.pi/4., 5./3.-math.pi/2.)
     assert grad.tolist() == pytest.approx([0., -math.pi*(3.*u+.75*w)], abs=1e-9)
+    # What a plate for each of the holes has in common.
+    m = dc.Model()
+    x = m.param("last", 10.)
+    single = [m.cube(20., 15., 10.) - m.cylinder(1.5, 12.).translate(a, b, -1.)
+              for a, b in ((5., 5.), (15., 10.), (x, 5.))]
+    single[0] = getattr(single[0], method)(.5, near=(6.5, 5., 10.))
+    single[1] = single[1].fillet_edges(.3, near=(16.5, 10., 0.))
+    single[2] = single[2].chamfer_edges(.25, near=(x+1.5, 5., 10.))
+    shared = m.compile(single[0] & single[1] & single[2])
     for gap in (-.1, 0., 5e-9):
         dims = [8.75+gap, .5]
-        with pytest.raises(dc.CadBuildError, match="walls of a solid cross|tangent|coincident|almost meet|grazes|touch"):
-            p.capture(dims)
-        with pytest.raises(dc.CadBuildError):
-            p.export_step(dims, tmp_path/"invalid.step")
-        assert not (tmp_path/"invalid.step").exists()
+        if gap < 0. and method == "fillet_edges":
+            with pytest.raises(dc.CadBuildError):
+                p.capture(dims)
+            with pytest.raises(dc.CadBuildError):
+                p.export_step(dims, tmp_path/"invalid.step")
+            assert not (tmp_path/"invalid.step").exists()
+            continue
+        got, want = p.capture(dims).plate_moments()[0], shared.capture(dims[:1]).plate_moments()[0]
+        assert got == pytest.approx(want, rel=1e-12)
     assert p.capture([8.75001, .5]).num_vertices > 0
 
 

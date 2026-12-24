@@ -66,8 +66,6 @@ def test_finish_drilled_rim(tmp_path, rounded, method, near):
     ((8., 2.5, 10.), .25, False),   # tied with outside
     ((10., 7., 5.), .25, False),    # tied between caps
     ((10., 7., 10.), 10., False),   # reaches other cap
-    ((10., 7., 10.), 5., False),    # reaches stock perimeter
-    ((10., 7., 10.), .5, True),     # reaches second opening
 ])
 def test_unsupported_bore_rim_or_tie_refuses_capture_and_step(
         tmp_path, rounded, method, near, size, second):
@@ -78,6 +76,32 @@ def test_unsupported_bore_rim_or_tie_refuses_capture_and_step(
     with pytest.raises(dc.CadBuildError):
         part.export_step([2., size], path)
     assert not path.exists()
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+@pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])
+def test_rim_can_reach_other_edges(rounded, method):
+    def volume(part):
+        return part.plate_moments(part.initial_theta())[0].item()
+
+    # The finish just reaches a side of the stock.
+    r, c = 2., 5.
+    alpha, beta = (1., 1./3.) if method == "chamfer_edges" else (2.-math.pi/2., 5./3.-math.pi/2.)
+    base = 3000. - math.pi*r*r*10. - (4.-math.pi)*1.5**2*10.*rounded
+    m = dc.Model()
+    stock = m.cube(20., 15., 10.)
+    if rounded:
+        stock = stock.fillet_edges(1.5, direction=(0., 0., 1.))
+    first = stock - m.cylinder(r, 12.).translate(8., 7., -1.)
+    second = m.cylinder(r, 12.).translate(12.5, 7., -1.)
+    near = (6., 7., 10.)
+    reach = m.compile(getattr(first, method)(c, near=near))
+    assert volume(reach) == pytest.approx(
+        base - math.pi*(alpha*r*c*c + beta*c**3), rel=1e-10)
+    # It runs into the second opening, as if that had been drilled last.
+    last = m.compile(getattr(first, method)(.5, near=near) - second)
+    both = m.compile(getattr(first - second, method)(.5, near=near))
+    assert volume(both) == pytest.approx(volume(last), rel=1e-12)
 
 
 @pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])

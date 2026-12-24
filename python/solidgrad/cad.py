@@ -349,8 +349,8 @@ class SolidRef:
     def scale(self, x: ScalarLike, y: ScalarLike, z: ScalarLike) -> "SolidRef":
         """Scale the solid by strictly positive `(x, y, z)`.
 
-        Non-uniform scale supports planes, bilinear loft panels and complete
-        spline panels from sweep_helix. Circular quadrics require uniform scale.
+        Stretched unevenly, round faces become freeform faces of the exact shape. A cone with
+        faces on both sides of its tip can only be scaled evenly.
         """
         return self._model._add_node(
             {
@@ -944,7 +944,8 @@ class Sketch2D:
         `twist_deg` turns it about the path, evenly from start to end. `scale` changes its
         size: a number is the size at the end, a list has sizes at even shares of the
         length, and a list of `(share, size)` pairs places them. A smooth curve goes
-        through three or more sizes.
+        through three or more sizes. Around a closed path the last size has to be the
+        first one, and the twist has to bring the outline back onto itself.
 
         Raises `CadBuildError` when built if the path bends more sharply than the outline
         is wide, or if the sweep runs into itself.
@@ -1491,8 +1492,9 @@ class Model:
     ) -> SolidRef:
         """Join sections, each a sketch or `{"points": [...], "origin": ..., "x_dir": ..., "y_dir": ...}`.
 
-        Each side of a section runs to the side with the same number in the next one, so
-        all need equally many. A circle or one closed smooth curve goes with any number.
+        Each side of a section runs to the side with the same number in the next one. Two
+        sections with other numbers of corners divide each other's sides at the points that
+        face their corners, seen from the middle, and so does a circle or smooth curve.
         The walls are straight from section to section, or with `smooth` one curved wall
         through all of them. A `closed` loft returns to its first section.
         """

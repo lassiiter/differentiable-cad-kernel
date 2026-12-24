@@ -369,7 +369,8 @@ pub(crate) struct Sizes<T> {
 }
 
 impl<T: Real> Sizes<T> {
-    fn new(sizes: &[[T; 2]]) -> Self {
+    /// A `closed` path ends with the size that it starts with, and runs on smoothly.
+    fn new(sizes: &[[T; 2]], closed: bool) -> Self {
         let zero = || T::cst(0.0);
         let points: Vec<V3<T>> = sizes
             .iter()
@@ -379,15 +380,20 @@ impl<T: Real> Sizes<T> {
             .windows(2)
             .map(|w| w[1][0].clone() - w[0][0].clone())
             .collect();
-        let slopes = slopes(&points, &steps, [None, None], false);
+        let slopes = slopes(&points, &steps, [None, None], closed);
         Sizes {
             at: sizes.iter().map(|s| s[0].clone()).collect(),
             curve: beziers(&points, &steps, &slopes),
         }
     }
 
+    /// A closed path goes on after its whole length.
     pub fn get(&self, share: &T) -> T {
         let n = self.curve.len();
+        let mut share = share.clone();
+        if share.val() > 1.0 + 1e-9 {
+            share = share - T::cst(1.0);
+        }
         let i = (1..n)
             .find(|&i| share.val() < self.at[i].val())
             .unwrap_or(n)
@@ -412,9 +418,15 @@ pub(crate) struct Track<T> {
     pub layers: Vec<Vec<Span<T>>>,
     /// Whether there is a corner at the start of each layer.
     pub corners: Vec<bool>,
+    /// The layers that start at a corner beside an arc or a curve. There the outline is
+    /// not slanted, and the two sides have to be joined.
+    pub cuts: Vec<usize>,
     pub total: T,
     /// Turn about the path from start to end.
     pub twist: Option<T>,
+    /// The angle from the axes at the start of a closed path to those that come back
+    /// without that turn.
+    pub off: T,
     pub sizes: Option<Sizes<T>>,
 }
 
@@ -491,6 +503,28 @@ impl<T: Real> Track<T> {
 }
 
 impl Track<Var> {
+    /// The layers from one to before another. Those past the end of a closed path go on
+    /// from there.
+    pub fn part(&self, from: usize, to: usize) -> Track<Var> {
+        let n = self.layers.len();
+        let mut layers = self.layers[from.min(n)..to.min(n)].to_vec();
+        for l in from.max(n)..to {
+            let mut spans = self.layers[l - n].clone();
+            for span in &mut spans {
+                let [x, y] = turned(&span.x, &span.y, &self.off);
+                (span.x, span.y) = (x, y);
+                span.before = span.before.clone() + self.total.clone();
+            }
+            layers.push(spans);
+        }
+        Track {
+            layers,
+            corners: (from..to).map(|l| self.corners[l % n]).collect(),
+            cuts: vec![],
+            ..self.clone()
+        }
+    }
+
     /// The same track without derivatives.
     pub fn value(&self) -> Track<f64> {
         let f = |v: &Var| v.v;
@@ -508,7 +542,9 @@ impl Track<Var> {
                 .map(|l| l.iter().map(span).collect())
                 .collect(),
             corners: self.corners.clone(),
+            cuts: self.cuts.clone(),
             total: self.total.v,
+            off: self.off.v,
             twist: self.twist.as_ref().map(f),
             sizes: self.sizes.as_ref().map(|s| Sizes {
                 at: s.at.iter().map(f).collect(),
@@ -888,20 +924,14 @@ impl SweepPath {
         let mut frame = start.clone();
         let mut heading = begin.clone();
         let mut before = zero();
-        let mut meet = |t: &V3<Var>, u: &V3<Var>, straight: bool| -> Result<bool> {
+        let mut meet = |t: &V3<Var>, u: &V3<Var>| -> Result<bool> {
             let turn = cross(t, u);
             let off = norm(&plain(&turn));
             if dot(t, u).v < -0.99 {
                 return Err(BROKEN);
             }
             if off > 1e-9 {
-                if straight {
-                    return Ok(true);
-                }
-                return Err(Error::InvalidInput(
-                    "a path has a corner beside an arc or a curve. Only two straight lines \
-                     can meet at a corner",
-                ));
+                return Ok(true);
             }
             for v in &turn {
                 let moves = v.d.iter().enumerate().filter(|(_, d)| d.abs() > 1e-9);
@@ -913,8 +943,7 @@ impl SweepPath {
         for (i, ways) in layers.iter().enumerate() {
             let t = direction(&ways[0].at(0.0)[1])?;
             if i > 0 {
-                let straight = is_line(&layers[i - 1]) && is_line(ways);
-                corners[i] = meet(&heading, &t, straight)?;
+                corners[i] = meet(&heading, &t)?;
             }
             let mut spans = Vec::new();
             for way in ways {
@@ -942,29 +971,34 @@ impl SweepPath {
             out.push(spans);
         }
         let mut spin = (!vanishes(twist, 0.0)).then(|| twist.clone());
+        let mut around = zero();
         if self.closed {
-            if spin.is_some() || !sizes.is_empty() {
-                return Err(Error::InvalidInput(
-                    "an outline cannot change along a closed path",
-                ));
+            if let [first, .., last] = sizes {
+                if !vanishes(
+                    &(first[1].clone() - last[1].clone()),
+                    1e-12 * first[1].v.abs(),
+                ) {
+                    return Err(Error::InvalidInput(
+                        "along a closed path the last size has to be the first one",
+                    ));
+                }
             }
-            let straight = is_line(&layers[layers.len() - 1]) && is_line(&layers[0]);
-            corners[0] = meet(&heading, &begin, straight)?;
+            corners[0] = meet(&heading, &begin)?;
             // Spread what the frame is off after one round.
             let x = swung(&frame[0], &heading, &begin);
             let off = dot(&x, &start[1]).atan2(dot(&x, &start[0]));
-            spin = (!vanishes(&off, 1e-11)).then(|| -off);
+            let whole = twist.clone() - off.clone();
+            around = off;
+            spin = (!vanishes(&whole, 1e-11)).then_some(whole);
         }
-        // Slant the outline in each corner, so that both sides meet there.
         let n = out.len();
+        let mut cuts = Vec::new();
         for i in (0..n).filter(|&i| corners[i]) {
             let j = (i + n - 1) % n;
-            let (a, b) = (out[j][0].heading(1.0), out[i][0].heading(0.0));
-            let across = direction(&add(&a, &b))?;
-            for (l, end, t) in [(j, 1, &a), (i, 0, &b)] {
-                let span = &mut out[l][0];
-                let lean = |v: &V3<Var>| -(dot(v, &across) / dot(t, &across));
-                span.lean[end] = [lean(&span.x), lean(&span.y)];
+            if is_line(&layers[j]) && is_line(&layers[i]) {
+                slant(&mut out, j, i)?;
+            } else {
+                cuts.push(i);
             }
         }
         for s in sizes {
@@ -992,9 +1026,11 @@ impl SweepPath {
         let track = Track {
             layers: out,
             corners,
+            cuts,
             total: before,
+            off: around,
             twist: spin,
-            sizes: (!sizes.iter().all(same)).then(|| Sizes::new(sizes)),
+            sizes: (!sizes.iter().all(same)).then(|| Sizes::new(sizes, self.closed)),
         };
         Ok((track, parting))
     }
@@ -1013,6 +1049,21 @@ impl SweepPath {
         let one = ways.iter().all(|w| one_circle(&ways[0][0], &w[0]));
         Ok(one.then(|| ways[0][0].clone()))
     }
+}
+
+/// Slant the outline at the corner between two lines, so that both sides meet there.
+fn slant(layers: &mut [Vec<Span<Var>>], before: usize, after: usize) -> Result<()> {
+    let (a, b) = (
+        layers[before][0].heading(1.0),
+        layers[after][0].heading(0.0),
+    );
+    let across = direction(&add(&a, &b))?;
+    for (l, end, t) in [(before, 1, &a), (after, 0, &b)] {
+        let span = &mut layers[l][0];
+        let lean = |v: &V3<Var>| -(dot(v, &across) / dot(t, &across));
+        span.lean[end] = [lean(&span.x), lean(&span.y)];
+    }
+    Ok(())
 }
 
 /// Divide a cubic until its frame and its length can be integrated exactly.

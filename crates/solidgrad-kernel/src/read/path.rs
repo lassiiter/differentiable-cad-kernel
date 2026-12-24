@@ -15,6 +15,8 @@ pub struct Space<'a> {
     pub angle: f64,
     /// What is taken off every point, to stay close to the origin.
     pub center: P,
+    /// Corners of facets are one if they are this close to each other.
+    pub near: f64,
 }
 
 /// An origin with unit axes.
@@ -239,9 +241,18 @@ impl Space<'_> {
     }
 
     /// The stretch of an edge's curve between its corners. `same` says whether it runs
-    /// the way of the curve.
-    pub fn stretch(&self, id: u64, [p, q]: [P; 2], ring: bool, same: bool) -> ReadResult<Path> {
+    /// the way of the curve. `None` if it is a line from a corner to itself.
+    pub fn stretch(
+        &self,
+        id: u64,
+        [p, q]: [P; 2],
+        ring: bool,
+        same: bool,
+    ) -> ReadResult<Option<Path>> {
         let (shape, way) = self.curve(id)?;
+        if ring && matches!(shape, Shape::Line { .. }) {
+            return Ok(None);
+        }
         let same = same == way;
         let from = shape.find(&p);
         let mut to = if ring { from } else { shape.find(&q) };
@@ -259,7 +270,7 @@ impl Space<'_> {
         if from == to {
             return fail(Some(id), "an edge has no length");
         }
-        Ok(Path { shape, from, to })
+        Ok(Some(Path { shape, from, to }))
     }
 }
 
@@ -514,6 +525,18 @@ impl Shape {
 }
 
 impl Path {
+    /// The straight way from one point to another.
+    pub fn line([a, b]: [P; 2]) -> Self {
+        Path {
+            shape: Shape::Line {
+                at: a,
+                way: sub(&b, &a),
+            },
+            from: 0.0,
+            to: 1.0,
+        }
+    }
+
     /// The point and the direction at a share of the way.
     pub fn at(&self, share: f64) -> (P, P) {
         let (p, d) = self.shape.at(self.from + share * (self.to - self.from));

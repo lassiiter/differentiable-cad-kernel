@@ -184,19 +184,17 @@ pub(crate) fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<
     }))
 }
 
-/// Whether a ball is beside the tip of `a`, where that stands on `b` and all else
+/// Whether a ball is beside a tip of `a`, where that stands on `b` and all else
 /// of `a` near it lies to one side of `b`.
 fn on_tip(a: &Surface, b: &Surface, c: &P, r: f64, size: f64) -> bool {
-    a.points().iter().any(|(tip, wide)| {
+    a.points().iter().any(|tip| {
         let far = dist(c, tip) + r;
         if far > 1e-3 * size {
             return false;
         }
         let foot = b.project(tip);
-        // How far the axis stays from lying along `b`, less how wide the tip opens.
-        let room = dot(&foot.normal, &a.z).abs() - wide;
         foot.distance.abs() <= fit::now() * size
-            && room > 1e-3 + b.normal_change(tip, far) + a.pole().map_or(0.0, |_| far / a.b)
+            && a.clearance(tip, &foot.normal, far) > 1e-3 + b.normal_change(tip, far)
     })
 }
 

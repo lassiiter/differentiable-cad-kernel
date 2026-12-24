@@ -14,8 +14,8 @@ use crate::path::{vanishes, Span, Station, SweepPath, Track, Way};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::revolve::{around, revolve};
 use crate::scalar::{Real, Var};
-use crate::sketch::{check_rings, direction, Frame, Point2, Ring, Shape, Side};
-use crate::solid::{Coedge, Edge, Kink, Solid, Vertex};
+use crate::sketch::{check_rings, direction, extrude, Frame, Point2, Ring, Shape, Side};
+use crate::solid::{Coedge, Edge, Kink, Place, Solid, Tolerance, Vertex};
 use crate::spline::Grid;
 use crate::strand::Strand;
 use crate::surface::{Kind, Placement, Surface, IDENTITY};
@@ -29,6 +29,9 @@ use std::sync::Arc;
 const DEGREE: usize = 7;
 /// Neighbouring sides that meet at a smaller sine than this are tangent.
 const SMOOTH: f64 = 1e-3;
+/// Slopes of the planes on which the inner side of a corner may end, or if less than 0,
+/// shares of half the turn of the path.
+const LEANS: [f64; 5] = [0.0, 0.3, 1.0, -0.3, -0.6];
 /// The least speed of a point of the outline, as a share of that of the path.
 const SLOW: f64 = 1e-3;
 
@@ -155,6 +158,72 @@ struct Sweep {
     extent: f64,
     /// Places on the path by layer and share, since all walls ask for the same.
     known: RefCell<HashMap<(usize, u64), Station<Var>>>,
+}
+
+/// A corner of the path beside an arc or a curve.
+struct Corner {
+    layer: usize,
+    /// How far the outline reaches to the outer side, to the inner one, and in all.
+    reach: [f64; 3],
+    /// Points of the outline on the inner side, with how far out they are.
+    inner: Vec<([f64; 2], f64)>,
+    /// The outline where the path arrives and where it leaves.
+    stations: [Station<f64>; 2],
+    /// Cosine and sine of half the turn.
+    half: [Var; 2],
+    /// Straight on from the stretch before and back from that after, and the outer side
+    /// square to each.
+    on: [V3<Var>; 2],
+    away: [V3<Var>; 2],
+    at: V3<Var>,
+}
+
+impl Corner {
+    /// The planes on which to end the inner side, in the order in which to try them. The
+    /// last one is that halfway between both sides, where the outer side ends too.
+    fn lean(&self, way: usize) -> Var {
+        let half = self.half[1].v.atan2(self.half[0].v);
+        match LEANS.get(way) {
+            Some(up) if *up >= 0.0 => Var::from(*up),
+            Some(back) => Var::from((back * half).tan()),
+            None => -(self.half[1].clone() / self.half[0].clone()),
+        }
+    }
+
+    /// How far a stretch has to go straight on past the corner, if its inner side ends
+    /// on a plane that rises by `lean`.
+    fn long(&self, lean: &Var) -> f64 {
+        let [outer, inner, _] = self.reach;
+        1.5 * (outer * self.half[1].v / self.half[0].v).max(inner * lean.v)
+    }
+
+    /// What a stretch that goes straight on has too much: all beyond the plane halfway
+    /// between both on the outer side, and beyond that of its own end on the inner one,
+    /// or one that rises by `lean`. The stretch arrives for `end` 1 and leaves for 0.
+    fn beyond(&self, feature: &str, end: usize, lean: &Var) -> Result<Solid> {
+        let (x, y) = (self.away[1 - end].clone(), self.on[1 - end].clone());
+        let axis = cross(&x, &y);
+        let [outer, inner, all] = self.reach.map(|r| 1.3 * r);
+        let (outer, inner) = (outer.max(0.1 * all), inner.max(0.1 * all));
+        let slope = self.half[1].clone() / self.half[0].clone();
+        let top = 1.1 * self.long(lean).max(outer * slope.v + 0.1 * all);
+        let at = |x: f64, y: f64| [x, y].map(Var::from);
+        let points = [
+            at(0.0, 0.0),
+            [outer.into(), slope * outer.into()],
+            at(outer, top),
+            at(-inner, top),
+            [(-inner).into(), lean.clone() * inner.into()],
+        ];
+        let frame = Frame {
+            origin: sub(&self.at, &scale(&axis, &all.into())),
+            x,
+            y,
+        };
+        let sides = points.map(Side::line).to_vec();
+        let name = format!("{feature}/corner{}", self.layer);
+        extrude(&name, &frame, &[sides], &scale(&axis, &(2.0 * all).into()))
+    }
 }
 
 /// A wall, and `1` if its normal points out of the solid.
@@ -346,6 +415,10 @@ impl Sweep {
             span.before.clone() + span.length.clone(),
         ]
         .map(|s| r.clone() * sizes.get(&(s / total.clone())));
+        if vanishes(&span.length, 0.0) {
+            // Straight on from a corner.
+            return Ok(Some(round(Kind::Cylinder, from.clone(), a, 0.0.into())));
+        }
         let angle = (b.clone() - a.clone()).atan2(span.length.clone());
         // Start from the wider end, away from the tip.
         Ok(Some(if b.v > a.v {
@@ -405,9 +478,9 @@ impl Sweep {
             // second, since integrals over a face cross it along that one.
             let ring = rib.ring;
             let mut grid = if ring {
-                Grid::between([across, DEGREE], [&around, &ahead], true)
+                Grid::between([across, DEGREE], [&around, &ahead], [true, false])
             } else {
-                Grid::between([DEGREE, across], [&ahead, &around], false)
+                Grid::between([DEGREE, across], [&ahead, &around], [false; 2])
             };
             let (iu, iv) = if ring { (0, 1) } else { (1, 0) };
             // A polynomial means nothing far outside the strip that it was fitted in.
@@ -597,8 +670,28 @@ impl Sweep {
         Ok(())
     }
 
-    fn build(&self, feature: &str, closed: bool, parting: &[usize]) -> Result<Solid> {
+    /// Around a closed path, `back` says which sides those at the end run into.
+    /// A single layer may go without a name.
+    fn build(
+        &self,
+        feature: &str,
+        names: &[String],
+        back: &[Vec<(usize, usize)>],
+        parting: &[usize],
+    ) -> Result<Solid> {
+        let closed = !back.is_empty();
         let layers = self.track.layers.len();
+        // The side or corner beyond the end of a layer, and the side before its start.
+        let ahead = |l: usize, r: usize, i: usize| match closed && l + 1 == layers {
+            true => back[r][i],
+            false => (r, i),
+        };
+        let behind = |l: usize, r: usize, i: usize| match closed && l == 0 {
+            true => (back.iter().enumerate())
+                .find_map(|(q, row)| Some((q, row.iter().position(|to| *to == (r, i))?)))
+                .expect("every side has one that runs into it"),
+            false => (r, i),
+        };
         let mut out = Solid {
             surfaces: vec![],
             vertices: vec![],
@@ -620,14 +713,14 @@ impl Sweep {
         let ribs: Vec<Vec<Rib>> = (self.rings.iter())
             .map(|r| (0..r.sides.len()).map(|i| Rib::new(r, i)).collect())
             .collect();
+        let part = |l: usize| match &names[l][..] {
+            "" => String::new(),
+            name => format!("{name}-"),
+        };
         // The walls. Those that go on in one plane are one.
         let mut walls: Vec<Vec<Vec<(usize, f64)>>> = Vec::new();
         for l in 0..layers {
-            let part = if layers == 1 {
-                String::new()
-            } else {
-                format!("layer{l}-")
-            };
+            let part = part(l);
             let mut here = Vec::new();
             for (r, ribs) in ribs.iter().enumerate() {
                 let hole = if r == 0 {
@@ -640,14 +733,15 @@ impl Sweep {
                     let (wall, sense) = self.wall(l, rib)?;
                     let mut known = Vec::new();
                     if l > 0 {
-                        known.push(l - 1);
+                        known.push((l - 1, r, i));
                     }
                     if closed && l + 1 == layers {
-                        known.push(0);
+                        let (r, i) = ahead(l, r, i);
+                        known.push((0, r, i));
                     }
                     let same = known
                         .into_iter()
-                        .map(|k| walls[k][r][i])
+                        .map(|(k, r, i)| walls[k][r][i])
                         .find(|(s, _): &(usize, f64)| self.level(&out.surfaces[*s].source, &wall));
                     row.push(same.unwrap_or_else(|| {
                         let role = format!("{part}{hole}side{i}");
@@ -667,7 +761,11 @@ impl Sweep {
                 0 if !closed => 0,
                 _ if j == layers => 1,
                 _ => {
-                    let cut = record(feature, &format!("joint{j}"), self.section(j, 0.0)?);
+                    let name = match names[j].strip_prefix("layer") {
+                        Some(number) => format!("joint{number}"),
+                        None => format!("{}-joint", names[j]),
+                    };
+                    let cut = record(feature, &name, self.section(j, 0.0)?);
                     out.surfaces.push(cut);
                     out.surfaces.len() - 1
                 }
@@ -717,14 +815,15 @@ impl Sweep {
                             [0, 1].map(|m| p[m].clone() + by[m].clone())
                         };
                         let across = Rib::straight(far(-1.0), far(1.0));
-                        let role = format!("layer{l}-ring{r}-corner{i}");
+                        let role = format!("{}ring{r}-corner{i}", part(l));
                         let fence = record(feature, &role, self.wall(l, &across)?.0);
                         on = [between[1], out.surfaces.len()];
                         out.surfaces.push(fence);
                     }
                     let [a, b] = on.map(|s| &out.surfaces[s].shape);
                     let curve = self.seam(a, b, l, p.clone().map(|v| v.v))?;
-                    let ends = [l, (l + 1) % joints].map(|j| corners[j][r][i]);
+                    let (q, k) = ahead(l, r, i);
+                    let ends = [corners[l][r][i], corners[(l + 1) % joints][q][k]];
                     for v in ends {
                         // The first three surfaces fix the point.
                         let known = &mut out.vertices[v].on;
@@ -759,7 +858,10 @@ impl Sweep {
                 let mut row = Vec::new();
                 for (i, rib) in ribs.iter().enumerate() {
                     let above = (closed || j < layers).then(|| walls[j][r][i].0);
-                    let below = (closed || j > 0).then(|| walls[(j + layers - 1) % layers][r][i].0);
+                    let below = (closed || j > 0).then(|| {
+                        let (r, i) = behind(j, r, i);
+                        walls[(j + layers - 1) % layers][r][i].0
+                    });
                     let between = [above.unwrap_or(plane), below.unwrap_or(plane)];
                     if between[0] == between[1] {
                         row.push(None);
@@ -816,7 +918,8 @@ impl Sweep {
                         (l..layers).filter(|k| walls[*k][r][i].0 == s).collect();
                     let mut whole = Vec::new();
                     for &k in &parts {
-                        let (low, high) = (rims[k][r][i], rims[(k + 1) % joints][r][i]);
+                        let (q, m) = ahead(k, r, i);
+                        let (low, high) = (rims[k][r][i], rims[(k + 1) % joints][q][m]);
                         let up = |i: usize| seams[k][r].get(i % n).copied();
                         let ring = [
                             low.map(|e| go(e, true)),
@@ -856,6 +959,255 @@ impl Sweep {
         }));
         out.check()?;
         Ok(out)
+    }
+
+    /// The solid along a path with corners beside arcs or curves.
+    ///
+    /// The path is taken apart at those corners, and what the outline sweeps over between
+    /// them is joined. On the outer side of a corner that alone would leave a gap. There
+    /// the outline goes straight on from both ends, up to the plane halfway between them,
+    /// as it does where two lines meet.
+    fn pieced(&self, feature: &str, closed: bool, parting: &[usize]) -> Result<Solid> {
+        let n = self.track.layers.len();
+        let cuts = &self.track.cuts;
+        let corners = (cuts.iter())
+            .map(|&cut| self.corner(cut))
+            .collect::<Result<Vec<Corner>>>()?;
+        // Where the pieces start, with the corner there if it is one.
+        let mut starts: Vec<(usize, Option<&Corner>)> =
+            cuts.iter().copied().zip(corners.iter().map(Some)).collect();
+        if !closed {
+            starts.insert(0, (0, None));
+        } else if starts.len() == 1 {
+            // The two ends of one piece cannot be joined to each other.
+            starts.push((starts[0].0 + n / 2, None));
+        }
+        // The end of each side on the inner side of a corner has to lie within the other
+        // side. Square to the path it mostly does. It can also lean either way. If the two
+        // sides do not run into each other cleanly, because the outline changes along the
+        // path or leaves the plane of the corner, both end halfway.
+        let mut leans = vec![0; n];
+        'again: loop {
+            let lean = |c: &Corner| c.lean(leans[c.layer]);
+            let mut out: Option<Solid> = None;
+            for (k, &(from, start)) in starts.iter().enumerate() {
+                let (to, end) = match starts.get(k + 1) {
+                    Some(next) => *next,
+                    None if closed => (starts[0].0 + n, starts[0].1),
+                    None => (n, None),
+                };
+                let made = self.piece(feature, [from, to], [start, end], &lean)?;
+                let Some(whole) = out else {
+                    out = Some(made);
+                    continue;
+                };
+                let last = (closed && k + 1 == starts.len()).then_some(end).flatten();
+                for (corner, before, after) in [(start, &whole, &made), (last, &made, &whole)] {
+                    let Some(corner) = corner else { continue };
+                    let met = leans[corner.layer] == LEANS.len()
+                        || self.meets(corner, &lean(corner), before, after)?;
+                    if !met {
+                        leans[corner.layer] += 1;
+                        continue 'again;
+                    }
+                }
+                out = Some(boolean(&whole, &made, Op::Union)?);
+            }
+            let mut out = out.expect("a path has a piece");
+            let ends = ["start", "end"].map(|end| format!("{feature}/{end}"));
+            out.kinks.extend(parting.iter().map(|&parameter| Kink {
+                parameter,
+                volume: true,
+                between: ends.clone(),
+            }));
+            return Ok(out);
+        }
+    }
+
+    fn corner(&self, layer: usize) -> Result<Corner> {
+        let n = self.track.layers.len();
+        let last = self.track.layers[(layer + n - 1) % n].last();
+        let last = last.expect("a layer has a stretch");
+        let end = last.spot(1.0);
+        let (a, b) = (end.t.clone(), self.track.layers[layer][0].heading(0.0));
+        let cos = dot(&a, &b);
+        let away = direction(&sub(&scale(&a, &cos), &b))?;
+        let half = ((cos.clone() + Var::from(1.0)) * Var::from(0.5)).sqrt();
+        let sin = -dot(&b, &away) / (half.clone() * Var::from(2.0));
+        let stations = [
+            self.plain.station((layer + n - 1) % n, 1.0),
+            self.plain.station(layer, 0.0),
+        ];
+        // How far the outline reaches out, and which of its points are on the inner side.
+        let mut out = Corner {
+            layer,
+            reach: [0.0; 3],
+            inner: vec![],
+            stations,
+            half: [half.clone(), sin.clone()],
+            away: [
+                away.clone(),
+                sub(&scale(&away, &cos), &scale(&a, &dot(&b, &away))),
+            ],
+            on: [a, b.map(|x| -x)],
+            at: end.p,
+        };
+        let tol = 1e-9 * self.size;
+        for p in self.outline(24.0).concat() {
+            let by = sub(&out.stations[0].place(&p), &plain(&out.at));
+            let far = dot(&by, &plain(&out.away[0]));
+            let reach = [far, -far, norm(&by)];
+            out.reach = [0, 1, 2].map(|k| out.reach[k].max(reach[k]));
+            if far < -tol {
+                out.inner.push((p, -far));
+            }
+        }
+        out.reach = out.reach.map(|r| if r > tol { r } else { 0.0 });
+        Ok(out)
+    }
+
+    /// Whether both sides of a corner hold the inner half of the other's end.
+    fn meets(&self, corner: &Corner, lean: &Var, before: &Solid, after: &Solid) -> Result<bool> {
+        let tol = Tolerance::for_size(self.size);
+        for ((station, on), other) in { corner.stations.iter() }
+            .zip(&corner.on)
+            .zip([after, before])
+        {
+            for (p, far) in &corner.inner {
+                let at = along(&station.place(p), far * lean.v, &plain(on));
+                if other.locate(&at, tol)? == Place::Outside {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
+    }
+
+    /// Whether the way from one layer to before another stays clear of the place where a
+    /// side of a corner goes straight on, apart from that side itself.
+    fn passes(&self, [from, to]: [usize; 2], corner: &Corner, end: usize, long: f64) -> bool {
+        let n = self.plain.layers.len();
+        let on = plain(&corner.on[1 - end]);
+        let middle = along(&plain(&corner.at), 0.5 * long, &on);
+        let room = 1.2 * corner.reach[2] + long;
+        const STEPS: usize = 64;
+        let mut stations = (from..to)
+            .flat_map(|l| (0..=STEPS).map(move |k| (l % n, k as f64 / STEPS as f64)))
+            .map(|(l, v)| self.plain.station(l, v))
+            .collect::<Vec<_>>();
+        let sign = if end == 0 {
+            -1.0
+        } else {
+            stations.reverse();
+            1.0
+        };
+        let ahead = |s: &Station<f64>| sign * dot(&unit(&cross(&s.x, &s.y)), &on);
+        let points = self.outline(24.0).concat();
+        let own = stations.iter().take_while(|s| ahead(s) > 0.2).count();
+        stations[own.saturating_sub(1)..].windows(2).all(|w| {
+            let moves = |p: &[f64; 2]| dist(&w[0].place(p), &w[1].place(p));
+            let step = points.iter().map(moves).fold(0.0, f64::max);
+            let reach = |p: &[f64; 2]| dist(&w[0].place(p), &w[0].o);
+            let reach = points.iter().map(reach).fold(0.0, f64::max);
+            dist(&w[0].o, &middle) > room + reach + step
+        })
+    }
+
+    /// What the outline sweeps over between two corners, which each may be missing.
+    fn piece(
+        &self,
+        feature: &str,
+        [from, to]: [usize; 2],
+        corners: [Option<&Corner>; 2],
+        lean: &dyn Fn(&Corner) -> Var,
+    ) -> Result<Solid> {
+        let mut track = self.track.part(from, to);
+        let mut names: Vec<String> = (from..to)
+            .map(|l| format!("layer{}", l % self.track.layers.len()))
+            .collect();
+        // Straight on at both ends, as far as the corner needs.
+        for (end, corner) in corners.into_iter().enumerate() {
+            let Some(corner) = corner else { continue };
+            let long = corner.long(&lean(corner));
+            if long > 0.0 && !self.passes([from, to], corner, end, long) {
+                let what = "the path comes back too close to one of its corners";
+                let at = plain(&corner.at);
+                return Err(Error::Touching { what, at });
+            }
+            if long == 0.0 {
+                continue;
+            }
+            let last = if end == 0 { 0 } else { track.layers.len() - 1 };
+            let layer = &mut track.layers[last];
+            let by = scale(&corner.on[1 - end], &long.into());
+            if let ([span], true) = (
+                &mut layer[..],
+                track.twist.is_none() && track.sizes.is_none(),
+            ) {
+                if let Way::Line { from, by: old } = &mut span.way {
+                    // The same line, only longer.
+                    *old = match end {
+                        0 => sub(old, &by),
+                        _ => add(old, &by),
+                    };
+                    if end == 0 {
+                        *from = add(from, &by);
+                    }
+                    span.length = span.length.clone() + long.into();
+                    continue;
+                }
+            }
+            let (span, share) = match end {
+                0 => (&layer[0], 0.0),
+                _ => (&layer[layer.len() - 1], 1.0),
+            };
+            let spot = span.spot(share);
+            let none = || [0.0, 0.0].map(Var::from);
+            let (start, by) = match end {
+                0 => (add(&spot.p, &by), scale(&by, &(-1.0).into())),
+                _ => (spot.p, by),
+            };
+            let leg = Span {
+                way: Way::Line { from: start, by },
+                x: spot.x,
+                y: spot.y,
+                before: span.before.clone() + span.run(share),
+                // The outline stays as it is at the corner.
+                length: 0.0.into(),
+                lean: [none(), none()],
+            };
+            let (place, name) = match end {
+                0 => (0, format!("corner{}-after", from % self.track.layers.len())),
+                _ => {
+                    let at = to % self.track.layers.len();
+                    (track.layers.len(), format!("corner{at}-before"))
+                }
+            };
+            track.layers.insert(place, vec![leg]);
+            track.corners.insert(place, false);
+            names.insert(place, name);
+        }
+        let mut out = self.with(track).build(feature, &names, &[], &[])?;
+        for (end, corner) in corners.into_iter().enumerate() {
+            let Some(corner) = corner else { continue };
+            let lean = lean(corner);
+            if corner.long(&lean) > 0.0 || lean.v < 0.0 {
+                let end = corner.beyond(feature, end, &lean)?;
+                out = boolean(&out, &end, Op::Difference)?;
+            }
+        }
+        Ok(out)
+    }
+
+    /// The same outline along another track.
+    fn with(&self, track: Track<Var>) -> Sweep {
+        Sweep {
+            plain: track.value(),
+            track,
+            rings: self.rings.clone(),
+            known: Default::default(),
+            ..*self
+        }
     }
 
     /// A box around a wall.
@@ -960,13 +1312,9 @@ pub fn sweep(
         return Err(Error::InvalidInput("a profile encloses no area"));
     }
     check_rings(&clean, extent)?;
-    if let Some(Way::Arc { centre, x, y, .. }) = path.circle()? {
-        // One smooth turn needs no edges.
-        if !vanishes(&change.twist, 0.0) || !change.sizes.is_empty() {
-            return Err(Error::InvalidInput(
-                "an outline cannot change along a closed path",
-            ));
-        }
+    let steady = vanishes(&change.twist, 0.0) && change.sizes.is_empty();
+    // One smooth turn needs no edges.
+    if let (true, Some(Way::Arc { centre, x, y, .. })) = (steady, path.circle()?) {
         let [u, v] = first(&begin)?;
         let at = Frame {
             origin: path.start.clone(),
@@ -1015,5 +1363,60 @@ pub fn sweep(
         &out.outline(24.0),
         path.closed,
     )?;
-    out.build(feature, path.closed, &parting)
+    let back = if path.closed {
+        returning(&out.rings, &change.twist, extent)?
+    } else {
+        vec![]
+    };
+    if out.track.cuts.is_empty() {
+        let names: Vec<String> = match out.track.layers.len() {
+            1 => vec![String::new()],
+            n => (0..n).map(|l| format!("layer{l}")).collect(),
+        };
+        return out.build(feature, &names, &back, &parting);
+    }
+    out.pieced(feature, path.closed, &parting)
+}
+
+/// Which side of the outline each of its sides comes to lie on after a turn by `twist`,
+/// as the numbers of a ring and a side. The turn has to bring the outline back onto
+/// itself whatever the parameters are.
+fn returning(rings: &[Ring], twist: &Var, extent: f64) -> Result<Vec<Vec<(usize, usize)>>> {
+    let (sin, cos) = twist.clone().sin_cos();
+    let turned = |p: &Point2| -> Point2 {
+        let [x, y] = p.clone();
+        [
+            x.clone() * cos.clone() - y.clone() * sin.clone(),
+            x * sin.clone() + y * cos.clone(),
+        ]
+    };
+    let ribs = |r: &Ring| -> Vec<Rib> { (0..r.sides.len()).map(|i| Rib::new(r, i)).collect() };
+    let all: Vec<Vec<Rib>> = rings.iter().map(ribs).collect();
+    let same = |a: &Rib, b: &Rib| {
+        let meets = |p: &Point2, q: &Point2| {
+            let p = turned(p);
+            (0..2).all(|k| vanishes(&(p[k].clone() - q[k].clone()), 1e-10 * extent))
+        };
+        if let (true, Some((c, r, ..)), Some((d, q, ..))) = (a.ring, &a.arc, &b.arc) {
+            // A whole circle starts anywhere.
+            return meets(c, d) && vanishes(&(r.clone() - q.clone()), 1e-10 * extent);
+        }
+        let places = if a.is_straight() { 1 } else { 16 };
+        (0..=places).all(|k| {
+            let u = k as f64 / places as f64;
+            meets(&a.at(u), &b.at(u))
+        })
+    };
+    let find = |ribs: &Vec<Rib>| -> Option<Vec<(usize, usize)>> {
+        let n = ribs.len();
+        (all.iter().enumerate())
+            .filter(|(_, to)| to.len() == n)
+            .flat_map(|(r, _)| (0..n).map(move |shift| (r, shift)))
+            .find(|(r, shift)| (0..n).all(|i| same(&ribs[i], &all[*r][(i + shift) % n])))
+            .map(|(r, shift)| (0..n).map(|i| (r, (i + shift) % n)).collect())
+    };
+    let to: Option<Vec<Vec<(usize, usize)>>> = all.iter().map(find).collect();
+    to.ok_or(Error::InvalidInput(
+        "along a closed path the twist has to bring the outline back onto itself",
+    ))
 }

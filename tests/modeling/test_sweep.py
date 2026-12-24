@@ -52,6 +52,27 @@ def test_ring_closes():
     assert base.plate_moments()[0] == pytest.approx(2*2*math.pi*6, rel=1e-12)
 
 
+def test_ring_with_a_twist():
+    def ring(turn):
+        m = sg.Model()
+        r, w = m.param("r", 6.), m.param("w", 2.)
+        path = m.path((r, 0, 0)).arc_to(-r, 0, 0, through=(0, r, 0)).arc_to(r, 0, 0, through=(0, -r, 0)).close()
+        return m.compile(m.xz().sketch().rect(-w/2, -w/2, w, w).sweep(path, scale=[1., .5, 1.], twist_deg=turn))
+    base = check(ring(90), [6., 2.], segments=48)
+    assert base.plate_moments()[0] == pytest.approx(ring(0).capture([6., 2.]).plate_moments()[0], rel=1e-9)
+    with pytest.raises(sg.CadBuildError, match="back onto itself"):
+        ring(45).capture([6., 2.])
+
+
+def test_corner_beside_an_arc(tmp_path):
+    m = sg.Model()
+    w, rise = m.param("w", 1.), m.param("rise", 5.)
+    path = m.path().line_to(6, 0, 0).line_to(6, 0, rise).arc_to(9, 0, rise+3, through=(9-3*math.cos(.7), 0, rise+3*math.sin(.7))).line_to(9, 0, rise+9)
+    p = m.compile(m.yz().sketch().rect(-w/2, -w/2, w, w).sweep(path))
+    base = check(p, [1., 5.], segments=48)
+    assert base.plate_moments()[0] == pytest.approx(imported(p, [1., 5.], tmp_path/"hook.step"), rel=1e-9)
+
+
 def belly(m):
     return m.sphere(6.) & m.cube(20, 20, 9).translate(-10, -10, -4.5)
 
@@ -147,9 +168,11 @@ def test_curved_rod_is_measured_and_offset():
     assert thinner.item() == pytest.approx(math.pi*.81*(length-.2), rel=1e-5)
     hollow = m.compile(rod.shell(d)).integrals(theta)[0]
     assert hollow.item() == pytest.approx(math.pi*length-thinner.item(), rel=1e-10)
-    # Nothing says how the wall would go on past its end.
-    with pytest.raises(sg.CadBuildError):
-        m.compile(rod.offset(d)).capture(theta)
+    # Past its ends, the wall of a thicker rod goes on straight.
+    thicker = m.compile(rod.offset(d)).integrals(theta)[0]
+    assert thicker.item() == pytest.approx(math.pi*1.21*(length+.2), rel=1e-5)
+    rates = torch.autograd.grad(thicker, theta)[0].tolist()
+    assert rates == pytest.approx([2*math.pi*1.1*(length+.2), 2*math.pi*(1.1*(length+.2)+1.21)], rel=1e-5)
 
 
 def test_swept_bar_becomes_a_tube():

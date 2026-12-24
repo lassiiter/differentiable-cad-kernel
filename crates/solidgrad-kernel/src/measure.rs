@@ -169,6 +169,45 @@ pub(crate) struct Sums {
 }
 
 impl Sums {
+    /// Add `weight` times the integral over a part of the surface.
+    fn add_part(
+        &mut self,
+        face: usize,
+        s: &Surface,
+        sense: f64,
+        part: [(f64, f64); 2],
+        weight: f64,
+    ) {
+        let turn = s.period().unwrap_or(f64::INFINITY);
+        let [us, vs] = [0, 1].map(|k| {
+            let (a, b) = part[k];
+            let mut lines = s.strips(k);
+            // A part can go on past the place where `u` starts again.
+            let again: Vec<f64> = lines.iter().map(|t| t + turn).collect();
+            lines.extend(again.into_iter().filter(|_| k == 0));
+            strip(&lines, a, b)
+        });
+        let along = gauss(12);
+        for u in us.windows(2) {
+            // Half a radian for surfaces that are round themselves.
+            let least = if s.net.is_some() { f64::INFINITY } else { 0.5 };
+            let count = ((u[1] - u[0]) / least).ceil().max(1.0);
+            let half = 0.5 * (u[1] - u[0]) / count;
+            for i in 0..count as usize {
+                for &(x, wx) in &along {
+                    let u = u[0] + half * (2.0 * i as f64 + 1.0 + x);
+                    for v in vs.windows(2) {
+                        let reach = 0.5 * (v[1] - v[0]);
+                        for (y, wy) in gauss(s.v_order()) {
+                            let v = v[0] + reach * (1.0 + y);
+                            self.add_point(face, s, sense, u, v, weight * wx * half * wy * reach);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// Add `weight` times the face integrand at `(u, v)`.
     fn add_point(&mut self, face: usize, s: &Surface, sense: f64, u: f64, v: f64, weight: f64) {
         let m = s.motion(u, v);
@@ -255,7 +294,7 @@ impl Solid {
             if pointed {
                 base = s.tip().unwrap();
             }
-            let breaks = s.kinks(1);
+            let breaks = s.strips(1);
             let mut turns = 0.0;
             for c in f.loops.iter().flatten() {
                 let e = &self.edges[c.edge];
@@ -294,19 +333,8 @@ impl Solid {
             if s.is_tube() {
                 // The whole tube, wherever the face passes over its start.
                 let outline = self.outline_of(f)?;
-                for (a, b) in outline.base_ranges(f.base) {
-                    let count = ((b - a) / 0.5).ceil();
-                    let half = 0.5 * (b - a) / count;
-                    for i in 0..count as usize {
-                        for &(x, wx) in &gauss(12) {
-                            let u = a + half * (2.0 * i as f64 + 1.0 + x);
-                            for &(y, wy) in &rule {
-                                let reach = 0.5 * (top.unwrap() - base);
-                                let v = base + reach * (1.0 + y);
-                                sums.add_point(f.surface, s, f.sense, u, v, wx * half * wy * reach);
-                            }
-                        }
-                    }
+                for part in outline.base_ranges(f.base) {
+                    sums.add_part(f.surface, s, f.sense, [part, (base, top.unwrap())], 1.0);
                 }
                 continue;
             }
@@ -315,6 +343,13 @@ impl Solid {
             let closed = f.base && top.is_some();
             if let (Some(top), Some(period)) = (top.or(tip), s.period()) {
                 let laps = (closed as u8 as f64 + turns / period).round();
+                if s.net.is_some() {
+                    if laps != 0.0 {
+                        let all = [(0.0, period), (base, top)];
+                        sums.add_part(f.surface, s, f.sense, all, laps);
+                    }
+                    continue;
+                }
                 let count = 32;
                 for i in 0..count {
                     let u = period * i as f64 / count as f64;

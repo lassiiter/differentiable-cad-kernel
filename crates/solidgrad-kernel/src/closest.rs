@@ -11,7 +11,7 @@ use crate::error::{Error, Result};
 use crate::fit;
 use crate::intersect::{crossings, Line};
 use crate::primitive::block;
-use crate::scalar::{Real, Var};
+use crate::scalar::Var;
 use crate::solid::{Place, Solid, Tolerance};
 use crate::surface::{Kind, Projection, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P};
@@ -504,14 +504,17 @@ impl<'a> Body<'a> {
     fn add_tips(&mut self) -> Result<()> {
         for (i, f) in self.solid.faces.iter().enumerate() {
             let s = &self.solid.surfaces[f.surface].shape;
-            for (p, _) in s.points() {
+            for p in s.points() {
                 let known = |v: &crate::solid::Vertex| dist(&v.p, &p) < 1e-9 * self.size;
                 if self.solid.vertices.iter().any(known) {
                     continue;
                 }
                 let mut covered = true;
                 for u in [0.3, 2.4, 4.5] {
-                    let beside = s.beside_point(&p, u, 1e-4 * s.a.abs().max(s.b.abs()));
+                    let size = s
+                        .extent()
+                        .map_or(s.a.abs().max(s.b.abs()), |b| b.diagonal());
+                    let beside = s.beside_point(&p, u, 1e-4 * size);
                     covered &= match beside {
                         Some(q) => self.solid.is_within(f, &q)?,
                         None => false,
@@ -643,16 +646,10 @@ impl<'a> Body<'a> {
             }
             Feature::Tip(f) => {
                 let s = &self.solid.surfaces[self.solid.faces[f].surface].source;
-                let high = match s.kind {
-                    Kind::Cone => {
-                        let (sin, cos) = s.b.clone().sin_cos();
-                        -(s.a.clone() * cos / sin)
-                    }
-                    _ => (s.b.clone() * s.b.clone() - s.a.clone() * s.a.clone()).sqrt(),
-                };
-                let at = dot(&sub(p, &s.value().origin), &s.value().z);
-                let high = if at * high.v < 0.0 { -high } else { high };
-                let tip: [Var; 3] = add(&s.origin, &scale(&s.z, &high));
+                let plain = |q: &[Var; 3]| q.each_ref().map(|x| x.v);
+                let far = |q: &[Var; 3]| dist(&plain(q), p);
+                let near = |a: &[Var; 3], b: &[Var; 3]| far(a).total_cmp(&far(b));
+                let tip = s.ends().into_iter().min_by(near).expect("it has a tip");
                 let rate = |k: usize| tip.each_ref().map(|x| *x.d.get(k).unwrap_or(&0.0));
                 (0..count).map(|k| Some(dot(&rate(k), way))).collect()
             }

@@ -187,7 +187,7 @@ impl Curve {
             sign: dot(&n, &tangent).signum(),
             tolerance: 0.0,
             min_sine: norm(&n),
-            pinned: [p, q].map(|p| a.is_tip(&p) || b.is_tip(&p)),
+            pinned: [p, q].map(|p| a.is_sharp(&p) || b.is_sharp(&p)),
             loose: [false; 2],
             boxes: Default::default(),
         }
@@ -203,7 +203,16 @@ impl Curve {
         closed: bool,
         tol: f64,
     ) -> Result<Curve> {
-        let (first, way) = at(spans[0])?;
+        // Where a surface has no normal, the point and direction given must do.
+        let tip = |p: &P| !closed && (a.is_sharp(p) || b.is_sharp(p));
+        let last = spans[spans.len() - 1];
+        let pinned = [tip(&at(spans[0])?.0), tip(&at(last)?.0)];
+        let look = if pinned[0] {
+            spans[0] + 1e-3 * (spans[1] - spans[0])
+        } else {
+            spans[0]
+        };
+        let (first, way) = at(look)?;
         let n = cross(&a.project(&first).normal, &b.project(&first).normal);
         let mut curve = Curve {
             nodes: vec![],
@@ -211,12 +220,20 @@ impl Curve {
             sign: dot(&n, &way).signum(),
             tolerance: 0.0,
             min_sine: f64::INFINITY,
-            pinned: [false; 2],
+            pinned,
             loose: [false; 2],
             boxes: Default::default(),
         };
         let place = |curve: &Curve, t: f64| -> Result<(Node, f64)> {
             let (p, way) = at(t)?;
+            if pinned[0] && t == spans[0] || pinned[1] && t == last {
+                let node = Node {
+                    t: 0.0,
+                    p,
+                    tangent: unit(&way),
+                };
+                return Ok((node, f64::INFINITY));
+            }
             let p = settle(a, b, p, &p, &way).ok_or(Error::Tangent { at: p })?;
             Ok(curve.node(a, b, p, 0.0))
         };

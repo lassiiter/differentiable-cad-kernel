@@ -123,6 +123,30 @@ def test_a_drafted_part_can_be_finished_and_meshed():
     assert values(m, rounded)[0] < values(m, leaning)[0]
 
 
+def test_changes_can_add_and_remove_edges():
+    m = sg.Model()
+    x, a = m.param("x", 14.), m.param("a", .1)
+    plate = m.cube(40, 30, 8) - m.cylinder(5, 20).translate(25, 15, -5)
+    # The hole moves over the side of its plate.
+    volume, slope = values(m, plate.move_faces(plate.faces().holes(), (x, 0, 0)))
+    half = math.acos(.2)
+    gone = 25*half - math.sqrt(24)
+    assert volume == pytest.approx(8*(1200 - 25*math.pi + gone), rel=1e-9)
+    assert slope[0] == pytest.approx(8*2*math.sqrt(24), rel=1e-8)
+    ball = m.sphere(3) & m.cube(20, 20, 3).translate(-10, -10, -1)
+    volume, slope = values(m, ball.draft(ball.faces().kind("sphere"), a*(180/math.pi)))
+    cone = lambda t: math.pi/3/t*((3+t)**3 - (3-2*t)**3)
+    assert volume == pytest.approx(cone(math.tan(.1)), rel=1e-9)
+    around = [math.tan(.1+h) for h in (-1e-5, 1e-5)]
+    assert slope[1] == pytest.approx((cone(around[1]) - cone(around[0]))/2e-5, rel=1e-6)
+
+
+def test_an_offset_can_take_all_away():
+    m = sg.Model()
+    d = m.param("d", -6.)
+    assert values(m, m.cube(20, 30, 10).offset(d)) == (0, [0])
+
+
 def test_wrong_requests_are_explained():
     m = sg.Model()
     box = m.cube(20, 30, 10)
@@ -136,7 +160,6 @@ def test_wrong_requests_are_explained():
     refused = [
         (box.draft(box.faces().facing(UP), 3), "square to the pull"),
         (box.draft(walls(box), 89.9), "below 89 degrees"),
-        (box.offset(-6), "removes an edge"),
     ]
     s = m.sketch().rounded_rect(0, 0, 40, 30, 6).extrude(12)
     refused.append((s.draft(s.faces().kind("cylinder"), 3), "smoothly"))

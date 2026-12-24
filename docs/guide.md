@@ -90,8 +90,9 @@ cam = v.compile(v.sketch().ellipse(0, 0, 6, belly - 1, rotation_deg=20).extrude(
   point along an ellipse given by `center`, `radii` and `rotation_deg`. Both ends have to lie on it.
 - **Walls:** lofts have straight walls between neighbouring sections, or with `smooth=True` one smooth
   wall through all of them. `closed=True` joins the last section to the first.
-- **Corners:** the sections need equally many sides, which are joined in order from the first. A smooth
-  loop has no corners and fits any section.
+- **Corners:** sections with equally many sides are joined side by side, in order from the first. Otherwise
+  each corner divides the side that it faces, seen from the middle of the section. A smooth loop has no
+  corners and is divided the same way.
 - **Refusals:** walls that cross or touch each other raise `sg.CadBuildError`.
 
 ## Sweep along a path
@@ -109,12 +110,13 @@ pot = t.compile(body | ring.sweep(path, scale=[1, 0.6, 0.5]))
 ```
 
 - **Path:** `line_to` goes straight, and its `radius` rounds the corner that follows. Without one,
-  two lines meet in a mitre. `arc_to` follows a circle, `curve_to` a smooth curve through all its
+  the corner is a mitre, also beside arcs and curves. `arc_to` follows a circle, `curve_to` a smooth curve through all its
   points, and `close()` joins the end to the start.
 - **Place:** the point `(0, 0)` of the sketch rides on the path. The sketch plane has to face
   roughly along the start of the path.
 - **Size and twist:** `scale` is the size at the end, or a list of sizes along the way.
-  `twist_deg` turns the outline about the path.
+  `twist_deg` turns the outline about the path. Around a closed path the last size has to be the
+  first one, and the twist has to bring the outline back onto itself.
 - **Refusals:** a path that bends more sharply than the outline is wide, or a sweep that runs into
   itself, raises `sg.CadBuildError`.
 
@@ -163,8 +165,9 @@ leaning = plate.draft(walls, 3.0, pull=(0, 0, 1), neutral=(0, 0, 0))
   The angle is between wall and `pull`, whatever it was before. With a positive one the part gets
   slimmer along `pull`, and holes wider.
 - **Names** such as `n0:top` still find a face after it was changed.
-- **Refused:** changes that add or remove an edge, as when a hole moves over the side of its plate,
-  and changes to only one of two faces that join smoothly. Drafts of balls and rings are refused too.
+- **Edges may come and go**, as when a hole moves over the side of its plate or a wall passes a step.
+- **Refused:** changes to only one of two faces that join smoothly, moves whose result depends on which
+  face goes first, and the draft of a ball that is round at its top.
 
 ## Round and bevel edges
 

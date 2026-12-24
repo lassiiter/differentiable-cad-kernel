@@ -1520,9 +1520,9 @@ fn through_along(grid: Grid, mu: &[Vec<f64>], samples: &[Vec<V3<Var>>]) -> Surfa
         .map(|row| mu.iter().map(|w| mix(w, &mut row.iter())).collect())
         .collect();
     let mut poles = Vec::new();
-    for w in &mv {
+    for j in 0..grid.count(1) {
         for i in 0..grid.count(0) {
-            let i = i % mu.len();
+            let (w, i) = (&mv[j % mv.len()], i % mu.len());
             poles.push(mix(w, &mut rows.iter().map(|r| &r[i])));
         }
     }
@@ -3555,7 +3555,7 @@ fn stage(solid: &Solid, edges: &[usize], shapes: &[&Shape], feature: &str) -> Re
 /// The curve where two surfaces meet, from one vertex to another. They may be
 /// tangent at either.
 #[allow(clippy::type_complexity)]
-fn joint(
+pub(crate) fn joint(
     solid: &Solid,
     on: [usize; 2],
     ends: [usize; 2],

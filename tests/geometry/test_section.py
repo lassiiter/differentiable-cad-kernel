@@ -54,7 +54,8 @@ def test_a_filleted_part_matches_open_cascade(tmp_path):
     part = part.fillet_edges(r, near=(9.0, 0.0, 12.0)).rotate(10.0, 20.0, 30.0)
     program = m.compile(part)
     theta = program.initial_theta()
-    origin, normal = (8.0, 9.0, 6.0), (0.3, -0.2, 1.0)
+    # This plane crosses the fillet, so both dimensions change the area.
+    origin, normal = (8.0, 9.0, 10.0), (0.3, -0.2, 1.0)
     cut = program.section(theta, origin=origin, normal=normal)
     path = tmp_path / "part.step"
     program.export_step(theta.tolist(), path)

@@ -130,7 +130,8 @@ does not need another pass over the geometry.
 A Boolean operation combines two solids in five steps.
 
 1. **Coincident surfaces.** Surfaces that coincide are given one shared identity, so that later steps never
-   compare two copies of the same plane or cylinder.
+   compare two copies of the same plane or cylinder. Where they differ slightly, within the fit in use, the
+   one is kept for which the least has to move: distances are weighted by the area of the faces.
 2. **Vertices.** Each edge is intersected with the faces of the other solid. Each hit is one shared vertex.
 3. **Curves.** Each pair of surfaces is traced once. These curves, and all existing edges, are cut at
    every vertex that lies on them.
@@ -207,7 +208,9 @@ $10^{-7}$ apart do not. Anything in between is refused.
 **Looser fit.** Drawings with rounded dimensions contain many such near misses.
 `model.compile(part, fit=1e-6)` in Python, or `with_fit(limit, make)` in Rust, lets gaps up to a limit
 count as closed, but only where the part cannot be built otherwise. The limit is at most $5 \times 10^{-6}$ of the size of the part.
-Values and derivatives can be off by about that share, and `handle.fit` reports what was used.
+Values and derivatives can be off by about that share, and `handle.fit` reports what was used. In Rust, `align`
+closes gaps in a sketch beforehand, up to a given limit. If the part is still refused, closing them only as far as
+`fit_now()`, the fit that `with_fit` is trying, stays closer to the drawing and can succeed.
 
 ## Construction
 

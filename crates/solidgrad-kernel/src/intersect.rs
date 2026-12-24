@@ -754,9 +754,11 @@ pub fn crossings(
             }
         }
         if !steady {
-            // Smaller parts tell no more where the gap stays the same.
+            // Smaller parts tell no more where the gap stays the same, once they are
+            // small enough to tell whether they are in the bounds.
             let vary = r * (slope + drift);
-            let level = foot.distance.abs() + vary <= near && vary <= 1e-3 * near;
+            let level =
+                foot.distance.abs() + vary <= near && vary <= 1e-3 * near && hi - lo < 1e-3 * size;
             if level || hi - lo < 1e-6 * size {
                 hits.push(Hit {
                     t: mid,

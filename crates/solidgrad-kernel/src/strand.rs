@@ -6,6 +6,7 @@
 
 use crate::curve::Curve;
 use crate::error::{Error, Result};
+use crate::measure::gauss;
 use crate::scalar::{Real, Var};
 use crate::sketch::{Frame, Point2, Shape, Side, Spline};
 use crate::spline::Grid;
@@ -87,6 +88,39 @@ impl<const N: usize> Strand<N> {
 
     pub fn at(&self, t: f64) -> [Var; N] {
         self.on(&self.grid(), t, 0)
+    }
+
+    /// The point at a parameter that has rates too.
+    pub fn along(&self, t: &Var) -> [Var; N] {
+        let grid = self.grid();
+        let (mut p, slope) = (self.on(&grid, t.v, 0), self.on(&grid, t.v, 1));
+        for (p, s) in p.iter_mut().zip(slope) {
+            *p = p.clone() + drift(t) * Var::from(s.v);
+        }
+        p
+    }
+
+    /// Its length, and the sum of its points weighted by length.
+    pub fn moments(&self) -> (Var, [Var; N]) {
+        let grid = self.grid();
+        let (mut long, mut sum) = (Var::from(0.0), none());
+        for w in self.knots.windows(2) {
+            for (x, weight) in gauss(8) {
+                let half = 0.5 * (w[1].0 - w[0].0);
+                let t = w[0].0 + half * (1.0 + x);
+                let slope = self.on(&grid, t, 1);
+                let speed = slope
+                    .into_iter()
+                    .fold(Var::from(0.0), |s, d| s + d.clone() * d);
+                let part = speed.sqrt() * Var::from(weight * half);
+                let p = self.on(&grid, t, 0);
+                for (s, p) in sum.iter_mut().zip(p) {
+                    *s = s.clone() + p * part.clone();
+                }
+                long = long + part;
+            }
+        }
+        (long, sum)
     }
 
     /// Value of the point at `t` and the derivative there.

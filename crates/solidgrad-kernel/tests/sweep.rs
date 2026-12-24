@@ -2,7 +2,7 @@
 
 use solidgrad_kernel::*;
 use std::collections::HashMap;
-use std::f64::consts::PI;
+use std::f64::consts::{PI, TAU};
 
 fn c(x: f64) -> Var {
     x.into()
@@ -320,7 +320,157 @@ fn impossible_sweeps_are_refused() {
         closed: true,
         ..curve(&[[9.0, 0.0, 9.0], [18.0, 0.0, 0.0], [0.0; 3]])
     };
-    refused(rod(), ring, &changing(c(0.5), c(0.0)), "closed path");
+    refused(rod(), ring, &changing(c(0.5), c(0.0)), "last size");
+}
+
+fn corners(corners: &[[f64; 2]]) -> Vec<Side> {
+    let side = |p: &[f64; 2]| Side::line([c(p[0]), c(p[1])]);
+    corners.iter().map(side).collect()
+}
+
+/// Up by `h`, a corner by an angle and then an arc of radius `r` over `0.8`.
+fn hook(degrees: f64, h: &Var, r: &Var) -> SweepPath {
+    let (s, k) = degrees.to_radians().sin_cos();
+    let on = |t: f64| {
+        let (along, across) = (t.sin(), 1.0 - t.cos());
+        let x = r.clone() * c(k * across + s * along);
+        [x, c(0.0), h.clone() + r.clone() * c(k * along - s * across)]
+    };
+    let up = Step::Line {
+        to: on(0.0),
+        round: None,
+    };
+    let arc = Step::Arc {
+        through: Some(on(0.4)),
+        to: on(0.8),
+    };
+    open(vec![up, arc])
+}
+
+/// Volume and area by Open CASCADE, with its sections extended at the corner. It cannot
+/// build the round ones.
+#[test]
+fn a_corner_can_lie_beside_an_arc() {
+    let still = Along::default();
+    let square = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
+    let right = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]];
+    let left = [[-1.0, 0.0], [0.0, 0.0], [0.0, 1.0], [-1.0, 1.0]];
+    for (outline, degrees, volume, area) in [
+        (square, 30.0, 71.99931361, 151.99720575),
+        (square, -90.0, 72.03034071, 152.11867330),
+        (square, 110.0, 71.88667474, 151.52708807),
+        (right, 30.0, 17.33170762, 71.32646291),
+        (right, 110.0, 16.11518937, 66.39428938),
+        (left, 70.0, 19.10020754, 78.40083015),
+    ] {
+        let path = hook(degrees, &c(10.0), &c(10.0));
+        let s = carried(corners(&outline), &path, &still).unwrap();
+        let m = s.measure().unwrap();
+        close(m.volume.value, volume, 1e-8, "volume");
+        close(m.area.value, area, 1e-8, "area");
+        s.mesh(24).unwrap();
+    }
+    rates_hold(&[1.0, 10.0, 9.0], 1e-7, |p| {
+        carried(bar(&p[0], &c(1.5)), &hook(50.0, &p[1], &p[2]), &still)
+    });
+    rates_hold(&[1.0, 10.0], 1e-6, |p| {
+        carried(disc(&p[0]), &hook(-60.0, &p[1], &c(9.0)), &still)
+    });
+    // A curve between two corners, and a closed path with two.
+    let bow = |x: Var| {
+        let curve = Step::Curve {
+            points: vec![[x, c(1.0), c(12.0)], point([14.0, 0.0, 10.0])],
+            start: Some(point([1.0, 0.0, 1.0])),
+            end: Some(point([1.0, 0.0, -1.0])),
+        };
+        open(vec![line([0.0, 0.0, 8.0]), curve, line([14.0, 0.0, 0.0])])
+    };
+    let s = carried(bar(&c(1.0), &c(1.0)), &bow(c(7.0)), &still).unwrap();
+    assert_eq!(s.euler(), 2);
+    rates_hold(&[7.0], 1e-6, |p| {
+        carried(bar(&c(1.0), &c(1.0)), &bow(p[0].clone()), &still)
+    });
+    let moon = SweepPath {
+        closed: true,
+        ..open(vec![
+            line([0.0, 0.0, 20.0]),
+            Step::Arc {
+                through: Some(point([10.0, 0.0, 10.0])),
+                to: point([0.0; 3]),
+            },
+        ])
+    };
+    for (outline, faces) in [(corners(&square), 8), (disc(&c(1.0)), 4)] {
+        let s = carried(outline, &moon, &still).unwrap();
+        assert_eq!((s.faces.len(), s.euler()), (faces, 0));
+        s.mesh(24).unwrap();
+    }
+    let tapered = carried(corners(&square), &moon, &changing(c(1.0), c(0.0)));
+    assert!(tapered.is_ok());
+    // The size at the corner makes two bars of it, which end on the plane between them.
+    let tapered = hook(30.0, &c(10.0), &c(10.0));
+    let tapered = carried(corners(&square), &tapered, &changing(c(0.5), c(0.0))).unwrap();
+    assert_eq!(tapered.euler(), 2);
+    let share = (1.0 + 0.5 + 0.25) / 3.0;
+    let volume = tapered.measure().unwrap().volume.value;
+    close(volume, 72.0 * share, 1e-3, "a tapered hook");
+}
+
+/// Two half circles of radius `r` about the origin.
+fn hoop(r: &Var) -> SweepPath {
+    let on = |x: f64, y: f64| [r.clone() * c(x), r.clone() * c(y), c(0.0)];
+    let half = |s: f64| Step::Arc {
+        through: Some(on(0.0, s)),
+        to: on(-s, 0.0),
+    };
+    SweepPath {
+        start: on(1.0, 0.0),
+        steps: vec![half(1.0), half(-1.0)],
+        closed: true,
+    }
+}
+
+/// The outline comes back turned onto itself, so its sides run into other ones.
+#[test]
+fn closed_paths_can_twist_and_change_the_size() {
+    let frame = Frame {
+        origin: [c(10.0), c(0.0), c(0.0)],
+        x: point([1.0, 0.0, 0.0]),
+        y: point([0.0, 0.0, 1.0]),
+    };
+    let around = |outline: Vec<Side>, r: &Var, along: &Along| {
+        sweep("ring", &frame, &[outline], &hoop(r), along)
+    };
+    let twisted = |turns: f64| Along {
+        twist: c(TAU * turns),
+        sizes: vec![],
+    };
+    for (outline, turns) in [
+        (bar(&c(2.0), &c(2.0)), 0.25),
+        (bar(&c(3.0), &c(1.0)), -0.5),
+        (bar(&c(3.0), &c(1.0)), 1.0),
+    ] {
+        let area = if turns == 0.25 { 4.0 } else { 3.0 };
+        let p = Var::parameters(&[10.0]);
+        let s = around(outline, &p[0], &twisted(turns)).unwrap();
+        assert_eq!((s.faces.len(), s.euler()), (8, 0));
+        let v = s.measure().unwrap().volume;
+        close(v.value, area * TAU * 10.0, 1e-10, "a twisted ring");
+        close(v.gradient[0].unwrap(), area * TAU, 1e-9, "its rate");
+        s.mesh(24).unwrap();
+    }
+    let breathing = |p: &[Var]| {
+        let sizes = vec![[c(0.0), c(1.0)], [c(0.3), p[0].clone()], [c(1.0), c(1.0)]];
+        let along = Along {
+            twist: c(TAU / 4.0),
+            sizes,
+        };
+        around(bar(&c(2.0), &c(2.0)), &p[1], &along)
+    };
+    rates_hold(&[1.3, 10.0], 1e-7, breathing);
+    let word = |s: Result<Solid>| s.unwrap_err().to_string();
+    let bent = around(bar(&c(3.0), &c(1.0)), &c(10.0), &twisted(0.25));
+    assert!(word(bent).contains("back onto itself"));
 }
 
 /// A smooth loop through six points, which depends on two sizes.

@@ -1332,7 +1332,7 @@ impl<'a> Work<'a> {
                 known.iter_mut().for_each(|k| k[1] = false);
                 continue;
             };
-            let sum = self.along(&self.table, e, &mut |x| self.lengthening(&around, x))?;
+            let sum = self.along(self.table, e, &mut |x| self.lengthening(&around, x))?;
             for ((g, known), sum) in gains.iter_mut().zip(known.iter_mut()).zip(sum) {
                 g[1] += sum;
                 known[1] &= sum.is_finite();

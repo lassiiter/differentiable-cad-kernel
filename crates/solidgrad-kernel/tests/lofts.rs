@@ -238,8 +238,86 @@ fn lofts_can_be_cut_and_rounded() {
 fn sections_that_do_not_fit_are_refused() {
     let zero = c(0.0);
     let error = |s: &[Section]| loft("bad", s, false).unwrap_err().to_string();
-    let round = pad(&c(4.0), &c(4.0), &c(1.0), &c(5.0));
-    assert!(error(&[square(&c(4.0), &zero), round]).contains("equally many corners"));
+    // The middle of a crescent lies outside it.
+    let moon = [[5.0, -5.0], [-1.0, 0.0], [5.0, 5.0], [-3.0, 0.0]];
+    let moon = moon.map(|p| Side::line(at(p[0], p[1]))).to_vec();
+    let three = polygon(3, &c(4.0), 0.1, &c(9.0));
+    assert!(error(&[(level(&zero), moon), three]).contains("equally many"));
+}
+
+/// A regular polygon, turned.
+fn polygon(n: usize, r: &Var, turn: f64, z: &Var) -> Section {
+    let corner = |i: usize| {
+        let (s, k) = (TAU * i as f64 / n as f64 + turn).sin_cos();
+        Side::line([r.clone() * c(k), r.clone() * c(s)])
+    };
+    (level(z), (0..n).map(corner).collect())
+}
+
+#[test]
+fn sections_with_other_numbers_of_corners_divide_each_other() {
+    let faces = |s: &Solid| s.faces.len();
+    // Corners that face each other join. The others divide the side across from them.
+    let cube = |p: &[Var]| {
+        loft(
+            "l",
+            &[square(&p[0], &c(0.0)), polygon(8, &p[1], 0.0, &p[2])],
+            false,
+        )
+    };
+    let s = cube(&Var::parameters(&[3.0, 2.0, 5.0])).unwrap();
+    assert_eq!(faces(&s), 10);
+    rates_match(&cube, &[3.0, 2.0, 5.0], 1e-7);
+    let three = |p: &[Var]| {
+        let sections = [
+            polygon(4, &p[0], 0.2, &c(0.0)),
+            polygon(4, &p[1], 0.5, &c(3.0)),
+            polygon(3, &p[2], 0.1, &c(7.0)),
+            disc(&p[2], &c(0.3), &c(9.0)),
+        ];
+        loft("l", &sections, false)
+    };
+    let s = three(&Var::parameters(&[3.0, 2.0, 4.0])).unwrap();
+    assert_eq!(faces(&s), 3 * 7 + 2);
+    rates_match(&three, &[3.0, 2.0, 4.0], 1e-7);
+    // The walls between sections with equally many corners stay as they are.
+    let low = |p: &[Var]| {
+        let sections = [
+            polygon(4, &p[0], 0.2, &c(0.0)),
+            polygon(4, &p[1], 0.5, &c(3.0)),
+        ];
+        loft("l", &sections, false)
+    };
+    let top = |p: &[Var]| {
+        let sections = [
+            polygon(4, &p[1], 0.5, &c(3.0)),
+            polygon(3, &p[2], 0.1, &c(7.0)),
+            disc(&p[2], &c(0.3), &c(9.0)),
+        ];
+        loft("l", &sections, false)
+    };
+    let at = [3.0, 2.0, 4.0].map(c);
+    let volume = |s: Result<Solid>| s.unwrap().measure().unwrap().volume.value;
+    let parts = volume(low(&at)) + volume(top(&at));
+    assert!((volume(three(&at)) - parts).abs() < 1e-10);
+    // Rounded corners, a smooth wall, and a ring of sections.
+    let rounded = |p: &[Var]| {
+        let sections = [
+            pad(&p[0], &c(3.0), &p[1], &c(0.0)),
+            polygon(5, &p[2], 0.3, &c(6.0)),
+        ];
+        loft("l", &sections, false)
+    };
+    rates_match(&rounded, &[4.0, 1.0, 3.0], 1e-6);
+    let smooth = |p: &[Var]| {
+        let sections = [
+            polygon(4, &p[0], 0.2, &c(0.0)),
+            polygon(6, &p[1], 0.3, &c(3.0)),
+            polygon(3, &p[2], 0.1, &c(7.0)),
+        ];
+        smooth_loft("l", &sections, false)
+    };
+    rates_match(&smooth, &[3.0, 2.0, 3.0], 1e-6);
 }
 
 /// A smooth tube of circles or squares along points of the plane `y = 0`, each given
@@ -397,4 +475,44 @@ fn round_lofts_have_fine_meshes() {
             mesh.triangles.len()
         );
     }
+}
+
+#[test]
+fn corners_that_only_happen_to_face_each_other() {
+    // One corner of the square moves around, away from the one above it.
+    let make = |p: &[Var]| {
+        let (ground, mut low) = square(&c(3.0), &c(0.0));
+        low[2].start = [c(3.0) - p[0].clone(), c(3.0) + p[0].clone()];
+        loft(
+            "l",
+            &[(ground, low), polygon(8, &c(2.0), 0.0, &c(5.0))],
+            false,
+        )
+    };
+    let volume = |x: f64| make(&[c(x)]).unwrap().measure().unwrap().volume.value;
+    let m = make(&Var::parameters(&[0.0])).unwrap().measure().unwrap();
+    let slope = (volume(1e-3) - volume(-1e-3)) / 2e-3;
+    assert!(
+        (m.volume.gradient[0].unwrap() - slope).abs() < 1e-5,
+        "{m:?} {slope}"
+    );
+    assert_eq!(m.area.gradient[0], None);
+}
+
+#[test]
+fn a_ring_of_sections_with_other_numbers_of_corners_closes() {
+    let make = |p: &[Var]| {
+        let section = |k: usize| {
+            let (s, t) = (TAU * k as f64 / 6.0).sin_cos();
+            let mut frame = Frame::ground();
+            frame.origin = [c(9.0 * t), c(9.0 * s), c(0.0)];
+            frame.x = [c(t), c(s), c(0.0)];
+            frame.y = [c(0.0), c(0.0), c(1.0)];
+            (frame, polygon(3 + k % 2, &p[k % 2], 0.3, &c(0.0)).1)
+        };
+        loft("ring", &(0..6).map(section).collect::<Vec<_>>(), true)
+    };
+    let s = make(&Var::parameters(&[2.0, 1.5])).unwrap();
+    assert_eq!((s.euler(), s.faces.len()), (0, 36));
+    rates_match(&make, &[2.0, 1.5], 1e-7);
 }

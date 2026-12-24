@@ -535,3 +535,51 @@ fn a_ring_of_sections_with_other_numbers_of_corners_closes() {
     assert_eq!((s.euler(), s.faces.len()), (0, 36));
     rates_match(&make, &[2.0, 1.5], 1e-7);
 }
+
+/// Outlines whose points are spaced differently in every section. Their pieces divide the
+/// walls into strips, some of which are ten thousand times narrower than others.
+#[test]
+fn walls_can_have_very_narrow_strips() {
+    let ring = |z: f64, a: f64, b: f64, power: f64| -> Section {
+        let share = |x: f64| {
+            if x.abs() < 1e-9 {
+                0.0
+            } else {
+                x.signum() * x.abs().powf(2.0 / power)
+            }
+        };
+        let point = |i: usize| {
+            let (s, k) = (TAU * i as f64 / 16.0).sin_cos();
+            at(a * share(k), b * share(s))
+        };
+        let points: Vec<Point2> = (0..16).map(point).collect();
+        (level(&c(z)), vec![Side::around(&points).unwrap()])
+    };
+    // Height, half length, half depth and power of each section.
+    let rings = [
+        (0.0, 40.0, 26.0, 3.5),
+        (4.0, 44.0, 31.0, 3.5),
+        (18.0, 46.0, 32.0, 3.5),
+        (50.0, 45.0, 30.0, 3.5),
+        (90.0, 44.0, 28.0, 3.5),
+        (115.0, 43.0, 26.0, 3.3),
+        (140.0, 40.0, 25.0, 3.1),
+        (165.0, 38.0, 26.0, 2.8),
+        (185.0, 34.0, 26.0, 2.5),
+        (205.0, 34.0, 24.0, 2.2),
+        (220.0, 27.0, 21.0, 2.1),
+        (230.0, 16.0, 15.0, 2.0),
+        (245.0, 13.0, 13.0, 2.0),
+    ]
+    .map(|(z, a, b, power)| ring(z, a, b, power));
+    let volume = |s: &[Section]| {
+        let made = loft("jar", s, false).unwrap();
+        made.measure().unwrap().volume.value
+    };
+    let bands: f64 = rings.windows(2).map(volume).sum();
+    let whole = volume(&rings);
+    assert!(
+        (whole / bands - 1.0).abs() < 1e-12,
+        "{whole} against {bands}"
+    );
+}

@@ -798,7 +798,7 @@ impl Surface<f64> {
     pub fn period(&self) -> Option<f64> {
         match self.kind {
             Kind::Plane | Kind::Helix => None,
-            Kind::Spline => self.net.as_ref()?.grid.closed.then_some(TAU),
+            Kind::Spline => self.net.as_ref()?.grid.closed[0].then_some(TAU),
             _ => Some(TAU),
         }
     }

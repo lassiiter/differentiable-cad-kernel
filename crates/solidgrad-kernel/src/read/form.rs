@@ -530,7 +530,7 @@ impl Net {
             .weights
             .take()
             .map(|w| at.iter().map(|i| w[*i]).collect());
-        let mut grid = Grid::between([p, 1], [&each, &[(0.0, 1), (1.0, 1)]], true);
+        let mut grid = Grid::between([p, 1], [&each, &[(0.0, 1), (1.0, 1)]], [true, false]);
         grid.degree[1] = self.degree[1];
         grid.knots[1] = self.knots[1].clone();
         grid.weights = self.weights.clone().map(Arc::new);
@@ -541,7 +541,7 @@ impl Net {
 /// How far the surface can go on past its ends. A polynomial means little far outside its
 /// own strip, and weights must not fall to zero there.
 fn with_margin(mut grid: Grid) -> Grid {
-    let open = grid.closed as usize..2;
+    let open = (0..2).filter(|k| !grid.closed[*k]);
     let share = open.map(|k| {
         let b = grid.breaks(k);
         let n = b.len() - 1;

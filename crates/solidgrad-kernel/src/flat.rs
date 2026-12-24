@@ -244,7 +244,7 @@ pub(crate) struct Flat {
 impl Flat {
     /// `None` if the side stops somewhere on its way.
     pub fn new(degree: usize, knots: &[(f64, usize)], poles: Vec<Q>) -> Option<Self> {
-        let grid = Grid::between([degree, 1], [knots, &[(0.0, 1), (1.0, 1)]], false);
+        let grid = Grid::between([degree, 1], [knots, &[(0.0, 1), (1.0, 1)]], [false; 2]);
         let breaks = grid.breaks(0);
         let whole = |w: &[f64]| Bit {
             net: grid.controls(0, w[0], w[1], &poles),

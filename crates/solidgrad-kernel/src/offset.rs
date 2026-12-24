@@ -63,7 +63,7 @@ pub(crate) fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<V
     let mut knots = [0, 1].map(|k| {
         // Edges may move out over the margin, so that is followed too.
         let (lo, hi) = old.reach(k);
-        let closed = k == 0 && old.closed;
+        let closed = old.closed[k];
         let mut out = vec![(lo, 1)];
         let kinks = old.kinks(k).into_iter();
         // The normal has one derivative less than the surface.
@@ -79,10 +79,10 @@ pub(crate) fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<V
         }
         out
     });
-    if old.closed {
+    for k in (0..2).filter(|k| old.closed[*k]) {
         // A kink where the surface closes stays there.
-        let start = old.kinks(0).into_iter().find(|x| x.0 == knots[0][0].0);
-        knots[0][0].1 = start.map_or(1, |x| (DEGREE + 1 - x.1).min(DEGREE));
+        let start = old.kinks(k).into_iter().find(|x| x.0 == knots[k][0].0);
+        knots[k][0].1 = start.map_or(1, |x| (DEGREE + 1 - x.1).min(DEGREE));
     }
     let target = |u: f64, v: f64| {
         let m = s.shape.motion(u, v);
@@ -104,7 +104,7 @@ pub(crate) type Knots = [Vec<(f64, usize)>; 2];
 pub(crate) fn fitted(
     mut knots: Knots,
     degree: [usize; 2],
-    closed: bool,
+    closed: [bool; 2],
     sample: &dyn Fn(f64, f64) -> V3<Var>,
     target: &dyn Fn(f64, f64) -> P,
     size: f64,

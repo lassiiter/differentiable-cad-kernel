@@ -206,7 +206,7 @@ pub(crate) fn values(poles: &[V3<Var>]) -> Vec<P> {
 }
 
 fn line_grid(degree: usize, knots: &[(f64, usize)], closed: bool) -> Grid {
-    Grid::between([degree, 1], [knots, &[(0.0, 1), (1.0, 1)]], closed)
+    Grid::between([degree, 1], [knots, &[(0.0, 1), (1.0, 1)]], [closed, false])
 }
 
 fn weigh<const N: usize>(rows: &[Vec<f64>], points: &[[Var; N]]) -> Row<N> {
@@ -620,7 +620,11 @@ pub(crate) fn sheet(
         // Surfaces that close do so after a full turn.
         around.iter_mut().for_each(|x| x.0 *= TAU);
     }
-    let grid = Grid::between([like.degree, degree], [&around, knots], like.closed);
+    let grid = Grid::between(
+        [like.degree, degree],
+        [&around, knots],
+        [like.closed, false],
+    );
     let mut poles: Vec<V3<Var>> = Vec::new();
     for row in rows {
         let again = if like.closed { like.degree } else { 0 };

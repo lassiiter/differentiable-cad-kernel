@@ -49,11 +49,11 @@ fn turned_spline(side: &Strand<2>) -> Surface<Var> {
     let mut grid = Grid::between(
         [1, side.degree],
         [&[(0.0, 1), (1.0, 1)], &side.knots],
-        false,
+        [false; 2],
     );
     grid.degree[0] = around.degree[0];
     grid.knots[0] = around.knots[0].clone();
-    grid.closed = true;
+    grid.closed[0] = true;
     let mut poles = Vec::new();
     for [r, z] in &side.poles {
         for t in &angles {

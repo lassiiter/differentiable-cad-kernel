@@ -683,7 +683,7 @@ fn join(
                         // Stand it on the wall.
                         let wide = 0.02 * size;
                         let grid =
-                            Grid::between([3, 1], [&path.knots, &[(0.0, 1), (1.0, 1)]], false);
+                            Grid::between([3, 1], [&path.knots, &[(0.0, 1), (1.0, 1)]], [false; 2]);
                         let shape = &b.out.surfaces[after].shape;
                         let out = grid.nodes(0).into_iter().map(|t| {
                             let normal = shape.project(&path.sample(t).0).normal;

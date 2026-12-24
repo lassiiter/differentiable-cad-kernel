@@ -227,7 +227,7 @@ impl Draft {
             Ok(made)
         };
         let net = shape.net.as_ref();
-        let closed = net.is_none_or(|n| n.grid.closed);
+        let closed = net.is_none_or(|n| n.grid.closed[0]);
         let mut around: Vec<(f64, usize)> = Vec::new();
         let (lo, hi) = net.map_or((0.0, TAU), |n| n.grid.reach(0));
         let kinks = net.map_or(vec![], |n| n.grid.kinks(0));
@@ -286,7 +286,7 @@ impl Draft {
         let made = fitted(
             [around, across],
             [DEGREE, 1],
-            closed,
+            [closed, false],
             &sample,
             &target,
             size,

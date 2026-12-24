@@ -405,9 +405,9 @@ impl Sweep {
             // second, since integrals over a face cross it along that one.
             let ring = rib.ring;
             let mut grid = if ring {
-                Grid::between([across, DEGREE], [&around, &ahead], true)
+                Grid::between([across, DEGREE], [&around, &ahead], [true, false])
             } else {
-                Grid::between([DEGREE, across], [&ahead, &around], false)
+                Grid::between([DEGREE, across], [&ahead, &around], [false; 2])
             };
             let (iu, iv) = if ring { (0, 1) } else { (1, 0) };
             // A polynomial means nothing far outside the strip that it was fitted in.

@@ -36,7 +36,7 @@ fn same(text: &str, m: &Measure, tol: f64, what: &str) {
 
 #[test]
 fn written_parts_are_read_again() {
-    let parts: [(&str, &[f64]); 14] = [
+    let parts: [(&str, &[f64]); 17] = [
         ("slanted_hole", &[40.0, 30.0, 8.0, 3.0, 25.0, 20.0, 15.0]),
         ("l_bracket", &[6.0]),
         ("equal_tee", &[8.0]),
@@ -47,6 +47,10 @@ fn written_parts_are_read_again() {
         ("half_torus", &[15.0, 5.0, 20.0]),
         ("drilled_torus", &[15.0, 5.0, 2.0]),
         ("pointed_ball", &[3.0, 0.0, 9.0, 360.0]),
+        // Corners on the axis between two flat faces, in one plane or not.
+        ("pointed_ball", &[3.0, 0.0, 9.0, 180.0]),
+        ("pointed_ball", &[-3.0, 0.0, 9.0, 180.0]),
+        ("pointed_ball", &[-3.0, 0.0, 9.0, 250.0]),
         ("twisted_loft", &[10.0, 7.0, 20.0]),
         ("cut_spring", &[1.0, 6.0, 9.0]),
         ("rounded_tee", &[8.0, 1.0]),

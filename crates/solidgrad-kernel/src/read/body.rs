@@ -12,6 +12,7 @@ use crate::scalar::Var;
 use crate::solid::{Coedge, Edge, Face, Solid, SurfaceRecord, Vertex};
 use crate::spline::Grid;
 use crate::surface::{Kind, Surface};
+use crate::touch::follow_tip;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P};
 use std::collections::{BTreeMap, HashMap};
 use std::f64::consts::TAU;
@@ -60,6 +61,8 @@ struct Outline {
     surface: u64,
     outward: bool,
     edges: Vec<(usize, bool)>,
+    /// Points where the file says that its surface may close up.
+    ends: Vec<P>,
     name: String,
 }
 
@@ -123,13 +126,16 @@ impl Space<'_> {
             let mut mine: Vec<(usize, bool)> = Vec::new();
             let mut rings: Vec<Vec<usize>> = Vec::new();
             let mut gone = false;
+            let mut ends = Vec::new();
             for b in e.links(1)? {
                 let bound = self.get(b)?;
                 let ring = self.get(bound.link(1)?)?;
                 let along = bound.yes(2) == around;
                 match ring.name() {
-                    // A point where the surface closes up.
-                    "VERTEX_LOOP" => continue,
+                    "VERTEX_LOOP" => {
+                        ends.push(self.vertex(ring.link(1)?)?);
+                        continue;
+                    }
                     "EDGE_LOOP" => {}
                     "POLY_LOOP" => {
                         let points = ring.links(1)?;
@@ -196,6 +202,8 @@ impl Space<'_> {
             if gone && mine.is_empty() {
                 continue;
             }
+            let corners = mine.iter().flat_map(|w| out.wires[w.0].ends);
+            ends.extend(corners.map(|v| out.corners[v]));
             if e.name() == "FACE" {
                 // A facet without a surface. Its loops run around its outward normal.
                 let corner = |k: &usize| out.corners[*k];
@@ -218,6 +226,7 @@ impl Space<'_> {
                     surface: f,
                     outward: true,
                     edges: mine,
+                    ends,
                     name: e.text(0),
                 });
                 continue;
@@ -227,6 +236,7 @@ impl Space<'_> {
                 surface: e.link(2)?,
                 outward,
                 edges: mine,
+                ends,
                 name: e.text(0),
             });
         }
@@ -244,9 +254,21 @@ impl Space<'_> {
                 surface,
                 outward,
                 edges: mine,
+                ends,
                 name,
             } = outline;
-            let known = forms.get(&surface).and_then(|all| all.first()).copied();
+            // A ring that ends on its axis has two such ends, and a face with a corner at
+            // one is wanted with that at the top.
+            let below = |s: &Surface<Var>| {
+                let s = s.value();
+                let near = |p: &&P| s.points().iter().any(|q| dist(p, q) < 1e3 * self.near);
+                let tips = ends.iter().filter(near);
+                let up = |p: &P| dot(&sub(p, &s.origin), &s.z) > 0.0;
+                let mut ups = tips.map(up).peekable();
+                s.pole().is_some() && ups.peek().is_some() && !ups.any(|up| up)
+            };
+            let known = forms.get(&surface).into_iter().flatten().copied();
+            let known = known.into_iter().find(|f| !below(&out.surfaces[f.0]));
             let (index, flipped) = match known {
                 Some(f) => f,
                 None => {
@@ -256,6 +278,10 @@ impl Space<'_> {
                             flipped: false,
                         },
                         None => self.form(surface, &covers[&surface])?,
+                    };
+                    let shape = match below(&shape) {
+                        true => shape.upside_down(),
+                        false => shape,
                     };
                     out.surfaces.push(shape);
                     let given = name.trim();
@@ -651,6 +677,10 @@ impl Shell {
             if s.kind == Kind::Spline || t.kind == Kind::Spline {
                 return None;
             }
+            // Halves of a ring with a corner on the axis each stay two faces.
+            if s.pole().is_some() && t.pole().is_some() && dot(&s.z, &t.z) < 0.0 {
+                return None;
+            }
             let mut way = None;
             for w in on[b].iter().map(|i| &self.wires[*i]) {
                 for k in [0.0, 0.31, 0.67] {
@@ -839,8 +869,21 @@ impl Shell {
             let size = |(i, j): &(usize, usize)| norm(&cross(&n[*i], &n[*j]));
             let clear = pairs.max_by(|a, b| size(a).total_cmp(&size(b)));
             let Some((i, j)) = clear.filter(|x| size(x) > 1e-6) else {
-                let what = "surfaces do not fix a vertex";
-                return Err(Error::Touching { what, at: p });
+                // At the tip of a cone or a ring, that alone says where it is.
+                let ends_here = |s: &&usize| {
+                    let s = &out.surfaces[**s].shape;
+                    s.runs_to_tip() && near_tip(s, &p, self.size)
+                };
+                let Some(tip) = edges.iter().flatten().find(ends_here) else {
+                    let what = "surfaces do not fix a vertex";
+                    return Err(Error::Touching { what, at: p });
+                };
+                let planes = follow_tip(&out.surfaces[*tip], &p);
+                let at = planes[0].shape.origin;
+                let first = out.surfaces.len();
+                out.surfaces.extend(planes);
+                on.splice(0..0, first..first + 3);
+                return Ok(Vertex { p: at, on });
             };
             on.push(out.surfaces.len());
             out.surfaces

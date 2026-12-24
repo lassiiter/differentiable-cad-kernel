@@ -395,6 +395,7 @@ fn space<'a>(file: &'a File<'a>, units: Option<u64>) -> ReadResult<Space<'a>> {
         length: 1.0,
         angle: 1.0,
         center: [0.0; 3],
+        near: 0.0,
     };
     let Some(context) = units else {
         return Ok(out);
@@ -458,18 +459,12 @@ fn size_of(file: &File, id: u64, depth: usize) -> ReadResult<f64> {
 fn build(file: &File, id: u64, units: Option<u64>) -> ReadResult<(Solid, P)> {
     let e = file.get(id)?;
     let mut space = space(file, units)?;
-    if e.name() == "FACETED_BREP" {
-        return fail(
-            Some(id),
-            "faces given by their corners alone cannot be read yet",
-        );
-    }
     let (outer, inner) = match e.name() {
         "SHELL_BASED_SURFACE_MODEL" => (e.links(1)?, vec![]),
         "BREP_WITH_VOIDS" => (vec![e.link(1)?], e.links(2)?),
         _ => (vec![e.link(1)?], vec![]),
     };
-    space.center = middle(&space, outer[0])?;
+    (space.center, space.near) = middle(&space, outer[0])?;
     let mut out: Option<Solid> = None;
     let shells = outer
         .iter()
@@ -493,8 +488,9 @@ fn build(file: &File, id: u64, units: Option<u64>) -> ReadResult<(Solid, P)> {
     }
 }
 
-/// A point close to a shell that is far from the origin, or else the origin.
-fn middle(space: &Space, shell: u64) -> ReadResult<P> {
+/// A point close to a shell that is far from the origin, or else the origin. And how close
+/// its points can be to each other before they are one.
+fn middle(space: &Space, shell: u64) -> ReadResult<(P, f64)> {
     let mut b = Bounds::empty();
     let mut any = false;
     for f in space.file.get(shell)?.links(1).unwrap_or_default() {
@@ -502,6 +498,11 @@ fn middle(space: &Space, shell: u64) -> ReadResult<P> {
         for bound in face.links(1).unwrap_or_default() {
             let ring = space.file.get(space.file.get(bound)?.link(1)?)?;
             for o in ring.links(1).unwrap_or_default() {
+                if ring.name() == "POLY_LOOP" {
+                    b.include(&space.point(o)?, 0.0);
+                    any = true;
+                    continue;
+                }
                 let edge = space.file.get(space.file.get(o)?.link(3)?)?;
                 b.include(&space.vertex(edge.link(1)?)?, 0.0);
                 any = true;
@@ -509,8 +510,11 @@ fn middle(space: &Space, shell: u64) -> ReadResult<P> {
         }
     }
     let c = b.center();
-    let far = any && norm(&c) > b.diagonal();
-    Ok(if far { c } else { [0.0; 3] })
+    if !any {
+        return Ok(([0.0; 3], 0.0));
+    }
+    let far = norm(&c) > b.diagonal();
+    Ok((if far { c } else { [0.0; 3] }, 1e-12 * b.diagonal()))
 }
 
 impl Solid {

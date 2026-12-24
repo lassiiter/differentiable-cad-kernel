@@ -76,14 +76,26 @@ def test_section_kinds_can_be_mixed(tmp_path):
     assert back == pytest.approx(base.plate_moments()[0], rel=1e-6)
 
 
+def test_sections_can_have_other_numbers_of_corners(tmp_path):
+    m = sg.Model()
+    side, h = m.param("side", 4.), m.param("h", 5.)
+    foot = m.sketch().rect(-side/2, -side/2, side, side)
+    top = m.sketch(origin=(0., 0., h)).move_to(3., .2)
+    for x, y in [(1., 2.5), (-2., 2.), (-2.5, -1.), (.5, -3.), (3., .2)]:
+        top = top.line_to(x, y)
+    p = m.compile(m.loft([foot, top]))
+    base = check(p, [4., 5.])
+    # Four walls and five are divided by the corners that face them.
+    assert len(p.faces([4., 5.])) == 2+4+5
+    read = volume_read_back(p, [4., 5.], tmp_path/"loft.step")
+    assert base.plate_moments()[0] == pytest.approx(read, rel=1e-9)
+
+
 def test_lofts_that_do_not_work_are_explained():
     m = sg.Model()
     up = lambda: m.sketch(origin=(0., 0., 5.))
     with pytest.raises(ValueError, match="holes"):
         m.loft([m.sketch().rect(0., 0., 4., 4.).circle_hole(2., 2., 1.), up().rect(0., 0., 4., 4.)])
-    p = m.compile(m.loft([m.sketch().rect(0., 0., 4., 4.), up().rounded_rect(0., 0., 4., 4., 1.)]))
-    with pytest.raises(sg.CadBuildError, match="equally many corners"):
-        p.integrals(p.initial_theta(dtype=torch.float64))
     # A tube that turns back through itself between its sections.
     bow = [(0., 0., 45.), (8., 8., 0.), (0., 13., -90.), (-8., 8., -180.), (0., 0., -225.), (8., -8., -225.)]
     m = sg.Model()

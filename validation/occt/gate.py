@@ -518,20 +518,23 @@ def bulging(a, b, turn=0, x=0, y=0):
 
 def loft(sections):
     """Ruled walls between polygons at given heights: `[(corners, z), ...]`."""
-    n, m = len(sections[0][0]), len(sections)
+    counts, m = [len(points) for points, _ in sections], len(sections)
 
     def make(*v):
         walls = BRepOffsetAPI_ThruSections(True, True)
-        walls.CheckCompatibility(False)
-        for k in range(m):
-            row, wire = v[k * (2 * n + 1):(k + 1) * (2 * n + 1)], BRepBuilderAPI_MakePolygon()
+        # Where the corners are not equally many, they divide each other's sides.
+        walls.CheckCompatibility(len(set(counts)) > 1)
+        v = iter(v)
+        for n in counts:
+            row, wire = [next(v) for _ in range(2 * n + 1)], BRepBuilderAPI_MakePolygon()
             for x, y in zip(row[0:-1:2], row[1:-1:2]):
                 wire.Add(gp_Pnt(x, y, row[-1]))
             wire.Close()
             walls.AddWire(wire.Wire())
         walls.Build()
         return walls.Shape()
-    return primitive("loft", make)(*(c for points, z in sections for c in (*(c for p in points for c in p), z)), n, m)
+    flat = (c for points, z in sections for c in (*(c for p in points for c in p), z))
+    return primitive("loft", make)(*flat, *counts, m)
 
 
 def make_helix(tube, radius, height, turns):
@@ -637,6 +640,11 @@ def rounded_edges(points, radii):
 def square(a, degrees=0., x=0., y=0.):
     c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
     return [(x + a * (i * c - j * s), y + a * (i * s + j * c)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def regular(n, r, degrees=0.):
+    turns = [math.radians(degrees + 360 * k / n) for k in range(n)]
+    return [(r * math.cos(t), r * math.sin(t)) for t in turns]
 
 
 def ell(a, t, degrees=0.):
@@ -830,6 +838,8 @@ LOFTS = {
     "loft, straight then tapered": ([10, 6, 2], lambda a, b, r: loft([(square(a), 0), (square(a), 10), (square(b, 20), 25)])
                                     - cyl(r, 40).at(1, 2, -5)),
     "twisted L-section": ([20, 5, 30], lambda a, t, h: loft([(ell(a, t), 0), (ell(a, t, 25), h)])),
+    "square to hexagon": ([10, 7, 20], lambda a, b, h: loft([(square(a), 0), (regular(6, b), h)])),
+    "triangle to pentagon": ([9, 8, 15], lambda a, b, h: loft([(regular(3, a), 0), (regular(5, b, 12), h)])),
     "loft on a plate": ([10, 6, 5], lambda a, b, t: box(40, 30, t) | loft([(square(a, 0, 20, 15), t), (square(b, 40, 20, 15), 20)])),
     "leaning loft and ball": ([8, 5, 6], lambda a, b, r: loft([(square(a), 0), (square(b, 0, 6, 2), 25)]) | ball(r).at(5, 3, 22)),
     "wedge between edges": ([10, 4], lambda a, b: loft([([(-a, -b), (a, -b), (a, b), (-a, b)], 0), ([(-b, -a), (b, -a), (b, a), (-b, a)], 20)])),

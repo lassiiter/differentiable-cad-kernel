@@ -454,8 +454,8 @@ impl Solid {
         if s.is_tube() {
             spans = self.split_at_cut(e, s, spans)?;
         }
-        let even = matches!(s.kind, Kind::Plane | Kind::Spline);
-        if even || s.kind == Kind::Cylinder && self.runs_along(e, &s.z) {
+        let even = s.kind == Kind::Spline && s.ends().is_empty();
+        if even || s.kind == Kind::Plane || s.kind == Kind::Cylinder && self.runs_along(e, &s.z) {
             return Ok(spans);
         }
         let mut out = vec![spans[0]];
@@ -463,12 +463,17 @@ impl Solid {
             let mut todo = vec![(w[0], w[1], 0)];
             while let Some((a, b, depth)) = todo.pop() {
                 if self.ends_at_tip(s, e, a)? || self.ends_at_tip(s, e, b)? {
-                    // A straight edge keeps its `u` up to the tip.
+                    // A straight edge keeps its `u` up to the tip of a cone. A freeform
+                    // surface has coordinates that go on smoothly up to the tip.
                     let u =
                         |k: f64| -> Result<f64> { Ok(self.place_in(s, e, a + k * (b - a))?[0]) };
                     let turn =
                         s.u_delta(u(0.1)?, u(0.5)?).abs() + s.u_delta(u(0.5)?, u(0.9)?).abs();
-                    if turn < 1e-9 || depth == 20 {
+                    let most = match s.net {
+                        Some(_) => 0.05 * s.u_width(),
+                        None => 1e-9,
+                    };
+                    if turn < most || depth == 20 {
                         out.push(b);
                         continue;
                     }
@@ -556,7 +561,7 @@ impl Solid {
         let mut out = vec![spans[0]];
         for w in spans.windows(2) {
             // Short enough that `v` changes by less than half a turn in each.
-            let steps = ((w[1] - w[0]) / s.b).ceil().max(4.0);
+            let steps = ((w[1] - w[0]) / s.girth()).ceil().max(4.0);
             let at = |k: f64| w[0] + k / steps * (w[1] - w[0]);
             for k in 0..steps as usize {
                 let (mut a, mut b) = (at(k as f64), at(k as f64 + 1.0));
@@ -642,14 +647,32 @@ impl Solid {
                 *moved = self.clear_cut(i)?;
                 continue;
             }
-            if s.kind != Kind::Sphere {
+            // A freeform surface can be the image of a ball.
+            let image = match s.kind {
+                Kind::Spline if s.is_ball() => crate::affine::axes_of(&self.surfaces[i].source),
+                _ => None,
+            };
+            if s.kind != Kind::Sphere && image.is_none() {
                 continue;
             }
+            let back = image.as_ref().map(|(center, axes)| {
+                let plain = |v: &[Var; 3]| v.each_ref().map(|x| x.v);
+                let [x, y, z] = [0, 1, 2].map(|k| plain(&axes[k]));
+                let room = dot(&cross(&x, &y), &z);
+                let rows = [cross(&y, &z), cross(&z, &x), cross(&x, &y)];
+                (plain(center), rows.map(|r| scale(&r, &(1.0 / room))))
+            });
             // Edge points as directions in the surface's own frame.
             let mut seen = Vec::new();
             for e in self.edges.iter().filter(|e| e.between.contains(&i)) {
                 for t in Self::spans(e) {
-                    let n = s.project(&self.sample(e, t)?.p).normal;
+                    let p = self.sample(e, t)?.p;
+                    if let Some((center, rows)) = &back {
+                        let w = sub(&p, center);
+                        seen.push(unit(&rows.map(|r| dot(&r, &w))));
+                        continue;
+                    }
+                    let n = s.project(&p).normal;
                     seen.push([dot(&n, &s.x), dot(&n, &s.y), dot(&n, &s.z)]);
                 }
             }
@@ -677,7 +700,11 @@ impl Solid {
                 [0.0, 1.0, 0.0]
             };
             let x = unit(&cross(&side, &best));
-            let turned = self.surfaces[i].source.turned(&[x, cross(&best, &x), best]);
+            let to = [x, cross(&best, &x), best];
+            let turned = match &image {
+                Some((center, axes)) => crate::affine::tilted(center, axes, &to),
+                None => self.surfaces[i].source.turned(&to),
+            };
             self.surfaces[i].shape = turned.value();
             self.surfaces[i].source = turned;
             *moved = true;
@@ -1044,6 +1071,28 @@ impl Solid {
             }
         }
         Ok((turns.abs() > 0.5 * TAU).then_some(tip))
+    }
+
+    /// The `v` of each point to which the surface runs and that the face covers without
+    /// having an edge there.
+    pub(crate) fn tips_of(&self, f: &Face) -> Result<Vec<f64>> {
+        let s = &self.surfaces[f.surface].shape;
+        let (from, Some(to)) = s.v_range() else {
+            return Ok(self.tip_of(f)?.into_iter().collect());
+        };
+        if !s.is_ball() {
+            return Ok(vec![]);
+        }
+        let mut turns = 0.0;
+        for side in &self.outline_of(f)?.sides {
+            for w in side.marks.windows(2) {
+                turns += side.way * s.u_delta(w[1].u, w[0].u);
+            }
+        }
+        // Each loop around takes the face away or brings it back.
+        let far = f.base as u8 as f64 + turns / TAU > 0.5;
+        let all = [(from, f.base), (to, far)];
+        Ok(all.into_iter().filter(|x| x.1).map(|x| x.0).collect())
     }
 
     /// The faces of each separate body: its outer shell, then its cavities.

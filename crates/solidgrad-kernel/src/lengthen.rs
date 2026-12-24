@@ -168,7 +168,7 @@ impl Solid {
                 let (p, n) = (grid.degree[k], grid.count(k));
                 let (a, b) = (grid.knots[k][p], grid.knots[k][n]);
                 let slack = 1e-7 * (b - a);
-                if k == 0 && grid.closed {
+                if grid.closed[k] {
                     continue;
                 }
                 // A wall has no use for more where another one goes on smoothly.
@@ -177,8 +177,8 @@ impl Solid {
                     smooth.iter().any(|own| at(own[k].0) && at(own[k].1))
                 };
                 let free = [
-                    used[k].0 >= a - slack && !joined(a),
-                    used[k].1 <= b + slack && !joined(b),
+                    used[k].0 >= a - slack && !joined(a) && !(k == 1 && grid.pinched[0]),
+                    used[k].1 <= b + slack && !joined(b) && !(k == 1 && grid.pinched[1]),
                 ];
                 if free == [false; 2] {
                     continue;

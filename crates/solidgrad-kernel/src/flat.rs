@@ -244,7 +244,7 @@ pub(crate) struct Flat {
 impl Flat {
     /// `None` if the side stops somewhere on its way.
     pub fn new(degree: usize, knots: &[(f64, usize)], poles: Vec<Q>) -> Option<Self> {
-        let grid = Grid::between([degree, 1], [knots, &[(0.0, 1), (1.0, 1)]], false);
+        let grid = Grid::between([degree, 1], [knots, &[(0.0, 1), (1.0, 1)]], [false; 2]);
         let breaks = grid.breaks(0);
         let whole = |w: &[f64]| Bit {
             net: grid.controls(0, w[0], w[1], &poles),
@@ -339,6 +339,29 @@ impl Flat {
             }
         }
         best
+    }
+
+    /// Whether a coordinate is positive all the way between the ends of the side, where it
+    /// may be zero.
+    pub fn stays_above(&self, k: usize) -> bool {
+        let n = self.bits.len();
+        let bits = self.bits.iter().enumerate();
+        let mut todo: Vec<_> = bits
+            .map(|(i, b)| (b.clone(), i == 0, i + 1 == n, 0))
+            .collect();
+        while let Some((bit, first, last, depth)) = todo.pop() {
+            let end = bit.net.len() - 1;
+            let inner = bit.net[first as usize..=end - last as usize].iter();
+            if inner.into_iter().all(|q| q[k] > 0.0) {
+                continue;
+            }
+            if depth == 40 {
+                return false;
+            }
+            let [a, b] = bit.halves();
+            todo.extend([(a, first, false, depth + 1), (b, false, last, depth + 1)]);
+        }
+        true
     }
 
     /// Twice the area swept from the origin.

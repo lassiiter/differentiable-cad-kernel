@@ -232,7 +232,9 @@ shared sides separate when a dimension changes, stay apart.
 control points of neighboring sections by straight lines. A smooth loft interpolates each row of control
 points with a cubic curve of continuous curvature, spaced by the distance between the sections. Arcs in
 curved lofts are followed to about $2 \times 10^{-11}$ of their radius. A section without corners takes them
-from its neighbor, at the points that face them.
+from its neighbor, at the points that face them. Two sections with different numbers of corners divide each
+other in the same way. If two corners happen to face each other, the rate of the area is withheld for every
+parameter that separates them.
 
 **Self-intersection of lofts.** Before a loft is accepted, its walls are divided into Bézier pieces. Two
 pieces are clear of each other if a plane separates their control points. Neighboring pieces are clear if
@@ -249,10 +251,15 @@ would introduce is corrected by the angle
 ```
 
 Because the angle is an integral, it carries derivatives like any other quantity. On a closed path, the remaining
-rotation is spread evenly, so that the ends meet.
+rotation is spread evenly, so that the ends meet. A twist around a closed path has to bring the outline back onto
+itself, as a quarter turn does for a square.
 
 - **Walls.** A wall is a plane, cylinder, cone, torus or sphere where possible. Otherwise it is fitted to
   $10^{-11}$ of the size of the sweep. The edges lie where the walls meet.
+- **Corners.** Where two lines meet, both sides end on the plane halfway between them. Beside an arc or a curve the
+  outline goes straight on from both ends, up to that plane on the outer side. On the inner side the walls
+  end where they meet. If they do not meet cleanly, because the outline changes along the path or the path
+  leaves its plane there, both sides end on the plane halfway.
 - **Self-intersection.** A path that bends more sharply than the width of the outline allows is refused.
   Pairs of stretches are divided until they are clearly apart, or clearly form one tube that does not
   fold. If neither can be shown, the sweep is refused.
@@ -267,7 +274,10 @@ computed again from them.
 
 - **Edges.** An edge is where the surfaces of its two faces meet. The curve in the file only selects a part of
   that intersection. Seams, and edges between two faces on one surface, are dropped. Where two faces are
-  tangent, the curve gives a third surface that crosses both along the edge.
+  tangent, the curve gives a third surface that crosses both along the edge. The same holds where they pass
+  each other so flatly that the file's curve lies on both but their intersection is elsewhere.
+- **Facets.** Faces given by their corners alone are planes, and two of them share an edge between the same
+  corners. Edges and faces of no size are left out.
 - **Vertices.** A vertex is where three of the surfaces around it meet. If these cross at a small angle, a
   plane across the edge keeps the vertex near the point in the file.
 - **Sides.** The outline of a face and its stated direction should agree on where the material is, but files
@@ -432,13 +442,10 @@ The following are refused, or their derivatives withheld.
   refused. Most are a ring that touches a flat face along a circle or at an edge.
 - A fillet that has to roll from one wall onto the next, and equal pipes whose four
   fillets narrow to a point.
-- Freeform surfaces with a side pinched to a point, and two features that share one
-  freeform face. Loft sections with different numbers of corners.
-- Sweeps with a corner next to an arc or a curve, sweeps around a closed path that twist or
-  change their size, and rounding the edge of a freeform wall by more than about half the radius
-  at which the wall bends.
+- Shells and offsets of freeform faces with a sharp tip.
+- Rounding the edge of a freeform wall by more than about half the radius at which the wall bends.
 - A radius that varies along an edge without ends, or on three fillets at one corner.
-- Uneven scaling of balls, rings and cones with a tip.
+- Uneven scaling of a cone with faces on both sides of its tip, and of a ring that only touches its axis.
 - Blends where more than three edges meet, blends of different sizes that share a
   corner in other ways than above, and a radius larger than the wall it rolls on.
 - Offsets, shells and moved faces that change edges in ways that the check above cannot confirm, such as walls
@@ -446,8 +453,8 @@ The following are refused, or their derivatives withheld.
 - Draft angles on a ball that is round at its top, and on a ring that crosses the neutral plane twice.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
-- In STEP files: solids made of flat facets only, open sheets, freeform surfaces that are pinched or
-  that close both ways, and faces that touch along an edge at almost no angle.
+- In STEP files: open sheets, solids that touch themselves along an edge, and files whose edges are further
+  from their faces than the loosest fit.
 - Part of a turn of an arc that ends on its axis, and a cut exactly along the axis of a surface
   with poles.
 - Rates to either side where balls, rings or freeform faces lie on each other, and where

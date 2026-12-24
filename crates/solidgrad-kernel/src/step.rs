@@ -43,12 +43,12 @@ impl Writer {
     }
     fn spline(&mut self, n: &Net) -> usize {
         // Readers expect the poles at the ends of a closed surface to lie on it.
-        let (grid, poles) = if n.grid.closed {
+        let (grid, poles) = if n.grid.closed != [false; 2] {
             n.grid.opened(&n.poles)
         } else {
             ((*n.grid).clone(), n.poles.clone())
         };
-        let around = if n.grid.closed { ".T." } else { ".F." };
+        let around = n.grid.closed.map(|c| if c { ".T." } else { ".F." });
         let row = grid.count(0);
         let poles: Vec<usize> = poles.iter().map(|p| self.point(p)).collect();
         // STEP lists poles by `u` first.
@@ -68,7 +68,12 @@ impl Writer {
             knots[k].iter().map(count).collect::<Vec<_>>().join(",")
         });
         let [p, q] = grid.degree;
-        let form = format!("{p},{q},({}),.UNSPECIFIED.,{around},.F.,.F.", net.join(","));
+        let form = format!(
+            "{p},{q},({}),.UNSPECIFIED.,{},{},.F.",
+            net.join(","),
+            around[0],
+            around[1]
+        );
         let knots = format!(
             "({}),({}),({}),({}),.UNSPECIFIED.",
             repeats[0],
@@ -438,10 +443,11 @@ impl Solid {
             }
             // A face without edges, or one that runs to a tip, needs a point.
             let shape = &shapes[f.surface];
-            let tip = self.tip_of(f)?.map(|v| shape.point(0.0, v));
-            if bounds.is_empty() || tip.is_some() {
-                let at = tip.unwrap_or_else(|| shape.base_point());
-                bounds.push(w.at_point(&at));
+            for v in self.tips_of(f)? {
+                bounds.push(w.at_point(&shape.point(0.0, v)));
+            }
+            if bounds.is_empty() {
+                bounds.push(w.at_point(&shape.base_point()));
             }
             let s = w.surface(&shapes[f.surface]);
             let same = if f.sense > 0.0 { ".T." } else { ".F." };

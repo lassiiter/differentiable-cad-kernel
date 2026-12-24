@@ -230,7 +230,7 @@ impl Solid {
             let q = w.shape.project(p);
             [q.u, q.v].into_iter().enumerate().all(|(k, t)| {
                 let (a, b) = net.grid.reach(k);
-                (t > a && t < b) || (k == 0 && net.grid.closed)
+                (t > a && t < b) || net.grid.closed[k]
             })
         };
         let ends = |t: f64| -> bool {
@@ -344,7 +344,15 @@ impl Solid {
             })
         };
         let across = vec![(-0.5, 1), (1.5, 1)];
-        let made = fitted([knots, across], [DEGREE, 1], false, &sample, &target, size)?;
+        let made = fitted(
+            [knots, across],
+            [DEGREE, 1],
+            [false; 2],
+            [const { None }; 2],
+            &sample,
+            &target,
+            size,
+        )?;
         if let Some(e) = failed.into_inner() {
             return Err(e);
         }

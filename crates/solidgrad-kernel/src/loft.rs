@@ -3,7 +3,7 @@
 //! Each side of a section is joined to the side with the same number in the next one.
 //! Walls are ruled, or run smoothly through all sections. A section that is one smooth
 //! closed curve has no corners of its own. It is divided where the corners of its
-//! neighbour point to.
+//! neighbour point to. Two sections with other numbers of corners divide each other so.
 
 use crate::boolean::steadiest;
 use crate::curve::Curve;
@@ -13,7 +13,7 @@ use crate::intersect::{crossings, Bound};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::sketch::{check_rings, direction, Frame, Point2, Ring, Side};
-use crate::solid::{Coedge, Edge, Place, Solid, Tolerance, Vertex};
+use crate::solid::{Coedge, Edge, Kink, Place, Solid, Tolerance, Vertex};
 use crate::spline::Grid;
 use crate::strand::{paced, ruled, shared, sheet, weave, End, Strand};
 use crate::surface::{Kind, Surface, IDENTITY};
@@ -209,15 +209,8 @@ impl Section {
         let n = to.len();
         let mut ways: Vec<Point2> = Vec::new();
         let (here, there) = (self.normal(), other.normal());
-        let (both, along) = (add(&here, &there), dot(&here, &there));
-        if along.v < -0.999 {
-            return Err(Error::InvalidInput("loft sections turn back on each other"));
-        }
         for p in to {
-            // The least rotation that brings one normal to the other.
-            let d = sub(p, from);
-            let k = dot(&d, &here) / (Var::from(1.0) + along.clone());
-            let d = sub(&d, &scale(&both, &k));
+            let d = swung(&sub(p, from), &there, &here)?;
             if norm(&value(&d)) == 0.0 {
                 return Err(lost);
             }
@@ -394,11 +387,12 @@ pub fn smooth_loft(feature: &str, sections: &[(Frame, Vec<Side>)], closed: bool)
     join(feature, sections, closed, true)
 }
 
+/// Sections, the sides of each, whether they were turned, and what `divide` says of
+/// corners that only happen to face each other.
+type Matched = (Vec<Section>, Vec<Vec<Strand<3>>>, bool, Vec<(usize, usize)>);
+
 /// Bring sections into order and divide them alike.
-fn matched(
-    sections: &[(Frame, Vec<Side>)],
-    closed: bool,
-) -> Result<(Vec<Section>, Vec<Vec<Strand<3>>>, bool)> {
+fn matched(sections: &[(Frame, Vec<Side>)], closed: bool) -> Result<Matched> {
     let made: Result<Vec<Section>> = sections.iter().map(|(f, s)| Section::new(f, s)).collect();
     let mut made = made?;
     let last = made.len() - 1;
@@ -435,13 +429,6 @@ fn matched(
     if let (None, Outline::Smooth(side, _)) = (first, &made[0].outline) {
         strands[0] = Some(made[0].strands(std::slice::from_ref(side))?);
     }
-    let mut counts = strands.iter().flatten().map(Vec::len);
-    let n = counts.next().unwrap_or(0);
-    if counts.any(|c| c != n) {
-        return Err(Error::InvalidInput(
-            "loft sections need equally many corners, or none",
-        ));
-    }
     // Smooth sections take their corners from a neighbour that has them, so that the
     // walls do not twist.
     while strands.iter().any(Option::is_none) {
@@ -469,8 +456,242 @@ fn matched(
             }
         }
     }
-    let strands = strands.into_iter().flatten().collect();
-    Ok((made, strands, turned))
+    let strands: Vec<Vec<Strand<3>>> = strands.into_iter().flatten().collect();
+    if strands.iter().all(|s| s.len() == strands[0].len()) {
+        return Ok((made, strands, turned, vec![]));
+    }
+    let stations: Result<Vec<Station>> = made.iter().zip(&strands).map(Station::new).collect();
+    let (strands, parting) = divide(&stations?, closed)?;
+    Ok((made, strands, turned, parting))
+}
+
+/// A section as seen from its middle, the mean of its outline by length.
+struct Station<'a> {
+    frame: &'a Frame,
+    normal: V3<Var>,
+    middle: V3<Var>,
+    sides: &'a [Strand<3>],
+}
+
+/// A place on a section: how far along which side.
+#[derive(Clone)]
+struct Spot {
+    side: usize,
+    at: Var,
+}
+
+impl<'a> Station<'a> {
+    fn new((section, sides): (&'a Section, &'a Vec<Strand<3>>)) -> Result<Self> {
+        let (mut long, mut sum) = (Var::from(0.0), [0.0; 3].map(Var::from));
+        for (l, s) in sides.iter().map(Strand::moments) {
+            long = long + l;
+            sum = add(&sum, &s);
+        }
+        Ok(Station {
+            frame: &section.frame,
+            normal: section.normal(),
+            middle: scale(&sum, &(Var::from(1.0) / long)),
+            sides,
+        })
+    }
+
+    /// The way from the middle to a point of the section, in its frame.
+    fn seen(&self, p: &V3<Var>) -> Point2 {
+        let d = sub(p, &self.middle);
+        [dot(&d, &self.frame.x), dot(&d, &self.frame.y)]
+    }
+
+    /// The place that faces one of another section, and whether they only happen to
+    /// be corners both: the parameters that move them apart.
+    fn facing(&self, other: &Station, spot: &Spot, tol: f64) -> Result<(Spot, Vec<usize>)> {
+        let lost = Error::InvalidInput(
+            "the corners of two loft sections do not go around both; give them equally many",
+        );
+        let from = sub(&other.sides[spot.side].along(&spot.at), &other.middle);
+        let way = swung(&from, &other.normal, &self.normal)?;
+        let way = [dot(&way, &self.frame.x), dot(&way, &self.frame.y)];
+        let long = (way[0].clone() * way[0].clone() + way[1].clone() * way[1].clone()).sqrt();
+        if long.v <= tol {
+            return Err(lost);
+        }
+        let way = way.map(|x| x / long.clone());
+        // How far a point lies beside the ray, and how far along it.
+        let beside = |p: &V3<Var>| {
+            let [x, y] = self.seen(p);
+            let off = way[0].clone() * y.clone() - way[1].clone() * x.clone();
+            (off, way[0].v * x.v + way[1].v * y.v)
+        };
+        let ends: Vec<(Var, f64)> = self.sides.iter().map(|s| beside(&s.at(0.0))).collect();
+        for (side, (off, far)) in ends.iter().enumerate() {
+            if off.v.abs() <= tol && *far > 0.0 {
+                let moves = |d: &f64| d.abs() > 1e-9 * (1.0 + far);
+                let apart = off.d.iter().enumerate().filter(|x| moves(x.1));
+                let at = Var::from(0.0);
+                return Ok((Spot { side, at }, apart.map(|x| x.0).collect()));
+            }
+        }
+        // Seen from inside, the outline passes the ray once.
+        let mut hits = Vec::new();
+        for (side, s) in self.sides.iter().enumerate() {
+            let steps = if s.degree == 1 {
+                1
+            } else {
+                8 * (s.knots.len() - 1).max(8)
+            };
+            let mut marks = vec![(ends[side].0.v, ends[side].1)];
+            for k in 1..steps {
+                let (off, far) = beside(&s.at(k as f64 / steps as f64));
+                marks.push((off.v, far));
+            }
+            let next = &ends[(side + 1) % ends.len()];
+            marks.push((next.0.v, next.1));
+            for (k, w) in marks.windows(2).enumerate() {
+                if (w[0].0 < 0.0) == (w[1].0 < 0.0) {
+                    continue;
+                }
+                let (mut lo, mut hi) = (k as f64 / steps as f64, (k + 1) as f64 / steps as f64);
+                for _ in 0..60 {
+                    let mid = 0.5 * (lo + hi);
+                    if (beside(&s.at(mid)).0.v < 0.0) == (w[0].0 < 0.0) {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                let (off, far) = beside(&s.at(lo));
+                if far > 0.0 {
+                    let slope = s.sample(lo).1.map(Var::from);
+                    let [x, y] = [dot(&slope, &self.frame.x), dot(&slope, &self.frame.y)];
+                    let rate = way[0].v * y.v - way[1].v * x.v;
+                    hits.push((side, lo, off, rate));
+                }
+            }
+        }
+        let [(side, at, off, rate)] = &hits[..] else {
+            return Err(lost);
+        };
+        // The outline turns left around its middle, or right if its frame is upside down.
+        if rate
+            * dot(
+                &value(&cross(&self.frame.x, &self.frame.y)),
+                &value(&self.normal),
+            )
+            <= 0.0
+        {
+            return Err(lost);
+        }
+        let d = off.d.iter().map(|x| -x / rate).collect();
+        let at = Var { v: *at, d };
+        Ok((Spot { side: *side, at }, vec![]))
+    }
+}
+
+/// A direction after the least rotation that brings one normal to another.
+fn swung(d: &V3<Var>, from: &V3<Var>, to: &V3<Var>) -> Result<V3<Var>> {
+    let along = dot(from, to);
+    if along.v < -0.999 {
+        return Err(Error::InvalidInput("loft sections turn back on each other"));
+    }
+    let k = dot(d, to) / (Var::from(1.0) + along);
+    Ok(sub(d, &scale(&add(from, to), &k)))
+}
+
+/// Places that face each other, one on each section.
+struct Thread {
+    spots: Vec<Spot>,
+    /// The parameters that would make several strings of it.
+    parting: Vec<usize>,
+}
+
+/// Divide sections with other numbers of corners alike. A corner divides the next
+/// section at the point that faces it, seen from the middle of either, and so on from
+/// section to section. Between sections with equally many corners it stays as far along
+/// its side. That leaves the walls between those as they are.
+///
+/// Also returns the numbers of sides that meet where corners only happen to face each
+/// other, with the parameters that part them. The two walls then have a narrow one
+/// between them, which matters to area but not to volume.
+#[allow(clippy::type_complexity)]
+fn divide(
+    stations: &[Station],
+    closed: bool,
+) -> Result<(Vec<Vec<Strand<3>>>, Vec<(usize, usize)>)> {
+    let count = stations.len();
+    let mut bounds = Bounds::empty();
+    for p in stations.iter().flat_map(|s| s.sides).flat_map(|s| &s.poles) {
+        bounds.include(&value(p), 0.0);
+    }
+    let tol = Tolerance::for_size(bounds.diagonal()).on;
+    let crossed = Error::InvalidInput("the corners of loft sections face each other out of order");
+    let mut known: Vec<Vec<bool>> = stations
+        .iter()
+        .map(|s| vec![false; s.sides.len()])
+        .collect();
+    let mut strings: Vec<Thread> = Vec::new();
+    for start in 0..count {
+        for side in 0..stations[start].sides.len() {
+            if known[start][side] {
+                continue;
+            }
+            known[start][side] = true;
+            let at = Var::from(0.0);
+            let mut spots = vec![Spot { side, at }; count];
+            let mut parting = Vec::new();
+            // Around a closed loft, half of the sections each way.
+            let ahead = if closed { count / 2 } else { count - 1 - start };
+            let behind = if closed { count - 1 - ahead } else { start };
+            for (steps, way) in [(ahead, 1), (behind, count - 1)] {
+                let mut from = start;
+                for _ in 0..steps {
+                    let to = (from + way) % count;
+                    if stations[from].sides.len() == stations[to].sides.len() {
+                        spots[to] = spots[from].clone();
+                    } else {
+                        let (spot, apart) =
+                            stations[to].facing(&stations[from], &spots[from], tol)?;
+                        spots[to] = spot;
+                        parting.extend(apart);
+                    }
+                    if spots[to].at.v == 0.0 {
+                        let corner = &mut known[to][spots[to].side];
+                        if std::mem::replace(corner, true) {
+                            return Err(crossed);
+                        }
+                    }
+                    from = to;
+                }
+            }
+            strings.push(Thread { spots, parting });
+        }
+    }
+    let far = |s: &Thread, k: usize| (s.spots[k].side as f64) + s.spots[k].at.v;
+    strings.sort_by(|a, b| far(a, 0).total_cmp(&far(b, 0)));
+    let n = strings.len();
+    let mut out = Vec::new();
+    for (k, station) in stations.iter().enumerate() {
+        let places: Vec<f64> = strings.iter().map(|s| far(s, k)).collect();
+        if (0..n).filter(|i| places[(i + 1) % n] <= places[*i]).count() != 1 {
+            return Err(crossed);
+        }
+        let part = |i: usize| {
+            let (a, b) = (&strings[i].spots[k], &strings[(i + 1) % n].spots[k]);
+            let side = &station.sides[a.side];
+            let to = if b.at.v == 0.0 {
+                Var::from(1.0)
+            } else {
+                b.at.clone()
+            };
+            if a.at.v == 0.0 && to.v == 1.0 {
+                return side.clone();
+            }
+            side.part(&a.at, &to)
+        };
+        out.push((0..n).map(part).collect());
+    }
+    let parting = (strings.iter().enumerate())
+        .flat_map(|(i, s)| s.parting.iter().map(move |k| (i, *k)))
+        .collect();
+    Ok((out, parting))
 }
 
 fn join(
@@ -484,7 +705,7 @@ fn join(
     }
     let _fit = crate::fit::at_least(crate::fit::FINEST);
     let smooth = smooth && sections.len() > 2;
-    let (sections, strands, turned) = matched(sections, closed)?;
+    let (sections, strands, turned, parting) = matched(sections, closed)?;
     let count = sections.len();
     let n = strands[0].len();
     let mut bounds = Bounds::empty();
@@ -683,7 +904,7 @@ fn join(
                         // Stand it on the wall.
                         let wide = 0.02 * size;
                         let grid =
-                            Grid::between([3, 1], [&path.knots, &[(0.0, 1), (1.0, 1)]], false);
+                            Grid::between([3, 1], [&path.knots, &[(0.0, 1), (1.0, 1)]], [false; 2]);
                         let shape = &b.out.surfaces[after].shape;
                         let out = grid.nodes(0).into_iter().map(|t| {
                             let normal = shape.project(&path.sample(t).0).normal;
@@ -746,6 +967,14 @@ fn join(
             }
             out.faces.push(face(walls + l * n + i, loops, bounds));
         }
+    }
+    for (i, parameter) in parting {
+        let sides = [(i + n - 1) % n, i].map(|i| out.surfaces[walls + i].name.clone());
+        out.kinks.push(Kink {
+            parameter,
+            volume: false,
+            between: sides,
+        });
     }
     out.check()?;
     for lid in (0..2).filter(|_| !closed) {

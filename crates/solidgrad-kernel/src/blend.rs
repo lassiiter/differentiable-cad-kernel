@@ -1119,9 +1119,9 @@ pub(crate) fn through(grid: Grid, samples: &[Vec<V3<Var>>]) -> Surface<Var> {
         .map(|row| mu.iter().map(|w| mix(w, &mut row.iter())).collect())
         .collect();
     let mut poles = Vec::new();
-    for w in &mv {
+    for j in 0..grid.count(1) {
         for i in 0..grid.count(0) {
-            let i = i % mu.len();
+            let (w, i) = (&mv[j % mv.len()], i % mu.len());
             poles.push(mix(w, &mut rows.iter().map(|r| &r[i])));
         }
     }

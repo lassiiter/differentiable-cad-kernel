@@ -24,6 +24,9 @@ struct Ride<'a> {
     slack: [f64; 2],
     reach: f64,
     closed: bool,
+    /// The axes at the end of a closed path, each by those at its start. A twist can
+    /// bring the outline back turned onto itself.
+    back: [[f64; 2]; 2],
 }
 
 /// A stretch from `from` to `to`, counted in layers.
@@ -91,7 +94,13 @@ impl Ride<'_> {
 
     fn station(&self, w: f64) -> Station<f64> {
         let (l, v) = self.split(w);
-        self.track.station(l, v)
+        let mut out = self.track.station(l, v);
+        if self.closed && w >= self.track.layers.len() as f64 {
+            let by = |k: [f64; 2]| add(&scale(&out.x, &k[0]), &scale(&out.y, &k[1]));
+            let [x, y] = self.back.map(by);
+            (out.x, out.y) = (x, y);
+        }
+        out
     }
 
     /// Station at one of five places of a stretch, never on a corner.
@@ -207,6 +216,36 @@ impl Ride<'_> {
         best - slack * (a.radius + b.radius)
     }
 
+    /// Whether two stretches lie on the two sides of a corner that joins them, so close to
+    /// it that they may share room on its inner side.
+    fn joined(&self, a: Part, b: Part) -> bool {
+        let whole = self.track.layers.len();
+        let [a, b] = if a.from < b.from { [a, b] } else { [b, a] };
+        self.track.cuts.iter().any(|&cut| {
+            let (before, after, end) = match cut {
+                0 => (b, a, whole as f64),
+                _ => (a, b, cut as f64),
+            };
+            if before.to > end || before.from < end - 1.0 || after.from < cut as f64 {
+                return false;
+            }
+            let last = self.track.station((cut + whole - 1) % whole, 1.0);
+            let first = self.track.station(cut, 0.0);
+            let far = |s: &Station<f64>| {
+                let reach = |q: &[f64; 2]| dist(&s.place(q), &s.o);
+                self.rough.iter().flatten().map(reach).fold(0.0, f64::max)
+            };
+            let [n, m] = [&last, &first].map(|s| unit(&cross(&s.x, &s.y)));
+            let (sin, cos) = (norm(&cross(&n, &m)), dot(&n, &m));
+            // Between lines they share no more than this without the factor in front.
+            let near = 1.3 * far(&last).max(far(&first)) * (sin / (1.0 + cos)).max(sin).max(0.5);
+            [before.from, after.to]
+                .iter()
+                .all(|w| dist(&self.station(*w).o, &first.o) <= near)
+                && after.to <= cut as f64 + 1.0
+        })
+    }
+
     /// Whether two stretches lie on the two sides of one corner between lines.
     fn mitred(&self, a: Part, b: Part) -> bool {
         let n = self.track.layers.len();
@@ -272,7 +311,7 @@ impl Ride<'_> {
             }
             let (m, k) = (self.middle(a), self.middle(b));
             let gap = dist(&m.station.o, &k.station.o) - m.radius - k.radius;
-            if gap > m.moves + k.moves || self.mitred(a, b) {
+            if gap > m.moves + k.moves || self.mitred(a, b) || self.joined(a, b) {
                 continue;
             }
             // Both together, if they lie next to each other.
@@ -281,9 +320,17 @@ impl Ride<'_> {
             if self.closed {
                 spans.push((last.from, first.to + whole));
             }
-            let near = { spans }
-                .into_iter()
-                .any(|(from, to)| to - from < 1.0 && self.unfolds(Part { from, to }));
+            let cut = |from: f64, to: f64| {
+                let mut cuts = self
+                    .track
+                    .cuts
+                    .iter()
+                    .flat_map(|c| [*c as f64, *c as f64 + whole]);
+                cuts.any(|c| c > from && c < to)
+            };
+            let near = { spans }.into_iter().any(|(from, to)| {
+                to - from < 1.0 && !cut(from, to) && self.unfolds(Part { from, to })
+            });
             if near {
                 continue;
             }
@@ -321,8 +368,19 @@ pub(crate) fn check(
     let reach = (rough.iter().flatten())
         .map(|p| p[0].hypot(p[1]))
         .fold(0.0, f64::max);
+    let (start, end) = (
+        track.station(0, 0.0),
+        track.station(track.layers.len() - 1, 1.0),
+    );
+    let back = [&end.x, &end.y].map(|v| {
+        let (x, y) = (&start.x, &start.y);
+        let (xx, yy, xy) = (dot(x, x), dot(y, y), dot(x, y));
+        let (u, w, den) = (dot(v, x), dot(v, y), xx * yy - xy * xy);
+        [(u * yy - w * xy) / den, (w * xx - u * xy) / den]
+    });
     Ride {
         track,
+        back,
         fine,
         rough,
         slack: [sag(96.0), sag(24.0)],

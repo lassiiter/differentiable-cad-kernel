@@ -3235,3 +3235,74 @@ fn rounds_end_where_a_step_lands_on_the_wall() {
         close(away, here, 1e-12, "further away");
     }
 }
+
+/// The smaller or larger part of a disc on one side of the axis, turned about it. A cut
+/// or a turn can end exactly at the points where the arc meets the axis.
+#[test]
+fn an_arc_from_axis_to_axis_can_be_turned_and_cut() {
+    let axis = |k: usize| [0, 1, 2].map(|i| Var::from((i == k) as u8 as f64));
+    let make = |p: &[Var], angle: Var| {
+        let frame = Frame {
+            origin: axis(3),
+            x: axis(0),
+            y: axis(2),
+        };
+        let [c, r] = [0, 1].map(|k| p[k].clone());
+        let high = (r.clone() * r - c.clone() * c.clone()).sqrt();
+        let ring = [
+            Side::arc([0.0.into(), -high.clone()], [c, 0.0.into()], true),
+            Side::line([0.0.into(), high]),
+        ];
+        revolve("body", &frame, &ring, &axis(3), &axis(2), &angle)
+    };
+    for c in [-0.5, 0.5, 1.5] {
+        let r = 2.0;
+        // The profile's area and moment, the arc's moment, and their rates with `r`.
+        let (t, h) = (PI - f64::acos(c / r), f64::sqrt(r * r - c * c));
+        let area = r * r * t + c * h;
+        let moment = c * area + 2.0 / 3.0 * h.powi(3);
+        let wall = 2.0 * r * (c * t + h);
+        let values = [c, r];
+        for angle in [0.7, 0.5 * PI, PI, 4.0, 2.0 * PI] {
+            let what = format!("centre {c}, turned by {angle}");
+            let p = Var::parameters(&[c, r, angle]);
+            let part = make(&p, p[2].clone()).unwrap();
+            let m = part.measure().unwrap();
+            let whole = angle == 2.0 * PI;
+            let ends = if whole { 0.0 } else { 2.0 * area };
+            close(m.volume.value, angle * moment, 1e-9, &what);
+            close(m.area.value, angle * wall + ends, 1e-9, &what);
+            let grown = [area, wall];
+            for k in 0..2 {
+                close(m.volume.gradient[k].unwrap(), angle * grown[k], 1e-8, &what);
+            }
+            if !whole {
+                close(m.volume.gradient[2].unwrap(), moment, 1e-8, &what);
+                close(m.area.gradient[2].unwrap(), wall, 1e-8, &what);
+            }
+            part.mesh(24).unwrap();
+        }
+        let part = make(&values.map(Var::from), (2.0 * PI).into()).unwrap();
+        let block = |x: Var, y: Var| {
+            let at = [x, y, Var::from(-10.0)];
+            let b = block("cut", [10.0, 10.0, 20.0].map(Var::from)).unwrap();
+            b.moved([0.0, 0.0, 1.0], 0.0.into(), at)
+        };
+        let d = Var::parameters(&[0.0, 0.0]);
+        let [half, quarter] = [Var::from(-5.0), d[0].clone()].map(|x| block(x, d[1].clone()));
+        let all = 2.0 * PI * moment;
+        for (tool, share) in [(half, 0.5), (quarter, 0.25)] {
+            for (op, kept) in [(Op::Difference, 1.0 - share), (Op::Intersection, share)] {
+                let what = format!("centre {c}, {op:?} of {share}");
+                let s = boolean(&part, &tool, op).unwrap();
+                let v = s.measure().unwrap().volume;
+                close(v.value, kept * all, 1e-9, &what);
+                // The tool leaves through the middle of the body.
+                let sign = if op == Op::Difference { 1.0 } else { -1.0 };
+                let section = 2.0 * area * 2.0 * share;
+                close(v.gradient[1].unwrap(), sign * section, 1e-8, &what);
+                s.mesh(24).unwrap();
+            }
+        }
+    }
+}

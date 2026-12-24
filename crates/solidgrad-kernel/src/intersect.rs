@@ -582,8 +582,9 @@ pub fn intersect_where(
     let mut stack = vec![*bounds];
     let mut stuck: Vec<P> = Vec::new();
     // Surfaces that both slide along a line meet in lines like it.
-    let ways = [a.z, b.z, unit(&cross(&a.z, &b.z))];
-    let way = ways.into_iter().find(|z| a.slides(z) && b.slides(z));
+    let across = Some(unit(&cross(&a.z, &b.z)));
+    let mut ways = [a.run(), b.run(), across].into_iter().flatten();
+    let way = ways.find(|z| a.slides(z) && b.slides(z));
     if let Some(known) = conics(a, b, size) {
         stack.clear();
         for p in known.iter().flat_map(|c| c.enter(bounds)) {
@@ -795,9 +796,16 @@ pub fn intersect_where(
         started = Some(*q);
         let straight = way.and_then(|way| {
             let (lo, hi) = clip(bounds, q, &way)?;
-            let margin = 0.1 * size;
-            let ends = [lo - margin, hi + margin].map(|t| along(q, t, &way));
-            Some(Curve::line(a, b, ends[0], ends[1]))
+            // A freeform surface goes on for less than that past its end.
+            let holds = |s: &Surface, p: &P| {
+                s.project(p).distance.abs() <= fit::now() * size && !s.runs_out(p)
+            };
+            let past = |t: f64, side: f64| {
+                let mut ends =
+                    (0..40).map(|k| along(q, t + side * 0.1 * size * 0.5_f64.powi(k), &way));
+                ends.find(|p| holds(a, p) && holds(b, p))
+            };
+            Some(Curve::line(a, b, past(lo, -1.0)?, past(hi, 1.0)?))
         });
         found.push(match straight {
             Some(curve) => curve,

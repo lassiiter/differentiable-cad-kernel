@@ -249,8 +249,10 @@ fn pointed_balls_are_written_with_their_poles() {
     for distance in [3.0, -3.0] {
         let values = [distance, 0.0, 9.0, 360.0].map(Var::from);
         let text = build("pointed_ball", &values).unwrap().to_step().unwrap();
-        assert_eq!(text.matches("SURFACE_OF_REVOLUTION").count(), 1);
+        // Two halves that share the circle between them, with a pole each.
+        assert_eq!(text.matches("SURFACE_OF_REVOLUTION").count(), 2);
         assert_eq!(text.matches("ORIENTED_EDGE").count(), 2);
+        assert_eq!(text.matches("VERTEX_LOOP").count(), 2);
         assert!(!text.contains("TOROIDAL"));
     }
 }

@@ -333,3 +333,53 @@ fn a_part_of_a_turned_ellipse_encloses_its_exact_area() {
         assert!((own - exact).abs() < 1e-8, "{rates:?}");
     }
 }
+
+/// Two prisms on the same outline, one shorter, that can slide apart.
+fn stacked(outline: &[Side], p: &[Var], op: Op) -> Result<Solid> {
+    let long = extrude("long", &Frame::ground(), &[outline.to_vec()], &up(&c(5.0)))?;
+    let short = extrude("short", &Frame::ground(), &[outline.to_vec()], &up(&c(2.0)))?;
+    let by = [p[0].clone(), p[1].clone(), c(0.0)];
+    boolean(&long, &short.moved([0.0, 0.0, 1.0], c(0.0), by), op)
+}
+
+#[test]
+fn curved_walls_that_coincide_have_a_rate_to_each_side() {
+    let outline = arch(&[c(4.0), c(1.5), c(3.0)]);
+    // The rim gains the pieces of both outlines beside the two ends.
+    let rim = 1.25_f64.sqrt() + 0.5 + (1.0 + 1.0 / 1.44).sqrt() + 1.0 / 1.2;
+    for (op, volume, sign) in [(Op::Union, 20.0, 1.0), (Op::Intersection, 8.0, -1.0)] {
+        let part = stacked(&outline, &Var::parameters(&[0.0, 0.0]), op).unwrap();
+        assert!((part.measure().unwrap().volume.value - volume).abs() < 1e-9);
+        part.mesh(24).unwrap();
+        for way in [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]] {
+            let got = part.slope(&way).unwrap();
+            let want = if way[0] == 0.0 {
+                [8.0, 8.0 + 2.0 * rim]
+            } else {
+                [3.0, 7.0]
+            };
+            for (got, want) in got.into_iter().zip(want) {
+                let got = got.unwrap_or_else(|| panic!("{op:?} {way:?}: not {want}"));
+                assert!((sign * got - want).abs() < 1e-8, "{op:?} {way:?}: {got}");
+            }
+        }
+    }
+}
+
+#[test]
+fn curved_walls_can_almost_coincide() {
+    let outline = vec![Side::around(&egg(&[c(3.0), c(2.0), c(0.3)], 7)).unwrap()];
+    let volume = |p: &[Var]| {
+        let part = stacked(&outline, p, Op::Union).unwrap();
+        (part.measure().unwrap().volume.value, part)
+    };
+    let (whole, part) = volume(&Var::parameters(&[0.0, 0.0]));
+    for way in [[1.0, 0.0], [0.0, 1.0], [-0.6, 0.8]] {
+        let slope = part.slope(&way).unwrap()[0].unwrap();
+        for far in [1e-2, 1e-3, 1e-4] {
+            let got = volume(&way.map(|w| c(w * far))).0;
+            let off = (got - whole) / far - slope;
+            assert!(off.abs() < 2.0 * far, "{way:?} by {far}: off by {off}");
+        }
+    }
+}

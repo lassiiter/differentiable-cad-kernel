@@ -253,7 +253,7 @@ impl Solid {
             // Next to a tip where edges end, measure from the tip.
             let pointed = self.meets_tip(f);
             if pointed {
-                base = s.tip().unwrap();
+                base = s.tip().or(top).unwrap();
             }
             let breaks = s.kinks(1);
             let mut turns = 0.0;
@@ -313,9 +313,11 @@ impl Solid {
             // A cone that runs to its tip is closed by a point, not an edge.
             let tip = s.tip().filter(|_| !pointed && (turns / TAU).round() != 0.0);
             let closed = f.base && top.is_some();
+            let turns = if pointed { 0.0 } else { turns };
             if let (Some(top), Some(period)) = (top.or(tip), s.period()) {
                 let laps = (closed as u8 as f64 + turns / period).round();
                 let count = 32;
+                let base = s.v_range().0;
                 for i in 0..count {
                     let u = period * i as f64 / count as f64;
                     for &(y, wy) in &rule {

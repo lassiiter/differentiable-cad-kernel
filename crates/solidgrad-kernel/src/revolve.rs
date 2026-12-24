@@ -98,6 +98,9 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
     let _fit = crate::fit::at_least(crate::fit::FINEST);
     check_rings(&ring, size)?;
     let [ring] = ring;
+    // A wall with a corner at an end has it at the top of its range, so it may only have
+    // one. A cut through the axis can make such corners.
+    let ring = halve_arcs(ring, size)?;
     let on_axis = |r: f64| r.abs() <= 1e-9 * size;
     let n = ring.sides.len();
     let mut out = Solid {
@@ -257,6 +260,28 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
             ends: None,
         });
     }
+    // A cone that ends in a tip on the axis has it at the top of its range.
+    let touches = |i: usize| on_axis(ring.shapes[i % n].a[0]);
+    for (i, s) in place.iter().enumerate() {
+        let Some(s) = *s else { continue };
+        if !(touches(i) || touches(i + 1)) {
+            continue;
+        }
+        let s = &mut out.surfaces[s];
+        let shape = &ring.shapes[i];
+        let below = match s.shape.kind {
+            Kind::Cone => s.shape.b > 0.0,
+            Kind::Torus => {
+                let tip = if touches(i) { shape.a } else { shape.b };
+                tip[1] < shape.arc.map_or(tip[1], |a| a.0[1])
+            }
+            _ => false,
+        };
+        if below {
+            s.source = s.source.upside_down();
+            s.shape = s.source.value();
+        }
+    }
     Ok(Turned {
         out,
         ring,
@@ -311,6 +336,34 @@ pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
     Ok(out)
 }
 
+/// Divide arcs that run from the axis to the axis around a centre beside it.
+fn halve_arcs(ring: Ring, size: f64) -> Result<Ring> {
+    let n = ring.sides.len();
+    let mut sides = Vec::new();
+    for (i, side) in ring.sides.iter().enumerate() {
+        sides.push(side.clone());
+        let next = &ring.sides[(i + 1) % n].start;
+        let Some((centre, ccw)) = &side.arc else {
+            continue;
+        };
+        let on_axis = |p: &Point2| p[0].v.abs() <= 1e-9 * size;
+        if n > 1 && on_axis(&side.start) && on_axis(next) && !on_axis(centre) {
+            let [x, y] = [0, 1].map(|k| side.start[k].clone() - centre[k].clone());
+            let radius = (x.clone() * x + y.clone() * y).sqrt();
+            sides.push(Side {
+                start: [centre[0].clone() + radius, centre[1].clone()],
+                arc: Some((centre.clone(), *ccw)),
+                spline: None,
+            });
+        }
+    }
+    let count = sides.len();
+    let next = |i: usize| &sides[(i + 1) % count].start;
+    let shapes = (0..count).map(|i| sides[i].shape(next(i), count == 1, size));
+    let shapes = shapes.collect::<Result<_>>()?;
+    Ok(Ring { sides, shapes })
+}
+
 /// Turn a profile around the z axis by less than a full turn.
 fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
     let Turned {
@@ -359,26 +412,6 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
         axis[1] = out.surfaces.len();
         let across = upright(&from);
         out.surfaces.push(record(feature, "axis", across));
-    }
-    // A cone that ends in a tip on the axis has it at the top of its range.
-    for (i, s) in place.iter().enumerate() {
-        let Some(s) = *s else { continue };
-        if !(on_axis(i) || on_axis(i + 1)) {
-            continue;
-        }
-        let s = &mut out.surfaces[s];
-        match s.shape.kind {
-            Kind::Cone if s.shape.b > 0.0 => {
-                s.source = s.source.upside_down();
-                s.shape = s.source.value();
-            }
-            Kind::Torus => {
-                return Err(Error::InvalidInput(
-                    "a ring that reaches the axis can only be turned all the way",
-                ))
-            }
-            _ => {}
-        }
     }
     // Vertices, for each corner at the start and at the end.
     let mut corners: Vec<[usize; 2]> = Vec::new();
@@ -461,7 +494,8 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
                         let count = (sweep.abs() / 0.5).ceil() as usize;
                         let spans: Vec<f64> =
                             (0..=count).map(|k| k as f64 / count as f64).collect();
-                        let curve = Curve::fitted(a, b, &at, &spans, false, CURVE_TOL * size)?;
+                        let mut curve = Curve::fitted(a, b, &at, &spans, false, CURVE_TOL * size)?;
+                        curve.pinned = [i, next].map(on_axis);
                         let len = curve.length();
                         (curve, (0.0, len))
                     }
@@ -644,9 +678,8 @@ pub fn revolve(
     } else {
         part_turn(feature, &sides, angle)?
     };
-    // The angle has only a one-sided rate at a full turn, and at half a turn
-    // the two ends are one plane that would have to bend.
-    if sweep > TAU - 1e-9 || (sweep - PI).abs() < 1e-9 {
+    // The angle has only a one-sided rate at a full turn.
+    if sweep > TAU - 1e-9 {
         let moves = angle.d.iter().enumerate().filter(|(_, d)| d.abs() > 1e-12);
         solid.kinks.extend(moves.map(|(parameter, _)| Kink {
             parameter,

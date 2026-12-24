@@ -11,7 +11,7 @@ use crate::fit;
 use crate::intersect::{Bound, Path};
 use crate::scalar::{Real, Var};
 use crate::solid::{Solid, SurfaceRecord};
-use crate::surface::Surface;
+use crate::surface::{Kind, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::f64::consts::{PI, TAU};
 
@@ -761,11 +761,17 @@ fn slopes([p, q, x, r, s]: &[f64; 5], h: f64) -> (f64, f64, f64) {
     )
 }
 
-/// Three planes through the tip of a surface that stay with it.
-pub(crate) fn follow_tip(cone: &SurfaceRecord) -> [SurfaceRecord; 3] {
-    let (sin, cos) = cone.source.b.clone().sin_cos();
-    let far = -(cone.source.a.clone() * cos / sin);
-    let tip = add(&cone.source.origin, &scale(&cone.source.z, &far));
+/// Three planes through the tip of a cone, or a ring's tip at `p`, that stay with it.
+pub(crate) fn follow_tip(s: &SurfaceRecord, p: &P) -> [SurfaceRecord; 3] {
+    let [a, b] = [&s.source.a, &s.source.b].map(Clone::clone);
+    let far = if s.shape.kind == Kind::Cone {
+        let (sin, cos) = b.sin_cos();
+        -(a * cos / sin)
+    } else {
+        let up = dot(&sub(p, &s.shape.origin), &s.shape.z).signum();
+        ((b.clone() - a.clone()) * (b + a)).sqrt() * Var::from(up)
+    };
+    let tip = add(&s.source.origin, &scale(&s.source.z, &far));
     let axis = |k: usize| [0, 1, 2].map(|i| (i == k) as u8 as f64);
     [0, 1, 2].map(|k| {
         let plane = Surface::flat(tip.clone().map(|x| x.v), &axis((k + 1) % 3), &axis(k));
@@ -774,7 +780,7 @@ pub(crate) fn follow_tip(cone: &SurfaceRecord) -> [SurfaceRecord; 3] {
         SurfaceRecord {
             shape: source.value(),
             source,
-            name: format!("{} tip", cone.name),
+            name: format!("{} tip", s.name),
         }
     })
 }

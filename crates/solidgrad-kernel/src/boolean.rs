@@ -547,7 +547,11 @@ fn probes(s: &Solid, surface: usize) -> Result<Vec<P>> {
             for step in [0.0, reach, -reach] {
                 let y = along(&x.p, step, &cross(&n, &x.tangent));
                 let q = shape.project(&y);
-                out.push(along(&y, -q.distance, &q.normal));
+                let foot = along(&y, -q.distance, &q.normal);
+                // A freeform surface ends a little past its rim.
+                if step == 0.0 || shape.project(&foot).distance.abs() < 1e-7 * reach {
+                    out.push(foot);
+                }
             }
         }
     }
@@ -815,12 +819,15 @@ fn between_contacts(
                 if !path.curve.closed && !(0.0..=end).contains(&u) {
                     return Ok(u);
                 }
-                let off = s.project(&path.curve.eval(path.a, path.b, u)?.p).distance;
-                if off.abs() > tol.on {
-                    return Ok(u);
-                }
-                if far > 0.05 * size {
+                let q = path.curve.eval(path.a, path.b, u)?.p;
+                let left = s.project(&q).distance.abs() > tol.on;
+                // A path can lie in a freeform surface as far as that goes, and run on.
+                let ends = s.extent().is_some() && (!left || s.runs_out(&q));
+                if far > 0.05 * size && !ends {
                     return Err(Error::Tangent { at: *p });
+                }
+                if left {
+                    return Ok(u);
                 }
                 far *= 1.25;
             }
@@ -2640,7 +2647,7 @@ fn defining(
         if !fixed {
             // Else it goes where the tip goes.
             let first = s.surfaces.len();
-            let planes = follow_tip(&s.surfaces[tip]);
+            let planes = follow_tip(&s.surfaces[tip], &p);
             s.surfaces.extend(planes);
             on.splice(0..0, first..first + 3);
         }

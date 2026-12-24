@@ -896,14 +896,14 @@ impl Solid {
     /// Whether an edge ends at the tip of a surface at `t`.
     fn ends_at_tip(&self, s: &Surface, e: &Edge, t: f64) -> Result<bool> {
         let end = t == e.range.0 || t == e.range.1;
-        Ok(end && e.ends.is_some() && s.tip().is_some() && s.is_tip(&self.sample(e, t)?.p))
+        Ok(end && e.ends.is_some() && s.runs_to_tip() && s.is_tip(&self.sample(e, t)?.p))
     }
 
     /// Whether edges of a face end at the tip of its surface.
     pub(crate) fn meets_tip(&self, f: &Face) -> bool {
         let s = &self.surfaces[f.surface].shape;
         let ends = |c: &Coedge| self.edges[c.edge].ends;
-        s.tip().is_some()
+        s.runs_to_tip()
             && (f.loops.iter().flatten().filter_map(ends).flatten())
                 .any(|v| s.is_tip(&self.vertices[v].p))
     }

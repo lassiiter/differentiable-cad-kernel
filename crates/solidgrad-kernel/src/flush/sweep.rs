@@ -32,6 +32,18 @@ impl Work<'_> {
         let mut total = vec![0.0; self.ways * TERMS];
         let mut settled = true;
         let units = self.units();
+        // Lines that begin beside a part of the sheet stay where its faces are known.
+        let mut bases = vec![base; m.kinds.len()];
+        if top.is_none() && shape.tip().is_none() {
+            bases.fill(f64::INFINITY);
+            for s in &m.seams {
+                let (from, to) = s.edge.range;
+                for t in [from, 0.5 * (from + to), to] {
+                    let v = shape.project(&self.table.sample(&s.edge, t)?.p).v;
+                    s.beside.iter().for_each(|&k| bases[k] = bases[k].min(v));
+                }
+            }
+        }
         let mut add = |sum: (Vec<f64>, bool)| {
             total.iter_mut().zip(sum.0).for_each(|(t, s)| *t += s);
             settled &= sum.1;
@@ -51,8 +63,12 @@ impl Work<'_> {
                 let q = shape.project(&at.p);
                 let (su, sv) = shape.tangents(q.u, q.v);
                 let du = at.speed * u_rate(&su, &sv, &at.tangent);
-                let mut out = self.column(m, &parts, center, q.u, (base, q.v))?;
-                out.iter_mut().for_each(|x| *x *= du);
+                let mut out = vec![0.0; self.ways * TERMS];
+                for part in &parts {
+                    let reach = (bases[part.0], q.v);
+                    let one = self.column(m, &[*part], center, q.u, reach)?;
+                    out.iter_mut().zip(one).for_each(|(o, x)| *o += du * x);
+                }
                 Ok(out)
             })?);
         }
@@ -110,12 +126,17 @@ impl Work<'_> {
                 }
             }
         }
+        // Whether the normal is to the left of the coordinates' directions.
+        let v = 0.5 * (reach.0 + reach.1);
+        let (su, sv) = shape.tangents(u, v);
+        let facing = dot(&cross(&su, &sv), &shape.project(&shape.point(u, v)).normal).signum();
         let speeds = |v: f64| -> Speeds {
             let p = shape.point(u, v);
-            let n = shape.project(&p).normal;
+            let (su, sv) = shape.tangents(u, v);
+            let up = cross(&su, &sv);
             let along = |s: &usize| {
                 let (m, rates) = self.speed(*s, &p);
-                let flip = dot(&n, &m).signum();
+                let flip = facing * dot(&up, &m).signum();
                 (*s, rates.into_iter().map(|r| flip * r).collect())
             };
             used.iter().map(along).collect()
@@ -140,8 +161,7 @@ impl Work<'_> {
                     let (su, sv) = shape.tangents(u, v);
                     let area = cross(&su, &sv);
                     let p = shape.point(u, v);
-                    let up = dot(&unit(&area), &shape.project(&p).normal);
-                    let spread = spreading(shape, u, v) * up;
+                    let spread = spreading(shape, u, v) * facing;
                     let (x, at) = (sub(&p, center), speeds(v));
                     let orders = orders(&at);
                     for (i, (kind, sign)) in parts.iter().enumerate() {

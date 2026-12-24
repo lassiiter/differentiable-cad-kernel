@@ -207,7 +207,11 @@ impl Curve {
         closed: bool,
         tol: f64,
     ) -> Result<Curve> {
-        let (first, way) = at(spans[0])?;
+        let tip = |p: &P| a.is_tip(p) || b.is_tip(p);
+        let (mut first, mut way) = at(spans[0])?;
+        if tip(&first) {
+            (first, way) = at(0.5 * (spans[0] + spans[1]))?;
+        }
         let n = cross(&a.project(&first).normal, &b.project(&first).normal);
         let mut curve = Curve {
             nodes: vec![],
@@ -221,6 +225,17 @@ impl Curve {
         };
         let place = |curve: &Curve, t: f64| -> Result<(Node, f64)> {
             let (p, way) = at(t)?;
+            // The surfaces have no normal at a tip, so the way there says how the curve goes.
+            if tip(&p) {
+                return Ok((
+                    Node {
+                        t: 0.0,
+                        p,
+                        tangent: unit(&way),
+                    },
+                    f64::INFINITY,
+                ));
+            }
             let p = settle(a, b, p, &p, &way).ok_or(Error::Tangent { at: p })?;
             Ok(curve.node(a, b, p, 0.0))
         };

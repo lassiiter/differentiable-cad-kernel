@@ -307,13 +307,16 @@ impl<T: Real> Surface<T> {
         }
     }
 
-    /// The same cone with `v` running the other way.
+    /// The same cone or ring with `v` running the other way.
     pub(crate) fn upside_down(&self) -> Self {
         let back = |v: &V3<T>| v.clone().map(|x| -x);
         Surface {
             y: back(&self.y),
             z: back(&self.z),
-            b: -self.b.clone(),
+            b: match self.kind {
+                Kind::Cone => -self.b.clone(),
+                _ => self.b.clone(),
+            },
             ..self.clone()
         }
     }
@@ -722,9 +725,25 @@ impl Surface<f64> {
     pub(crate) fn slides(&self, way: &P) -> bool {
         match self.kind {
             Kind::Plane => dot(&self.z, way).abs() < 1e-12,
-            Kind::Cylinder => norm(&cross(&self.z, way)) < 1e-12,
-            _ => false,
+            _ => self.run().is_some_and(|z| norm(&cross(&z, way)) < 1e-12),
         }
+    }
+
+    /// The direction in which straight lines make up the surface, if they all share one.
+    /// A freeform surface has such lines if its two rows of poles are the same row twice.
+    pub(crate) fn run(&self) -> Option<P> {
+        if self.kind == Kind::Cylinder {
+            return Some(self.z);
+        }
+        let (n, _) = self.freeform()?;
+        let wide = n.poles.len() / 2;
+        if n.grid.degree[1] != 1 || n.grid.count(1) != 2 {
+            return None;
+        }
+        let (from, to) = n.poles.split_at(wide);
+        let far = sub(&to[0], &from[0]);
+        let same = |(p, q): (&P, &P)| dist(&sub(q, p), &far) <= 1e-14 * (norm(p) + norm(q));
+        from.iter().zip(to).all(same).then(|| unit(&far))
     }
 
     /// Largest change of the projected normal within distance `r` of `q`.
@@ -994,10 +1013,15 @@ impl Surface<f64> {
         cone.then(|| -self.a / self.b.sin())
     }
 
+    /// Whether the surface meets its axis in points at which it has no normal.
+    pub(crate) fn runs_to_tip(&self) -> bool {
+        self.tip().is_some() || self.pole().is_some()
+    }
+
     /// Whether a point is the tip, where the surface has no normal and every `u`
     /// is the same point.
     pub(crate) fn is_tip(&self, p: &P) -> bool {
-        self.tip().is_some() && self.chart_scale(p) < 1e-9 * (self.a.abs() + norm(&self.origin))
+        self.runs_to_tip() && self.chart_scale(p) < 1e-9 * (self.a.abs() + norm(&self.origin))
     }
 
     /// Whether `v` starts at a point or line that a face can contain.

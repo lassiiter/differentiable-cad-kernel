@@ -274,14 +274,23 @@ impl Curve {
         let (first, sine) = curve.node(a, b, seed, 0.0);
         curve.nodes.push(first);
         curve.min_sine = sine;
-        curve.advance(a, b, 1.0, bounds, tol, &[])?;
+        curve.advance(a, b, 1.0, &seed, bounds, tol, &[])?;
         if !curve.closed {
             let ahead = std::mem::replace(&mut curve.nodes, vec![first]);
-            curve.advance(a, b, -1.0, bounds, tol, &[])?;
+            // A ring that just leaves the bounds can do so between two nodes on one
+            // way around, and closes where the other way ended.
+            let end = ahead[ahead.len() - 1].p;
+            curve.advance(a, b, -1.0, &end, bounds, tol, &[])?;
             curve.nodes.reverse();
-            // A ring that just leaves the bounds can do so between two nodes
-            // on one way around and close on the other.
-            if !curve.closed {
+            if curve.closed {
+                // It starts and ends at the seed.
+                let shift = ahead[ahead.len() - 1].t - curve.nodes[0].t;
+                let back = curve.nodes[1..].iter().map(|n| Node {
+                    t: n.t + shift,
+                    ..*n
+                });
+                curve.nodes = ahead.iter().copied().chain(back).collect();
+            } else {
                 curve.nodes.extend_from_slice(&ahead[1..]);
             }
             if curve.nodes.len() < 2 {
@@ -343,7 +352,7 @@ impl Curve {
                 return Err(Error::Tangent { at: from.p });
             }
         }
-        curve.advance(a, b, 1.0, bounds, tol, stops)?;
+        curve.advance(a, b, 1.0, &from.p, bounds, tol, stops)?;
         Ok(curve)
     }
 
@@ -359,17 +368,19 @@ impl Curve {
         gap
     }
 
+    /// Follow the curve from its last node until it comes to `end`, which closes it, or
+    /// to a stop, or leaves `bounds`.
     #[allow(clippy::too_many_arguments)]
     fn advance(
         &mut self,
         a: &Surface,
         b: &Surface,
         way: f64,
+        end: &P,
         bounds: &Bounds,
         tol: f64,
         stops: &[Junction],
     ) -> Result<()> {
-        let seed = self.nodes[0];
         let size = bounds.diagonal();
         let pinned = self.pinned[0];
         let mut h = 0.25 * size;
@@ -400,14 +411,14 @@ impl Curve {
                     return Ok(());
                 }
             }
-            let home = sub(&seed.p, &from.p);
-            // Compare forward distance, or a bent step could pass the seed. Go
-            // home a little early, because a step that ends beside the seed
+            let home = sub(end, &from.p);
+            // Compare forward distance, or a bent step could pass the end. Go
+            // home a little early, because a step that stops beside the end
             // cannot tell whether it is past it.
             let reach = 1.3 * h;
             let forward = dot(&home, &dir);
             let closing = !pinned
-                && self.nodes.len() > 3
+                && (self.nodes.len() > 3 || *end != self.nodes[0].p)
                 && forward > 0.0
                 && forward <= reach
                 && norm(&home) <= 1.2 * reach;
@@ -419,7 +430,7 @@ impl Curve {
             }
             let guess = along(&from.p, step, &dir);
             let to = if closing {
-                Some(seed.p)
+                Some(*end)
             } else {
                 settle(a, b, guess, &guess, &dir)
             };
@@ -436,7 +447,7 @@ impl Curve {
             };
             let gap = self.gap(a, b, &p, &q);
             if gap > tol {
-                // A failed step home must bring the seed out of reach, or the
+                // A failed step home must bring the end out of reach, or the
                 // same step would be tried again.
                 let most = if closing { 0.7 } else { 0.9 };
                 h = step * (0.9 * (tol / gap).powf(0.2)).clamp(0.2, most);

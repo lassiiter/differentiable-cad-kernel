@@ -284,12 +284,15 @@ impl Solid {
                 return refuse("a face can only be opened at sharp edges", at);
             }
             // That surface stays. The edge only stays on it if the faces are tangent all along.
+            // At a small angle they part by its square.
+            let far = sides.iter().map(|b| b.v.abs()).fold(0.0, f64::max);
             for k in [0.0, 0.17, 0.39, 0.61, 0.83, 1.0] {
                 let x = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
                 let [m, n] = e
                     .between
                     .map(|s| self.surfaces[s].shape.project(&x.p).normal);
-                if helped && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
+                let sine = dot(&cross(&m, &n), &x.tangent);
+                if helped && far * sine * sine > crate::fit::now() * size {
                     let what = "walls that are tangent on only part of their edge cannot be offset";
                     return refuse(what, x.p);
                 }

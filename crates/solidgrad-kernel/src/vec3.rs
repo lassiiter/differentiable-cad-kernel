@@ -89,7 +89,7 @@ impl Bounds {
     }
     pub fn touches_ball(&self, p: &P, r: f64) -> bool {
         let d: P = std::array::from_fn(|i| (self.lo[i] - p[i]).max(p[i] - self.hi[i]).max(0.0));
-        norm(&d) <= r
+        dot(&d, &d) <= r * r
     }
     /// Whether a ray comes into the box grown by `pad`.
     pub fn meets_ray(&self, from: &P, dir: &P, pad: f64) -> bool {
@@ -116,6 +116,11 @@ impl Bounds {
     }
     pub fn diagonal(&self) -> f64 {
         dist(&self.lo, &self.hi)
+    }
+    /// The area of the largest section, and so about that of a face that fills it.
+    pub fn section(&self) -> f64 {
+        let [x, y, z] = sub(&self.hi, &self.lo);
+        norm(&[y * z, z * x, x * y])
     }
     pub fn corners(&self) -> [P; 8] {
         std::array::from_fn(|k| {

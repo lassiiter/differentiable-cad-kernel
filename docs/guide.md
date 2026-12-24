@@ -184,7 +184,7 @@ corners, and where three such fillets share a corner.
 
 ## Write text
 
-Text needs one more package: `pip install 'solidgrad[text]'`. Give it any TrueType or OpenType file:
+Text needs one more package: `uv pip install uharfbuzz`. Give it any TrueType or OpenType file:
 
 ```python
 label = m.xy(7.5).text("SG-1", 6.0, font="Inter-Bold.otf", x=28.0, y=5.0, halign="center")

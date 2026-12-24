@@ -297,7 +297,6 @@ A fillet is the surface left by a rolling ball. The formulation is closely relat
    leaves the wall. On an arc with the same radius as the ball, the ball turns in place and leaves part of a sphere.
 7. **Several sizes.** `blended_each` applies several sizes at once. At a shared corner, either two edges are
    blended and the third stays sharp, or the largest is applied first and two equal smaller ones follow.
-
 8. **Varying radius and two lengths.** A radius can follow a smooth curve over the fraction of the edge's length.
    The path is then no longer where two offset walls meet, so the center is found in the plane perpendicular to the
    edge at each point. A chamfer with two lengths uses one length for each wall.

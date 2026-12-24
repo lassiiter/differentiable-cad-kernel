@@ -82,6 +82,13 @@ pub(crate) fn as_drawn() -> Scope {
     Scope(before)
 }
 
+/// `as_drawn`, if nobody asked for a looser fit that might explain a near miss, and
+/// near misses are still refused.
+pub(crate) fn settled() -> Option<Scope> {
+    let Fit { limit, apart, .. } = FIT.get();
+    (limit <= FINEST && !apart).then(as_drawn)
+}
+
 /// Loosen the fit within the current scope, if that is allowed.
 pub(crate) fn loosen(fit: f64) -> bool {
     let before = FIT.get();

@@ -12,7 +12,7 @@ use crate::intersect::{Bound, Path};
 use crate::scalar::Var;
 use crate::solid::{Solid, SurfaceRecord};
 use crate::surface::Surface;
-use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, P};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 
 /// Reads one number from a sample: a value and its rates.
 type Read<'a> = &'a dyn Fn(&(f64, Vec<f64>)) -> f64;
@@ -84,12 +84,20 @@ pub(crate) fn parts(growth: f64, most: f64, size: f64) -> bool {
 
 /// The point where two surfaces touch beside `x`, moving across the contact
 /// only. `None` unless they touch along a line there.
-fn settle(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
+fn settle(a: &Surface, b: &Surface, x: P, size: f64) -> Option<(P, Gap)> {
+    foot(a, b, x, size).filter(|(at, _)| touches(a, b, at, size))
+}
+
+/// The point on `a` beside `x` where the normals of two surfaces agree, moving
+/// across the line of such points only. `None` unless there is a line of them.
+fn foot(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
     let (start, h) = (x, 1e-4 * size);
     for _ in 0..20 {
         let g = gap(a, b, &x, h);
         let most = (a.normal_change(&x, h) + b.normal_change(&x, h)) / h;
-        if !parts(g.growth.abs(), most, size) || g.drift.abs() > 1e-3 * g.growth.abs() {
+        // Beside the line the normals also turn a little along it.
+        let level = |share: f64| g.drift.abs() <= share * g.growth.abs();
+        if !parts(g.growth.abs(), most, size) || !level(0.3) {
             return None;
         }
         let off = dot(&lean(a, b, facing(a, b, &x), &x), &g.across);
@@ -104,7 +112,7 @@ fn settle(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
         }
         // Rounding turns the normals by about this much.
         if norm(&step) < 1e-13 * size + 1e-15 / g.growth.abs() {
-            return touches(a, b, &x, size).then_some((x, g));
+            return level(1e-3).then_some((x, g));
         }
     }
     None
@@ -118,6 +126,198 @@ pub(crate) fn beside(a: &Surface, b: &Surface, x: &P, size: f64) -> Option<P> {
         return None;
     }
     settle(a, b, *x, size).map(|(at, _)| at)
+}
+
+/// A line along which two surfaces almost touch. On both sides of it the gap between
+/// them opens like a parabola, so next to it they meet in two lines or in none.
+///
+/// Boxes that tell the two lines apart, or the two surfaces, would be as small as the
+/// gap is flat. Along the line it takes few steps.
+pub(crate) struct Valley {
+    /// In order, a step apart. The first one is there again if the line closes.
+    stops: Vec<Stop>,
+    closed: bool,
+    /// What is known between each stop and the next.
+    held: Vec<Held>,
+    /// How far to the sides it holds.
+    pub wide: f64,
+    pub step: f64,
+}
+
+#[derive(Clone, Copy)]
+struct Stop {
+    at: P,
+    across: P,
+    way: P,
+    /// The gap, positive where the surfaces are apart, and its slope along `way`.
+    gap: f64,
+    slope: f64,
+    /// How far from here the surfaces meet, if they do.
+    half: f64,
+}
+
+/// What is known about how two surfaces meet along a piece of a valley.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Held {
+    /// The gap keeps its sign, so they meet in two lines or in none.
+    Clear,
+    /// They touch as far as the fit can tell.
+    Touch,
+    /// They may cross over in between.
+    Open,
+}
+
+/// The widest place next to an almost contact that takes special care, as a share of
+/// how far the surfaces keep their shape.
+const VALLEY: f64 = 0.15;
+
+impl Valley {
+    /// The line beside `c`, as far as the surfaces stay close to touching.
+    pub fn follow(a: &Surface, b: &Surface, c: &P, bounds: &Bounds, size: f64) -> Option<Valley> {
+        let h = 1e-4 * size;
+        let bend = |x: &P| (a.normal_change(x, h) + b.normal_change(x, h)) / h;
+        let most = bend(c);
+        let wide = (VALLEY / most).min(0.05 * size);
+        let step = (0.05 / most).min(0.02 * size);
+        let stop = |x: P| {
+            let (at, g) = foot(a, b, x, size)?;
+            let (pa, pb) = (a.project(&at), b.project(&at));
+            let flip = dot(&pa.normal, &pb.normal).signum();
+            let open = g.growth.signum();
+            let gap = open * (pb.distance - flip * pa.distance);
+            let half = (2.0 * gap.abs() / g.growth.abs()).sqrt();
+            let way = cross(&g.normal, &g.across);
+            let slope = open * dot(&lean(a, b, flip, &at), &way);
+            let close = half < 0.5 * wide && bend(&at) < 1.5 * most;
+            close.then_some(Stop {
+                at,
+                across: g.across,
+                way,
+                gap,
+                slope,
+                half,
+            })
+        };
+        let first = stop(*c)?;
+        if dist(&first.at, c) > wide {
+            return None;
+        }
+        let mut stops = vec![first];
+        let mut closed = false;
+        for side in [1.0, -1.0] {
+            if closed {
+                break;
+            }
+            stops.reverse();
+            let (mut at, mut way) = (first.at, scale(&first.way, &side));
+            for k in 0..2000 {
+                let Some(next) = stop(along(&at, step, &way)) else {
+                    break;
+                };
+                if !(0.5 * step..1.5 * step).contains(&dist(&next.at, &at)) {
+                    break;
+                }
+                way = scale(&next.way, &dot(&next.way, &way).signum());
+                at = next.at;
+                closed = k > 2 && dist(&at, &first.at) < 0.75 * step;
+                // From the last one straight to the first.
+                stops.push(if closed { first } else { next });
+                if closed || !bounds.touches_ball(&at, step) {
+                    break;
+                }
+            }
+        }
+        let on = fit::now() * size;
+        let held = (stops.windows(2))
+            .map(|w| {
+                // The gap between two stops, from its slopes.
+                let way = sub(&w[1].at, &w[0].at);
+                let [from, to] = [w[0], w[1]].map(|s| s.slope * dot(&s.way, &way).signum());
+                let far = norm(&way);
+                let gap = |k: i32| {
+                    let s = k as f64 / 8.0;
+                    let r = 1.0 - s;
+                    r * r * ((1.0 + 2.0 * s) * w[0].gap + s * far * from)
+                        + s * s * ((1.0 + 2.0 * r) * w[1].gap - r * far * to)
+                };
+                let sign = w[0].gap.signum();
+                if (0..=8).all(|k| gap(k) * sign > on) {
+                    Held::Clear
+                } else if (0..=8).all(|k| gap(k).abs() <= on) {
+                    Held::Touch
+                } else {
+                    Held::Open
+                }
+            })
+            .collect();
+        Some(Valley {
+            stops,
+            closed,
+            held,
+            wide,
+            step,
+        })
+    }
+
+    /// Whether the line passes near a point.
+    pub fn passes(&self, c: &P) -> bool {
+        self.stops.windows(2).any(|w| {
+            let (p, q) = (dist(c, &w[0].at), dist(c, &w[1].at));
+            p + q < dist(&w[0].at, &w[1].at) + 2.0 * self.wide
+        })
+    }
+
+    /// The piece of the line beside a point, and the point of it there, if the line
+    /// tells all within `r`.
+    fn piece(&self, a: &Surface, b: &Surface, c: &P, r: f64, size: f64) -> Option<(usize, P)> {
+        if !self.passes(c) {
+            return None;
+        }
+        let (x, _) = foot(a, b, *c, size).filter(|(x, _)| dist(x, c) + r < self.wide)?;
+        let beside = |w: &[Stop]| {
+            let far = dist(&w[0].at, &w[1].at);
+            dist(&x, &w[0].at) + dist(&x, &w[1].at) < 1.002 * far
+        };
+        Some((self.stops.windows(2).position(beside)?, x))
+    }
+
+    /// What is known within `r` of a point, and the point of the line beside it.
+    pub fn knows(&self, a: &Surface, b: &Surface, c: &P, r: f64, size: f64) -> Option<(Held, P)> {
+        let (i, x) = self.piece(a, b, c, r, size)?;
+        Some((self.held[i], x))
+    }
+
+    /// On which side of the line a point lies where the surfaces meet, `1` or `-1`.
+    /// `None` unless they meet on both sides of it within `reach` along the line.
+    pub fn side(&self, a: &Surface, b: &Surface, p: &P, reach: f64, size: f64) -> Option<f64> {
+        if reach > self.step {
+            return None;
+        }
+        let (w, x) = self.piece(a, b, p, 0.0, size)?;
+        let meet = |i: usize| self.held.get(i) == Some(&Held::Clear) && self.stops[i].gap < 0.0;
+        let last = self.held.len() - 1;
+        let around = if self.closed {
+            [(w + last) % (last + 1), w, (w + 1) % (last + 1)]
+        } else {
+            [w.checked_sub(1)?, w, w + 1]
+        };
+        if !around.into_iter().all(meet) {
+            return None;
+        }
+        let way = sub(&self.stops[w + 1].at, &self.stops[w].at);
+        let across = cross(&way, &a.project(&x).normal);
+        Some(dot(&sub(p, &x), &across).signum())
+    }
+
+    /// Points close to the two lines in which the surfaces meet beside this one.
+    pub fn sides(&self) -> impl Iterator<Item = (P, f64)> + '_ {
+        let sure = |i: usize| {
+            let mut beside = [i.checked_sub(1), Some(i)].into_iter().flatten();
+            beside.any(|i| self.held.get(i) == Some(&Held::Clear))
+        };
+        let meet = (self.stops.iter().enumerate()).filter(move |(i, s)| s.gap < 0.0 && sure(*i));
+        meet.flat_map(|(_, s)| [1.0, -1.0].map(|w| (along(&s.at, w * s.half, &s.across), s.half)))
+    }
 }
 
 /// Whether two surfaces are tangent at a point.
@@ -153,7 +353,7 @@ pub(crate) fn contact(
     a: &Surface,
     b: &Surface,
     at: &P,
-    bounds: &crate::vec3::Bounds,
+    bounds: &Bounds,
     size: f64,
     tol: f64,
 ) -> Option<(Surface, Curve)> {

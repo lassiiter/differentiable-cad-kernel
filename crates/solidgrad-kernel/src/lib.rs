@@ -36,6 +36,7 @@ mod revolve;
 mod scalar;
 mod section;
 mod sketch;
+mod slip;
 mod solid;
 mod spline;
 mod step;

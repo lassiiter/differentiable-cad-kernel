@@ -322,7 +322,7 @@ pub(super) fn halving(
             let moved = |i: usize| (sum[i] - whole[i]).abs() / units[i];
             // The error left is far below the last change, but for bends that happen
             // to lie where it shows least.
-            let near = (0..sum.len()).all(|i| !(moved(i) >= 1e-13));
+            let near = (0..sum.len()).all(|i| moved(i) < 1e-13 || moved(i).is_nan());
             if near || depth == DEEPEST || count > MOST {
                 if !near {
                     (0..sum.len()).for_each(|i| open[i] += moved(i));
@@ -334,6 +334,6 @@ pub(super) fn halving(
             }
         }
     }
-    let settled = open.iter().all(|x| !(*x >= 1e-9));
+    let settled = open.iter().all(|x| *x < 1e-9 || x.is_nan());
     Ok((total, settled))
 }

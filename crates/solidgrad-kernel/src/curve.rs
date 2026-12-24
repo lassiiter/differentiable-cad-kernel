@@ -3,6 +3,7 @@
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::surface::Surface;
+use crate::touch::Valley;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -261,6 +262,18 @@ impl Curve {
 
     /// Follow the curve from `seed` until it closes or leaves `bounds`.
     pub fn trace(a: &Surface, b: &Surface, seed: P, bounds: &Bounds, tol: f64) -> Result<Curve> {
+        Curve::trace_along(a, b, seed, bounds, tol, &[])
+    }
+
+    /// `trace` past places where the surfaces almost touch along known lines.
+    pub(crate) fn trace_along(
+        a: &Surface,
+        b: &Surface,
+        seed: P,
+        bounds: &Bounds,
+        tol: f64,
+        valleys: &[Valley],
+    ) -> Result<Curve> {
         let mut curve = Curve {
             nodes: vec![],
             closed: false,
@@ -274,10 +287,10 @@ impl Curve {
         let (first, sine) = curve.node(a, b, seed, 0.0);
         curve.nodes.push(first);
         curve.min_sine = sine;
-        curve.advance(a, b, 1.0, bounds, tol, &[])?;
+        curve.advance(a, b, 1.0, bounds, tol, &[], valleys)?;
         if !curve.closed {
             let ahead = std::mem::replace(&mut curve.nodes, vec![first]);
-            curve.advance(a, b, -1.0, bounds, tol, &[])?;
+            curve.advance(a, b, -1.0, bounds, tol, &[], valleys)?;
             curve.nodes.reverse();
             // A ring that just leaves the bounds can do so between two nodes
             // on one way around and close on the other.
@@ -295,7 +308,8 @@ impl Curve {
 
     /// Follow one arm of a junction until it leaves `bounds` or reaches a
     /// junction.
-    pub fn arm(
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn arm(
         a: &Surface,
         b: &Surface,
         from: &Junction,
@@ -303,6 +317,7 @@ impl Curve {
         bounds: &Bounds,
         tol: f64,
         stops: &[Junction],
+        valleys: &[Valley],
     ) -> Result<Curve> {
         let first = Node {
             t: 0.0,
@@ -343,7 +358,7 @@ impl Curve {
                 return Err(Error::Tangent { at: from.p });
             }
         }
-        curve.advance(a, b, 1.0, bounds, tol, stops)?;
+        curve.advance(a, b, 1.0, bounds, tol, stops, valleys)?;
         Ok(curve)
     }
 
@@ -368,6 +383,7 @@ impl Curve {
         bounds: &Bounds,
         tol: f64,
         stops: &[Junction],
+        valleys: &[Valley],
     ) -> Result<()> {
         let seed = self.nodes[0];
         let size = bounds.diagonal();
@@ -413,17 +429,27 @@ impl Curve {
                 && norm(&home) <= 1.2 * reach;
             let step = if closing { norm(&home) } else { h };
             let middle = along(&from.p, 0.5 * step, &dir);
-            if !crosses_cleanly(a, b, &middle, 0.75 * step) {
-                h = 0.5 * step;
-                continue;
-            }
+            // Beside a line where the surfaces almost touch, only a step to its other side
+            // could end on another curve.
+            let beside = |p: &P| valleys.iter().find_map(|v| v.side(a, b, p, step, size));
+            let side = if crosses_cleanly(a, b, &middle, 0.75 * step) {
+                None
+            } else {
+                let side = beside(&from.p);
+                if side.is_none() {
+                    h = 0.5 * step;
+                    continue;
+                }
+                side
+            };
             let guess = along(&from.p, step, &dir);
             let to = if closing {
                 Some(seed.p)
             } else {
                 settle(a, b, guess, &guess, &dir)
             };
-            let Some(to) = to.filter(|p| dist(p, &middle) <= 0.7 * step) else {
+            let to = to.filter(|p| dist(p, &middle) <= 0.7 * step);
+            let Some(to) = to.filter(|p| side.is_none() || beside(p) == side) else {
                 h = 0.5 * step;
                 continue;
             };

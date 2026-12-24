@@ -141,6 +141,11 @@ impl<T: Real, const N: usize> Real for Jet<T, N> {
 pub struct Var {
     pub v: f64,
     pub d: Vec<f64>,
+    /// The second derivative for each parameter by itself, `NaN` if it is not known.
+    /// Empty if all are zero. Most lengths are sums of parameters, where they are.
+    pub bend: Vec<f64>,
+    /// Whether some mixed second derivative may not be zero.
+    pub mixed: bool,
 }
 
 impl Var {
@@ -150,66 +155,149 @@ impl Var {
             .map(|i| {
                 let mut d = vec![0.0; values.len()];
                 d[i] = 1.0;
-                Var { v: values[i], d }
+                Var {
+                    v: values[i],
+                    d,
+                    ..Var::default()
+                }
             })
             .collect()
     }
 
-    fn combine(self, o: Var, v: f64, a: f64, b: f64) -> Var {
-        let n = self.d.len().max(o.d.len());
-        let at = |d: &[f64], i: usize| d.get(i).copied().unwrap_or(0.0);
-        let d = (0..n)
-            .map(|i| a * at(&self.d, i) + b * at(&o.d, i))
-            .collect();
-        Var { v, d }
+    /// A value whose derivatives are known, but not how they change.
+    pub fn with_rates(v: f64, d: Vec<f64>) -> Var {
+        let moving = d.iter().filter(|d| **d != 0.0).count();
+        let unknown = |d: &f64| if *d == 0.0 { 0.0 } else { f64::NAN };
+        let bend = if moving == 0 {
+            vec![]
+        } else {
+            d.iter().map(unknown).collect()
+        };
+        Var {
+            v,
+            d,
+            bend,
+            mixed: moving > 1,
+        }
     }
 
-    fn chain(self, v: f64, slope: f64) -> Var {
+    /// The second derivative for one parameter alone.
+    pub(crate) fn bent(&self, k: usize) -> f64 {
+        self.bend.get(k).copied().unwrap_or(0.0)
+    }
+
+    /// `v` as a function of both values with slopes `a` and `b`. `curve` tells its
+    /// second derivative along rates of the two.
+    fn combine(
+        self,
+        o: Var,
+        v: f64,
+        [a, b]: [f64; 2],
+        curve: Option<&dyn Fn(f64, f64) -> f64>,
+    ) -> Var {
+        let n = self.d.len().max(o.d.len());
+        let at = |d: &[f64], i: usize| d.get(i).copied().unwrap_or(0.0);
+        let rates = |i: usize| (at(&self.d, i), at(&o.d, i));
+        let d = (0..n)
+            .map(rates)
+            .map(|(x, y)| a * x + b * y)
+            .collect::<Vec<_>>();
+        let mut out = Var {
+            v,
+            d,
+            bend: vec![],
+            mixed: self.mixed || o.mixed,
+        };
+        if !self.bend.is_empty() || !o.bend.is_empty() {
+            let bend = |i: usize| a * at(&self.bend, i) + b * at(&o.bend, i);
+            out.bend = (0..n).map(bend).collect();
+        }
+        if let Some(curve) = curve {
+            let mut moving = 0;
+            let mut curved = false;
+            for i in 0..n {
+                let (x, y) = rates(i);
+                if x == 0.0 && y == 0.0 {
+                    continue;
+                }
+                moving += 1;
+                let more = curve(x, y);
+                if more != 0.0 {
+                    curved = true;
+                    out.bend.resize(n, 0.0);
+                    out.bend[i] += more;
+                }
+            }
+            let still = |d: &[f64]| d.iter().all(|d| *d == 0.0);
+            out.mixed |= moving > 1 && (curved || !still(&self.d) && !still(&o.d));
+        }
+        out
+    }
+
+    /// A function of this value with this slope and second derivative.
+    fn chain(self, v: f64, slope: f64, curve: f64) -> Var {
+        let n = self.d.len();
+        let moving = self.d.iter().filter(|d| **d != 0.0).count();
+        let mut bend: Vec<f64> = self.bend.iter().map(|b| b * slope).collect();
+        if curve != 0.0 && moving > 0 {
+            bend.resize(n, 0.0);
+            (bend.iter_mut().zip(&self.d)).for_each(|(b, d)| *b += curve * d * d);
+        }
         Var {
             v,
             d: self.d.into_iter().map(|d| d * slope).collect(),
+            bend,
+            mixed: self.mixed || curve != 0.0 && moving > 1,
         }
     }
 }
 
 impl From<f64> for Var {
     fn from(v: f64) -> Var {
-        Var { v, d: Vec::new() }
+        Var {
+            v,
+            ..Var::default()
+        }
     }
 }
 impl Add for Var {
     type Output = Var;
     fn add(self, o: Var) -> Var {
         let v = self.v + o.v;
-        self.combine(o, v, 1.0, 1.0)
+        self.combine(o, v, [1.0, 1.0], None)
     }
 }
 impl Sub for Var {
     type Output = Var;
     fn sub(self, o: Var) -> Var {
         let v = self.v - o.v;
-        self.combine(o, v, 1.0, -1.0)
+        self.combine(o, v, [1.0, -1.0], None)
     }
 }
 impl Mul for Var {
     type Output = Var;
     fn mul(self, o: Var) -> Var {
         let (x, y) = (self.v, o.v);
-        self.combine(o, x * y, y, x)
+        self.combine(o, x * y, [y, x], Some(&|x, y| 2.0 * x * y))
     }
 }
 impl Div for Var {
     type Output = Var;
     fn div(self, o: Var) -> Var {
         let (q, y) = (self.v / o.v, o.v);
-        self.combine(o, q, 1.0 / y, -q / y)
+        self.combine(
+            o,
+            q,
+            [1.0 / y, -q / y],
+            Some(&|dx, dy| -2.0 * dy * (dx - q * dy) / (y * y)),
+        )
     }
 }
 impl Neg for Var {
     type Output = Var;
     fn neg(self) -> Var {
         let v = -self.v;
-        self.chain(v, -1.0)
+        self.chain(v, -1.0, 0.0)
     }
 }
 impl Real for Var {
@@ -220,16 +308,20 @@ impl Real for Var {
         self.v
     }
     fn sqrt(self) -> Var {
-        let r = self.v.sqrt();
-        self.chain(r, 0.5 / r)
+        let (v, r) = (self.v, self.v.sqrt());
+        self.chain(r, 0.5 / r, -0.25 / (r * v))
     }
     fn sin_cos(self) -> (Var, Var) {
         let (s, c) = self.v.sin_cos();
-        (self.clone().chain(s, c), self.chain(c, -s))
+        (self.clone().chain(s, c, -s), self.chain(c, -s, -c))
     }
     fn atan2(self, x: Var) -> Var {
         let (a, b) = (self.v, x.v);
         let n = a * a + b * b;
-        self.combine(x, a.atan2(b), b / n, -a / n)
+        let curve = |da: f64, db: f64| {
+            let (turn, grow) = ((da * b - a * db) / n, (a * da + b * db) / n);
+            -2.0 * turn * grow
+        };
+        self.combine(x, a.atan2(b), [b / n, -a / n], Some(&curve))
     }
 }

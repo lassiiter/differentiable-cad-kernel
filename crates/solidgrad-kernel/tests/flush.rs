@@ -272,6 +272,55 @@ fn balls_and_rings_that_coincide_have_a_rate_to_each_side() {
     both(&m.area, 1, [-2.0 * around, 2.0 * around], "raised, area");
 }
 
+/// A rod that touches the wall of a wider hole from inside. As it shifts sideways it runs
+/// into the wall by the square of the way, in a strip as wide as the way is long.
+#[test]
+fn a_rod_that_shifts_beside_a_wider_wall_changes_area_at_once() {
+    let p = Var::parameters(&[0.0, 0.0]);
+    let (wide, thin, tall) = (1.5, 0.5, 2.0);
+    let rod = |r: f64, to: [Var; 2]| {
+        let [x, y] = to;
+        at(
+            cylinder("rod", var(r), var(tall)).unwrap(),
+            [x, y, var(0.0)],
+        )
+    };
+    let hole = |y: Var| rod(thin, [var(wide - thin), y]);
+    // The distance between the axes grows to `sqrt(d^2 + s^2)`, which is more than it is
+    // where they touch by `s^2 / 2 d`.
+    let d: f64 = wide - thin;
+    let bend = 1.0 / thin - 1.0 / wide;
+    let strip = 2.0 * (1.0 / (d * bend)).sqrt() * tall;
+    let part = |wall: Var, y: Var| {
+        let round = rod(wide, [var(0.0), wall]);
+        let part = boolean(&round, &hole(y), Op::Difference).unwrap();
+        part.measure().unwrap()
+    };
+    let m = part(var(0.0), p[0].clone());
+    both(&m.volume, 0, [0.0, 0.0], "shifted, volume");
+    both(&m.area, 0, [2.0 * strip, -2.0 * strip], "shifted, area");
+    assert_eq!(m.area.gradient[0], None);
+    // Together with the wall, or by a turn of both, nothing changes.
+    let m = part(p[0].clone(), p[0].clone());
+    both(&m.area, 0, [0.0, 0.0], "both, area");
+    let turned = |r: f64, x: f64| {
+        let up = [0.0, 0.0, 1.0];
+        let rod = cylinder("rod", var(r), var(tall)).unwrap();
+        let rod = at(rod, [var(x), var(0.0), var(0.0)]);
+        rod.moved(up, p[1].clone(), [0.0; 3].map(var))
+    };
+    let part = boolean(&turned(wide, 0.0), &turned(thin, d), Op::Difference).unwrap();
+    both(&part.measure().unwrap().area, 1, [0.0, 0.0], "turned, area");
+    // A turn of the rod alone about the middle of the wall keeps them in touch, too.
+    let part = boolean(
+        &rod(wide, [0.0, 0.0].map(var)),
+        &turned(thin, d),
+        Op::Difference,
+    );
+    let m = part.unwrap().measure().unwrap();
+    both(&m.area, 1, [0.0, 0.0], "rolled, area");
+}
+
 /// Blocks and rods on a coarse grid, so that many faces line up.
 fn random(seed: u64, p: &[Var]) -> Result<Solid> {
     let mut dice = Dice(seed.wrapping_mul(7919));

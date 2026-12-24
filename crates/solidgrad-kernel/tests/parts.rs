@@ -1789,7 +1789,7 @@ fn arcs_that_end_on_their_axis_turn_right() {
 }
 
 /// Towers beside the edge of a plate, at gaps so different that every fit is about as
-/// large as one of them. They are all taken as drawn, and only if a fit is allowed.
+/// large as one of them. They are all taken as drawn.
 #[test]
 fn small_gaps_can_be_taken_as_drawn() {
     let make = || {
@@ -1804,11 +1804,37 @@ fn small_gaps_can_be_taken_as_drawn() {
         }
         Ok(all)
     };
-    let refused: Result<Solid> = make();
-    assert!(refused.is_err());
-    let made = with_fit(5e-6, make).unwrap();
-    let volume = made.measure().unwrap().volume.value;
-    close(volume, 800.0 + 5.0 * 48.0, 1e-9, "towers");
+    let strict: Result<Solid> = make();
+    for made in [strict, with_fit(5e-6, make)] {
+        let volume = made.unwrap().measure().unwrap().volume.value;
+        close(volume, 800.0 + 5.0 * 48.0, 1e-9, "towers");
+    }
+}
+
+/// A ring that hangs over a plate, or dips into it by so little that the two circles in
+/// which they meet almost touch.
+#[test]
+fn a_ring_can_almost_touch_a_plate() {
+    let (wide, r) = (2.0_f64, 1.0_f64);
+    for dip in [-1e-5, -4e-7, -2e-8, 2e-8, 4e-7, 1e-5_f64] {
+        let plate = block("plate", [8.0, 8.0, 1.0].map(Var::from)).unwrap();
+        let ring = torus("ring", wide.into(), r.into()).unwrap();
+        let ring = ring.moved(
+            [0.0, 0.0, 1.0],
+            0.0.into(),
+            [4.0, 4.0, 2.0 - dip].map(Var::from),
+        );
+        let m = boolean(&plate, &ring, Op::Union).unwrap();
+        let m = m.measure().unwrap();
+        // The cross-section of the ring loses a slice, which turns around the middle.
+        let half = (1.0 - dip.max(0.0) / r).acos();
+        let slice = r * r * (half - half.sin() * half.cos());
+        let around = 2.0 * PI * wide;
+        let volume = 64.0 + around * (PI * r * r - slice);
+        let area = 160.0 + around * (2.0 * PI * r - 2.0 * half * r - 2.0 * r * half.sin());
+        close(m.volume.value, volume, 1e-11, &format!("volume, dip {dip}"));
+        close(m.area.value, area, 1e-10, &format!("area, dip {dip}"));
+    }
 }
 
 /// A drawing with a region that encloses nothing.

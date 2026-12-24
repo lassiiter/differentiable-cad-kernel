@@ -7,7 +7,7 @@ use crate::curve::{crosses_cleanly, tangent_change, Curve, Junction, Lookup, Sam
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::surface::{Kind, Surface};
-use crate::touch;
+use crate::touch::{self, Held, Valley};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::f64::consts::TAU;
 
@@ -18,6 +18,9 @@ const THIN: f64 = 1e-9;
 /// How many boxes of a slice may be smaller than `FLOOR`. A place where two surfaces
 /// nearly touch takes few, but surfaces that run side by side take no end of them.
 const MOST_TINY: usize = 1000;
+/// How many boxes may lie next to a place where two surfaces touch. The end of a known
+/// contact line takes few, but a whole line takes no end of them.
+const MOST_TOUCHING: usize = 2000;
 /// Padding for rounding in otherwise exact bounds, relative to the model size.
 const ROUNDING: f64 = 1e-12;
 
@@ -146,7 +149,7 @@ fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junc
         return Ok(None);
     }
     let gap = b.project(&x).distance.abs();
-    if gap > (100.0 * fit::now()).min(1e-7).max(3.0 * fit::now()) * size {
+    if gap > fit::clear() * size {
         return Ok(None);
     }
     if gap > fit::now() * size {
@@ -530,6 +533,10 @@ pub fn intersect_where(
         }
         seeds = kept;
     }
+    let mut valleys: Vec<Valley> = Vec::new();
+    // Boxes that found none. Smaller ones may lie closer to it.
+    let mut plain: Vec<(P, f64)> = Vec::new();
+    let mut touching = 0;
     while let Some(cell) = stack.pop() {
         let c = cell.center();
         let r = 0.5 * cell.diagonal();
@@ -577,6 +584,48 @@ pub fn intersect_where(
             if stuck.iter().any(|p| dist(p, &c) < 0.01 * size) {
                 continue;
             }
+            if r < 0.01 * size {
+                let known = valleys.iter().any(|v| v.passes(&c))
+                    || plain
+                        .iter()
+                        .any(|(p, big)| dist(p, &c) < 2.0 * big && r > 0.6 * big);
+                if !known {
+                    if let Some(new) = Valley::follow(a, b, &c, bounds, size) {
+                        for (p, half) in new.sides() {
+                            let Some(q) = drop_onto(a, b, p, half) else {
+                                return Err(Error::Tangent { at: p });
+                            };
+                            let wanted = bounds.contains(&q)
+                                && matters(&q, new.step, true)? != Near::Nothing;
+                            if wanted && !a.runs_out(&q) && !b.runs_out(&q) {
+                                seeds.push(q);
+                            }
+                        }
+                        valleys.push(new);
+                    } else {
+                        plain.push((c, r));
+                    }
+                }
+                let mut done = false;
+                for (held, x) in valleys.iter().filter_map(|v| v.knows(a, b, &c, r, size)) {
+                    done |= match held {
+                        Held::Clear => true,
+                        Held::Touch if matters(&x, ROUNDING * size, false)? != Near::More => true,
+                        Held::Touch => {
+                            // A contact line that is not known yet, or the end of one.
+                            touching += 1;
+                            if touching > MOST_TOUCHING {
+                                return Err(Error::Tangent { at: x });
+                            }
+                            false
+                        }
+                        Held::Open => false,
+                    };
+                }
+                if done {
+                    continue;
+                }
+            }
             if r < FLOOR * size {
                 // Where a contact line ends or crosses another curve, nothing tells
                 // its direction. Look for a clearer place on it.
@@ -601,7 +650,9 @@ pub fn intersect_where(
                 same(&s.p, s.tangent) || same(&e.p, scale(&e.tangent, &-1.0))
             };
             if !found.iter().any(ends_here) {
-                found.push(Curve::arm(a, b, j, *arm, bounds, tol, &junctions)?);
+                found.push(Curve::arm(
+                    a, b, j, *arm, bounds, tol, &junctions, &valleys,
+                )?);
             }
         }
     }
@@ -636,7 +687,7 @@ pub fn intersect_where(
         });
         found.push(match straight {
             Some(curve) => curve,
-            None => Curve::trace(a, b, *q, bounds, tol)?,
+            None => Curve::trace_along(a, b, *q, bounds, tol, &valleys)?,
         });
     }
 }

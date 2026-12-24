@@ -3,6 +3,7 @@
 use crate::curve::Sample;
 use crate::error::{Error, Result};
 use crate::scalar::{Jet, Real, Var};
+use crate::slip::Shifted;
 use crate::spline::{Grid, Tree};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
@@ -464,13 +465,26 @@ impl Surface<f64> {
         add(&self.origin, &along(&turned, up, &self.z))
     }
 
+    /// The surface with something added to each of its numbers. A helix keeps them.
+    pub(crate) fn shifted(&self, by: &dyn Fn(usize) -> f64) -> Shifted {
+        if let Some(net) = &self.net {
+            let pole = |(i, p): (usize, &P)| [0, 1, 2].map(|k| p[k] + by(3 * i + k));
+            return Shifted::Net(net.poles.iter().enumerate().map(pole).collect());
+        }
+        if self.kind == Kind::Helix {
+            return Shifted::Plain(self.clone());
+        }
+        let p = self.frame();
+        Shifted::Plain(Surface::from_frame(
+            self.kind,
+            std::array::from_fn(|i| p[i] + by(i)),
+        ))
+    }
+
     /// The same surface with these rates for each of its numbers.
     pub(crate) fn moving(&self, rates: &[Vec<f64>]) -> Surface<Var> {
         let p = self.frame();
-        let part = |i: usize| Var {
-            v: p[i],
-            d: rates[i].clone(),
-        };
+        let part = |i: usize| Var::with_rates(p[i], rates[i].clone());
         Surface::from_frame(self.kind, std::array::from_fn(part))
     }
 

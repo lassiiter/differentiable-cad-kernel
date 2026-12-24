@@ -17,7 +17,7 @@
 use crate::boolean::{
     add_point, contacts, lies_in, starting_on, starts, stretches, strikes, wedges, Carrier, Op, Ray,
 };
-use crate::curve::Sample;
+use crate::curve::{Curve, Sample};
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::intersect::{intersect_where, Bound, Near};
@@ -34,6 +34,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 mod meeting;
+mod shifting;
 mod sweep;
 
 use sweep::{halving, start};
@@ -232,8 +233,6 @@ struct Seam {
 /// A sheet divided along its seams.
 struct Mosaic {
     sheet: usize,
-    /// The surface that stands for the sheet.
-    surface: usize,
     /// The same surface with coordinates that suit the seams.
     chart: Surface,
     seams: Vec<Seam>,
@@ -309,6 +308,8 @@ struct Work<'a> {
     /// Per surface, per surface parameter: its rate for each way of moving.
     drive: Vec<Vec<Vec<f64>>>,
     drift: Vec<f64>,
+    /// The ways of moving the parameters.
+    paths: Vec<Vec<f64>>,
     adrift: Placement,
     ways: usize,
     size: f64,
@@ -415,6 +416,7 @@ impl<'a> Work<'a> {
             first,
             drive,
             drift: drift.to_vec(),
+            paths: ways.to_vec(),
             adrift,
             ways: ways.len(),
             size,
@@ -673,6 +675,7 @@ impl<'a> Work<'a> {
         known: &mut [[bool; 2]],
     ) -> Result<()> {
         let mut seen: Vec<Spot> = Vec::new();
+        let mut lines = Vec::new();
         for spot in &history.notes.spots {
             let p = &spot.at;
             let same = |s: &Spot| {
@@ -706,7 +709,12 @@ impl<'a> Work<'a> {
                 continue;
             }
             if spot.tangent {
-                let grown = self.parting(sheets, p);
+                let mut grown = self.parting(sheets, p);
+                if let (false, Ok(grown)) = (spot.line, &mut grown) {
+                    let more = self.shift(sheets, p, &mut lines);
+                    let more = more.unwrap_or_else(|_| vec![f64::NAN; self.ways]);
+                    grown.iter_mut().zip(more).for_each(|(g, m)| *g += m);
+                }
                 for (k, (known, gain)) in known.iter_mut().zip(gains.iter_mut()).enumerate() {
                     // Along a curve there is either none of it or no end to it.
                     let gained = grown.as_ref().map_or(f64::NAN, |g| g[k]);
@@ -756,7 +764,6 @@ impl<'a> Work<'a> {
         }
         let mut out = Mosaic {
             sheet: id,
-            surface: rep,
             chart: self.shape(rep).clone(),
             seams: vec![],
             tops: vec![],
@@ -1361,7 +1368,12 @@ impl<'a> Work<'a> {
         let level = |a: &P, b: &P| norm(&cross(a, b)) < 1e-6;
         let tangent = (0..normals.len()).any(|i| (0..i).any(|j| level(&normals[i], &normals[j])));
         let calm = match tangent.then(|| self.parting(sheets, &x.p)) {
-            Some(Ok(gained)) => gained.iter().map(|g| *g == 0.0).collect(),
+            Some(Ok(gained)) => {
+                let more = self.shifting(sheets, x);
+                let more = more.unwrap_or_else(|_| vec![f64::NAN; self.ways]);
+                let all = gained.iter().zip(more);
+                all.map(|(g, m)| *g == 0.0 && m == 0.0).collect()
+            }
             _ => vec![false; self.ways],
         };
         Ok(Around {
@@ -1600,7 +1612,7 @@ fn drifting(center: &P, size: f64, count: usize) -> Placement {
     let slow = |rate: f64| {
         let mut d = vec![0.0; count + 1];
         d[count] = rate;
-        Var { v: 0.0, d }
+        Var::with_rates(0.0, d)
     };
     Placement::rotation(&axis.map(Var::from), &slow(turn), shift.map(slow))
 }

@@ -210,7 +210,7 @@ impl Draft {
                 let by = s.source.param(*k);
                 let by = Var {
                     v: 0.0,
-                    d: by.d.clone(),
+                    ..by.clone()
                 };
                 n = add(&n, &scale(&rate.map(Var::cst), &by));
             }

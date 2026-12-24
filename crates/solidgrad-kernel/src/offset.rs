@@ -49,10 +49,7 @@ pub(crate) fn moved(s: &SurfaceRecord, u: f64, v: f64, by: &Var) -> V3<Var> {
         *rate = along(rate, *w, &n.n);
     }
     let p = along(&m.p, by.v, &n.n);
-    std::array::from_fn(|i| Var {
-        v: p[i],
-        d: rates.iter().map(|r| r[i]).collect(),
-    })
+    std::array::from_fn(|i| Var::with_rates(p[i], rates.iter().map(|r| r[i]).collect()))
 }
 
 /// A surface moved along its normal, which freeform ones follow to about

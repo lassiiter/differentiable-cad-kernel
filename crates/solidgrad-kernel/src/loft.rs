@@ -283,10 +283,8 @@ impl Section {
             if rate <= 0.0 && n > 1 || rate == 0.0 {
                 return Err(lost);
             }
-            cuts.push(Var {
-                v: lo,
-                d: off.d.iter().map(|x| -x / rate).collect(),
-            });
+            let d = off.d.iter().map(|x| -x / rate).collect();
+            cuts.push(Var::with_rates(lo, d));
         }
         let part = |i: usize| {
             let mut to = cuts[(i + 1) % n].clone();

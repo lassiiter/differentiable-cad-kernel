@@ -1468,7 +1468,7 @@ impl Solid {
     }
 
     /// Number of design parameters that these surfaces know of.
-    fn parameters_of(&self, surfaces: impl IntoIterator<Item = usize>) -> usize {
+    pub(crate) fn parameters_of(&self, surfaces: impl IntoIterator<Item = usize>) -> usize {
         let count = |s: usize| {
             let source = &self.surfaces[s].source;
             (0..source.size()).map(|i| source.param(i).d.len()).max()

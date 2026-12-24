@@ -112,10 +112,7 @@ fn fixed(p: &P) -> V3<Var> {
     p.map(Var::from)
 }
 fn with_rates(p: &P, rates: &[P]) -> V3<Var> {
-    std::array::from_fn(|i| Var {
-        v: p[i],
-        d: rates.iter().map(|r| r[i]).collect(),
-    })
+    std::array::from_fn(|i| Var::with_rates(p[i], rates.iter().map(|r| r[i]).collect()))
 }
 fn rate(v: &Var, k: usize) -> f64 {
     v.d.get(k).copied().unwrap_or(0.0)
@@ -575,10 +572,7 @@ impl<'a> Rail<'a> {
             let moved = dot(&rates[k], &x.tangent) - g.start[k];
             part[0][k] - part[1][k] + moved
         });
-        let far = Var {
-            v: s - self.core.0,
-            d: along.collect(),
-        };
+        let far = Var::with_rates(s - self.core.0, along.collect());
         g.law.eval(&(g.from.clone() + g.pace.clone() * far))
     }
 
@@ -1769,10 +1763,7 @@ fn vary(solid: &Solid, rails: &mut [Rail]) -> Result<()> {
             }
             let gained = [r.core.0, r.core.1].map(|s| sliding.gained_at(s));
             let grown = |k: usize| gained[1][k] - gained[0][k] + moved[1][k] - moved[0][k];
-            let length = Var {
-                v: r.core.1 - r.core.0,
-                d: (0..count).map(grown).collect(),
-            };
+            let length = Var::with_rates(r.core.1 - r.core.0, (0..count).map(grown).collect());
             parts.push((sliding, moved.swap_remove(0), length.clone(), total.clone()));
             total = total + length;
         }

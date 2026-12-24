@@ -18,6 +18,7 @@ use crate::program::{
     EdgeQuerySpec, FaceRefSpec, HoleLoopSpec, NodeOp, PathSpec, PlaneSpec, ProfileSpec, Program,
     SegmentSpec, StepSpec,
 };
+use crate::second::second;
 use crate::solve::{solve, Solved};
 
 type Vec3 = [Var; 3];
@@ -51,7 +52,8 @@ impl<'a> Values<'a> {
             return Ok(v.into());
         }
         let mut d = vec![0.0; self.theta.params.len()];
-        for k in used {
+        let own: Vec<usize> = used.into_iter().collect();
+        for &k in &own {
             let slope = e.eval_dual(self.theta, k)?.map(|x| x.dual);
             let slope = slope.filter(|x| x.is_finite());
             if k < SOLVED {
@@ -73,7 +75,19 @@ impl<'a> Values<'a> {
                 }
             }
         }
-        Ok(Var { v, d })
+        // How the rates change, where that can be told.
+        let free = own.iter().all(|k| *k < SOLVED);
+        let Some(second) = free.then(|| second(e, self.theta, &own)).flatten() else {
+            return Ok(Var::with_rates(v, d));
+        };
+        let n = own.len();
+        let mut bend = Vec::new();
+        if second.h.iter().any(|h| *h != 0.0) {
+            bend = vec![0.0; d.len()];
+            (own.iter().enumerate()).for_each(|(i, &k)| bend[k] = second.h[i * n + i]);
+        }
+        let mixed = (0..n * n).any(|i| i % n != i / n && second.h[i] != 0.0);
+        Ok(Var { v, d, bend, mixed })
     }
 
     fn all<const N: usize>(&mut self, e: [&Expr; N]) -> Result<[Var; N], CoreError> {

@@ -11,28 +11,41 @@
 use super::*;
 
 /// A tangent face, as a height over the tangent plane.
-struct Sheet {
-    leaf: usize,
-    face: usize,
+pub(super) struct Sheet {
+    pub leaf: usize,
+    pub face: usize,
+    pub surface: usize,
     /// Those with one number lie on each other.
-    place: usize,
+    pub place: usize,
     /// Its second derivatives.
     bend: [f64; 3],
-    speeds: Vec<f64>,
+    pub speeds: Vec<f64>,
     normal: P,
 }
 
 /// What a leaf does in one direction from the point.
 #[derive(Clone, PartialEq)]
-enum Beside {
+pub(super) enum Beside {
     /// The same above and below.
     All(bool),
     /// Material ends at these sheets. Each says whether it lies below.
     Ends(Vec<(usize, bool)>),
 }
 
+/// Where a leaf ends: the leaf, the face, and whether it lies below that.
+pub(super) type End = (usize, usize, bool);
+
+/// All the places where leaves end.
+pub(super) fn ends(beside: &[Beside]) -> Vec<End> {
+    let all = beside.iter().enumerate().map(|(leaf, b)| match b {
+        Beside::All(_) => vec![],
+        Beside::Ends(ends) => ends.iter().map(|&(f, below)| (leaf, f, below)).collect(),
+    });
+    all.flatten().collect()
+}
+
 /// How far from the point to look, as a share of the size.
-const LOOK: f64 = 1e-3;
+pub(super) const LOOK: f64 = 1e-3;
 
 /// Directions closer than this cannot be told apart.
 const NARROW: f64 = 1e-2;
@@ -44,11 +57,19 @@ fn heights(faces: &[Sheet], t: f64) -> Vec<f64> {
     faces.iter().map(|f| 0.5 * bend(&f.bend)).collect()
 }
 
+/// Faces that share a tangent plane at a point.
+pub(super) struct Level {
+    /// The normal, and two directions in the plane.
+    pub frame: [P; 3],
+    pub faces: Vec<Sheet>,
+}
+
+/// Every face at a point: its surface and its normal there.
+type Crossing = Vec<(usize, P)>;
+
 impl Work<'_> {
-    /// The rate of area for each way of moving, from the surroundings of a point
-    /// where faces are tangent. Not finite where area changes faster than that.
-    pub(super) fn parting(&self, sheets: &[super::Sheet], p: &P) -> Result<Vec<f64>> {
-        let mut out = vec![0.0; self.ways];
+    /// The faces at a point, and those of them that are tangent to others.
+    pub(super) fn levels(&self, sheets: &[super::Sheet], p: &P) -> Result<(Vec<Level>, Crossing)> {
         let mut tangent = Vec::new();
         let mut crossing = Vec::new();
         for (leaf, first) in self.leaves.iter().zip(&self.first) {
@@ -75,6 +96,7 @@ impl Work<'_> {
                 planes.push(*n);
             }
         }
+        let mut out = Vec::new();
         for n in planes {
             let side = [0, 1, 2].map(|i| (n[i].abs() < 0.6) as u8 as f64);
             let x = unit(&cross(&n, &side));
@@ -91,6 +113,7 @@ impl Work<'_> {
                     faces.push(Sheet {
                         leaf,
                         face: *face,
+                        surface: *s,
                         place,
                         bend: self.bends(rep, p, [&n, &x, &y])?,
                         speeds: speeds.into_iter().map(|v| flip * v).collect(),
@@ -98,6 +121,21 @@ impl Work<'_> {
                     });
                 }
             }
+            out.push(Level {
+                frame: [n, x, y],
+                faces,
+            });
+        }
+        Ok((out, crossing))
+    }
+
+    /// The rate of area for each way of moving, from the surroundings of a point
+    /// where faces are tangent. Not finite where area changes faster than that.
+    pub(super) fn parting(&self, sheets: &[super::Sheet], p: &P) -> Result<Vec<f64>> {
+        let mut out = vec![0.0; self.ways];
+        let (levels, crossing) = self.levels(sheets, p)?;
+        for Level { frame, faces } in levels {
+            let [n, x, y] = frame;
             let apart = |a: &Sheet, b: &Sheet| {
                 let mut speeds = a.speeds.iter().zip(&b.speeds);
                 a.place != b.place && speeds.any(|(a, b)| differ(*a, *b))
@@ -211,7 +249,13 @@ impl Work<'_> {
     }
 
     /// What each leaf does a little way from a point.
-    fn beside_point(&self, p: &P, way: &P, far: f64, faces: &[Sheet]) -> Result<Vec<Beside>> {
+    pub(super) fn beside_point(
+        &self,
+        p: &P,
+        way: &P,
+        far: f64,
+        faces: &[Sheet],
+    ) -> Result<Vec<Beside>> {
         let q = along(p, far, way);
         let mut out = Vec::new();
         for (i, leaf) in self.leaves.iter().enumerate() {
@@ -339,6 +383,39 @@ impl Work<'_> {
             .collect()
     }
 
+    /// How many faces bound the result if those of the leaves lie in this order.
+    pub(super) fn showing(
+        &self,
+        order: &[End],
+        beside: &[Beside],
+        same: &dyn Fn(usize, usize) -> bool,
+    ) -> Option<usize> {
+        let mut state: Vec<bool> = (beside.iter())
+            .map(|b| match b {
+                Beside::All(state) => *state,
+                Beside::Ends(_) => false,
+            })
+            .collect();
+        for (leaf, _, below) in order.iter().rev() {
+            state[*leaf] = *below;
+        }
+        let mut last = self.tree.state(&state);
+        let mut shown = 0;
+        for (i, (leaf, f, below)) in order.iter().enumerate() {
+            if state[*leaf] != *below {
+                return None;
+            }
+            state[*leaf] = !below;
+            if order.get(i + 1).is_some_and(|x| same(*f, x.1)) {
+                continue;
+            }
+            let now = self.tree.state(&state);
+            shown += (now != last) as usize;
+            last = now;
+        }
+        Some(shown)
+    }
+
     /// The area gained in one direction, per angle: how many faces more show than
     /// do far away, summed over half the square of the distance.
     fn shown(
@@ -348,12 +425,7 @@ impl Work<'_> {
         way: usize,
         beside: &[Beside],
     ) -> f64 {
-        let used: Vec<(usize, usize, bool)> = (beside.iter().enumerate())
-            .flat_map(|(leaf, b)| match b {
-                Beside::All(_) => vec![],
-                Beside::Ends(ends) => ends.iter().map(|&(f, below)| (leaf, f, below)).collect(),
-            })
-            .collect();
+        let used = ends(beside);
         let speed = |f: usize| faces[f].speeds[way];
         let most = used.iter().map(|x| speed(x.1).abs()).fold(1.0, f64::max);
         // How many faces bound the result where the square of the distance is `r`,
@@ -368,34 +440,11 @@ impl Work<'_> {
                     height(a.1).total_cmp(&height(b.1))
                 }
             });
-            let mut state: Vec<bool> = (beside.iter())
-                .map(|b| match b {
-                    Beside::All(state) => *state,
-                    Beside::Ends(_) => false,
-                })
-                .collect();
-            for (leaf, _, below) in order.iter().rev() {
-                state[*leaf] = *below;
-            }
-            let mut last = self.tree.state(&state);
-            let mut shown = 0;
-            for (i, (leaf, f, below)) in order.iter().enumerate() {
-                if state[*leaf] != *below {
-                    return None;
-                }
-                state[*leaf] = !below;
-                // Faces that move as one change the result as one.
-                let same = |g: usize| {
-                    faces[g].place == faces[*f].place && (speed(g) - speed(*f)).abs() < 1e-9 * most
-                };
-                if order.get(i + 1).is_some_and(|x| same(x.1)) {
-                    continue;
-                }
-                let now = self.tree.state(&state);
-                shown += (now != last) as usize;
-                last = now;
-            }
-            Some(shown)
+            // Faces that move as one change the result as one.
+            let same = |f: usize, g: usize| {
+                faces[g].place == faces[f].place && (speed(g) - speed(f)).abs() < 1e-9 * most
+            };
+            self.showing(&order, beside, &same)
         };
         let mut cuts = vec![0.0];
         for (i, a) in used.iter().enumerate() {

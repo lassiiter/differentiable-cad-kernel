@@ -11,6 +11,7 @@ use crate::fit;
 use crate::flush::{Contact, History, Notes, Spot};
 use crate::intersect::{crossings, intersect_where, Bound, Near, Path};
 use crate::primitive::CURVE_TOL;
+use crate::slip;
 use crate::solid::{
     Coedge, Edge, Face, Kink, Outline, Place, Solid, Step, SurfaceRecord, Tolerance, Vertex,
     Whereabouts,
@@ -153,9 +154,10 @@ struct Piece {
 
 /// Combine two solids.
 ///
-/// Surfaces that almost touch are refused. In parts with rounding noise they were
-/// meant to touch, and `with_fit` accepts that. This tries the finest fit first and
-/// takes a looser one only where it fails. The result says which it took.
+/// Without `with_fit`, solids are taken as they are, and a gap counts as one however
+/// small it is. In parts with rounding noise some faces were meant to touch, and
+/// `with_fit` accepts that. This tries the finest fit first and takes a looser one only
+/// where faces almost touch. The result says which it took.
 pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
     let _from = fit::at_least(a.fit.max(b.fit));
     let mut first = None;
@@ -164,6 +166,11 @@ pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
         match boolean_at(a, b, op) {
             Ok(s) => return Ok(s),
             Err(e) => first = first.or(Some(e)),
+        }
+    }
+    if let Some(_drawn) = fit::settled() {
+        if let Ok(s) = boolean_at(a, b, op) {
+            return Ok(s);
         }
     }
     Err(first.expect("there is always a step"))
@@ -1720,7 +1727,10 @@ fn record(
     }
     // Where just one of two touching surfaces runs on, rates exist. Else both or
     // neither do, and moving them opens or closes a gap with two sides at once.
-    let kinks = leaving(input, &edge, &rays, p);
+    let mut kinks = leaving(input, &edge, &rays, p);
+    if touching {
+        kinks.extend(slipping(&input[0], &rays, [p, t]));
+    }
     if !kinks.is_empty() && (left.len() != 2 || !touching) {
         add_kinks(out, &kinks);
         for k in ALONG {
@@ -1887,6 +1897,47 @@ fn leaving(input: &[Solid; 2], edge: &Edge, rays: &[Ray], p: &P) -> Vec<Kink> {
                 volume: false,
                 between: [edge.on[0], s].map(|s| table.surfaces[s].name.clone()),
             });
+        }
+    }
+    out
+}
+
+/// The parameters that let faces which touch along a line change places beside it, though
+/// they stay in touch as far as speeds tell. Area then changes at once in both of their
+/// directions.
+fn slipping(table: &Solid, rays: &[Ray], [p, t]: [&P; 2]) -> Vec<Kink> {
+    let size = table.bounds.diagonal();
+    let mut all: Vec<usize> = rays.iter().map(|r| r.surface).collect();
+    all.sort();
+    all.dedup();
+    let mut out: Vec<Kink> = Vec::new();
+    for (i, &a) in all.iter().enumerate() {
+        for &b in &all[..i] {
+            let on = [a, b].map(|s| &table.surfaces[s]);
+            let [n, m] = on.map(|s| s.shape.project(p).normal);
+            if norm(&cross(&n, &m)) > 1e-6 {
+                continue;
+            }
+            let across = unit(&cross(&n, t));
+            for k in 0..table.parameters_of([a, b]) {
+                let known = out.iter().any(|q| q.parameter == k);
+                let moves = |s: &&SurfaceRecord| {
+                    let mut numbers = (0..s.shape.size()).map(|i| s.source.param(i));
+                    numbers.any(|x| x.d.get(k).is_some_and(|d| *d != 0.0) || x.bent(k) != 0.0)
+                };
+                if known || !on.iter().any(moves) {
+                    continue;
+                }
+                let way: Vec<f64> = (0..=k).map(|i| (i == k) as u8 as f64).collect();
+                let heights = slip::heights(&on, &way, p, [&n, &across], size);
+                if heights.and_then(|h| slip::strip(&h[0], &h[1])) != Some(0.0) {
+                    out.push(Kink {
+                        parameter: k,
+                        volume: false,
+                        between: on.map(|s| s.name.clone()),
+                    });
+                }
+            }
         }
     }
     out

@@ -63,7 +63,7 @@ fn blend<const N: usize>(a: &Var, p: &[Var; N], b: &Var, q: &[Var; N]) -> [Var; 
 fn drift(x: &Var) -> Var {
     Var {
         v: 0.0,
-        d: x.d.clone(),
+        ..x.clone()
     }
 }
 

@@ -37,6 +37,8 @@ def test_both_moments_and_web(a, b, tmp_path):
     assert grad.tolist() == pytest.approx([0., slope(a, 2., .5), slope(b, 1.5, .35)], abs=1e-9)
     # The two stems are separated even at a negative rim gap.
     for gap in (-.1, 0., 5e-9):
+        if gap < 0. and a == b == "fillet_edges":
+            continue  # the second ball rolls onto the first fillet, see below
         dims = [12.35+gap, .5, .35]
         with pytest.raises(dc.CadBuildError):
             p.capture(dims)
@@ -47,6 +49,22 @@ def test_both_moments_and_web(a, b, tmp_path):
     # Different end planes permit overlap in projection while both
     # enlarged ends still clear the opposing cylindrical stem.
     assert plate(a, b, lower=True).capture([12.25, .5, .35]).num_vertices > 0
+
+
+def test_second_fillet_rolls_onto_the_first():
+    p = plate("fillet_edges", "fillet_edges")
+    x = [12.25, .5, .35]
+    t = torch.tensor(x, dtype=torch.float64, requires_grad=True)
+    volume = p.plate_moments(t)[0]
+    assert volume.item() == pytest.approx(2802.6718175, rel=5e-8)  # Open CASCADE
+    grad, = torch.autograd.grad(volume, t)
+    for k in range(3):
+        ends = []
+        for step in (-1e-4, 1e-4):
+            y = list(x)
+            y[k] += step
+            ends.append(p.plate_moments(torch.tensor(y, dtype=torch.float64))[0].item())
+        assert grad[k].item() == pytest.approx((ends[1]-ends[0])/2e-4, abs=1e-5)
 
 
 def test_first_cap_switch_invalidates_paired_replay():

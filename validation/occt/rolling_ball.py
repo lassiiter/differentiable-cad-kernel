@@ -1,4 +1,4 @@
-"""Integrate three curved fillets without either kernel.
+"""Integrate some curved fillets without either kernel.
 
     cargo build --release -p solidgrad-kernel --example calc
     python validation/occt/rolling_ball.py
@@ -16,6 +16,11 @@ A shaft is split lengthwise and all edges are rounded. Where a rounded inner edg
 runs out at the wall, a ball rolls between that rounding and the wall. The area of
 this face alone is integrated. It is read from the core's STEP file. Open CASCADE's
 own fillet is off by up to one part in 500 on this face.
+
+A post stands beside one or two straight edges of a plate, or a wall beside a strip that
+gets narrower. The ball in the inner corner runs off the plate and rests on its edge for a
+part of the way. What it fills in is integrated. Open CASCADE is off by up to one part in
+400 on the strip.
 """
 import json
 import math
@@ -141,6 +146,81 @@ def run_out(ball, shaft):
     return (np.linalg.norm(patch, axis=-1) * np.outer(w, w)).sum() * np.pi / 8
 
 
+def below(point, ranges):
+    """Volume between z = 0 and the surface `point(t, f)`, for f from 0 to 1 and t over
+    the range that `ranges` gives for each f. Slopes come from complex steps."""
+    x, w = np.polynomial.legendre.leggauss(40)
+    total, h = 0.0, 1e-30
+    for k in range(4):
+        for f, wf in zip((k + (1 + x) / 2) / 4, w / 8):
+            for lo, hi in ranges(f):
+                t = (lo + hi) / 2 + (hi - lo) / 2 * x
+                by_t, by_f = point(t + 1j * h, f + 0j).imag / h, point(t + 0j, f + 1j * h).imag / h
+                flat = abs(by_t[0] * by_f[1] - by_t[1] * by_f[0])
+                total += wf * (hi - lo) / 2 * (w * point(t + 0j, f + 0j).real[2] * flat).sum()
+    return total
+
+
+def arc(middle, first, second, f, ball):
+    """A point of the ball's surface between two contacts."""
+    way = (1 - f) * (first - middle) + f * (second - middle)
+    return middle + ball * way / np.sqrt((way * way).sum(0))
+
+
+def foot_beside_edges(reaches, slant, post, ball):
+    """What a ball fills in around the foot of a post that stands on a plate. The plate
+    ends at straight lines at these distances from the post's axis: the first towards x,
+    turned by `slant`, and the second on the other side."""
+    far = post + ball
+    marks = [0.0, 2 * math.pi]
+    for reach, turn in zip(reaches, (0.0, math.pi)):
+        half = math.acos(min(reach / far, 1.0))
+        marks += [turn + half, turn - half, turn]
+    marks = sorted({m % (2 * math.pi) for m in marks} | {2 * math.pi})
+
+    def point(reach):
+        def at(t, f):
+            c, s = np.cos(t), np.sin(t)
+            over = 0 * t if reach is None else far * c - reach
+            middle = np.array([far * c, far * s, np.sqrt(ball**2 - over**2)])
+            return arc(middle, np.array([post * c, post * s, middle[2]]),
+                       np.array([middle[0] - over, middle[1], 0 * t]), f, ball)
+        return at
+
+    total = 0.0
+    for lo, hi in zip(marks, marks[1:]):
+        way, rest = math.cos((lo + hi) / 2), None
+        for reach, sign in zip(reaches, (1, -1)):
+            if far * way * sign > reach:
+                rest = sign * reach
+        cuts = np.linspace(lo, hi, 9)
+        total += below(point(rest), lambda f: list(zip(cuts, cuts[1:])))
+    return total
+
+
+def beside_narrowing_strip(slant, wide, ball, long=20.0):
+    """What a ball fills in between a wall and a strip whose width falls from `wide`."""
+    fall = math.tan(math.radians(slant))
+    off = (wide - ball) / fall
+    flat = ball**2 * (1 - math.pi / 4)
+    if off >= long:
+        return flat * long
+
+    def point(y, f):
+        edge = wide - y * fall
+        along = y + fall * (ball - edge)
+        middle = np.array([ball + 0 * y, along, np.sqrt(ball**2 - (ball - edge) ** 2 - (along - y) ** 2)])
+        return arc(middle, middle * [[0], [1], [1]], np.array([edge, y, 0 * y]), f, ball)
+
+    def ranges(f):
+        lo, hi = off, long
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if point(np.array([mid + 0j]), f)[1, 0].real < long else (lo, mid)
+        return [(off, lo)]
+    return flat * off + below(point, ranges)
+
+
 def face_areas(path):
     from OCP.BRepGProp import BRepGProp
     from OCP.GProp import GProp_GProps
@@ -186,6 +266,25 @@ def main():
     for name, error in worst.items():
         print(f"{name}: area and volume agree to {error:.1e}")
     assert max(worst.values()) < 1e-10
+
+    error = 0.0
+    for k in range(4):
+        size = [draw.uniform(5.6, 7.4), draw.uniform(4.5, 5.4), draw.uniform(2.6, 3.4)]
+        reach, post, ball = size
+        right = 4 * 30 * (reach + 20) + 12 * math.pi * post**2 + foot_beside_edges([reach], 0, post, ball)
+        one = "20 p0 + 30 4 block -20 -15 -4 shift p1 12 cylinder union 0 p1 - 0 0 p2 roundat"
+        error = max(error, abs(core(one, *size)[1] / right - 1))
+        right = 4 * 30 * (reach + 5.5) + 12 * math.pi * post**2 + foot_beside_edges([reach, 5.5], 0, post, ball)
+        two = "p0 5.5 + 30 4 block -5.5 -15 -4 shift p1 12 cylinder union 0 p1 0 p2 roundat"
+        error = max(error, abs(core(two, *size)[1] / right - 1))
+        size = [draw.uniform(12, 18), draw.uniform(7.8, 10), draw.uniform(3.2, 4.8)]
+        slant, wide, ball = size
+        right = 2400 + 5 * (20 * wide - 200 * math.tan(math.radians(slant))) + beside_narrowing_strip(*size)
+        strip = ("40 20 5 block -6 0 -5 shift 60 120 20 block 0 -40 -10 shift p0 rotz p1 0 0 shift cut "
+                 "6 20 15 block -6 0 0 shift union 0 10 0 p2 roundat")
+        error = max(error, abs(core(strip, *size)[1] / right - 1))
+    print(f"past an edge: volumes agree to {error:.1e}")
+    assert error < 1e-10
 
     split, error = "p1 30 cylinder 20 20 20 block 0 -10 5 shift cut p0 round", 0.0
     with tempfile.TemporaryDirectory() as folder:

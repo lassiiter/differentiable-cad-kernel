@@ -41,13 +41,19 @@ def test_box_chamfer_plane_motion(tmp_path, count, axis):
 
 
 @pytest.mark.parametrize("direction, limit", [(False, 8.), (True, 4.)])
-@pytest.mark.parametrize("extra", [0., .001])
-def test_chamfer_stops_at_transverse_edge_collapse(tmp_path, direction, limit, extra):
+def test_chamfer_stops_at_transverse_edge_collapse(tmp_path, direction, limit):
+    cq = pytest.importorskip("cadquery")
     m = dc.Model()
-    d = m.param("setback", limit+extra)
+    d = m.param("setback", limit)
     query = dict(direction=(1., 0., 0.)) if direction else dict(near=(6., 0., 0.))
     p = m.compile(m.cube(12., 10., 8.).chamfer_edges(d, **query))
-    for action in (lambda: p.capture([limit+extra]), lambda: p.export_step([limit+extra], tmp_path/"bad.step")):
+    # At the limit the wall is just used up, and the solid is still sound.
+    t = p.initial_theta(dtype=torch.float64)
+    volume = p.plate_moments(t)[0]
+    assert volume.item() == pytest.approx(576., rel=1e-12)
+    assert torch.autograd.grad(volume, t)[0].item() == pytest.approx(-192. if direction else -96., rel=1e-9)
+    assert cq.importers.importStep(str(p.export_step([limit], tmp_path/"full.step"))).val().isValid()
+    for action in (lambda: p.capture([limit+.001]), lambda: p.export_step([limit+.001], tmp_path/"bad.step")):
         with pytest.raises(dc.CadBuildError):
             action()
 

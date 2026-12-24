@@ -83,10 +83,20 @@ def test_order_independent_mass(rounded, z):
 def test_tight_corner(first):
     p = plate(True, False, first, 10., tight=True)
     h = p.capture([0., 0., .5], circle_segments=48)
-    # The chamfers of the rim and of the corner meet at .501.
-    for lip in (.501, .511):
+    # The chamfers of the rim and of the corner meet at .501. After that they
+    # cross, which works if the chamfer around the plate is made last.
+    with pytest.raises(dc.CadBuildError):
+        p.capture([0., 0., .501], circle_segments=48)
+    if first:
+        def volume(lip):
+            t = torch.tensor([0., 0., lip], dtype=torch.float64, requires_grad=True)
+            v = p.plate_moments(t)[0]
+            return v.item(), torch.autograd.grad(v, t)[0][2].item()
+        (a, _), (_, rate), (b, _) = map(volume, (.5109, .511, .5111))
+        assert rate == pytest.approx((b-a)/2e-4, abs=1e-5)
+    else:
         with pytest.raises(dc.CadBuildError):
-            p.capture([0., 0., lip], circle_segments=48)
+            p.capture([0., 0., .511], circle_segments=48)
     for lip in (.500001, .5009):
         edit = [0., 0., lip]
         fresh = p.capture(edit, circle_segments=48)

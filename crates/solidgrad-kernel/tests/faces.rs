@@ -26,6 +26,10 @@ fn of_kind(s: &Solid, kind: Kind) -> Vec<usize> {
     (0..s.faces.len()).filter(is).collect()
 }
 
+fn volume(s: Solid) -> f64 {
+    s.measure().unwrap().volume.value
+}
+
 /// All faces but the flat ones that look up or down.
 fn walls(s: &Solid) -> Vec<usize> {
     let level = |f: &usize| {
@@ -300,24 +304,24 @@ fn a_face_can_be_turned() {
 }
 
 #[test]
-fn faces_that_would_break_the_part_are_refused() {
+fn faces_can_leave_the_part() {
     let s = drilled(&20.0.into(), &5.0.into()).unwrap();
     let hole = of_kind(&s, Kind::Cylinder);
     let go = |x: f64, y: f64, z: f64| s.placed_faces("m", &hole, &shift(fixed([x, y, z])));
     assert!(go(10.0, 0.0, 0.0).is_ok());
-    // Through the wall, and past it.
-    assert!(go(18.0, 0.0, 0.0).is_err());
-    assert!(go(60.0, 0.0, 0.0).is_err());
-    // Larger than the plate.
-    assert!(s.offset_faces("o", &hole, &(-40.0).into()).is_err());
+    // Over the side, and past it.
+    let same = |x: f64| {
+        let want = drilled(&(20.0 + x).into(), &5.0.into()).unwrap();
+        let [got, want] = [go(x, 0.0, 0.0).unwrap(), want].map(volume);
+        assert!((got - want).abs() < 1e-8, "{x}: {got} {want}");
+    };
+    [18.0, 24.0, 60.0].into_iter().for_each(same);
     let top = facing(&s, [0.0, 0.0, 1.0]);
     assert!(s.offset_faces("o", &[top], &(-7.0).into()).is_ok());
-    assert!(s.offset_faces("o", &[top], &(-9.0).into()).is_err());
     // A round bar has no edge that shrinks to nothing first.
     let c = cylinder("c", 5.0.into(), 10.0.into()).unwrap();
     let top = facing(&c, [0.0, 0.0, 1.0]);
     assert!(c.offset_faces("o", &[top], &(-9.0).into()).is_ok());
-    assert!(c.offset_faces("o", &[top], &(-11.0).into()).is_err());
     // A point, and a face square to the pull.
     let side = of_kind(&c, Kind::Cylinder);
     assert!(c.drafted("d", &side, &up(0.0, 0.6.into())).is_err());
@@ -327,7 +331,7 @@ fn faces_that_would_break_the_part_are_refused() {
 }
 
 #[test]
-fn hidden_collisions_are_refused() {
+fn hidden_collisions_are_found() {
     // A hollow ball shifted inside, through and out of its block.
     let b = block("b", fixed([20.0; 3])).unwrap();
     let ball = sphere("s", 5.0.into()).unwrap();
@@ -338,28 +342,29 @@ fn hidden_collisions_are_refused() {
     let whole = s.measure().unwrap().volume.value;
     assert!((go(4.0).unwrap().measure().unwrap().volume.value - whole).abs() < 1e-8);
     for x in [6.0, 10.0, 40.0] {
-        assert!(go(x).is_err(), "{x}");
+        let ball = sphere("s", 5.0.into()).unwrap();
+        let ball = ball.moved([0.0, 0.0, 1.0], 0.0.into(), fixed([10.0 + x, 10.0, 10.0]));
+        let want = volume(boolean(&b, &ball, Op::Difference).unwrap());
+        let got = volume(go(x).unwrap());
+        assert!((got - want).abs() < 1e-8, "{x}: {got} {want}");
     }
     // Two holes that pass each other inside, and then would meet there.
-    let across = cylinder("a", 3.0.into(), 40.0.into()).unwrap();
-    let across = across.moved(
-        [0.0, 1.0, 0.0],
-        (0.5 * PI).into(),
-        fixed([-10.0, 10.0, 6.0]),
-    );
-    let along = cylinder("c", 3.0.into(), 40.0.into()).unwrap();
-    let along = along.moved(
-        [1.0, 0.0, 0.0],
-        (0.5 * PI).into(),
-        fixed([10.0, 30.0, 14.0]),
-    );
-    let s = boolean(&b, &across, Op::Difference).unwrap();
-    let s = boolean(&s, &along, Op::Difference).unwrap();
+    let two = |r: f64| {
+        let across = cylinder("a", r.into(), 40.0.into()).unwrap();
+        let at = fixed([-10.0, 10.0, 6.0]);
+        let across = across.moved([0.0, 1.0, 0.0], (0.5 * PI).into(), at);
+        let along = cylinder("c", 3.0.into(), 40.0.into()).unwrap();
+        let at = fixed([10.0, 30.0, 14.0]);
+        let along = along.moved([1.0, 0.0, 0.0], (0.5 * PI).into(), at);
+        let s = boolean(&b, &across, Op::Difference).unwrap();
+        boolean(&s, &along, Op::Difference).unwrap()
+    };
+    let s = two(3.0);
     let holes = of_kind(&s, Kind::Cylinder);
     assert!(s.offset_faces("o", &holes[..1], &(-1.5).into()).is_ok());
-    assert!(s.offset_faces("o", &holes[..1], &(-2.5).into()).is_err());
-    let all = vec![Var::from(-1.5); s.faces.len()];
-    assert!(s.offset("o", &all).is_err());
+    let wide = volume(s.offset_faces("o", &holes[..1], &(-2.5).into()).unwrap());
+    let want = volume(two(5.5));
+    assert!((wide - want).abs() < 1e-8, "{wide} {want}");
 }
 
 /// A block with an upright hole and a bore across it, which partly meet.
@@ -384,6 +389,8 @@ fn an_edge_that_changes_much_is_found() {
     let got = go(-4.8).unwrap().measure().unwrap().volume.value;
     let want = crossed(11.25).measure().unwrap().volume.value;
     assert!((got - want).abs() < 1e-7, "{got} {want}");
-    // Then the two come apart, and an edge would be gone.
-    assert!(go(-8.0).is_err());
+    // Then the two come apart, and an edge is gone.
+    let got = volume(go(-8.0).unwrap());
+    let want = volume(crossed(8.05));
+    assert!((got - want).abs() < 1e-7, "{got} {want}");
 }

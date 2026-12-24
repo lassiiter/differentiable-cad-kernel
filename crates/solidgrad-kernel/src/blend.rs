@@ -2716,7 +2716,7 @@ fn stage(solid: &Solid, edges: &[usize], shape: &Shape, feature: &str) -> Result
 /// The curve where two surfaces meet, from one vertex to another. They may be
 /// tangent at either.
 #[allow(clippy::type_complexity)]
-fn joint(
+pub(crate) fn joint(
     solid: &Solid,
     on: [usize; 2],
     ends: [usize; 2],

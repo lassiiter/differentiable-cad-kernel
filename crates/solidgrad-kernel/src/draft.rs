@@ -351,17 +351,8 @@ impl Solid {
         let by: Vec<Var> = (chosen.iter())
             .map(|c| if *c { by.clone() } else { 0.0.into() })
             .collect();
-        let mut out = self.offset(feature, &by)?;
         // Only names that would stand for two surfaces must change.
-        for i in 0..self.faces.len() {
-            let name = match chosen[i] {
-                true => self.renamed_for(feature, i, &chosen),
-                false => self.surfaces[self.faces[i].surface].name.clone(),
-            };
-            let id = out.faces[i].surface;
-            out.surfaces[id].name = name;
-        }
-        Ok(out)
+        self.offset_named(&by, &|f| self.renamed_for(feature, f, &chosen))
     }
 
     /// The solid with some faces moved, turned or scaled in space. The rest
@@ -418,8 +409,10 @@ impl Solid {
         };
         let picked = self.faces.iter().zip(&chosen).filter(|x| *x.1);
         let far = picked.map(|(f, _)| far(&f.bounds)).fold(0.0, f64::max);
-        new.carried = Some((to, chosen));
+        new.carried = Some((to.clone(), chosen.clone()));
+        let made = new.targets();
         self.reseated(new, Reach::WithEdges(far))
+            .or_else(|e| self.replaced(&chosen, &made, None, Some(to)).map_err(|_| e))
     }
 
     /// The solid with some walls made to lean, as for a part that must slide
@@ -467,6 +460,9 @@ impl Solid {
             };
             new.put(i, Var::cst(f.sense), made)?;
         }
+        let made = new.targets();
+        let still = Some((&draft.neutral, &pull));
         self.reseated(new, Reach::WithEdges(0.0))
+            .or_else(|e| self.replaced(&chosen, &made, still, None).map_err(|_| e))
     }
 }

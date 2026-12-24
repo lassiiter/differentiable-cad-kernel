@@ -4,7 +4,7 @@
 //! moved faces meet, and the pieces keep their neighbours. An offset that
 //! would remove a piece is refused.
 
-use crate::blend::through;
+use crate::blend::{joint, through};
 use crate::boolean::{boolean, compact, Op};
 use crate::curve::{meet, settle, Curve, Sample};
 use crate::error::{Error, Result};
@@ -194,7 +194,7 @@ type Follow<'a> = &'a dyn Fn(usize, &[usize], P) -> Result<usize>;
 /// New surfaces for the faces of a solid.
 pub(crate) struct Refaced {
     /// A copy of the solid, with the new surfaces added.
-    out: Solid,
+    pub out: Solid,
     /// The surface that each face gets.
     pub faces: Vec<usize>,
     /// The surface that each old one becomes where it only helps to define an
@@ -203,7 +203,7 @@ pub(crate) struct Refaced {
     /// Where the marked faces were taken as a whole.
     pub carried: Option<(Placement<f64>, Vec<bool>)>,
     /// Surfaces made so far, by the old one and by what was done to it.
-    made: Vec<(usize, Var, usize)>,
+    pub made: Vec<(usize, Var, usize)>,
 }
 
 impl Refaced {
@@ -265,9 +265,23 @@ impl Solid {
     /// The solid with its faces moved outwards by the distances `by`, one for
     /// each face. Negative distances move them inwards.
     pub fn offset(&self, feature: &str, by: &[Var]) -> Result<Solid> {
+        self.offset_named(by, &|f| {
+            let name = &self.surfaces[self.faces[f].surface].name;
+            format!("{feature}/{name}")
+        })
+    }
+
+    /// `offset`, given the names of the new surfaces by face.
+    pub(crate) fn offset_named(&self, by: &[Var], name: &dyn Fn(usize) -> String) -> Result<Solid> {
         if by.len() != self.faces.len() {
             return Err(Error::InvalidInput("an offset needs a distance per face"));
         }
+        self.offset_whole(by, name)
+            .or_else(|e| self.offset_in_turn(by, name).map_err(|_| e))
+    }
+
+    /// `offset`, where all pieces keep their neighbours.
+    fn offset_whole(&self, by: &[Var], name: &dyn Fn(usize) -> String) -> Result<Solid> {
         let _fit = crate::fit::at_least(self.fit);
         let size = self.bounds.diagonal();
         for e in &self.edges {
@@ -304,10 +318,7 @@ impl Solid {
             }
             let lift = by.clone() * Var::from(f.sense);
             let old = &self.surfaces[f.surface];
-            let made = || {
-                let name = format!("{feature}/{}", old.name);
-                Ok((name, lifted(old, &lift, size)?))
-            };
+            let made = || Ok((name(i), lifted(old, &lift, size)?));
             new.put(i, lift.clone(), made)?;
         }
         let widest = by.iter().map(|b| b.v.abs()).fold(0.0, f64::max);
@@ -432,7 +443,7 @@ impl Solid {
 
     /// The two surfaces that define an edge: those of the faces beside it where
     /// they cross, and else the ones it was made with.
-    fn held(&self, e: &Edge) -> Result<[usize; 2]> {
+    pub(crate) fn held(&self, e: &Edge) -> Result<[usize; 2]> {
         if !e.has_helper() {
             return Ok(e.on);
         }
@@ -503,7 +514,7 @@ impl Solid {
 
     /// Check that the loops of a face lie inside each other as they should: a
     /// line across the face goes in and out by turns.
-    fn check_nested(&self, f: &Face) -> Result<()> {
+    pub(crate) fn check_nested(&self, f: &Face) -> Result<()> {
         let s = &self.surfaces[f.surface].shape;
         let outline = self.outline_of(f)?;
         let mut stops = outline.stops();
@@ -690,7 +701,18 @@ impl Solid {
         }
         let size = self.bounds.diagonal();
         // An edge that bends more than before may need a larger box.
-        let mut curve = Curve::trace(a, b, seed, &room, CURVE_TOL * size)?;
+        let mut curve = match (Curve::trace(a, b, seed, &room, CURVE_TOL * size), e.ends) {
+            // The surfaces are tangent at an end of the edge or beyond it.
+            (Err(Error::Tangent { .. }), Some(ends)) => {
+                let (_, curve, range) = joint(out, on, ends, &room, size)?;
+                let half = curve.eval(a, b, 0.5 * (range.0 + range.1))?;
+                if dot(&half.tangent, &middle.tangent) <= 0.0 {
+                    return Err(gone());
+                }
+                return Ok(edge(curve, range));
+            }
+            (found, _) => found?,
+        };
         for grow in [0.3, 2.0] {
             let holds = |p: &P| Ok(curve.nearest(a, b, p, 1e-6 * size)?.is_some());
             let whole = match corners {
@@ -751,15 +773,71 @@ impl Solid {
         // the bottom of a slot or a pocket it would run into the walls beside it, so
         // there it ends on the open face.
         let mut by = vec![-thickness.clone(); self.faces.len()];
+        let mut out = Vec::new();
         for &i in open {
             let mut free = true;
             for c in self.faces[i].loops.iter().flatten() {
                 free &= self.sticks_out(c.edge)?;
             }
             by[i] = Var::from(if free { 0.5 * thickness.v } else { 0.0 });
+            out.push(by[i].clone());
         }
-        let hollow = self.offset(feature, &by)?;
+        let name = |f: usize| {
+            let name = &self.surfaces[self.faces[f].surface].name;
+            format!("{feature}/{name}")
+        };
+        let hollow = match self.offset_whole(&by, &name) {
+            Ok(hollow) => hollow,
+            Err(e) => self
+                .offset_in_turn(&by, &name)
+                .or_else(|_| self.hollowed(feature, thickness, open, &out, &name))
+                .map_err(|_| e)?,
+        };
         boolean(self, &hollow, Op::Difference)
+    }
+
+    /// The hollow of a shell, made as if all were closed and opened after that.
+    fn hollowed(
+        &self,
+        feature: &str,
+        thickness: &Var,
+        open: &[usize],
+        out: &[Var],
+        name: &dyn Fn(usize) -> String,
+    ) -> Result<Solid> {
+        let closed = self.offset(feature, &vec![-thickness.clone(); self.faces.len()])?;
+        let hollow = self.opened(closed, open, out, thickness, name)?;
+        self.check_opened(&hollow, open, thickness.v)?;
+        Ok(hollow)
+    }
+
+    /// Check that no wall is left under an open face where none of the other faces is near.
+    fn check_opened(&self, hollow: &Solid, open: &[usize], thickness: f64) -> Result<()> {
+        let tol = Tolerance::for_size(self.bounds.diagonal());
+        let left = boolean(self, hollow, Op::Difference)?;
+        for v in &left.vertices {
+            let mut below = false;
+            for &i in open {
+                let f = &self.faces[i];
+                let foot = self.surfaces[f.surface].shape.project(&v.p);
+                let deep = -f.sense * foot.distance;
+                let foot = along(&v.p, -foot.distance, &foot.normal);
+                below |= deep > -tol.clear
+                    && deep < thickness
+                    && self.place_on_face(i, &foot, tol)? != Place::Outside;
+            }
+            if !below {
+                continue;
+            }
+            let mut near = false;
+            for i in (0..self.faces.len()).filter(|i| !open.contains(i)) {
+                near = near || self.distance_to_face(i, &v.p)? <= thickness + 10.0 * tol.clear;
+            }
+            if !near {
+                return refuse("a wall would be left below an open face", v.p);
+            }
+        }
+        Ok(())
     }
 
     /// The face nearest to a point, among those whose outward normal there

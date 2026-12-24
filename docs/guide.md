@@ -182,8 +182,9 @@ bevel = plate.chamfer_edges(3.0, rim, other=1.0, face=top)
   where the first one belongs.
 - **A chamfer with two lengths:** the first is measured on `face` and `other` on the wall next to it.
 
-Every radius and length can be a parameter. A changing radius is refused on a closed rim without
-corners, and where three such fillets share a corner.
+Every radius and length can be a parameter. Around a closed rim, the first and last radius must be the
+same, and the list begins beside `start`. Three such fillets can share a corner if they have the
+same radius there. The radius then starts to change where the fillets leave the corner.
 
 ## Write text
 

@@ -217,20 +217,16 @@ fn weigh<const N: usize>(rows: &[Vec<f64>], points: &[[Var; N]]) -> Row<N> {
     rows.iter().map(one).collect()
 }
 
-/// A circular arc about `center` from `start`, by an angle.
-fn arc(start: &Point2, center: &Point2, sweep: &Var, closed: bool) -> Strand<2> {
+/// An arc about `center` by an angle, of a circle or an ellipse. It starts at `center + x`
+/// and would come to `center + y` after a right angle.
+fn arc(center: &Point2, [x, y]: &[Point2; 2], sweep: &Var, closed: bool) -> Strand<2> {
     let (degree, most) = ARC;
     let parts = (sweep.v.abs() / most - 1e-9).ceil().max(1.0) as usize;
     let knots: Vec<(f64, usize)> = (0..=parts).map(|i| (i as f64 / parts as f64, 1)).collect();
     let grid = line_grid(degree, &knots, closed);
-    let arm: Point2 = [0, 1].map(|k| start[k].clone() - center[k].clone());
     let point = |t: &f64| -> Point2 {
         let (s, c) = (sweep.clone() * Var::from(*t)).sin_cos();
-        let [x, y] = arm.clone();
-        [
-            center[0].clone() + x.clone() * c.clone() - y.clone() * s.clone(),
-            center[1].clone() + x * s + y * c,
-        ]
+        [0, 1].map(|k| center[k].clone() + x[k].clone() * c.clone() + y[k].clone() * s.clone())
     };
     let points: Row<2> = grid.nodes(0).iter().map(point).collect();
     Strand {
@@ -239,6 +235,94 @@ fn arc(start: &Point2, center: &Point2, sweep: &Var, closed: bool) -> Strand<2> 
         knots,
         closed,
     }
+}
+
+/// An ellipse by its centre, half axes and the angle of the first one.
+#[derive(Clone, Debug)]
+pub struct Ellipse {
+    pub center: Point2,
+    pub radii: [Var; 2],
+    pub turn: Var,
+}
+
+impl Ellipse {
+    /// Its half axes as vectors.
+    fn axes(&self) -> Result<[Point2; 2]> {
+        let [a, b] = self.radii.clone();
+        if !(a.v > 0.0 && b.v > 0.0 && a.v.is_finite() && b.v.is_finite()) {
+            return Err(Error::InvalidInput(
+                "the radii of an ellipse must be positive",
+            ));
+        }
+        let (s, c) = self.turn.clone().sin_cos();
+        Ok([
+            [a.clone() * c.clone(), a * s.clone()],
+            [-(b.clone() * s), b * c],
+        ])
+    }
+
+    /// The whole ellipse as a profile, counterclockwise.
+    pub fn whole(&self) -> Result<Side> {
+        let axes = self.axes()?;
+        let [a, b] = &self.radii;
+        if a.v == b.v && a.d == b.d {
+            let start = [0, 1].map(|k| self.center[k].clone() + axes[0][k].clone());
+            return Ok(Side::arc(start, self.center.clone(), true));
+        }
+        Ok(arc(&self.center, &axes, &TAU.into(), true).opened().side())
+    }
+
+    /// The arc between two of its points, counterclockwise if `ccw`.
+    pub fn between(&self, start: &Point2, end: &Point2, ccw: bool) -> Result<Side> {
+        let [x, y] = self.axes()?;
+        // The angle at which the ellipse passes a point. Rounded points may be a little off.
+        let angle = |p: &Point2| -> Result<Var> {
+            let d = [0, 1].map(|k| p[k].clone() - self.center[k].clone());
+            let along = |axis: &Point2, r: &Var| {
+                let dot = d[0].clone() * axis[0].clone() + d[1].clone() * axis[1].clone();
+                dot / (r.clone() * r.clone())
+            };
+            let (c, s) = (along(&x, &self.radii[0]), along(&y, &self.radii[1]));
+            if (c.v.hypot(s.v) - 1.0).abs() > 1e-7 {
+                return Err(Error::InvalidInput("an arc's ends are not on its ellipse"));
+            }
+            Ok(s.atan2(c))
+        };
+        let (from, to) = (angle(start)?, angle(end)?);
+        let way = if ccw { 1.0 } else { -1.0 };
+        let mut sweep = to - from.clone();
+        sweep.v = way * (sweep.v * way).rem_euclid(TAU);
+        if sweep.v.abs() < 1e-9 || sweep.v.abs() > TAU - 1e-9 {
+            return Err(Error::InvalidInput("an arc of an ellipse has no length"));
+        }
+        let (s, c) = from.sin_cos();
+        let first = [0, 1].map(|k| x[k].clone() * c.clone() + y[k].clone() * s.clone());
+        let second = [0, 1].map(|k| y[k].clone() * c.clone() - x[k].clone() * s.clone());
+        let mut made = arc(&self.center, &[first, second], &sweep, false);
+        // End exactly at the two points, and shift the rest evenly in between.
+        let last = made.poles.len() - 1;
+        let miss = [(start, 0), (end, last)]
+            .map(|(p, i)| [0, 1].map(|k| p[k].clone() - made.poles[i][k].clone()));
+        let places = greville(made.degree, &made.knots);
+        for (pole, t) in made.poles.iter_mut().zip(places) {
+            for (k, x) in pole.iter_mut().enumerate() {
+                let by =
+                    miss[0][k].clone() * Var::from(1.0 - t) + miss[1][k].clone() * Var::from(t);
+                *x = x.clone() + by;
+            }
+        }
+        Ok(made.side())
+    }
+}
+
+/// The parameters at which the poles of an open curve lie if it is a straight line.
+fn greville(degree: usize, knots: &[(f64, usize)]) -> Vec<f64> {
+    let last = knots.len() - 1;
+    let all: Vec<f64> = (knots.iter().enumerate())
+        .flat_map(|(i, x)| vec![x.0; if i == 0 || i == last { degree } else { x.1 }])
+        .collect();
+    let mean = |w: &[f64]| w.iter().sum::<f64>() / degree as f64;
+    all.windows(degree).map(mean).collect()
 }
 
 impl Side {
@@ -281,7 +365,9 @@ impl Side {
         } else {
             drift(&(angle(next) - angle(&self.start)))
         };
-        arc(&self.start, center, &(Var::from(sweep) + moves), whole)
+        let [x, y] = [0, 1].map(|k| self.start[k].clone() - center[k].clone());
+        let arms = [[x.clone(), y.clone()], [-y, x]];
+        arc(center, &arms, &(Var::from(sweep) + moves), whole)
     }
 }
 

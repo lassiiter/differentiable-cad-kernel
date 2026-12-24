@@ -215,7 +215,8 @@ Extrusions, revolves, lofts, sweeps, helices and non-uniform scaling only place 
 edges between them. Their dimensions carry derivatives, so none of them has a derivative rule.
 
 **Sketch curves.** The side of a sketch can be a B-spline of any degree. Extruding it gives an exact freeform wall.
-If it is revolved, swept or slanted, it is handled by the same code as other freeform faces.
+If it is revolved, swept or slanted, it is handled by the same code as other freeform faces. An ellipse is such a B-spline too, with one piece of degree seven
+for every 15 degrees. It follows the ellipse to about $2 \times 10^{-11}$ of its size and has exact end points.
 
 **Text.** The outlines of a glyph become sketches. An outline bounds the letter where the winding number is zero
 on one side only, so outlines may overlap.
@@ -297,7 +298,6 @@ A fillet is the surface left by a rolling ball. The formulation is closely relat
    leaves the wall. On an arc with the same radius as the ball, the ball turns in place and leaves part of a sphere.
 7. **Several sizes.** `blended_each` applies several sizes at once. At a shared corner, either two edges are
    blended and the third stays sharp, or the largest is applied first and two equal smaller ones follow.
-
 8. **Varying radius and two lengths.** A radius can follow a smooth curve over the fraction of the edge's length.
    The path is then no longer where two offset walls meet, so the center is found in the plane perpendicular to the
    edge at each point. A chamfer with two lengths uses one length for each wall.

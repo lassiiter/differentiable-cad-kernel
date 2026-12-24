@@ -24,22 +24,22 @@ designs are not included here, for licensing reasons.
 
 ## Unseen designs
 
-**Table 1.** Designs that no earlier test or fix had used.
+**Table 1.** Designs that no earlier test or fix had used. Each row is the latest version that was tested on new
+designs of that kind. No unused complex Fusion or WHUCAD designs were left for `2e6531f7`.
 
-| Dataset | Designs | Correct | Refused or timed out | Not verifiable |
-| --- | ---: | ---: | ---: | ---: |
-| Fusion 360 Gallery | 1,000 | 999 | 1 | 0 |
-| Fusion 360 Gallery, complex | 500 | 490 | 10 | 0 |
-| DeepCAD | 1,000 | 996 | 4 | 0 |
-| DeepCAD, complex | 1,000 | 967 | 23 | 10 |
-| WHUCAD, with fillets, chamfers and shells | 1,000 | 875 | 14 | 111 |
+| Dataset | Designs | Correct | Refused or timed out | Not verifiable | Commit |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Fusion 360 Gallery | 1,000 | 1,000 | 0 | 0 | `2e6531f7` |
+| Fusion 360 Gallery, complex | 205 | 205 | 0 | 0 | `d9d54416` |
+| DeepCAD | 1,000 | 997 | 3 | 0 | `2e6531f7` |
+| DeepCAD, complex | 1,000 | 993 | 7 | 0 | `2e6531f7` |
+| WHUCAD, with fillets, chamfers and shells | 655 | 567 | 13 | 75 | `d9d54416` |
 
-- **No verifiable result was wrong.** Five DeepCAD results were first scored as wrong. A finer line count
-  showed that they are right, and they are counted as correct.
+- **No verifiable result was wrong.** Three complex DeepCAD results were first scored as wrong, by about 0.5%. A finer
+  line count showed that they are right, and they are counted as correct.
 - **Faulty input.** Some DeepCAD files store a half circle bending the wrong way, which puts a hole
-  outside the part. Refusing those is right, but they count as refusals here.
-- **Known error.** In an earlier WHUCAD sample, one hollowed part comes out 1% too light. It has no
-  agreed reference, and was found by a separate count.
+  outside the part. Refusing those is right, but they count as refusals here. They are 5 of the 10 DeepCAD designs
+  that fail.
 - **Effect of the looser fit.** In an earlier sample of 1,000 complex DeepCAD designs, 666 were built
   without it and 981 with it.
 
@@ -156,21 +156,21 @@ one with NVIDIA usd-brep only, and one has no valid reference.
 
 ## Reading STEP files
 
-**Table 8.** 666 public STEP files: electronic components, mechanical parts and the samples of two STEP libraries.
+**Table 8.** 649 public STEP files: electronic components, mechanical parts and the samples of two STEP libraries.
 They guided the work on the reader, so this is a regression test too.
 
 | Files | Number |
 | --- | ---: |
-| Every solid read | 581 |
+| Every solid read | 564 |
 | Some solids refused | 36 |
 | Not finished in 20 seconds | 6 |
 | No solids in them, or not a STEP file | 43 |
 
-These files hold 3,153 solids. 2,914 are read and 200 are refused because they are open sheets. The other 39 are
+These files hold 3,135 solids. 2,896 are read and 200 are refused because they are open sheets. The other 39 are
 refused for reasons that the [method](architecture/new-core.md#limitations) lists.
 
-Open CASCADE measured 2,720 of the solids too. Volume and area agree within 1e-6 for 2,662, and within 1% for another
-41. The other 17 come from three component files and one sample. There Open CASCADE's own numbers contradict each
+Open CASCADE measured 2,890 of the solids too. Volume and area agree within 1e-6 for 2,820, and within 1% for another
+53. The other 17 come from three component files and one sample. There Open CASCADE's own numbers contradict each
 other, or a closed form or a fine mesh sides with SolidGrad.
 
 ## Full record

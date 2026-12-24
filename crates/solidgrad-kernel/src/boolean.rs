@@ -13,6 +13,7 @@ use crate::intersect::{crossings, intersect_where, Bound, Near, Path};
 use crate::primitive::CURVE_TOL;
 use crate::solid::{
     Coedge, Edge, Face, Kink, Outline, Place, Solid, Step, SurfaceRecord, Tolerance, Vertex,
+    Whereabouts,
 };
 use crate::surface::{Kind, Surface};
 use crate::touch::{contact, follow_contact, graze, parts, stop};
@@ -1193,6 +1194,10 @@ fn trace_pair(
 ) -> Result<(Vec<Curve>, Vec<Junction>)> {
     let on = [input[0].faces[i].surface, input[1].faces[j].surface];
     let [sa, sb] = on.map(|s| &input[0].surfaces[s].shape);
+    let faces = [
+        Whereabouts::new(&input[0], i),
+        Whereabouts::new(&input[1], j),
+    ];
     let matters = |c: &P, r: f64, sure: bool| {
         for s in seams {
             let (e, reach, wide) = (&s.edge, s.reach, s.wide);
@@ -1221,8 +1226,7 @@ fn trace_pair(
         // Checking the faces costs more than splitting a box, so check
         // now and then only.
         let level = (0.002 * size / r).log2();
-        let more =
-            !sure && level < 0.0 || input[0].reaches(i, c, r)? && input[1].reaches(j, c, r)?;
+        let more = !sure && level < 0.0 || faces[0].reaches(c, r)? && faces[1].reaches(c, r)?;
         Ok(if more { Near::More } else { Near::Nothing })
     };
     intersect_where(sa, sb, room, size, CURVE_TOL * size, matters)

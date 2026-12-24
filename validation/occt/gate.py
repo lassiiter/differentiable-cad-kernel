@@ -34,7 +34,7 @@ from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Curve2d, BRepAdaptor_Surface
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepBuilderAPI import (BRepBuilderAPI_GTransform, BRepBuilderAPI_MakeVertex, BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon,
-                                BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeWire, BRepBuilderAPI_Sewing,
+                                BRepBuilderAPI_MakeSolid, BRepBuilderAPI_MakeWire, BRepBuilderAPI_NurbsConvert, BRepBuilderAPI_Sewing,
                                 BRepBuilderAPI_Transform, BRepBuilderAPI_TransitionMode)
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepOffset import BRepOffset_Skin
@@ -55,7 +55,7 @@ from OCP.Geom import Geom_BezierCurve, Geom_BSplineSurface, Geom_CylindricalSurf
 from OCP.Geom2d import Geom2d_Line
 from OCP.GeomAPI import GeomAPI_Interpolate
 from OCP.GeomAbs import GeomAbs_BSplineSurface, GeomAbs_Intersection, GeomAbs_Torus
-from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Ax3, gp_Circ, gp_Dir, gp_Dir2d, gp_Elips, gp_GTrsf, gp_Mat, gp_Pln, gp_Pnt, gp_Pnt2d, gp_Trsf, gp_Vec
 from OCP.GProp import GProp_GProps
 from OCP.ShapeUpgrade import ShapeUpgrade_ShapeDivideArea, ShapeUpgrade_UnifySameDomain
 from OCP.STEPControl import STEPControl_Reader
@@ -483,6 +483,18 @@ def curved_plate(corners, h):
     return primitive("sketch", make)(*(c for p in corners for c in p), len(corners), h)
 
 
+def make_ellipse(a, b, turn, h):
+    turn = math.radians(turn if a >= b else turn + 90)
+    axes = gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1), gp_Dir(math.cos(turn), math.sin(turn), 0))
+    edge = BRepBuilderAPI_MakeEdge(gp_Elips(axes, max(a, b), min(a, b))).Edge()
+    prism = BRepPrimAPI_MakePrism(flat_face([edge]), gp_Vec(0, 0, h)).Shape()
+    # `finely` cannot divide the wall of a prism, but the same wall as a spline.
+    return BRepBuilderAPI_NurbsConvert(prism).Shape()
+
+
+ellipse = primitive("ellipse", make_ellipse)
+
+
 def make_duct(a, r, h):
     """A square that runs into a circle, each side into a quarter of it."""
     p = [gp_Pnt(x * a, y * a, 0) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -804,6 +816,9 @@ CURVED = {
     "smooth loft, four sections": ([8, 3, 6], lambda a, b, c: curved_loft([(bulging(a, 1), 0), (bulging(b, .5, 10, 3), 10), (bulging(c, 1, 20, 8), 18), (bulging(5, 1, 30, 12), 30)], True)),
     "smooth loft, cross hole": ([10, 6, 2], lambda a, b, r: curved_loft([(bulging(a, 0), 0), (bulging(b, 1), 15), (bulging(8, 1), 25)], True) - bar(r, 60).at(-30, 1, 14)),
     "smooth loft on a plate": ([8, 5, 4], lambda a, b, t: box(50, 40, t) | curved_loft([(bulging(a, 1, 0, 25, 20), t), (bulging(b, .5, 0, 27, 20), 12), (bulging(a, 1, 0, 25, 20), 22)], True)),
+    "elliptical bar, cross hole": ([9, 5, 2], lambda a, b, r: ellipse(a, b, 20, 12) - bar(r, 40).at(-20, 1, 6)),
+    "plate, elliptical hole": ([8, 4, 30], lambda a, b, t: box(40, 30, 6) - ellipse(a, b, t, 20).at(20, 15, -5) - cyl(3, 20).at(28, 19, -5)),
+    "elliptical bar, rounded rim": ([9, 5, 1], lambda a, b, r: ellipse(a, b, 0, 8).round(r, (a, 0, 8))),
     "square to round": ([10, 7, 15], lambda a, r, h: duct(a, r, h)),
     "square to round, side hole": ([10, 7, 2], lambda a, r, q: duct(a, r, 15) - bar(q, 30).at(0, 1, 7)),
     "hollow square to round": ([10, 7, 1], lambda a, r, t: duct(a, r, 15) - duct(a - t, r - t, 17).at(0, 0, -1)),

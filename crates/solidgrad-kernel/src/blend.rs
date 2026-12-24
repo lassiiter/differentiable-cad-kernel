@@ -2744,7 +2744,7 @@ fn joint(
         near.include(&p, pad * len);
         near.include(&q, pad * len);
         let near = near.overlap(room, 0.2 * len).unwrap_or(near);
-        intersect_where(a, b, &near, size, CURVE_TOL * size, matters)
+        intersect_where(a, b, &near, size, CURVE_TOL * size, vec![], matters)
     };
     // The surfaces may touch at a place beside the curve that is asked for.
     let (curves, _) = match search(0.6) {

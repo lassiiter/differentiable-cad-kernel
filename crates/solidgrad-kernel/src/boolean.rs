@@ -17,7 +17,7 @@ use crate::solid::{
     Whereabouts,
 };
 use crate::surface::{Kind, Surface};
-use crate::touch::{contact, follow_contact, follow_tip, graze, parts, stop};
+use crate::touch::{contact, crossings_of, follow_contact, follow_tip, graze, parts, stop};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -1100,7 +1100,15 @@ fn trace_pair(
         let more = !sure && level < 0.0 || faces[0].reaches(c, r)? && faces[1].reaches(c, r)?;
         Ok(if more { Near::More } else { Near::Nothing })
     };
-    intersect_where(sa, sb, room, size, CURVE_TOL * size, matters)
+    intersect_where(
+        sa,
+        sb,
+        room,
+        size,
+        CURVE_TOL * size,
+        crossed(seams),
+        matters,
+    )
 }
 
 /// Whether an edge ends before it has passed all that lies within `r` of a point.
@@ -1219,6 +1227,13 @@ pub(crate) struct Seam {
     wide: Option<f64>,
     /// The most that `reach` could be on a part of the edge.
     best: f64,
+    /// Where another curve crosses the edge.
+    crossed: Vec<Junction>,
+}
+
+/// Where curves cross some edges along which the surfaces are tangent.
+pub(crate) fn crossed(seams: &[Seam]) -> Vec<Junction> {
+    seams.iter().flat_map(|s| s.crossed.clone()).collect()
 }
 
 /// How much differently two surfaces bend across an edge along which they are tangent,
@@ -1260,6 +1275,7 @@ pub(crate) fn contacts(
             continue;
         }
         let (mut reach, mut wide, mut best) = (f64::INFINITY, None, 0.0_f64);
+        let mut close = false;
         for k in [0.0, 0.13, 0.29, 0.5, 0.71, 0.88, 1.0] {
             let x = table.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
             let (qa, qb) = (a.project(&x.p), b.project(&x.p));
@@ -1278,6 +1294,11 @@ pub(crate) fn contacts(
                 reach = reach.min(0.5 * again).min(1.0 / most.max(1e-9 / size));
                 continue;
             }
+            if sine < 1e-8 && !parts(apart, 1e2 * most, size) {
+                // Another curve may cross the edge nearby.
+                close = true;
+                continue;
+            }
             if !parts(apart, most, size) || sine * sine > 2.0 * apart * tol.on {
                 continue 'edges;
             }
@@ -1286,11 +1307,25 @@ pub(crate) fn contacts(
             best = best.max(sure);
             wide = wide.map(|w: f64| w.min(sure));
         }
+        let mut crossed = vec![];
+        if wide.is_none() {
+            let at = |t: f64| table.sample(e, t);
+            let whole = (!e.curve.closed).then(|| e.curve.length());
+            crossed = crossings_of([a, b], &at, e.range, whole, size)?;
+            if !crossed.is_empty() {
+                // The gap opens ever more slowly towards those places.
+                reach = 0.0;
+            }
+        }
+        if close && crossed.is_empty() {
+            continue;
+        }
         out.push(Seam {
             edge: e.clone(),
             reach,
             wide,
             best,
+            crossed,
         });
     }
     Ok(out)
@@ -2343,7 +2378,10 @@ fn assemble(
             let t = [e.range.0, e.range.1][end];
             Ok(scale(&out.sample(e, t)?.tangent, &[1.0, -1.0][end]))
         };
-        if pieces[i].sides() == pieces[j].sides() && dot(&leaving(0)?, &leaving(1)?) < -1.0 + 1e-9 {
+        // Two surfaces that are tangent at the vertex need it as an end.
+        let junction = fan.iter().any(|f| out.edges[f.0].pinned(f.1));
+        let same = !junction && pieces[i].sides() == pieces[j].sides();
+        if same && dot(&leaving(0)?, &leaving(1)?) < -1.0 + 1e-9 {
             let pieces = [i, j].map(|i| pieces[i].id);
             more.push(Fan {
                 at: places[&v],
@@ -2483,6 +2521,16 @@ fn holds(
     p: &P,
     tol: Tolerance,
 ) -> Result<bool> {
+    // Without a face there, it does not matter what else the point touches.
+    let mut near = false;
+    for s in input {
+        for i in (0..s.faces.len()).filter(|&i| s.faces[i].surface == surface) {
+            near = near || s.reaches(i, p, 4.0 * tol.clear)?;
+        }
+    }
+    if !near {
+        return Ok(false);
+    }
     let n = input[0].surfaces[surface].shape.project(p).normal;
     // Material just above and just below the surface.
     let mut sides = [[false; 2]; 2];

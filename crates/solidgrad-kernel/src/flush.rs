@@ -15,7 +15,8 @@
 //! add up is given up, and the rate stays withheld.
 
 use crate::boolean::{
-    add_point, contacts, lies_in, starting_on, starts, stretches, strikes, wedges, Carrier, Op, Ray,
+    add_point, contacts, crossed, lies_in, starting_on, starts, stretches, strikes, wedges,
+    Carrier, Op, Ray,
 };
 use crate::curve::{Curve, Sample};
 use crate::error::{Error, Result};
@@ -968,7 +969,8 @@ impl<'a> Work<'a> {
                             || leaf.reaches(i, c, r)?;
                         Ok(if more { Near::More } else { Near::Nothing })
                     };
-                    match intersect_where(shape, other, &room, size, tol, matters) {
+                    let known = crossed(&seams);
+                    match intersect_where(shape, other, &room, size, tol, known, matters) {
                         Err(Error::Tangent { at }) if lines.len() < 100 => {
                             let (wall, curve) =
                                 contact(shape, other, &at, &reach, size, tol).ok_or(LOST)?;

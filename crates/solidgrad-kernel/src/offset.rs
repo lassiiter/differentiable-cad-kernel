@@ -583,27 +583,32 @@ impl Solid {
                     let both = faces[0].reaches(c, r)? && faces[1].reaches(c, r)?;
                     Ok(if both { Near::More } else { Near::Nothing })
                 };
-                let curves = match intersect_where(sa, sb, &room, size, CURVE_TOL * size, matters) {
-                    Ok((curves, _)) => curves,
-                    // Surfaces may touch where their faces do not, or at a
-                    // corner that both faces have.
-                    Err(Error::Tangent { at }) => {
-                        let near = 1e-3 * size;
-                        let corner = |f: &Face| -> Vec<usize> {
-                            let ends = f.loops.iter().flatten().map(|c| self.edges[c.edge].ends);
-                            let ends = ends.flatten().flatten();
-                            ends.filter(|v| dist(&self.vertices[*v].p, &at) < 10.0 * near)
-                                .collect()
-                        };
-                        let theirs = corner(b);
-                        let known = corner(a).iter().any(|v| theirs.contains(v));
-                        if !known && self.reaches(i, &at, near)? && self.reaches(j, &at, near)? {
-                            return Err(Error::Tangent { at });
+                let curves =
+                    match intersect_where(sa, sb, &room, size, CURVE_TOL * size, vec![], matters) {
+                        Ok((curves, _)) => curves,
+                        // Surfaces may touch where their faces do not, or at a
+                        // corner that both faces have.
+                        Err(Error::Tangent { at }) => {
+                            let near = 1e-3 * size;
+                            let corner = |f: &Face| -> Vec<usize> {
+                                let ends =
+                                    f.loops.iter().flatten().map(|c| self.edges[c.edge].ends);
+                                let ends = ends.flatten().flatten();
+                                ends.filter(|v| dist(&self.vertices[*v].p, &at) < 10.0 * near)
+                                    .collect()
+                            };
+                            let theirs = corner(b);
+                            let known = corner(a).iter().any(|v| theirs.contains(v));
+                            if !known
+                                && self.reaches(i, &at, near)?
+                                && self.reaches(j, &at, near)?
+                            {
+                                return Err(Error::Tangent { at });
+                            }
+                            continue;
                         }
-                        continue;
-                    }
-                    Err(e) => return Err(e),
-                };
+                        Err(e) => return Err(e),
+                    };
                 for c in curves.iter().filter(|c| c.closed) {
                     let p = c.nodes[0].p;
                     if self.is_within(a, &p)? && self.is_within(b, &p)? {

@@ -164,8 +164,15 @@ impl Patch {
         if loops[first].turns != 0 {
             // Bridge the two loops that go around before anything else.
             let k = rest.iter().position(|r| r.1 != 0).ok_or(FAILED)?;
-            let other = rest.remove(k).0;
-            ring = self.bridge_around(ring, other, &rest)?;
+            let other = rest.remove(k);
+            ring = loop {
+                match self.bridge_around(ring.clone(), other.0.clone(), &rest) {
+                    Err(e) if rest.is_empty() => return Err(e),
+                    // Holes that reach past each other's copies leave no way through.
+                    Err(_) => self.join_hole(&mut ring, &mut rest, &other)?,
+                    Ok(ring) => break ring,
+                }
+            };
         }
         // The nearest ring corner to each corner that is not yet joined.
         let mut best: Vec<Vec<(f64, Corner, i32)>> = rest
@@ -203,44 +210,87 @@ impl Patch {
             )?;
             let (_, h, i) = pick;
             let (best_gap, r, lap) = best[h][i];
-            let mut hole = rest.remove(h).0;
+            let hole = rest.remove(h).0;
             best.remove(h);
-            hole.rotate_left(i);
-            hole.push(hole[0]);
-            // A corner on the cut of a band is in the ring once on each side.
-            let n = ring.len();
-            // From a rim that it touches, look along the hole.
-            let ahead = if best_gap <= self.flat { 1 } else { 0 };
-            let by = |k: usize| {
-                if ring[k].node == r.node {
-                    Some(ring[k].lap - r.lap)
-                } else {
-                    (gap(self.at(ring[k]), self.at(r)) <= self.flat).then_some(0)
-                }
-            };
-            let (place, by) = (0..n)
-                .filter_map(|k| by(k).map(|by| (k, by)))
-                .find(|&(k, by)| {
-                    let to = Corner {
-                        lap: hole[ahead].lap + lap + by,
-                        ..hole[ahead]
-                    };
-                    self.opens(
-                        ring[(k + n - 1) % n],
-                        ring[k],
-                        ring[(k + 1) % n],
-                        self.at(to),
-                    )
-                })
-                .ok_or(FAILED)?;
-            let r = ring[place];
-            let lap = lap + by;
-            hole.iter_mut().for_each(|c| c.lap += lap);
-            fresh = hole.clone();
-            hole.push(r);
-            ring.splice(place + 1..place + 1, hole);
+            fresh = self.splice(&mut ring, 0, hole, i, (r, lap, best_gap))?;
         }
         Ok(ring)
+    }
+
+    /// Join the nearest hole to a rim that goes around.
+    fn join_hole(
+        &self,
+        rim: &mut Vec<Corner>,
+        holes: &mut Vec<(Vec<Corner>, i32)>,
+        other: &(Vec<Corner>, i32),
+    ) -> Result<()> {
+        let mut pairs = Vec::new();
+        for (h, (hole, _)) in holes.iter().enumerate() {
+            for (i, c) in hole.iter().enumerate() {
+                let mut best = (f64::INFINITY, (rim[0], 0, h), i);
+                for r in rim.iter() {
+                    let (d, lap) = self.reach(*r, *c);
+                    if d < best.0 * (1.0 - TIE) && self.meets(hole, 0, i, *r, lap) {
+                        best = (d, (*r, lap, h), i);
+                    }
+                }
+                pairs.push(best);
+            }
+        }
+        let mut walls = holes.clone();
+        walls.extend([(rim.clone(), 1), other.clone()]);
+        let ends = |&(_, (r, lap, h), i): &(f64, (Corner, i32, usize), usize)| {
+            let c = holes[h].0[i];
+            (r, Corner { lap, ..c })
+        };
+        let (d, (r, lap, h), i) = self.first_clear(&mut pairs, ends, &[], &walls)?;
+        self.splice(rim, 1, holes.remove(h).0, i, (r, lap, d))?;
+        Ok(())
+    }
+
+    /// Walk around a hole on the way along a ring, from the ring's corner `r` to corner `i`
+    /// of the hole and back. Gives the hole as it is now in the ring.
+    fn splice(
+        &self,
+        ring: &mut Vec<Corner>,
+        turns: i32,
+        mut hole: Vec<Corner>,
+        i: usize,
+        (r, lap, best_gap): (Corner, i32, f64),
+    ) -> Result<Vec<Corner>> {
+        hole.rotate_left(i);
+        hole.push(hole[0]);
+        // A corner on the cut of a band is in the ring once on each side.
+        let n = ring.len();
+        // From a rim that it touches, look along the hole.
+        let ahead = if best_gap <= self.flat { 1 } else { 0 };
+        let by = |k: usize| {
+            if ring[k].node == r.node {
+                Some(ring[k].lap - r.lap)
+            } else {
+                (gap(self.at(ring[k]), self.at(r)) <= self.flat).then_some(0)
+            }
+        };
+        let (place, by) = (0..n)
+            .filter_map(|k| by(k).map(|by| (k, by)))
+            .find(|&(k, by)| {
+                let to = Corner {
+                    lap: hole[ahead].lap + lap + by,
+                    ..hole[ahead]
+                };
+                let (mut before, mut after) = (ring[(k + n - 1) % n], ring[(k + 1) % n]);
+                before.lap -= if k == 0 { turns } else { 0 };
+                after.lap += if k + 1 == n { turns } else { 0 };
+                self.opens(before, ring[k], after, self.at(to))
+            })
+            .ok_or(FAILED)?;
+        let r = ring[place];
+        let lap = lap + by;
+        hole.iter_mut().for_each(|c| c.lap += lap);
+        let walked = hole.clone();
+        hole.push(r);
+        ring.splice(place + 1..place + 1, hole);
+        Ok(walked)
     }
 
     /// Distance between corners, with the lap that brings `b` closest.

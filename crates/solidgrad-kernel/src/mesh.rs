@@ -7,6 +7,7 @@
 //! rates are those of the mesh and not of an approximation to it.
 
 use crate::chart::{lay_out, Chart, Rim};
+use crate::curve::Sample;
 use crate::error::{Error, Result};
 use crate::measure::{gauss, slopes};
 use crate::patch::{way, Corner, Loop, Patch, Way};
@@ -173,6 +174,23 @@ struct Plan {
     finer: Vec<usize>,
     /// Pairs of points, lower first, that no side inside a face may join.
     split: HashSet<[usize; 2]>,
+    /// Places on edges at which they need points.
+    beside: HashMap<usize, Vec<Side>>,
+}
+
+/// A stretch of an edge that runs beside another edge.
+struct Side {
+    sign: f64,
+    /// The parameters of the points, along the way that `sign` tells.
+    places: Vec<f64>,
+}
+
+/// A way along an edge from a place on it, and how far that goes at most.
+struct Leg {
+    edge: usize,
+    from: f64,
+    sign: f64,
+    room: f64,
 }
 
 struct Builder<'a> {
@@ -323,6 +341,7 @@ impl Solid {
         let mut plan = Plan {
             finer: vec![1; self.edges.len()],
             split: HashSet::new(),
+            beside: HashMap::new(),
         };
         loop {
             let mut failed = Vec::new();
@@ -348,14 +367,18 @@ impl Solid {
                     }
                 }
             }
-            // Two edges that touch from within cross each other, or run along each
-            // other, unless the one that bends less has the finer points.
-            let mut flatter = self.flatter(&failed);
-            flatter.retain(|(e, other)| plan.finer[*e] < 4 * plan.finer[*other]);
-            if !flatter.is_empty() {
-                failed = flatter.into_iter().map(|(e, _)| e).collect();
-                failed.sort();
-                failed.dedup();
+            // Edges that leave a place in the same direction are close together for a while.
+            // Only with points side by side do they not cross each other.
+            let known = plan.beside.keys().copied();
+            let edges: Vec<usize> = failed.iter().copied().chain(known).collect();
+            let beside = self.beside(&edges, &plan, segments);
+            let known = |(e, sides): (&usize, &Vec<Side>)| {
+                plan.beside.get(e).is_some_and(|k| k.len() >= sides.len())
+            };
+            if !beside.iter().all(known) {
+                plan.beside = beside;
+                plan.split.clear();
+                continue;
             }
             let around = failed;
             let finer = &mut plan.finer;
@@ -368,48 +391,275 @@ impl Solid {
                 break;
             }
             around.iter().for_each(|&e| finer[e] = 2 * most);
+            let ends: Vec<usize> = plan.beside.keys().copied().collect();
+            plan.beside = self.beside(&ends, &plan, segments);
             // Points get other numbers.
             plan.split.clear();
         }
         Err(last)
     }
 
-    /// Pairs of edges that leave one place in the same direction and bend to the same side.
-    /// The first bends less.
-    fn flatter(&self, edges: &[usize]) -> Vec<(usize, usize)> {
-        // Where each edge starts, its direction there and how that turns.
+    /// For edges that leave one place in the same direction, or pass close by each other: the
+    /// places at which they need points, until they are as far apart as those points.
+    fn beside(&self, edges: &[usize], plan: &Plan, segments: usize) -> HashMap<usize, Vec<Side>> {
+        let mut edges = edges.to_vec();
+        edges.sort();
+        edges.dedup();
         let near = 1e-9 * self.bounds.diagonal();
+        let length = |e: usize| self.edges[e].range.1 - self.edges[e].range.0;
+        let at = |way: &Leg, far: f64| self.at(way.edge, way.from + way.sign * far);
+        // How far points on an edge are apart that bends as it does here.
+        let step = |way: &Leg, first: &Sample| -> Option<f64> {
+            let far = 1e-4 * length(way.edge);
+            let ahead = at(way, far).ok()?;
+            let bend = dist(&first.tangent, &ahead.tangent) / far;
+            let finer = plan.finer[way.edge] as f64;
+            let step = TAU / (segments as f64 * finer * bend.max(1e-300));
+            Some(step.min(length(way.edge) / (3.0 * finer)))
+        };
         let mut starts = Vec::new();
-        for &e in edges {
-            let edge = &self.edges[e];
-            let Some(ends) = edge.ends else { continue };
-            let (from, to) = edge.range;
-            let step = 1e-4 * (to - from);
-            for (vertex, t, way) in [(ends[0], from, 1.0), (ends[1], to, -1.0)] {
-                let pair = [t, t + way * step].map(|t| self.sample(edge, t));
-                if let [Ok(a), Ok(b)] = pair {
-                    let [p, q] = [&a, &b].map(|x| scale(&x.tangent, &way));
-                    let bend = scale(&sub(&q, &p), &(1.0 / dist(&a.p, &b.p).max(1e-300)));
-                    starts.push((e, self.vertices[vertex].p, p, bend));
+        for &edge in &edges {
+            let (from, to) = self.edges[edge].range;
+            if self.edges[edge].ends.is_none() {
+                continue;
+            }
+            for (from, sign) in [(from, 1.0), (to, -1.0)] {
+                let room = length(edge);
+                let way = Leg {
+                    edge,
+                    from,
+                    sign,
+                    room,
+                };
+                if let Ok(x) = at(&way, 0.0) {
+                    starts.push((way, x));
                 }
             }
         }
-        let mut out = Vec::new();
-        for (i, a) in starts.iter().enumerate() {
-            for b in &starts[i + 1..] {
-                if dist(&a.1, &b.1) > near || dist(&a.2, &b.2) > 1e-4 {
-                    continue;
+        let mut groups: Vec<Vec<(Leg, Sample)>> = Vec::new();
+        for (way, x) in starts {
+            let leaves = |w: &Leg, x: &Sample| scale(&x.tangent, &w.sign);
+            let same = |g: &&mut Vec<(Leg, Sample)>| {
+                let turn = dist(&leaves(&g[0].0, &g[0].1), &leaves(&way, &x));
+                dist(&g[0].1.p, &x.p) <= near && turn < 1e-4
+            };
+            match groups.iter_mut().find(same) {
+                Some(g) => g.push((way, x)),
+                None => groups.push(vec![(way, x)]),
+            }
+        }
+        groups.retain(|g| g.len() > 1);
+        // Unless edges that leave a place together also meet again, one may end beside another.
+        let mut ends: HashMap<usize, usize> = HashMap::new();
+        for (way, _) in groups.iter().flatten() {
+            *ends.entry(way.edge).or_default() += 1;
+        }
+        for (way, _) in groups.iter_mut().flatten() {
+            way.room = length(way.edge) / ends[&way.edge] as f64;
+        }
+        for (i, &a) in edges.iter().enumerate() {
+            for &b in &edges[i + 1..] {
+                for (x, y) in self.close_by([a, b], plan, segments) {
+                    let ahead = dot(&x.1.tangent, &y.1.tangent).signum();
+                    for way in [1.0, -1.0] {
+                        let side = |edge: usize, (from, x): &(f64, Sample), sign: f64| {
+                            let (lo, hi) = self.edges[edge].range;
+                            let room = if self.edges[edge].ends.is_none() {
+                                0.4 * (hi - lo)
+                            } else if sign > 0.0 {
+                                hi - from
+                            } else {
+                                from - lo
+                            };
+                            (
+                                Leg {
+                                    edge,
+                                    from: *from,
+                                    sign,
+                                    room,
+                                },
+                                *x,
+                            )
+                        };
+                        groups.push(vec![side(a, &x, way), side(b, &y, way * ahead)]);
+                    }
                 }
-                // Both bend with the face alike. The rest is within the face.
-                let apart = sub(&a.3, &b.3);
-                let [x, y] = [&a.3, &b.3].map(|k| dot(k, &apart));
-                if x * y > 1e-6 * dot(&apart, &apart).powi(2) {
-                    out.push(if x.abs() < y.abs() {
-                        (a.0, b.0)
-                    } else {
-                        (b.0, a.0)
-                    });
+            }
+        }
+        let mut out: HashMap<usize, Vec<Side>> = HashMap::new();
+        for group in groups {
+            let steps = group.iter().filter_map(|(w, x)| step(w, x));
+            let step = steps.fold(f64::INFINITY, f64::min);
+            let room = group.iter().map(|g| g.0.room).fold(f64::INFINITY, f64::min);
+            // Whether the edge already has points there that lie beside others.
+            let done = |(way, _): &(Leg, Sample)| {
+                let ahead = way.from + 0.1 * way.sign * step;
+                let within = |side: &Side| {
+                    let last = side.places[side.places.len() - 1];
+                    (side.places[0] - ahead) * (last - ahead) <= 0.0
+                };
+                out.get(&way.edge)
+                    .is_some_and(|sides: &Vec<Side>| sides.iter().any(within))
+            };
+            if room < 1e-3 * step || group.iter().all(done) {
+                continue;
+            }
+            let mut rows = vec![vec![0.0]; group.len()];
+            for k in 1..=200 {
+                // An edge that ends on the way has a point there.
+                let far = k as f64 * step;
+                let far = if far > room - 0.4 * step { room } else { far };
+                let mut points: Vec<P> = Vec::new();
+                for ((way, _), row) in group.iter().zip(&mut rows) {
+                    // On the other edges the point is the foot of the first one.
+                    let mut to = far;
+                    for _ in 0..if points.is_empty() { 0 } else { 20 } {
+                        let Ok(x) = at(way, to) else { break };
+                        let more = way.sign * dot(&sub(&points[0], &x.p), &x.tangent);
+                        to = (to + more).clamp(far - 0.5 * step, way.room.min(far + 0.5 * step));
+                        if more.abs() < 1e-13 * step {
+                            break;
+                        }
+                    }
+                    let Ok(x) = at(way, to) else { break };
+                    points.push(x.p);
+                    row.push(to);
                 }
+                if points.len() < group.len() {
+                    rows.iter_mut().for_each(|r| r.truncate(k));
+                    break;
+                }
+                let apart = |i: usize| points[..i].iter().all(|p| dist(p, &points[i]) > 0.4 * step);
+                if far == room || (1..points.len()).all(apart) {
+                    break;
+                }
+            }
+            for ((way, _), row) in group.into_iter().zip(rows) {
+                let places = row.iter().map(|far| way.from + way.sign * far).collect();
+                let sign = way.sign;
+                out.entry(way.edge).or_default().push(Side { sign, places });
+            }
+        }
+        out
+    }
+
+    /// The parameter as it is on an edge: a closed one goes around, and others end.
+    fn along(&self, edge: usize, t: f64) -> f64 {
+        let (lo, hi) = self.edges[edge].range;
+        if (lo..=hi).contains(&t) {
+            t
+        } else if self.edges[edge].ends.is_none() {
+            lo + (t - lo).rem_euclid(hi - lo)
+        } else {
+            t.clamp(lo, hi)
+        }
+    }
+
+    fn at(&self, edge: usize, t: f64) -> Result<Sample> {
+        self.sample(&self.edges[edge], self.along(edge, t))
+    }
+
+    /// Where two edges pass by each other in the same direction and so close that their
+    /// chords could cross.
+    fn close_by(
+        &self,
+        pair: [usize; 2],
+        plan: &Plan,
+        segments: usize,
+    ) -> Vec<((f64, Sample), (f64, Sample))> {
+        let row = |e: usize| -> Vec<(f64, Sample)> {
+            let edge = &self.edges[e];
+            let n = 4 * segments.min(64);
+            let (from, to) = edge.range;
+            let place = |k: usize| from + (to - from) * k as f64 / n as f64;
+            (0..=n)
+                .filter_map(|k| Some((place(k), self.sample(edge, place(k)).ok()?)))
+                .collect()
+        };
+        let [a, b] = pair.map(row);
+        let size = self.bounds.diagonal();
+        let finer = pair.map(|e| plan.finer[e]).into_iter().min().unwrap_or(1);
+        let turn = TAU / (segments * finer) as f64;
+        // Go to the foot on the other edge.
+        let foot = |y: &(f64, Sample), p: &P| -> Option<(f64, Sample)> {
+            let mut y = *y;
+            for _ in 0..20 {
+                let more = dot(&sub(p, &y.1.p), &y.1.tangent);
+                let t = self.along(pair[1], y.0 + more);
+                y = (t, self.at(pair[1], t).ok()?);
+                if more.abs() < 1e-14 * size {
+                    break;
+                }
+            }
+            Some(y)
+        };
+        let nearest = |x: &P| {
+            let far = |s: &(f64, Sample)| dist(&s.1.p, x);
+            let first = b.iter().min_by(|s, t| far(s).total_cmp(&far(t)))?;
+            foot(first, x)
+                .filter(|y| far(y) < far(first))
+                .or(Some(*first))
+        };
+        let feet: Vec<_> = a.iter().filter_map(|s| nearest(&s.1.p)).collect();
+        let mut out: Vec<((f64, Sample), (f64, Sample))> = Vec::new();
+        if feet.len() != a.len() || a.len() < 3 {
+            return out;
+        }
+        let gaps: Vec<f64> = a
+            .iter()
+            .zip(&feet)
+            .map(|(x, y)| dist(&x.1.p, &y.1.p))
+            .collect();
+        let round = self.edges[pair[0]].ends.is_none();
+        for k in 0..a.len() {
+            let beside = [k.checked_sub(1), Some(k + 1)];
+            let mut beside = beside.iter().flatten().filter_map(|&k| gaps.get(k));
+            if beside.any(|g| gaps[k] > *g) || gaps[k] > size / segments as f64 {
+                continue;
+            }
+            let (mut x, mut y) = (a[k], feet[k]);
+            // The smallest gap between the neighbours. Curves that touch in more than their
+            // direction come closer so slowly that steps toward it would hardly move.
+            let next = a[1].0 - a[0].0;
+            let (mut lo, mut hi) = (a[k].0 - next, a[k].0 + next);
+            if !round {
+                (lo, hi) = (lo.max(a[0].0), hi.min(a[a.len() - 1].0));
+            }
+            for _ in 0..60 {
+                let parts = [0.382, 0.618].map(|part| lo + part * (hi - lo));
+                let ways = parts.map(|t| {
+                    let x = self.at(pair[0], t).ok()?;
+                    let y = foot(&y, &x.p)?;
+                    Some((dist(&x.p, &y.1.p), (t, x), y))
+                });
+                let [Some(p), Some(q)] = ways else { break };
+                if p.0 < q.0 {
+                    (hi, x, y) = (parts[1], p.1, p.2);
+                } else {
+                    (lo, x, y) = (parts[0], q.1, q.2);
+                }
+            }
+            // An end that is as close is better, as it has a point anyway.
+            let least = dist(&x.1.p, &y.1.p) + 1e-10 * size;
+            for end in [&a[0], &a[a.len() - 1]] {
+                let foot = foot(&y, &end.1.p).filter(|f| dist(&f.1.p, &end.1.p) < least);
+                if let Some(foot) = foot.filter(|_| dist(&end.1.p, &x.1.p) < next) {
+                    (x, y) = (*end, foot);
+                }
+            }
+            let ends = |e: usize, t: f64| {
+                let (lo, hi) = self.edges[e].range;
+                self.edges[e].ends.is_some() && (t - lo).min(hi - t) < 1e-3 * (hi - lo)
+            };
+            let level = dot(&x.1.tangent, &y.1.tangent).abs();
+            let step = (a[1].0 - a[0].0).max(b[1].0 - b[0].0);
+            let new = out.iter().all(|o| (o.0 .0 - x.0).abs() > step);
+            if new
+                && !(ends(pair[0], x.0) && ends(pair[1], y.0))
+                && level > turn.min(1.0).cos()
+                && dist(&x.1.p, &y.1.p) < turn * step
+            {
+                out.push((x, y));
             }
         }
         out
@@ -426,6 +676,7 @@ impl Solid {
         let plan = Plan {
             finer: same,
             split: HashSet::new(),
+            beside: HashMap::new(),
         };
         self.mesh_at(3, &plan, Some(&other.layout), &mut vec![])
     }
@@ -816,7 +1067,19 @@ impl Builder<'_> {
                 // An edge that needs exactly a whole number of parts must not
                 // get one more through rounding.
                 let count = (turn / self.step - 0.1).ceil().max(least) as usize * finer;
-                halved(count, &turned, self.step / finer as f64)
+                let shares = halved(count, &turned, self.step / finer as f64);
+                self.beside(shares, |t| {
+                    let (from, to) = e.range;
+                    let round = e.ends.is_none();
+                    let t = if round {
+                        from + (t - from).rem_euclid(to - from)
+                    } else {
+                        t
+                    };
+                    let i = ts.partition_point(|x| *x <= t).clamp(1, ts.len() - 1) - 1;
+                    let before: f64 = lengths[..i].iter().sum();
+                    Ok((before + run(ts[i], t)?) / length)
+                })?
             }
         };
         let count = shares.len() - 1;
@@ -950,6 +1213,34 @@ impl Builder<'_> {
         }
         points.push(e.ends.map_or(points[0], |v| v[1]));
         Ok(Run { points })
+    }
+
+    /// The ends of the parts of an edge with those that the plan asks for. `share` tells at
+    /// which part of the length a place on the edge is.
+    fn beside(&self, mut shares: Vec<f64>, share: impl Fn(f64) -> Result<f64>) -> Result<Vec<f64>> {
+        let edge = self.shares.len();
+        let round = self.solid.edges[edge].ends.is_none();
+        for side in self.plan.beside.get(&edge).into_iter().flatten() {
+            let mut marks = Vec::new();
+            for place in &side.places {
+                marks.push(share(*place)?);
+            }
+            let first = marks[0];
+            // How far a share is from the first along the way.
+            let gone = |s: f64| match (s - first) * side.sign {
+                x if round => x.rem_euclid(1.0),
+                x => x,
+            };
+            let end = gone(marks[marks.len() - 1]);
+            let room = 0.4 * end / (marks.len() - 1).max(1) as f64;
+            let covered = |s: f64| gone(s) < end + room || round && gone(s) > 1.0 - room;
+            let covered = |s: f64| gone(s) > -room && covered(s);
+            shares.retain(|&s| s == 0.0 || s == 1.0 || !covered(s));
+            shares.extend(marks.iter().filter(|s| (1e-9..1.0 - 1e-9).contains(*s)));
+            shares.sort_by(f64::total_cmp);
+            shares.dedup_by(|b, a| *b - *a < 1e-9);
+        }
+        Ok(shares)
     }
 
     /// How many times more points the edges of a face got.
@@ -1391,7 +1682,8 @@ impl Builder<'_> {
         let mut todo = BinaryHeap::new();
         let mut order = 0u64;
         let mut rounds = 30;
-        while uv.len() < 2_000_000 {
+        let mut most = 2_000_000;
+        while uv.len() < most {
             for e in patch.news() {
                 let [a, b] = [(e.0, 0), (e.1, e.2)].map(|(node, lap)| Corner { node, lap });
                 let mut long = excess(place(&uv, a), place(&uv, b));
@@ -1409,6 +1701,10 @@ impl Builder<'_> {
                 let turned = self.turned_sides(s, patch, &uv);
                 if turned.is_empty() || rounds == 0 {
                     return Ok(made);
+                }
+                // If many more points do not help, the rims are too coarse.
+                if rounds == 30 {
+                    most = most.min(4 * uv.len() + 1000);
                 }
                 rounds -= 1;
                 for e in turned {

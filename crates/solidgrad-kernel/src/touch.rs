@@ -5,14 +5,15 @@
 //! are defined with one more surface that stands square to the contact. It
 //! moves with the design parameters as the contact does.
 
-use crate::curve::Curve;
-use crate::error::Result;
+use crate::curve::{Curve, Junction, Sample};
+use crate::error::{Error, Result};
 use crate::fit;
 use crate::intersect::{Bound, Path};
 use crate::scalar::{Real, Var};
 use crate::solid::{Solid, SurfaceRecord};
 use crate::surface::Surface;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
+use std::f64::consts::{PI, TAU};
 
 /// Reads one number from a sample: a value and its rates.
 type Read<'a> = &'a dyn Fn(&(f64, Vec<f64>)) -> f64;
@@ -90,7 +91,13 @@ fn settle(a: &Surface, b: &Surface, x: P, size: f64) -> Option<(P, Gap)> {
 
 /// The point on `a` beside `x` where the normals of two surfaces agree, moving
 /// across the line of such points only. `None` unless there is a line of them.
-fn foot(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
+fn foot(a: &Surface, b: &Surface, x: P, size: f64) -> Option<(P, Gap)> {
+    foot_on(a, b, x, size, 1e-3)
+}
+
+/// The same where the normals may turn along the line by this share of how they turn
+/// across it.
+fn foot_on(a: &Surface, b: &Surface, mut x: P, size: f64, most_level: f64) -> Option<(P, Gap)> {
     let (start, h) = (x, 1e-4 * size);
     for _ in 0..20 {
         let g = gap(a, b, &x, h);
@@ -112,7 +119,7 @@ fn foot(a: &Surface, b: &Surface, mut x: P, size: f64) -> Option<(P, Gap)> {
         }
         // Rounding turns the normals by about this much.
         if norm(&step) < 1e-13 * size + 1e-15 / g.growth.abs() {
-            return level(1e-3).then_some((x, g));
+            return level(most_level).then_some((x, g));
         }
     }
     None
@@ -357,7 +364,35 @@ pub(crate) fn contact(
     size: f64,
     tol: f64,
 ) -> Option<(Surface, Curve)> {
-    let (x, g) = settle(a, b, *at, size)?;
+    // Close to a place where another curve crosses the line it is hard to see.
+    let near = |step: f64| {
+        let n = a.project(at).normal;
+        let axis = (0..3)
+            .min_by(|&i, &j| n[i].abs().total_cmp(&n[j].abs()))
+            .unwrap();
+        let u = unit(&cross(&n, &[0, 1, 2].map(|i| (i == axis) as u8 as f64)));
+        let v = cross(&n, &u);
+        (0..8).map(move |k| {
+            let (sin, cos) = (k as f64 * 0.25 * PI).sin_cos();
+            along(&along(at, step * cos, &u), step * sin, &v)
+        })
+    };
+    let starts = [0.02, 0.05].into_iter().flat_map(|s| near(s * size));
+    let starts = std::iter::once(*at).chain(starts);
+    starts
+        .into_iter()
+        .find_map(|p| contact_from(a, b, p, bounds, size, tol))
+}
+
+fn contact_from(
+    a: &Surface,
+    b: &Surface,
+    at: P,
+    bounds: &Bounds,
+    size: f64,
+    tol: f64,
+) -> Option<(Surface, Curve)> {
+    let (x, g) = settle(a, b, at, size)?;
     let way = cross(&g.normal, &g.across);
     // A contact can run along a small circle.
     let around = |h: f64| {
@@ -380,6 +415,213 @@ pub(crate) fn contact(
         }
     }
     Some((wall, curve))
+}
+
+/// A point beside `c` where two surfaces touch and part along one line no faster than the
+/// fourth power. Either they meet nowhere else near it, or in two curves that both run
+/// along that line there.
+pub(crate) fn flat_junction(a: &Surface, b: &Surface, c: &P, size: f64) -> Option<Junction> {
+    let flip = facing(a, b, c);
+    // The gap along the line where the normals agree, and its slope.
+    let look = |from: &P, way: &P, s: f64| {
+        let (x, g) = foot_on(a, b, along(from, s, way), size, 0.1)?;
+        let open = g.growth.signum();
+        let gap = open * (b.project(&x).distance - flip * a.project(&x).distance);
+        Some((x, gap, open * dot(&lean(a, b, flip, &x), way), g))
+    };
+    // The slope grows like the cube of the distance from the middle. Steps along the line
+    // are even only when they start there.
+    let (mut p, mut rate) = (*c, 0.0);
+    for far in [5e-3, 5e-3, 5e-3, 2e-3] {
+        let far = far * size;
+        let (from, g) = foot_on(a, b, p, size, 0.1)?;
+        let way = cross(&g.normal, &g.across);
+        let mut middle = 0.0;
+        for _ in 0..12 {
+            let mut at = [0.0; 5];
+            for (k, x) in at.iter_mut().enumerate() {
+                *x = look(&from, &way, middle + (k as f64 - 2.0) * far)?.2;
+            }
+            let (first, second, third) = slopes(&at, far);
+            let step = -second / third;
+            middle += step;
+            if middle.is_nan() || middle.abs() >= 0.05 * size {
+                return None;
+            }
+            if step.abs() < 1e-10 * size {
+                rate = third / 24.0;
+                if first.abs() > 2e-2 * far * far * third.abs() {
+                    return None;
+                }
+                break;
+            }
+        }
+        p = look(&from, &way, middle)?.0;
+    }
+    let from = p;
+    let way = {
+        let g = foot_on(a, b, p, size, 0.1)?.1;
+        cross(&g.normal, &g.across)
+    };
+    let (p, gap, _, g) = look(&from, &way, 0.0)?;
+    if rate == 0.0 || gap.abs() > fit::now() * size {
+        return None;
+    }
+    let mut reach = 0.05 * size;
+    let ends = loop {
+        // Both hold out to the ends, and there the gap is clearly not nothing.
+        let ends = [-1.0, -0.5, 0.5, 1.0].map(|k| {
+            let s = k * reach;
+            let (x, gap, _, near) = look(&from, &way, s)?;
+            let like = (gap / (rate * s.powi(4)) - 1.0).abs() < 0.3
+                && (near.growth / g.growth - 1.0).abs() < 0.3;
+            let half = (2.0 * gap.abs() / near.growth.abs()).sqrt();
+            (like && half < 0.3 * s.abs()).then_some((x, near.across, half))
+        });
+        if let [Some(a), Some(_), Some(_), Some(b)] = ends {
+            break [a, b];
+        }
+        reach *= 0.7;
+        if reach < 1e-3 * size {
+            return None;
+        }
+    };
+    if rate.abs() * reach.powi(4) < 1e2 * fit::now() * size {
+        return None;
+    }
+    let mut out = Junction {
+        p,
+        arms: vec![],
+        ahead: vec![],
+        reach,
+    };
+    if rate < 0.0 {
+        for (x, across, half) in ends {
+            let arm = scale(&way, &dot(&sub(&x, &p), &way).signum());
+            for side in [1.0, -1.0] {
+                let guess = along(&x, side * half, &across);
+                out.ahead
+                    .push(crate::curve::settle(a, b, guess, &guess, &arm)?);
+                out.arms.push(arm);
+            }
+        }
+    }
+    Some(out)
+}
+
+/// Where two surfaces that touch along a line, given by `at`, stop parting to its sides
+/// and a curve in which they cross runs through the line.
+///
+/// Beside such a place the gap is `x * x * (g * s / 2 + c * x / 6)`, `x` across the line and
+/// `s` along it. The line has the length `whole` unless it closes.
+pub(crate) fn crossings_of(
+    [a, b]: [&Surface; 2],
+    at: &dyn Fn(f64) -> Result<Sample>,
+    (from, to): (f64, f64),
+    whole: Option<f64>,
+    size: f64,
+) -> Result<Vec<Junction>> {
+    const COUNT: usize = 48;
+    let x = at(0.5 * (from + to))?.p;
+    let flip = facing(a, b, &x);
+    let bend =
+        |x: &P| (a.normal_change(x, 1e-4 * size) + b.normal_change(x, 1e-4 * size)) / (1e-4 * size);
+    // How the slope of the gap across the line changes: at once, and by how much more.
+    let parting = |t: f64| -> Result<(f64, f64)> {
+        let x = at(t)?;
+        let across = unit(&cross(&a.project(&x.p).normal, &x.tangent));
+        let h = (1e-2 * size).min(1e-2 / bend(&x.p));
+        let look = |k: f64| dot(&lean(a, b, flip, &along(&x.p, k * h, &across)), &across);
+        let [p, q, r] = [1.0, 2.0, 3.0].map(|k| (look(k), look(-k)));
+        let odd = |v: (f64, f64)| v.0 - v.1;
+        let even = |v: (f64, f64)| v.0 + v.1 - 2.0 * look(0.0);
+        Ok((
+            (45.0 * odd(p) - 9.0 * odd(q) + odd(r)) / (60.0 * h),
+            (270.0 * even(p) - 27.0 * even(q) + 2.0 * even(r)) / (180.0 * h * h),
+        ))
+    };
+    let mark = |k: usize| from + (to - from) * (k as f64 + 0.37) / COUNT as f64;
+    let mut out = Vec::new();
+    let mut last = (from, parting(from)?.0);
+    for t in (0..COUNT).map(mark).chain([to]) {
+        let next = (t, parting(t)?.0);
+        let (before, after) = (last, next);
+        last = next;
+        let most = bend(&at(t)?.p);
+        if before.1 * after.1 >= 0.0 || before.1.abs().max(after.1.abs()) < 1e-9 * most {
+            continue;
+        }
+        let (mut lo, mut hi) = (before, after);
+        for k in 0..60 {
+            // Bisection and secants in turn.
+            let share = if k % 2 == 0 {
+                lo.1 / (lo.1 - hi.1)
+            } else {
+                0.5
+            };
+            let t = lo.0 + share * (hi.0 - lo.0);
+            let mid = (t, parting(t)?.0);
+            if mid.1 * lo.1 > 0.0 {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+            if mid.1 == 0.0 || hi.0 - lo.0 < 1e-14 * size {
+                break;
+            }
+        }
+        let t = if lo.1.abs() < hi.1.abs() { lo.0 } else { hi.0 };
+        let x = at(t)?;
+        let h = (1e-2 * size).min(1e-2 / most);
+        let near = [t - 2.0 * h, t + 2.0 * h];
+        if whole.is_some_and(|l| near.iter().any(|t| !(0.0..=l).contains(t))) {
+            return Err(Error::Tangent { at: x.p });
+        }
+        let near = [-2.0, -1.0, 1.0, 2.0].map(|k| parting(t + k * h));
+        let [p, q, r, s] = near;
+        let along_line = (p?.0 - 8.0 * q?.0 + 8.0 * r?.0 - s?.0) / (12.0 * h);
+        let sideways = parting(t)?.1;
+        if along_line.abs() < 1e-3 * most * most {
+            return Err(Error::Tangent { at: x.p });
+        }
+        // The same holds as far as the gap over `x * x` stays close to its linear part.
+        let steep = (0.5 * along_line).hypot(sideways / 6.0);
+        let holds = |reach: f64| -> Result<bool> {
+            for k in 0..96 {
+                let far = reach * (1.0 - (k / 24) as f64 * 0.2);
+                let (sin, cos) = ((k % 24) as f64 * TAU / 24.0 + 0.1).sin_cos();
+                let (dx, ds) = (far * cos, far * sin);
+                if whole.is_some_and(|l| !(0.0..=l).contains(&(t + ds))) {
+                    continue;
+                }
+                let x = at(t + ds)?;
+                let across = unit(&cross(&a.project(&x.p).normal, &x.tangent));
+                let p = along(&x.p, dx, &across);
+                let gap = b.project(&p).distance - flip * a.project(&p).distance;
+                let left = gap / (dx * dx) - 0.5 * along_line * ds - sideways * dx / 6.0;
+                if left.abs() > 0.2 * steep * far {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        };
+        let mut reach = 0.05 * size;
+        while !holds(reach)? {
+            reach *= 0.7;
+            if reach < 1e-4 * size {
+                return Err(Error::Tangent { at: x.p });
+            }
+        }
+        let across = unit(&cross(&a.project(&x.p).normal, &x.tangent));
+        let arm = unit(&along(&across, -sideways / (3.0 * along_line), &x.tangent));
+        out.push(Junction {
+            p: x.p,
+            arms: vec![arm, scale(&arm, &-1.0)],
+            ahead: vec![],
+            reach,
+        });
+    }
+    Ok(out)
 }
 
 /// A surface that touches two others along `curve`, with derivatives. It moves
@@ -499,7 +741,7 @@ pub(crate) fn graze(path: &Bound, t: f64, s: &Surface, size: f64) -> Result<Opti
         let (first, second, third) = slopes(&at, far);
         let step = -second / third;
         // It is one only if the second derivative is nothing beside the fourth.
-        if !(first.abs() < 1e-3 * far * far * third.abs() && (middle + step - t).abs() < far) {
+        if !(first.abs() < 2e-2 * far * far * third.abs() && (middle + step - t).abs() < far) {
             break;
         }
         middle += step;

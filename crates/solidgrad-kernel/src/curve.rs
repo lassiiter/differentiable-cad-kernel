@@ -63,6 +63,9 @@ pub struct Junction {
     pub p: P,
     /// Unit directions of the curves that leave the point.
     pub arms: Vec<P>,
+    /// Where curves leave in the same direction: a point further along each arm, or else
+    /// nothing.
+    pub ahead: Vec<P>,
     /// Within this distance the surfaces meet only along the arms.
     pub reach: f64,
 }
@@ -274,16 +277,7 @@ impl Curve {
         tol: f64,
         valleys: &[Valley],
     ) -> Result<Curve> {
-        let mut curve = Curve {
-            nodes: vec![],
-            closed: false,
-            sign: 1.0,
-            tolerance: 0.0,
-            min_sine: f64::INFINITY,
-            pinned: [false; 2],
-            loose: [false; 2],
-            boxes: Default::default(),
-        };
+        let mut curve = Curve::start(1.0);
         let (first, sine) = curve.node(a, b, seed, 0.0);
         curve.nodes.push(first);
         curve.min_sine = sine;
@@ -306,6 +300,19 @@ impl Curve {
         Ok(curve)
     }
 
+    fn start(sign: f64) -> Curve {
+        Curve {
+            nodes: vec![],
+            closed: false,
+            sign,
+            tolerance: 0.0,
+            min_sine: f64::INFINITY,
+            pinned: [false; 2],
+            loose: [false; 2],
+            boxes: Default::default(),
+        }
+    }
+
     /// Follow one arm of a junction until it leaves `bounds` or reaches a
     /// junction.
     #[allow(clippy::too_many_arguments)]
@@ -314,11 +321,32 @@ impl Curve {
         b: &Surface,
         from: &Junction,
         dir: P,
+        ahead: Option<P>,
         bounds: &Bounds,
         tol: f64,
         stops: &[Junction],
         valleys: &[Valley],
     ) -> Result<Curve> {
+        if let Some(start) = ahead {
+            // Follow it back to the junction first.
+            let mut curve = Curve::start(1.0);
+            let (first, _) = curve.node(a, b, start, 0.0);
+            if dot(&first.tangent, &sub(&from.p, &start)) < 0.0 {
+                curve.sign = -1.0;
+            }
+            let (first, sine) = curve.node(a, b, start, 0.0);
+            curve.nodes.push(first);
+            curve.min_sine = sine;
+            let mut room = *bounds;
+            room.include(&from.p, 2.0 * from.reach);
+            curve.advance(a, b, 1.0, &room, tol, std::slice::from_ref(from), valleys)?;
+            if !curve.pinned[1] {
+                return Err(Error::Tangent { at: from.p });
+            }
+            let mut curve = curve.reversed();
+            curve.advance(a, b, 1.0, bounds, tol, stops, valleys)?;
+            return Ok(curve);
+        }
         let first = Node {
             t: 0.0,
             p: from.p,
@@ -620,20 +648,29 @@ impl Curve {
         let start = i == 0 && (self.loose[0] || self.pinned[0] && s < 1e-4);
         let last = i + 2 == self.nodes.len();
         let end = last && (self.loose[1] || self.pinned[1] && s > 1.0 - 1e-4);
-        if start || end {
+        let stored = |p: P| {
             let speed = norm(&dx);
             let tangent = scale(&dx, &(1.0 / speed));
-            return Ok(Sample {
-                p: x,
-                tangent,
-                speed,
-            });
+            Ok(Sample { p, tangent, speed })
+        };
+        if start || end {
+            return stored(x);
         }
         let dir = unit(&sub(&n.p, &m.p));
-        let p = settle(a, b, x, &x, &dir).ok_or(Error::Tangent { at: x })?;
+        let Some(p) = settle(a, b, x, &x, &dir) else {
+            if i == 0 && self.pinned[0] || last && self.pinned[1] {
+                return stored(x);
+            }
+            return Err(Error::Tangent { at: x });
+        };
         let c = cross(&a.project(&p).normal, &b.project(&p).normal);
         let tangent = scale(&c, &(self.sign / norm(&c)));
-        let speed = dot(&dx, &dir) / dot(&tangent, &dir);
+        let ahead = dot(&tangent, &dir);
+        if ahead.is_nan() || ahead <= 0.0 {
+            // Close to where the surfaces touch, rounding can turn it around.
+            return stored(p);
+        }
+        let speed = dot(&dx, &dir) / ahead;
         Ok(Sample { p, tangent, speed })
     }
 

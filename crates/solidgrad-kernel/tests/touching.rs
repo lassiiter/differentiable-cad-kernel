@@ -110,6 +110,36 @@ const PAIRS: &[(&str, Made, Made)] = &[
         ("ball", [2.0, 0.0, 0.0], (0, 2), [3.0, 1.0, -1.0]),
         ("rod", [1.0, 2.0, 0.0], (1, 1), [2.0, 2.0, -1.0]),
     ),
+    (
+        "a rod runs on into a ring",
+        ("rod", [1.0, 2.0, 0.0], (1, 1), [-1.0, 2.0, 0.0]),
+        ("ring", [2.0, 1.0, 0.0], (0, 0), [1.0, 0.0, 0.0]),
+    ),
+    (
+        "a rod lies across the top of a ring",
+        ("rod", [2.0, 3.0, 0.0], (1, 1), [0.0, 2.0, -2.0]),
+        ("ring", [2.0, 1.0, 0.0], (0, 0), [1.0, 0.0, -1.0]),
+    ),
+    (
+        "a rod touches the side of a ring",
+        ("rod", [1.0, 4.0, 0.0], (0, 0), [1.0, 2.0, -2.0]),
+        ("ring", [2.0, 1.0, 0.0], (0, 1), [3.0, 0.0, 1.0]),
+    ),
+    (
+        "one edge touches another midway",
+        ("cone", [2.0, 0.0, 2.0], (0, 0), [3.0, -2.0, -2.0]),
+        ("rod", [2.0, 4.0, 0.0], (0, 1), [1.0, 1.0, 0.0]),
+    ),
+    (
+        "two circles bound a crescent",
+        ("cone", [2.0, 0.0, 2.0], (0, 0), [3.0, -1.0, 0.0]),
+        ("cone", [1.0, 2.0, 1.0], (0, 0), [3.0, 0.0, 0.0]),
+    ),
+    (
+        "the opening in a ring reaches more than once around it",
+        ("ring", [2.0, 1.0, 0.0], (2, 1), [-1.0, 2.0, -2.0]),
+        ("ring", [2.0, 1.0, 0.0], (1, 1), [-2.0, 1.0, -1.0]),
+    ),
 ];
 
 /// The common part and what is left of either shape add up, and all of them have a
@@ -163,4 +193,42 @@ fn cones_are_cut_through_the_tip() {
         assert!((m.volume.gradient[0].unwrap() - 2.0 * volume / r).abs() < 1e-9);
         assert!((m.volume.gradient[1].unwrap() - volume / h).abs() < 1e-9);
     }
+}
+
+/// A pipe that ends inside an elbow of the same radius touches it along a circle, and
+/// crosses it in curves that run through that circle.
+#[test]
+fn a_pipe_runs_into_an_elbow() {
+    let make = |p: &[Var]| {
+        let [bend, r, deep] = [0, 1, 2].map(|i| p[i].clone());
+        let ring = torus("ring", bend.clone(), r.clone())?;
+        let room = block("room", [6.0, 6.0, 4.0].map(Var::from))?;
+        let room = room.moved([1.0, 0.0, 0.0], 0.0.into(), [0.0, 0.0, -2.0].map(Var::from));
+        let elbow = boolean(&ring, &room, Op::Intersection)?;
+        let pipe = cylinder("pipe", r, deep + 3.0.into())?;
+        let pipe = pipe.moved(
+            [0.0, 1.0, 0.0],
+            (0.5 * PI).into(),
+            [(-3.0).into(), bend, 0.0.into()],
+        );
+        boolean(&elbow, &pipe, Op::Union)
+    };
+    let at = [2.0, 1.0, 1.0];
+    let part = make(&at.map(Var::from)).unwrap();
+    let volume = part.measure().unwrap().volume.value;
+    // The part in both, slice by slice across the pipe's end.
+    let n = 2000;
+    let mut both = 0.0;
+    for i in 0..n {
+        let x = (i as f64 + 0.5) / n as f64;
+        for k in 0..n {
+            let z = (k as f64 + 0.5) / n as f64;
+            let h = (1.0 - z * z).sqrt();
+            let [low, high] = [2.0 - h, 2.0 + h].map(|q| (q * q - x * x).max(0.0).sqrt());
+            both += 2.0 * (high.min(2.0 + h) - low.max(2.0 - h)).max(0.0);
+        }
+    }
+    let expected = PI * PI + 4.0 * PI - both / (n * n) as f64;
+    assert!((volume - expected).abs() < 1e-5, "{volume} {expected}");
+    rates_match(&make, &at, 1e-5);
 }

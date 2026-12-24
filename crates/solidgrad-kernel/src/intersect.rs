@@ -107,7 +107,7 @@ pub fn intersect(
     size: f64,
     tol: f64,
 ) -> Result<Vec<Curve>> {
-    Ok(intersect_where(a, b, bounds, size, tol, |_, _, _| Ok(Near::More))?.0)
+    Ok(intersect_where(a, b, bounds, size, tol, vec![], |_, _, _| Ok(Near::More))?.0)
 }
 
 /// Find the junction of two surfaces near `x`, if there is one.
@@ -194,6 +194,7 @@ fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junc
     Ok(Some(Junction {
         p: x,
         arms,
+        ahead: vec![],
         reach: 0.2 * least / (most * most),
     }))
 }
@@ -271,7 +272,12 @@ fn tip_junction(a: &Surface, b: &Surface, p: P, size: f64) -> Option<Junction> {
             return None;
         }
     }
-    Some(Junction { p, arms, reach })
+    Some(Junction {
+        p,
+        arms,
+        ahead: vec![],
+        reach,
+    })
 }
 
 /// The part of the line through `p` along `way` that lies in a box.
@@ -559,7 +565,8 @@ fn conics(a: &Surface, b: &Surface, size: f64) -> Option<Vec<Conic>> {
 }
 
 /// `intersect`, but what lies inside balls that do not `matter` is ignored. Also
-/// returns the junctions of the curves, and points where the surfaces only touch.
+/// returns the junctions of the curves, and points where the surfaces only touch. Some
+/// `junctions` may be known before.
 ///
 /// `matters` may say `More` without looking closely, unless its last argument is true.
 pub fn intersect_where(
@@ -568,10 +575,10 @@ pub fn intersect_where(
     bounds: &Bounds,
     size: f64,
     tol: f64,
+    mut junctions: Vec<Junction>,
     matters: impl Fn(&P, f64, bool) -> Result<Near>,
 ) -> Result<(Vec<Curve>, Vec<Junction>)> {
     let mut seeds: Vec<P> = Vec::new();
-    let mut junctions: Vec<Junction> = Vec::new();
     let mut stack = vec![*bounds];
     let mut stuck: Vec<P> = Vec::new();
     // Surfaces that both slide along a line meet in lines like it.
@@ -616,6 +623,8 @@ pub fn intersect_where(
     let mut valleys: Vec<Valley> = Vec::new();
     // Boxes that found none. Smaller ones may lie closer to it.
     let mut plain: Vec<(P, f64)> = Vec::new();
+    // Where a junction at which the surfaces part slowly was looked for.
+    let mut flat: Vec<P> = Vec::new();
     let mut touching = 0;
     while let Some(cell) = stack.pop() {
         let c = cell.center();
@@ -684,6 +693,19 @@ pub fn intersect_where(
                         plain.push((c, r));
                     }
                 }
+                if r < 0.002 * size {
+                    let seen = flat.iter().any(|p| dist(p, &c) < 0.02 * size);
+                    if !seen {
+                        flat.push(c);
+                        if let Some(j) = touch::flat_junction(a, b, &c, size) {
+                            if bounds.contains(&j.p) {
+                                junctions.push(j);
+                                stack.push(cell);
+                                continue;
+                            }
+                        }
+                    }
+                }
                 let mut done = false;
                 for (held, x) in valleys.iter().filter_map(|v| v.knows(a, b, &c, r, size)) {
                     done |= match held {
@@ -721,15 +743,29 @@ pub fn intersect_where(
     }
     let mut found: Vec<Curve> = Vec::new();
     for j in &junctions {
-        for arm in &j.arms {
+        for (k, arm) in j.arms.iter().enumerate() {
+            let ahead = j.ahead.get(k);
             let ends_here = |c: &Curve| {
+                if let Some(ahead) = ahead {
+                    let ends = [0, c.nodes.len() - 1].map(|i| dist(&c.nodes[i].p, &j.p));
+                    return ends.iter().any(|d| *d < 1e-7 * size)
+                        && matches!(c.nearest(a, b, ahead, 1e-7 * size), Ok(Some(_)));
+                }
                 let (s, e) = (&c.nodes[0], &c.nodes[c.nodes.len() - 1]);
                 let same = |p: &P, d: P| dist(p, &j.p) < 1e-7 * size && dot(&d, arm) > 1.0 - 1e-6;
                 same(&s.p, s.tangent) || same(&e.p, scale(&e.tangent, &-1.0))
             };
             if !found.iter().any(ends_here) {
                 found.push(Curve::arm(
-                    a, b, j, *arm, bounds, tol, &junctions, &valleys,
+                    a,
+                    b,
+                    j,
+                    *arm,
+                    ahead.copied(),
+                    bounds,
+                    tol,
+                    &junctions,
+                    &valleys,
                 )?);
             }
         }

@@ -130,7 +130,8 @@ does not need another pass over the geometry.
 A Boolean operation combines two solids in five steps.
 
 1. **Coincident surfaces.** Surfaces that coincide are given one shared identity, so that later steps never
-   compare two copies of the same plane or cylinder.
+   compare two copies of the same plane or cylinder. Where they differ slightly, within the fit in use, the
+   one is kept for which the least has to move: distances are weighted by the area of the faces.
 2. **Vertices.** Each edge is intersected with the faces of the other solid. Each hit is one shared vertex.
 3. **Curves.** Each pair of surfaces is traced once. These curves, and all existing edges, are cut at
    every vertex that lies on them.
@@ -207,7 +208,9 @@ $10^{-7}$ apart do not. Anything in between is refused.
 **Looser fit.** Drawings with rounded dimensions contain many such near misses.
 `model.compile(part, fit=1e-6)` in Python, or `with_fit(limit, make)` in Rust, lets gaps up to a limit
 count as closed, but only where the part cannot be built otherwise. The limit is at most $5 \times 10^{-6}$ of the size of the part.
-Values and derivatives can be off by about that share, and `handle.fit` reports what was used.
+Values and derivatives can be off by about that share, and `handle.fit` reports what was used. In Rust, `align`
+closes gaps in a sketch beforehand, up to a given limit. If the part is still refused, closing them only as far as
+`fit_now()`, the fit that `with_fit` is trying, stays closer to the drawing and can succeed.
 
 ## Construction
 
@@ -306,8 +309,24 @@ The same procedure applies to all walls, whichever operation created them.
 
 ## Offsets, shells and draft
 
-**Offsets.** An offset moves every face along its normal and preserves the topology. Freeform faces are fitted
-again. An offset that would remove an edge is refused.
+**Offsets.** An offset moves every face along its normal. First all edges are kept and follow to where the moved
+faces meet. Freeform faces are fitted again.
+
+**Edges that come or go.** If that fails, the faces move one after the other. Each face passes through a room, a
+solid between its old and its new place that ends on the faces beside it. The room is joined to the part on the way
+out and cut from it on the way in. A feature that moves as a whole, such as a hole, is closed first and made again in
+its new place. A face can be cut away before its turn although its own move would bring it back. The corners and
+edges of the result show this, since they then lie in the room of a face. The next attempt moves that face first, and
+smaller steps are tried after that. If no order passes the check, the offset is refused.
+
+**Walls that become tangent.** Along the edge between a square and a circle in a loft, the walls cross at the square
+and are tangent at the circle. Such an edge moves within a ruled surface from its old place $p$ to its new one $q$, in
+the plane across the edge where $d_1(q) = d_2(q) = t$. The second equation is replaced by $(d_2 - d_1)/\theta = 0$, with
+the angle $\theta$ between the walls, which keeps a limit where they become tangent.
+
+**Curved walls that end too soon.** A polynomial means little past its last knot, so a freeform wall has only a
+narrow margin around its face. If a neighbor moves out further than that, the wall gets a straight piece at its end, in
+the direction in which it arrives there.
 
 **Shells.** A shell subtracts the inward offset, extended outwards through the open faces. An open face at the bottom
 of a slot or a pocket has walls beside it that the extension would cut, so there the offset ends on the face.
@@ -319,9 +338,12 @@ perpendicular surface of the blend define it, and that surface does not move wit
 where those meet. For a draft angle,
 
 - a flat wall turns about its line on the neutral plane,
-- a round wall along the pull direction becomes a cone, and
+- a round wall along the pull direction becomes a cone,
+- a ball, or a ring around the pull direction, becomes the cone through its circle in the neutral plane, and
 - any other wall becomes the ruled surface whose lines all lean by the angle and start on its curve in the neutral
   plane. It is fitted, and carries all derivatives.
+
+Where an edge comes or goes, the faces move one after the other here too.
 
 **Validity.** The resulting solid is checked again. No edge may run into another face. A line across a face must
 enter and leave it alternately, which detects inverted faces and holes that have left their face. Curved faces
@@ -410,17 +432,16 @@ The following are refused, or their derivatives withheld.
   fillets narrow to a point.
 - Freeform surfaces with a side pinched to a point, and two features that share one
   freeform face. Loft sections with different numbers of corners.
-- Shells and offsets of walls that are tangent on only a part of their common edge.
 - Sweeps with a corner next to an arc or a curve, sweeps around a closed path that twist or
   change their size, and rounding the edge of a freeform wall by more than about half the radius
   at which the wall bends.
 - A radius that varies along an edge without ends, or on three fillets at one corner.
 - Uneven scaling of balls, rings and cones with a tip.
 - Blends where more than three edges meet, blends of different sizes that share a
-  corner in other ways than above, a radius larger than the wall it rolls on, and an offset that removes edges.
-- Opening a shell at a face that is rounded off already, and shells of parts whose
-  corners are all chamfered.
-- Moved faces and draft angles that add or remove an edge, and draft angles on balls and rings.
+  corner in other ways than above, and a radius larger than the wall it rolls on.
+- Offsets, shells and moved faces that change edges in ways that the check above cannot confirm, such as walls
+  that part again after they met, or two moved features whose order makes a difference.
+- Draft angles on a ball that is round at its top, and on a ring that crosses the neutral plane twice.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
 - In STEP files: solids made of flat facets only, open sheets, freeform surfaces that are pinched or

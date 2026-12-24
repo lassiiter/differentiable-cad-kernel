@@ -163,8 +163,9 @@ leaning = plate.draft(walls, 3.0, pull=(0, 0, 1), neutral=(0, 0, 0))
   The angle is between wall and `pull`, whatever it was before. With a positive one the part gets
   slimmer along `pull`, and holes wider.
 - **Names** such as `n0:top` still find a face after it was changed.
-- **Refused:** changes that add or remove an edge, as when a hole moves over the side of its plate,
-  and changes to only one of two faces that join smoothly. Drafts of balls and rings are refused too.
+- **Edges may come and go**, as when a hole moves over the side of its plate or a wall passes a step.
+- **Refused:** changes to only one of two faces that join smoothly, moves whose result depends on which
+  face goes first, and the draft of a ball that is round at its top.
 
 ## Round and bevel edges
 

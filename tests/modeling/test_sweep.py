@@ -147,9 +147,11 @@ def test_curved_rod_is_measured_and_offset():
     assert thinner.item() == pytest.approx(math.pi*.81*(length-.2), rel=1e-5)
     hollow = m.compile(rod.shell(d)).integrals(theta)[0]
     assert hollow.item() == pytest.approx(math.pi*length-thinner.item(), rel=1e-10)
-    # Nothing says how the wall would go on past its end.
-    with pytest.raises(sg.CadBuildError):
-        m.compile(rod.offset(d)).capture(theta)
+    # Past its ends, the wall of a thicker rod goes on straight.
+    thicker = m.compile(rod.offset(d)).integrals(theta)[0]
+    assert thicker.item() == pytest.approx(math.pi*1.21*(length+.2), rel=1e-5)
+    rates = torch.autograd.grad(thicker, theta)[0].tolist()
+    assert rates == pytest.approx([2*math.pi*1.1*(length+.2), 2*math.pi*(1.1*(length+.2)+1.21)], rel=1e-5)
 
 
 def test_swept_bar_becomes_a_tube():

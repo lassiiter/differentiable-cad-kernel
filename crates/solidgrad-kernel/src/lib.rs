@@ -61,7 +61,7 @@ pub use curve::Curve;
 pub use describe::{EdgeInfo, FaceInfo, Fold, Path};
 pub use draft::Draft;
 pub use error::{Error, Result};
-pub use fit::with_fit;
+pub use fit::{fit_now, with_fit};
 pub use intersect::intersect;
 pub use law::Law;
 pub use loft::{loft, smooth_loft};

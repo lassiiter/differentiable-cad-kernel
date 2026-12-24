@@ -328,13 +328,16 @@ impl Solid {
             if !helped || sides[0].v == 0.0 {
                 continue;
             }
-            // That surface stays if the faces are tangent all along the edge.
+            // That surface stays if the faces are tangent all along the edge. At a small angle
+            // they part by its square.
+            let far = sides[0].v.abs();
             for k in [0.0, 0.17, 0.39, 0.61, 0.83, 1.0] {
                 let x = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
                 let [m, n] = e
                     .between
                     .map(|s| self.surfaces[s].shape.project(&x.p).normal);
-                if dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
+                let sine = dot(&cross(&m, &n), &x.tangent);
+                if far * sine * sine > crate::fit::now() * size {
                     let helpers: Vec<_> = held
                         .into_iter()
                         .filter(|s| !e.between.contains(s))

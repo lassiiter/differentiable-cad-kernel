@@ -326,8 +326,12 @@ impl Apart {
             .collect();
         // Where the solid touches itself, edges that run together are one matter,
         // and they are always worked out again, to come out the same each time.
-        for i in 0..free.len() {
-            for k in 0..i {
+        let mut order: Vec<usize> = (0..free.len()).collect();
+        order.sort_by(|&i, &k| boxes[i].lo[0].total_cmp(&boxes[k].lo[0]));
+        for (at, &i) in order.iter().enumerate() {
+            let reach = boxes[i].hi[0] + 2.0 * tol.clear;
+            let next = order[at + 1..].iter();
+            for &k in next.take_while(|&&k| boxes[k].lo[0] <= reach) {
                 if (free[i] || free[k])
                     && boxes[i].overlap(&boxes[k], tol.clear).is_some()
                     && (this.lies_along(i, k, tol)? || this.lies_along(k, i, tol)?)
@@ -426,17 +430,13 @@ fn share_surfaces(
         // Those of the first solid that are the same, and how far off each is.
         let mut same: Vec<(usize, bool, f64)> = Vec::new();
         let mut around = None;
-        for ours in 0..n {
-            let meet = b.faces.iter().filter(|f| f.surface == theirs).any(|g| {
-                let near = |f: &&Face| f.bounds.overlap(&g.bounds, 0.5 * tol.clear).is_some();
-                a.faces
-                    .iter()
-                    .filter(|f| f.surface == ours)
-                    .any(|f| near(&f))
-            });
-            if !meet {
-                continue;
+        let mut meet = vec![false; n];
+        for g in b.faces.iter().filter(|g| g.surface == theirs) {
+            for f in a.faces.iter().filter(|f| f.surface < n) {
+                meet[f.surface] |= f.bounds.overlap(&g.bounds, 0.5 * tol.clear).is_some();
             }
+        }
+        for ours in (0..n).filter(|&i| meet[i]) {
             let points = match &around {
                 Some(points) => points,
                 None => around.insert(probes(&b, theirs)?),
@@ -445,10 +445,22 @@ fn share_surfaces(
                 same.push((ours, same_way, off));
             }
         }
-        // The closest one, where that differs by more than rounding.
-        let least = same.iter().map(|x| x.2).fold(f64::INFINITY, f64::min);
-        let close = |x: &&(usize, bool, f64)| x.2 <= 2.0 * least + 1e-3 * tol.on;
-        let Some(&(one, way, _)) = same.iter().find(close) else {
+        // The one for which the least has to move, where that differs by more than
+        // rounding.
+        let wide = |s: &Solid, surface: usize| -> f64 {
+            let faces = s.faces.iter().filter(|f| f.surface == surface);
+            faces.map(|f| f.bounds.section()).sum()
+        };
+        let moves = |x: &(usize, bool, f64)| -> f64 {
+            let others = same.iter().filter(|s| s.0 != x.0);
+            let others = others.map(|s| (x.2 + s.2) * wide(&a, s.0));
+            x.2 * wide(&b, theirs) + others.sum::<f64>()
+        };
+        let moved: Vec<f64> = same.iter().map(moves).collect();
+        let least = moved.iter().copied().fold(f64::INFINITY, f64::min);
+        let slight = 1e-3 * tol.on * wide(&b, theirs);
+        let close = moved.iter().position(|m| *m <= 1.01 * least + slight);
+        let Some(&(one, way, _)) = close.map(|i| &same[i]) else {
             continue;
         };
         for &(ours, same_way, _) in &same {
@@ -590,7 +602,8 @@ fn parting(s: &Solid, a: usize, b: usize, same_way: bool, volume: bool) -> Resul
 
 /// Add a vertex unless it is already there, and return its index.
 pub(crate) fn add_point(points: &mut Vec<P>, p: P, tol: Tolerance) -> Result<usize> {
-    for (i, q) in points.iter().enumerate() {
+    let beside = |q: &&(usize, &P)| (q.1[0] - p[0]).abs() <= tol.clear;
+    for (i, q) in points.iter().enumerate().filter(|q| beside(&q)) {
         let d = dist(q, &p);
         if d <= tol.on {
             return Ok(i);
@@ -700,7 +713,19 @@ pub(crate) fn strikes(
                     continue;
                 }
                 let what = "an edge grazes a face";
+                // It may run along the surface where the face is elsewhere on it.
+                let beside = || -> Result<bool> {
+                    for step in [-5e-4, 0.0, 5e-4] {
+                        if holds(&path.at(hit.t + step * size)?.p)? {
+                            return Ok(false);
+                        }
+                    }
+                    Ok(true)
+                };
                 let (Some(t), Some(gap)) = (turn, gap) else {
+                    if beside()? {
+                        continue;
+                    }
                     return Err(Error::Touching { what, at });
                 };
                 let touch = path.at(t)?.p;
@@ -710,6 +735,9 @@ pub(crate) fn strikes(
                     let step = 1e-5 * size;
                     let grows = off(t + step)?.abs().min(off(t - step)?.abs());
                     if grows <= gap.abs() {
+                        if beside()? {
+                            continue;
+                        }
                         return Err(Error::Touching { what, at });
                     }
                     done.push((hit.t - step, hit.t + step));

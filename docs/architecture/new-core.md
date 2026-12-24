@@ -338,6 +338,11 @@ A fillet is the surface left by a rolling ball. The formulation is closely relat
 9. **Past the end of a wall.** Where a wall ends, the ball rolls on over a wall that continues it smoothly, or turns
    around the sharp edge at its end. Every stretch with the same two supports is one blend. The space between each
    blend and its walls becomes a small solid, which is united with the part or cut from it.
+   Three such blends can end on a common ball at a corner. Two that meet at a corner whose third edge stays
+   sharp and bends the other way end at the plane halfway between them, if the walls are flat. Where an edge
+   follows an arc no larger than the ball, the blend is the section between its walls turned about the arc's
+   axis. The edges of a part are blended in groups that share corners, and only a group that needs these
+   small solids uses them.
    Where the next wall at the end of an edge turns away by less than 0.1 radians, a chamfer runs on until it leaves
    the part there. At a larger angle that wall ends it. Between a flat and a round wall at such a small angle a fillet
    can be refused.

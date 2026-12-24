@@ -5,6 +5,10 @@
 //! of the wall, if that points at the ball. Each stretch with the same two supports
 //! is one blend. What lies between the walls and the blend of a stretch is a solid of
 //! its own, a cell, and the part is cut by the cells or united with them.
+//!
+//! Where three such edges meet, their balls end in one that rests on all three walls.
+//! What lies between that ball and the corner is a cell as well. Where two of them meet
+//! and the third edge stays sharp and bends the other way, their blends meet halfway.
 
 use super::*;
 use crate::boolean::boolean_knowing;
@@ -37,6 +41,8 @@ enum Stop {
     Cut(Box<Surface<Var>>),
     /// On a wall of the solid that faces the blend.
     Wall(usize),
+    /// At a plane across a corner, where the blend of the other edge there starts.
+    Mitre(Box<Surface<Var>>),
     /// Beyond the solid.
     Beyond,
 }
@@ -48,6 +54,8 @@ struct Stretch<'a> {
     rests: [Rest; 2],
     span: [f64; 2],
     stops: [Stop; 2],
+    /// Whether the ball rests beyond an end of its walls somewhere, where the solid ends.
+    off: bool,
 }
 
 /// A line along a cell where two of its sides meet.
@@ -65,6 +73,21 @@ struct Roller<'a> {
     radius: &'a Var,
     edges: &'a [usize],
     convex: f64,
+}
+
+/// Where a ball rests on the three walls at a corner whose edges are all blended.
+#[derive(Clone)]
+struct Corner {
+    vertex: usize,
+    /// Each edge with the faces beside it.
+    edges: [(usize, [usize; 2]); 3],
+    faces: [usize; 3],
+    ball: V3<Var>,
+}
+
+/// Whether a number is zero and stays so.
+fn stays_zero(x: &Var) -> bool {
+    x.v.abs() < 1e-9 && x.d.iter().all(|d| d.abs() < 1e-9)
 }
 
 const NOT_YET: &str = "a blend runs past its walls in a way that is not supported yet";
@@ -336,7 +359,13 @@ impl<'a> Roller<'a> {
     /// there.
     fn limits(&self, rail: &Rail, v: usize, end: f64, way: f64) -> Result<[f64; 2]> {
         let mut out = [end; 2];
-        if let [f] = self.faces_at(rail.edge, v)[..] {
+        if let Some(across) = self.mitre(rail.edge, v)? {
+            for side in [0, 1] {
+                if let Some(s) = rail.meets(side, end, &across.value(), |_| Ok(true))? {
+                    out[side] = s;
+                }
+            }
+        } else if let [f] = self.faces_at(rail.edge, v)[..] {
             if self.goes_on(rail, v, f, way)? {
                 return Ok(out);
             }
@@ -466,7 +495,7 @@ impl<'a> Roller<'a> {
         });
         let e = &solid.edges[edge];
         let foot = solid.sample(e, e.range.0 + part * (e.range.1 - e.range.0))?;
-        let mut s = rail.path.nearest(&foot.p)?;
+        let mut s = rail.nearest_to_core(&foot.p)?;
         for _ in 0..6 {
             let mut bad = None;
             for side in [0, 1] {
@@ -528,13 +557,13 @@ impl<'a> Roller<'a> {
                     }
                 }
             };
+            let c = rail.path.at(s)?;
             let Some(next) = next else {
                 return self.lost(p);
             };
             rests[side] = next;
-            let c = rail.path.at(s)?;
             rail = self.rail(edge, &rests, &c.p, &foot.tangent)?;
-            s = rail.path.nearest(&c.p)?;
+            s = rail.nearest_to_core(&c.p)?;
         }
         self.lost(foot.p)
     }
@@ -556,9 +585,7 @@ impl<'a> Roller<'a> {
         let mut stop: Option<Stop> = None;
         let hi = (way > 0.0) as usize;
         for _ in 0..64 {
-            let last = solid.edges[edge]
-                .ends
-                .map(|v| v[(rail.core.0 != rail.core.1 && way > 0.0) as usize]);
+            let last = solid.edges[edge].ends.map(|v| v[(way > 0.0) as usize]);
             let end = match (closed, way > 0.0) {
                 (true, _) => {
                     if std::rc::Rc::ptr_eq(&rail, first) && !out.is_empty() {
@@ -570,9 +597,16 @@ impl<'a> Roller<'a> {
                 (false, true) => rail.core.1,
                 (false, false) => rail.core.0,
             };
+            // In a corner of three blends the ball ends on all three walls.
+            let corner = last.map(|v| self.corner(v)).transpose()?.flatten();
+            let ball = match &corner {
+                Some(c) => self.ends_in(c, &rail, &rests, (s, way))?,
+                None => None,
+            };
+            let end = ball.unwrap_or(end);
             let limits = match last {
-                Some(v) => self.limits(&rail, v, end, way)?,
-                None => [end; 2],
+                Some(v) if ball.is_none() => self.limits(&rail, v, end, way)?,
+                _ => [end; 2],
             };
             let event = self.leaves(&rail, &rests, s, limits, way)?;
             let mut stretch = Stretch {
@@ -581,6 +615,7 @@ impl<'a> Roller<'a> {
                 rests: rests.clone(),
                 span: [s; 2],
                 stops: [Stop::Beyond, Stop::Beyond],
+                off: event.is_some(),
             };
             if let Some(stop) = stop.take() {
                 stretch.stops[1 - hi] = stop;
@@ -593,10 +628,17 @@ impl<'a> Roller<'a> {
                     .map(|n| (side, at, n)),
             };
             let Some((side, at, next)) = next else {
-                if closed && (event.is_some() || !std::rc::Rc::ptr_eq(&rail, first)) {
+                if closed
+                    && !(out.is_empty() || event.is_none() && std::rc::Rc::ptr_eq(&rail, first))
+                {
                     return self.lost(rail.path.at(s)?.p);
                 }
-                if let Some(v) = last {
+                if let Some(c) = &corner {
+                    if ball.is_none() {
+                        return self.lost(solid.vertices[c.vertex].p);
+                    }
+                    stretch.stops[hi] = Stop::Cut(self.level(&rail, end, &c.ball)?.into());
+                } else if let Some(v) = last {
                     stretch.stops[hi] = self.end(edge, v, &rail, way)?;
                 }
                 out.push(stretch);
@@ -650,6 +692,7 @@ impl<'a> Roller<'a> {
             };
             stretch.span[hi] = place(&rail, at)?;
             stretch.stops[hi] = Stop::Cut(plane.clone().into());
+            stretch.off = false;
             out.push(stretch);
             stop = Some(Stop::Cut(plane.into()));
             let near = if !closed {
@@ -665,6 +708,140 @@ impl<'a> Roller<'a> {
         self.lost(first.path.at(start)?.p)
     }
 
+    /// The plane across the path that keeps going through a point.
+    fn level(&self, rail: &Rail, s: f64, by: &V3<Var>) -> Result<Surface<Var>> {
+        let (_, mut z) = rail.section_through(s, by)?;
+        if dot(&plain(&z), &rail.path.at(s)?.tangent) < 0.0 {
+            z = z.map(|v| -v);
+        }
+        plane(by.clone(), z)
+    }
+
+    /// The edges that end at a vertex.
+    fn at_vertex(&self, v: usize) -> Vec<usize> {
+        let edges = self.solid.edges.iter().enumerate();
+        let here = edges.filter(|(_, e)| e.ends.is_some_and(|w| w.contains(&v)));
+        here.map(|(i, _)| i).collect()
+    }
+
+    /// The direction of an edge away from a vertex at its end.
+    fn leaving(&self, edge: usize, v: usize) -> Result<P> {
+        let e = &self.solid.edges[edge];
+        let last = e.ends.unwrap()[1] == v;
+        let at = [e.range.0, e.range.1][last as usize];
+        let way = [1.0, -1.0][last as usize];
+        Ok(scale(&self.solid.sample(e, at)?.tangent, &way))
+    }
+
+    /// The ball at a vertex where three rounded edges meet.
+    fn corner(&self, v: usize) -> Result<Option<Corner>> {
+        let solid = self.solid;
+        let here = self.at_vertex(v);
+        if !matches!(self.shape, Shape::Round(_)) {
+            return Ok(None);
+        }
+        let [a, b, c] = here[..] else {
+            return Ok(None);
+        };
+        if !here.iter().all(|e| self.edges.contains(e)) {
+            return Ok(None);
+        }
+        let edges = [a, b, c].map(|e| (e, self.beside_edge(e)));
+        let mut faces: Vec<usize> = edges.iter().flat_map(|e| e.1).collect();
+        faces.sort_unstable();
+        faces.dedup();
+        let p = solid.vertices[v].p;
+        let Ok(faces) = <[usize; 3]>::try_from(faces) else {
+            return self.lost(p);
+        };
+        let by = faces.map(|f| -solid.faces[f].sense * self.convex);
+        let on = |i: usize| solid.faces[faces[i]].surface;
+        let moved = |i: usize| {
+            let shape = &solid.surfaces[on(i)].shape;
+            shape.offset(&(by[i] * self.radius.v))
+        };
+        let centre = meet([&moved(0)?, &moved(1)?, &moved(2)?], p)?;
+        let with = [0, 1, 2].map(|i| (on(i), self.radius.clone() * Var::from(by[i])));
+        let count = solid.parameters().max(self.shape.parameters());
+        Ok(Some(Corner {
+            vertex: v,
+            edges,
+            faces,
+            ball: solid.common_var(with, &centre, count)?,
+        }))
+    }
+
+    fn corner_name(&self, corner: &Corner) -> String {
+        let names = corner.edges.iter().map(|e| self.solid.edge_name(e.0));
+        let mut names: Vec<String> = names.collect();
+        names.sort();
+        names.join("+")
+    }
+
+    /// Where along its path the ball gets to that of a corner, if it rests on the walls
+    /// there.
+    fn ends_in(
+        &self,
+        corner: &Corner,
+        rail: &Rail,
+        rests: &[Rest; 2],
+        (from, way): (f64, f64),
+    ) -> Result<Option<f64>> {
+        let plain_wall = |r: &Rest| r.over.is_empty() && r.faces.len() == 1;
+        if !rests.iter().all(plain_wall) {
+            return Ok(None);
+        }
+        let centre = plain(&corner.ball);
+        let s = rail.nearest_to_core(&centre)?;
+        let near = 1e-7 * self.solid.bounds.diagonal();
+        let there = dist(&rail.path.at(s)?.p, &centre) < near;
+        Ok((there && (s - from) * way > 0.0).then_some(s))
+    }
+
+    /// The plane in which two blends meet at a vertex whose third edge goes in while they
+    /// stick out, or the other way round. It lies halfway between their own walls.
+    fn mitre(&self, edge: usize, v: usize) -> Result<Option<Surface<Var>>> {
+        let solid = self.solid;
+        let here = self.at_vertex(v);
+        let (with, apart): (Vec<usize>, Vec<usize>) =
+            here.iter().partition(|e| self.edges.contains(e));
+        let (&[a, b], &[third]) = (&with[..], &apart[..]) else {
+            return Ok(None);
+        };
+        if solid.sticks_out(third)? == (self.convex > 0.0) {
+            return Ok(None);
+        }
+        let ways = [self.leaving(a, v)?, self.leaving(b, v)?];
+        if norm(&cross(&ways[0], &ways[1])) < SMOOTH {
+            return Ok(None);
+        }
+        let p = solid.vertices[v].p;
+        let other = if a == edge { b } else { a };
+        let [own, next] = [edge, other].map(|e| self.beside_edge(e));
+        let Some(floor) = own.into_iter().find(|f| next.contains(f)) else {
+            return self.lost(p);
+        };
+        let wall = |faces: [usize; 2]| faces[(faces[0] == floor) as usize];
+        let sides = [floor, wall(own), wall(next)].map(|f| &solid.faces[f]);
+        let flat = |f: &&Face| solid.surfaces[f.surface].source.kind == Kind::Plane;
+        if !sides.iter().all(flat) {
+            return self.lost(p);
+        }
+        let [up, m, n] = sides.map(|f| {
+            let z = &solid.surfaces[f.surface].source.z;
+            scale(z, &Var::from(f.sense))
+        });
+        let across = sub(&m, &n);
+        // The blends mirror each other if the shared face does.
+        if !stays_zero(&dot(&across, &up)) {
+            return self.lost(p);
+        }
+        let on = sides.map(|f| (f.surface, Var::from(0.0)));
+        let count = solid.parameters().max(self.shape.parameters());
+        let at = solid.common_var(on, &p, count)?;
+        plane(at, direction(&across)?).map(Some)
+    }
+
     /// What ends the blend at a vertex of its edge.
     fn end(&self, edge: usize, v: usize, rail: &Rail, way: f64) -> Result<Stop> {
         let solid = self.solid;
@@ -675,6 +852,9 @@ impl<'a> Roller<'a> {
         let beside = if way > 0.0 { rail.core.1 } else { rail.core.0 };
         let along_path = rail.path.at(beside)?.tangent;
         let ahead = scale(&tangent, &(way * dot(&tangent, &along_path).signum()));
+        if let Some(across) = self.mitre(edge, v)? {
+            return Ok(Stop::Mitre(across.into()));
+        }
         for &other in self.edges.iter().filter(|x| **x != edge) {
             let e = &solid.edges[other];
             let Some(end) = e.ends.and_then(|w| w.iter().position(|w| *w == v)) else {
@@ -682,7 +862,11 @@ impl<'a> Roller<'a> {
             };
             let next = solid.sample(e, [e.range.0, e.range.1][end])?.tangent;
             if norm(&cross(&next, &tangent)) > SMOOTH {
-                return self.lost(p);
+                if self.at_vertex(v).len() != 3 {
+                    return self.lost(p);
+                }
+                // It goes on to the wall beside the other edge.
+                continue;
             }
             let vertex = &solid.vertices[v];
             if vertex.on.len() < 3 {
@@ -690,15 +874,14 @@ impl<'a> Roller<'a> {
             }
             let on = [0, 1, 2].map(|k| (vertex.on[k], Var::from(0.0)));
             let at = solid.common_var(on, &p, rail.count)?;
-            let (_, mut z) = rail.section_through(beside, &at)?;
-            if dot(&plain(&z), &along_path) < 0.0 {
-                z = z.map(|v| -v);
-            }
-            return Ok(Stop::Cut(plane(at, z)?.into()));
+            return Ok(Stop::Cut(self.level(rail, beside, &at)?.into()));
         }
         let found = self.faces_at(edge, v);
+        // Another face on a wall of the blend goes on along it.
+        let own = |i: &&usize| e.between.contains(&solid.faces[**i].surface);
         let faces: Vec<(usize, f64)> = found
             .iter()
+            .filter(|i| !own(i))
             .map(|&i| (i, self.convex * dot(&self.normal(i, &p), &ahead)))
             .collect();
         // Past a face that the edge leaves the solid at, there is nothing to change.
@@ -707,8 +890,13 @@ impl<'a> Roller<'a> {
         }
         match faces[..] {
             [(i, _)] if self.goes_on(rail, v, i, way)? => Ok(Stop::Beyond),
-            [(i, x)] if x < -1e-3 => Ok(Stop::Wall(solid.faces[i].surface)),
-            _ => self.lost(p),
+            _ => {
+                let mut facing = faces.iter().filter(|f| f.1 < -1e-3);
+                match (facing.next(), facing.next()) {
+                    (Some((i, _)), None) => Ok(Stop::Wall(solid.faces[*i].surface)),
+                    _ => self.lost(p),
+                }
+            }
         }
     }
 
@@ -745,18 +933,106 @@ impl<'a> Roller<'a> {
             edge,
             rests,
             stops,
+            off: false,
         }])
     }
 
-    /// The faces beside an edge: first the one to its left.
     fn beside_edge(&self, edge: usize) -> [usize; 2] {
-        let mut faces = [usize::MAX; 2];
-        for (i, f) in self.solid.faces.iter().enumerate() {
-            for c in f.loops.iter().flatten().filter(|c| c.edge == edge) {
-                faces[!c.forward as usize] = i;
+        self.solid.faces_beside(edge)
+    }
+
+    /// What a blend takes off, or fills in, at an edge that bends more than the blend: an
+    /// arc between a flat face and a cylinder whose radius is not larger than the blend.
+    /// The section turns around the axis of the cylinder and goes no further than that.
+    /// `None` for other edges.
+    fn wedge(&self, edge: usize, name: &str) -> Result<Option<Solid>> {
+        let solid = self.solid;
+        let e = &solid.edges[edge];
+        let (Some(ends), Shape::Round(r) | Shape::Flat(r)) = (e.ends, self.shape) else {
+            return Ok(None);
+        };
+        let mut faces = self.beside_edge(edge).map(|f| &solid.faces[f]);
+        let source = |f: &Face| &solid.surfaces[f.surface].source;
+        if source(faces[0]).kind == Kind::Cylinder {
+            faces.reverse();
+        }
+        let [flat, pipe] = faces.map(source);
+        if (flat.kind, pipe.kind) != (Kind::Plane, Kind::Cylinder)
+            || !super::still(&cross(&flat.z, &pipe.z), 1.0)
+            || faces[1].sense != self.convex
+        {
+            return Ok(None);
+        }
+        let big = pipe.a.clone();
+        let left = big.clone() - r.clone();
+        let same = left.v.abs() < 1e-9 * r.v;
+        if left.v > 0.0 && !same {
+            return Ok(None);
+        }
+        let mid = solid.sample(e, 0.5 * (e.range.0 + e.range.1))?;
+        if same && left.d.iter().any(|d| d.abs() > 1e-9) {
+            return self.lost(mid.p);
+        }
+        let zero = || Var::from(0.0);
+        // Into the cell from the flat face.
+        let by = Var::from(-self.convex * faces[0].sense);
+        let down = scale(&flat.z, &by);
+        let slope = dot(&pipe.z, &flat.z);
+        let up = dot(&sub(&flat.origin, &pipe.origin), &flat.z) / slope;
+        let top = add(&pipe.origin, &scale(&pipe.z, &up));
+        let count = solid.parameters().max(self.shape.parameters());
+        let mut ways = Vec::new();
+        for v in ends {
+            let v = &solid.vertices[v];
+            if v.on.len() < 3 {
+                return self.lost(v.p);
+            }
+            let on = [0, 1, 2].map(|k| (v.on[k], zero()));
+            let p = solid.common_var(on, &v.p, count)?;
+            ways.push(direction(&sub(&p, &top))?);
+        }
+        let mut angle = dot(&cross(&down, &ways[0]), &ways[1]).atan2(dot(&ways[0], &ways[1]));
+        // The edge lies halfway.
+        let out = sub(&mid.p, &plain(&top));
+        let [x, y, z] = [&ways[0], &cross(&down, &ways[0]), &down].map(plain);
+        let half = dot(&out, &y).atan2(dot(&out, &x));
+        if half * angle.v < 0.0 {
+            let turn = std::f64::consts::TAU * -angle.v.signum();
+            angle = angle + Var::from(turn);
+        }
+        let _ = z;
+        let side = |start: [Var; 2], arc: Option<([Var; 2], bool)>| crate::sketch::Side {
+            start,
+            arc,
+            spline: None,
+        };
+        let (low, tip) = match self.shape {
+            Shape::Round(_) => {
+                let high = (r.clone() * r.clone() - left.clone() * left.clone()).sqrt();
+                (Some(([left.clone(), r.clone()], false)), r.clone() - high)
+            }
+            _ => (None, -left.clone()),
+        };
+        let mut ring = vec![
+            side([zero(), zero()], None),
+            side([big.clone(), zero()], None),
+            side([big, r.clone()], low),
+        ];
+        if !same {
+            ring.push(side([zero(), tip], None));
+        }
+        let frame = crate::sketch::Frame {
+            origin: top.clone(),
+            x: ways[0].clone(),
+            y: down.clone(),
+        };
+        let mut made = crate::revolve::revolve(name, &frame, &ring, &top, &down, &angle)?;
+        for s in &mut made.surfaces {
+            if s.name == format!("{name}/side2") {
+                s.name = format!("{name}/blend");
             }
         }
-        faces
+        Ok(Some(made))
     }
 
     /// The stretches of the blend along one edge.
@@ -774,16 +1050,49 @@ impl<'a> Roller<'a> {
         found
     }
 
+    /// Two stretches that go once around together, instead of one.
+    fn halves(&self, whole: Stretch<'a>) -> Result<Vec<Stretch<'a>>> {
+        let rail = whole.rail.clone();
+        let len = rail.path.length();
+        let from = whole.span[0];
+        let mut middle = from + 0.5 * len;
+        for part in [0.5, 0.4, 0.6, 0.3, 0.7] {
+            let s = from + part * len;
+            let rests = |i: usize| self.holds(&rail, &whole.rests[i], i, s);
+            if rests(0)? && rests(1)? {
+                middle = s;
+                break;
+            }
+        }
+        let cut = |s: f64| -> Result<Stop> {
+            let by = fixed(&rail.path.at(s)?.p);
+            Ok(Stop::Cut(self.level(&rail, s, &by)?.into()))
+        };
+        let (a, b) = (cut(from)?, cut(middle)?);
+        let part = |span: [f64; 2], stops: [Stop; 2]| Stretch {
+            rail: rail.clone(),
+            edge: whole.edge,
+            rests: whole.rests.clone(),
+            span,
+            stops,
+            off: whole.off,
+        };
+        Ok(vec![
+            part([from, middle], [a.clone(), b.clone()]),
+            part([middle, from + len], [b, a]),
+        ])
+    }
+
     /// The stretches of a round blend, found from one place on the edge.
     fn stretches_from(&self, edge: usize, part: f64) -> Result<Vec<Stretch<'a>>> {
         let (rail, rests, s) = self.start(edge, part)?;
         let rail = std::rc::Rc::new(rail);
         let (mut ahead, closed) = self.follow(&rail, &rests, s, 1.0)?;
         if closed {
-            // The last stretch goes on into the first.
             if ahead.len() < 2 {
-                return self.lost(rail.path.at(s)?.p);
+                return self.halves(ahead.remove(0));
             }
+            // The last stretch goes on into the first.
             let last = ahead.pop().unwrap();
             let len = rail.path.length();
             let first = &mut ahead[0];
@@ -839,6 +1148,20 @@ impl Path {
 }
 
 impl Rail<'_> {
+    /// The length at which the path passes nearest to a point. On a closed path it is the
+    /// one beside the edge.
+    fn nearest_to_core(&self, p: &P) -> Result<f64> {
+        let s = self.path.nearest(p)?;
+        let len = self.path.length();
+        let middle = 0.5 * (self.core.0 + self.core.1);
+        Ok(match self.path.curve.closed {
+            true if self.solid.edges[self.edge].ends.is_some() => {
+                s + len * ((middle - s) / len).round()
+            }
+            _ => s,
+        })
+    }
+
     /// The plane across the path where the blend's contact with a face crosses an edge
     /// of that face. It keeps going through the crossing as that moves.
     fn cut_at(&self, s: f64, side: usize, edge: usize) -> Result<Surface<Var>> {
@@ -1078,10 +1401,14 @@ impl Roller<'_> {
         // Where each contact ends. A wall at the end can lie at an angle.
         let mut ends = [[span[0]; 2], [span[1]; 2]];
         for (k, stop) in x.stops.iter().enumerate() {
-            if let Stop::Wall(w) = stop {
+            let across = match stop {
+                Stop::Wall(w) => Some(self.solid.surfaces[*w].shape.clone()),
+                Stop::Mitre(p) => Some(p.value()),
+                _ => None,
+            };
+            if let Some(across) = &across {
                 for side in [0, 1] {
-                    let wall = &self.solid.surfaces[*w].shape;
-                    let found = rail.meets(side, span[k], wall, |_| Ok(true))?;
+                    let found = rail.meets(side, span[k], across, |_| Ok(true))?;
                     let Some(s) = found else {
                         return self.lost(rail.contact(side, span[k])?);
                     };
@@ -1094,22 +1421,7 @@ impl Roller<'_> {
             return self.lost(rail.contact(0, span[0])?);
         }
         let made = rail.surfaces(reach[0], reach[1])?;
-        let mut cell = Cell {
-            from: self.solid,
-            out: Solid {
-                surfaces: vec![],
-                vertices: vec![],
-                edges: vec![],
-                faces: vec![],
-                bounds: made.bounds,
-                kinks: vec![],
-                history: None,
-                fit: crate::fit::now(),
-                near_misses: crate::fit::missed(),
-            },
-            known: HashMap::new(),
-            size,
-        };
+        let mut cell = Cell::new(self.solid, size);
         // The sides, in order around the path: out along one wall and back on the other.
         let mut ribs: Vec<Rib> = Vec::new();
         let mut sides: Vec<(usize, f64)> = Vec::new();
@@ -1146,12 +1458,20 @@ impl Roller<'_> {
         for k in [0, 1] {
             stops[k] = match &x.stops[k] {
                 Stop::Cut(p) => cell.put(format!("{name}/cut{k}"), record("", "", (**p).clone())),
-                Stop::Wall(w) => {
+                stop @ (Stop::Wall(_) | Stop::Mitre(_)) => {
+                    let w = match stop {
+                        Stop::Wall(w) => cell.bring(*w),
+                        Stop::Mitre(p) => {
+                            let across = record("", "", (**p).clone());
+                            cell.put(format!("{name}/mitre{k}"), across)
+                        }
+                        _ => unreachable!(),
+                    };
                     let s = 0.5 * (ends[k][0] + ends[k][1]);
                     let at = rail.path.at(s)?;
-                    let n = self.solid.surfaces[*w].shape.project(&at.p).normal;
+                    let n = cell.out.surfaces[w].shape.project(&at.p).normal;
                     senses[k] *= dot(&n, &at.tangent).signum();
-                    cell.bring(*w)
+                    w
                 }
                 Stop::Beyond => {
                     let at = rail.path.at(span[k])?;
@@ -1225,7 +1545,7 @@ impl Roller<'_> {
                     // The blend, from the contact on the second side back to the first.
                     let shapes = on.map(|s| cell.out.surfaces[s].shape.clone());
                     let curve = match x.stops[k] {
-                        Stop::Wall(_) => {
+                        Stop::Wall(_) | Stop::Mitre(_) => {
                             rail.runs_into(&shapes[0], &shapes[1], ends[k], CURVE_TOL * size)?
                         }
                         _ => rail.arc_at(ends[k][0], [&shapes[0], &shapes[1]], size)?,
@@ -1275,16 +1595,194 @@ impl Roller<'_> {
             }
             cell.close((stops[k], senses[k]), ring, !first, None)?;
         }
-        let mut out = cell.out;
-        out.bounds = out
-            .faces
-            .iter()
-            .fold(Bounds::empty(), |b, f| b.union(&f.bounds));
+        cell.finish()
+    }
+}
+
+impl Roller<'_> {
+    /// The solid between the walls at a corner and the ball that rests on them.
+    fn corner_cell(&self, corner: &Corner, name: &str) -> Result<Solid> {
+        let solid = self.solid;
+        let size = solid.bounds.diagonal();
+        let r = self.radius.v;
+        let tip = solid.vertices[corner.vertex].p;
+        let centre = plain(&corner.ball);
+        let mut cell = Cell::new(solid, size);
+        let walls = corner.faces.map(|f| cell.bring(solid.faces[f].surface));
+        let mut cuts = Vec::new();
+        let mut ball = None;
+        for (edge, _) in corner.edges {
+            let rail = Rail::new(solid, edge, self.shape)?;
+            let s = rail.path.nearest(&centre)?;
+            let (section, z) = rail.section_through(s, &corner.ball)?;
+            ball.get_or_insert_with(|| {
+                let x = section.out[0].clone();
+                framed(Kind::Sphere, corner.ball.clone(), x, z, self.radius.clone())
+            });
+            let cut = self.level(&rail, s, &corner.ball)?;
+            cuts.push(cell.put(format!("{name}/cut"), record("", "", cut)));
+        }
+        let ball = record("", "", ball.unwrap());
+        let ball = cell.put(format!("{name}/blend"), ball);
+        let place = |f: usize| corner.faces.iter().position(|g| *g == f).unwrap();
+        let shape = |cell: &Cell, s: usize| cell.out.surfaces[s].shape.clone();
+        // Where the ball touches each wall.
+        let mut contacts = [0; 3];
+        for (i, &f) in corner.faces.iter().enumerate() {
+            let foot = shape(&cell, walls[i]).project(&centre);
+            let p = along(&centre, -foot.distance, &foot.normal);
+            if !solid.is_within(&solid.faces[f], &p)? {
+                return self.lost(p);
+            }
+            let beside = corner.edges.iter().zip(&cuts);
+            let beside = beside.filter(|(e, _)| e.1.contains(&f)).map(|(_, c)| *c);
+            let on = [walls[i]].into_iter().chain(beside).chain([ball]);
+            contacts[i] = cell.vertex(on.collect(), p)?;
+        }
+        let tip = cell.vertex(walls.to_vec(), tip)?;
+        // The edges, each from its cut to the corner, and the outline of each cut.
+        let mut feet = [0; 3];
+        let mut ribs = [0; 3];
+        let mut sides = [[0; 2]; 3];
+        let mut arcs = [0; 3];
+        for (k, (edge, faces)) in corner.edges.iter().enumerate() {
+            let on = faces.map(|f| walls[place(f)]);
+            let far = walls.into_iter().find(|w| !on.contains(w)).unwrap();
+            let stops = [shape(&cell, cuts[k]), shape(&cell, far)];
+            let e = &solid.edges[*edge];
+            let end = cell.out.vertices[tip].p;
+            let Some((t, _)) = solid.nearest_on(e, &centre, 8.0 * r)? else {
+                return self.lost(end);
+            };
+            let near = [solid.sample(e, t)?.p, end];
+            let way = scale(&self.leaving(*edge, corner.vertex)?, &-1.0);
+            let course = self.course(*edge, [&stops[0], &stops[1]], near, &way)?;
+            let own = e.on.map(|s| cell.bring(s));
+            let [a, b] = own.map(|s| shape(&cell, s));
+            let p = course.curve.eval(&a, &b, course.range.0)?.p;
+            feet[k] = cell.vertex(vec![own[0], own[1], cuts[k]], p)?;
+            ribs[k] = cell.edge(own, on, course.curve, course.range, [feet[k], tip]);
+            let mut room = Bounds::empty();
+            for v in &cell.out.vertices {
+                room.include(&v.p, r);
+            }
+            let mut draw = |on: [usize; 2], v: [usize; 2]| -> Result<usize> {
+                let (_, curve, range) = joint(&cell.out, on, v, &room, size)?;
+                Ok(cell.edge(on, on, Arc::new(curve), range, v))
+            };
+            let ends = faces.map(|f| contacts[place(f)]);
+            for i in 0..2 {
+                sides[k][i] = draw([on[i], cuts[k]], [feet[k], ends[i]])?;
+            }
+            arcs[k] = draw([ball, cuts[k]], ends)?;
+        }
+        let go = |edge: usize, forward: bool| Coedge { edge, forward };
+        for (i, &f) in corner.faces.iter().enumerate() {
+            let beside: Vec<(usize, usize)> = (0..3)
+                .filter_map(|k| Some((k, corner.edges[k].1.iter().position(|g| *g == f)?)))
+                .collect();
+            let [(k, a), (l, b)] = beside[..] else {
+                return self.lost(cell.out.vertices[tip].p);
+            };
+            let ring = vec![
+                go(ribs[k], false),
+                go(sides[k][a], true),
+                go(sides[l][b], false),
+                go(ribs[l], true),
+            ];
+            cell.around((walls[i], self.convex * solid.faces[f].sense), ring, None)?;
+        }
+        for k in 0..3 {
+            let ring = vec![
+                go(sides[k][0], true),
+                go(arcs[k], true),
+                go(sides[k][1], false),
+            ];
+            let away = sub(&centre, &cell.out.vertices[tip].p);
+            let z = cell.out.surfaces[cuts[k]].shape.z;
+            // The corner is on the other side of a cut than the rest of the edge.
+            let back = self.leaving(corner.edges[k].0, corner.vertex)?;
+            let sense = dot(&z, &back).signum();
+            if dot(&z, &away) * sense <= 0.0 {
+                return self.lost(centre);
+            }
+            cell.around((cuts[k], sense), ring, None)?;
+        }
+        let mut ring = vec![go(arcs[0], true)];
+        while ring.len() < 3 {
+            let last = ring[ring.len() - 1];
+            let ends = |e: usize| cell.out.edges[e].ends.unwrap();
+            let v = ends(last.edge)[last.forward as usize];
+            let next = arcs
+                .iter()
+                .find(|e| **e != last.edge && ends(**e).contains(&v));
+            let Some(&next) = next else {
+                return self.lost(centre);
+            };
+            ring.push(go(next, ends(next)[0] == v));
+        }
+        let bounds = ball::cap_bounds(&centre, r, contacts.map(|v| cell.out.vertices[v].p));
+        cell.around((ball, -1.0), ring, Some(bounds))?;
+        cell.finish()
+    }
+}
+
+impl<'a> Cell<'a> {
+    fn new(from: &'a Solid, size: f64) -> Self {
+        Cell {
+            from,
+            out: Solid {
+                surfaces: vec![],
+                vertices: vec![],
+                edges: vec![],
+                faces: vec![],
+                bounds: Bounds::empty(),
+                kinks: vec![],
+                history: None,
+                fit: crate::fit::now(),
+                near_misses: crate::fit::missed(),
+            },
+            known: HashMap::new(),
+            size,
+        }
+    }
+
+    /// Add a face whose loop has the corners of a flat or slightly bent polygon.
+    fn around(
+        &mut self,
+        side: (usize, f64),
+        ring: Vec<Coedge>,
+        bounds: Option<Bounds>,
+    ) -> Result<()> {
+        let starts = ring.iter().map(|c| {
+            let ends = self.out.edges[c.edge].ends.unwrap();
+            self.out.vertices[ends[!c.forward as usize]].p
+        });
+        let p: Vec<P> = starts.collect();
+        let mut area = [0.0; 3];
+        for i in 1..p.len() - 1 {
+            area = add(&area, &cross(&sub(&p[i], &p[0]), &sub(&p[i + 1], &p[0])));
+        }
+        let middle = scale(
+            &p.iter().fold([0.0; 3], |a, b| add(&a, b)),
+            &(1.0 / p.len() as f64),
+        );
+        let out = scale(
+            &self.out.surfaces[side.0].shape.project(&middle).normal,
+            &side.1,
+        );
+        self.close(side, ring, dot(&area, &out) < 0.0, bounds)
+    }
+
+    fn finish(self) -> Result<Solid> {
+        let mut out = self.out;
+        let faces = out.faces.iter();
+        out.bounds = faces.fold(Bounds::empty(), |b, f| b.union(&f.bounds));
+        crate::boolean::compact(&mut out);
+        out.clear_poles()?;
         for i in 0..out.faces.len() {
             out.faces[i].base = out.base_of(&out.faces[i])?;
         }
-        crate::boolean::compact(&mut out);
-        out.clear_poles()?;
         out.check()?;
         Ok(out)
     }
@@ -1334,16 +1832,33 @@ impl Rail<'_> {
     }
 }
 
+/// The name of a blend's surface.
+fn blend_name(feature: &str, k: usize, edge: &str) -> String {
+    format!("{feature}/{k}({edge})/blend")
+}
+
 impl Solid {
     /// Fillets along edges whose walls may end before the ball does.
-    pub(super) fn rolled(&self, edges: &[usize], shape: &Shape, feature: &str) -> Result<Solid> {
+    /// The cells between them and the walls of this solid are taken off `start`, or
+    /// added to it.
+    pub(super) fn rolled(
+        &self,
+        start: &Solid,
+        edges: &[usize],
+        shape: &Shape,
+        feature: &str,
+    ) -> Result<Solid> {
         let tables: Vec<OnceCell<Solid>> = (0..256).map(|_| OnceCell::new()).collect();
         if matches!(shape, Shape::Varying(..)) {
             let what = "a blend whose radius varies runs past its walls";
             return Err(Error::InvalidInput(what));
         }
         let radius = shape.size();
-        let mut solid = self.clone();
+        let mut solid = start.clone();
+        // The names of surfaces that each blend meets only along edges of its cell.
+        let mut kin: HashMap<String, Vec<String>> = HashMap::new();
+        let mut corners: Vec<(Corner, f64)> = Vec::new();
+        let mut wedges: Vec<(usize, Solid, Op)> = Vec::new();
         for &edge in edges {
             let convex = if self.sticks_out(edge)? { 1.0 } else { -1.0 };
             let roller = Roller {
@@ -1359,33 +1874,53 @@ impl Solid {
                 false => Op::Union,
             };
             let name = self.edge_name(edge);
+            let called = |f: &usize| self.surfaces[self.faces[*f].surface].name.clone();
+            if let Some(wedge) = roller.wedge(edge, &format!("{feature}/0({name})"))? {
+                wedges.push((edge, wedge, op));
+                continue;
+            }
             let all = roller.stretches(edge)?;
             // A blend touches the walls of its cell only along the edges of that, and the
             // blends before and after it only where they join.
-            let stretch = |s: &Solid, f: usize| -> Option<usize> {
-                let name = &s.surfaces[s.faces[f].surface].name;
-                let role = name.strip_prefix(feature)?.strip_prefix('/')?;
-                let (k, rest) = role.split_once('(')?;
-                rest.ends_with(")/blend").then(|| k.parse().ok())?
-            };
-            let walls: Vec<Vec<&str>> = all
-                .iter()
-                .map(|x| {
-                    let faces = x.rests.iter().flat_map(|r| &r.faces);
-                    let name = |f: &usize| &*self.surfaces[self.faces[*f].surface].name;
-                    faces.map(name).collect()
-                })
-                .collect();
-            let beside = |s: &Solid, f: usize, k: usize| {
-                walls[k].contains(&&*s.surfaces[s.faces[f].surface].name)
-            };
-            let fit = |a: &Solid, b: &Solid, i: usize, j: usize| -> bool {
-                match (stretch(a, i), stretch(b, j)) {
-                    (Some(k), Some(l)) => k.abs_diff(l) == 1 || k.abs_diff(l) + 1 == all.len(),
-                    (None, Some(l)) => beside(a, i, l),
-                    (Some(k), None) => beside(b, j, k),
-                    _ => false,
+            for (k, x) in all.iter().enumerate() {
+                let mut near: Vec<String> = Vec::new();
+                for r in &x.rests {
+                    near.extend(r.faces.iter().map(called));
                 }
+                for l in 0..all.len() {
+                    if k.abs_diff(l) == 1 || k.abs_diff(l) + 1 == all.len() {
+                        near.push(blend_name(feature, l, &name));
+                    }
+                }
+                // It goes on smoothly in the blends of the next edges.
+                near.extend(self.goes_on_in(edge, edges)?);
+                kin.insert(blend_name(feature, k, &name), near);
+            }
+            // Those that end on one ball touch each other only there.
+            for v in self.edges[edge].ends.into_iter().flatten() {
+                if let Some(c) = roller.corner(v)? {
+                    let own = blend_name(feature, 0, &roller.corner_name(&c));
+                    let ends = [0, all.len() - 1].map(|k| blend_name(feature, k, &name));
+                    let near = kin.entry(own.clone()).or_default();
+                    near.extend(ends.iter().cloned());
+                    let before = near.clone();
+                    if !corners.iter().any(|(d, _)| d.vertex == v) {
+                        near.extend(c.faces.iter().map(called));
+                        corners.push((c, convex));
+                    }
+                    for e in ends {
+                        kin.entry(e).or_default().extend(before.iter().cloned());
+                    }
+                }
+            }
+            let fit = |a: &Solid, b: &Solid, i: usize, j: usize| -> bool {
+                let [p, q] = [(a, i), (b, j)].map(|(s, f)| &s.surfaces[s.faces[f].surface].name);
+                let knows = |p: &String, q: &String| {
+                    kin.get(p).is_some_and(|k| k.iter().any(|n| q.ends_with(n)))
+                };
+                // A chamfer that is there already crosses the walls of the next cell.
+                let made = shape.ball().is_some() || q.ends_with(")/blend");
+                made && knows(p, q) || knows(q, p)
             };
             let fits = |s: &[Solid; 2], [i, j]: [usize; 2]| fit(&s[0], &s[1], i, j);
             let lumps = |made: &Solid, cell: &Solid| -> Result<usize> {
@@ -1408,7 +1943,7 @@ impl Solid {
                     let cell = roller.cell(x, &format!("{feature}/{k}({name})"), longer);
                     let cell = cell?;
                     let ends = x.stops.iter().any(|s| matches!(s, Stop::Beyond));
-                    if ends && lumps(&made, &cell)? != 1 {
+                    if (ends || x.off) && lumps(&made, &cell)? != 1 {
                         // It reaches another part of the solid behind its end.
                         return refuse(NOT_YET, x.rail.path.at(x.span[0])?.p);
                     }
@@ -1432,8 +1967,88 @@ impl Solid {
             };
             solid = made;
         }
-        solid.only_blends_are_new(self, feature)?;
+        for (corner, convex) in &corners {
+            let roller = Roller {
+                solid: self,
+                tables: &tables,
+                shape,
+                radius,
+                edges,
+                convex: *convex,
+            };
+            let op = match *convex > 0.0 {
+                true => Op::Difference,
+                false => Op::Union,
+            };
+            let name = roller.corner_name(corner);
+            let cell = roller.corner_cell(corner, &format!("{feature}/0({name})"))?;
+            let fits = |s: &[Solid; 2], [i, j]: [usize; 2]| {
+                let [p, q] =
+                    [(0, i), (1, j)].map(|(k, f)| &s[k].surfaces[s[k].faces[f].surface].name);
+                let knows = |p: &String, q: &String| {
+                    kin.get(p).is_some_and(|k| k.iter().any(|n| q.ends_with(n)))
+                };
+                knows(p, q) || knows(q, p)
+            };
+            solid = boolean_knowing(&solid, &cell, op, &fits)?;
+        }
+        for (edge, wedge, op) in wedges {
+            // It touches the walls beside the edge, and the blends that it continues.
+            let own = self.edge_name(edge);
+            let mut near = vec![];
+            for f in self.faces_beside(edge) {
+                near.push(self.surfaces[self.faces[f].surface].name.clone());
+            }
+            near.extend(self.goes_on_in(edge, edges)?);
+            let own = blend_name(feature, 0, &own);
+            let fits = |s: &[Solid; 2], [i, j]: [usize; 2]| {
+                let [p, q] =
+                    [(0, i), (1, j)].map(|(k, f)| &s[k].surfaces[s[k].faces[f].surface].name);
+                *q == own && near.iter().any(|n| p.ends_with(n))
+            };
+            solid = boolean_knowing(&solid, &wedge, op, &fits)?;
+        }
+        solid.only_blends_are_new(start, feature)?;
+        if solid.lumps() > start.lumps() {
+            let e = &self.edges[edges[0]];
+            return refuse(
+                "a blend cuts through the part",
+                self.sample(e, e.range.0)?.p,
+            );
+        }
         Ok(solid)
+    }
+
+    /// How the names of the blends end that continue the one along an edge.
+    fn goes_on_in(&self, edge: usize, edges: &[usize]) -> Result<Vec<String>> {
+        let mut out = Vec::new();
+        for v in self.edges[edge].ends.into_iter().flatten() {
+            let way = |e: usize| -> Result<Option<P>> {
+                let e = &self.edges[e];
+                let Some(k) = e.ends.and_then(|w| w.iter().position(|w| *w == v)) else {
+                    return Ok(None);
+                };
+                Ok(Some(self.sample(e, [e.range.0, e.range.1][k])?.tangent))
+            };
+            let own = way(edge)?.unwrap();
+            for &e in edges.iter().filter(|e| **e != edge) {
+                if way(e)?.is_some_and(|t| norm(&cross(&t, &own)) < SMOOTH) {
+                    out.push(format!("({})/blend", self.edge_name(e)));
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// The faces beside an edge: first the one to its left.
+    fn faces_beside(&self, edge: usize) -> [usize; 2] {
+        let mut faces = [usize::MAX; 2];
+        for (i, f) in self.faces.iter().enumerate() {
+            for c in f.loops.iter().flatten().filter(|c| c.edge == edge) {
+                faces[!c.forward as usize] = i;
+            }
+        }
+        faces
     }
 
     /// Check that cells left nothing behind but blends: no wall of a cell, and no wall
@@ -1447,7 +2062,8 @@ impl Solid {
         for f in &self.faces {
             let name = &self.surfaces[f.surface].name;
             if let Some(role) = name.strip_prefix(&start) {
-                if !role.ends_with(")/blend") {
+                let before = |s: &SurfaceRecord| s.name == *name;
+                if !role.ends_with(")/blend") && !old.surfaces.iter().any(before) {
                     return lost(f);
                 }
                 continue;

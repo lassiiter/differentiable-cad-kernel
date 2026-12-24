@@ -1252,6 +1252,13 @@ fn section(
                 }
             };
             for touch in &met {
+                // A surface has no normal where it runs to a point.
+                if on
+                    .iter()
+                    .any(|s| input[0].surfaces[*s].shape.is_point(&touch.p, tol.on))
+                {
+                    continue;
+                }
                 if pinched(input, [i, j], op, &touch.p, tol)? {
                     out.pinches.push((on, touch.p));
                 }

@@ -2308,9 +2308,16 @@ fn blends_do_not_cover_other_parts() {
     );
     let drilled = boolean(&rod, &drill, Op::Difference).unwrap();
     let rim = drilled.edge_near(&[-10.0, 0.0, 12.0]).unwrap();
-    for shape in [Shape::Round(v3(4.0)), Shape::Flat(v3(4.0))] {
-        assert!(drilled.blended("rim", &[rim], &shape).is_err());
-    }
+    let flat = Shape::Flat(v3(4.0));
+    assert!(drilled.blended("rim", &[rim], &flat).is_err());
+    // A fillet there is the same as one before the hole.
+    let round = Shape::Round(v3(4.0));
+    let part = drilled.blended("rim", &[rim], &round).unwrap();
+    let edge = rod.edge_near(&[-10.0, 0.0, 12.0]).unwrap();
+    let before = rod.blended("rim", &[edge], &round).unwrap();
+    let before = boolean(&before, &drill, Op::Difference).unwrap();
+    let size = |s: &Solid| s.measure().unwrap().volume.value;
+    close(size(&part), size(&before), 1e-10, "rim");
     assert!(drilled
         .blended("rim", &[rim], &Shape::Round(v3(0.6)))
         .is_ok());

@@ -3682,22 +3682,17 @@ impl Solid {
             let name = format!("{feature}/{round}");
             let step = match stage(&solid, &now, &vec![shape; now.len()], &name) {
                 // A blend may end on more than one face, or go past one.
-                Err(e) if left.len() == now.len() => {
-                    let other = solid.blended_by_boolean(&now, shape, &name);
-                    match other {
-                        Ok(Some(step)) => step,
-                        _ => Stage {
-                            solid: solid.rolled(&now, shape, &name).map_err(|_| e)?,
-                            kept: vec![None; solid.edges.len()],
-                            caps: vec![],
-                        },
-                    }
-                }
+                Err(e) => solid.blended_apart(&now, shape, &name).map_err(|_| e)?,
                 step => step?,
             };
             let mut next: Vec<usize> = Vec::new();
             for e in left.iter().filter(|e| !now.contains(e)) {
-                next.push(step.kept[*e].unwrap());
+                let Some(kept) = step.kept[*e] else {
+                    let what = "a blend uses up an edge to be blended";
+                    let e = &solid.edges[*e];
+                    return refuse(what, solid.sample(e, 0.5 * (e.range.0 + e.range.1))?.p);
+                };
+                next.push(kept);
             }
             // An edge that a blend made between two edges still to be blended
             // continues them.
@@ -3718,27 +3713,123 @@ impl Solid {
         Ok((solid, kept))
     }
 
+    /// Blends where some have to go past the end of their walls. Those that do not, and
+    /// share no corner with the others, are made as usual.
+    fn blended_apart(&self, edges: &[usize], shape: &Shape, feature: &str) -> Result<Stage> {
+        let mut groups: Vec<Vec<usize>> = Vec::new();
+        for &edge in edges {
+            let ends = |e: usize| self.edges[e].ends.into_iter().flatten();
+            let joins = |g: &Vec<usize>| {
+                g.iter()
+                    .any(|e| ends(*e).any(|v| ends(edge).any(|w| v == w)))
+            };
+            let (with, mut apart): (Vec<_>, Vec<_>) = groups.into_iter().partition(joins);
+            apart.push(with.into_iter().flatten().chain([edge]).collect());
+            groups = apart;
+        }
+        let same = |edges: &[usize]| stage(self, edges, &vec![shape; edges.len()], feature);
+        let mut start = Stage {
+            solid: self.clone(),
+            kept: (0..self.edges.len()).map(Some).collect(),
+            caps: vec![],
+        };
+        let mut hard = edges.to_vec();
+        if groups.len() > 1 {
+            let (easy, rest): (Vec<_>, Vec<_>) = groups.into_iter().partition(|g| same(g).is_ok());
+            let easy = easy.concat();
+            if let (false, Ok(done)) = (easy.is_empty(), same(&easy)) {
+                (start, hard) = (done, rest.concat());
+            }
+        }
+        hard.sort();
+        let made = match start.solid.cut_by_bars(self, &hard, shape, feature) {
+            Ok(Some(made)) => made,
+            _ => self.rolled(&start.solid, &hard, shape, feature)?,
+        };
+        // Where the edges went that are still there, and those at the ends of blends.
+        let mut names: HashMap<String, Vec<usize>> = HashMap::new();
+        for i in 0..made.edges.len() {
+            names.entry(made.edge_name(i)).or_default().push(i);
+        }
+        let near = 1e-7 * self.bounds.diagonal();
+        let mut kept = vec![None; self.edges.len()];
+        for (i, e) in self.edges.iter().enumerate() {
+            let mut found = Vec::new();
+            for &j in names.get(&self.edge_name(i)).into_iter().flatten() {
+                let n = &made.edges[j];
+                let p = made.sample(n, 0.5 * (n.range.0 + n.range.1))?.p;
+                let on = self.nearest_on(e, &p, near)?;
+                if on.is_some_and(|(_, d)| d < near) {
+                    found.push(j);
+                }
+            }
+            if let [j] = found[..] {
+                kept[i] = Some(j);
+            }
+        }
+        let mut caps = start.caps;
+        for (_, cap) in &mut caps {
+            // These edges are new in the first step.
+            let name = start.solid.edge_name(*cap);
+            match names.get(&name).map(Vec::as_slice) {
+                Some([j]) => *cap = *j,
+                _ => return refuse(NOT_YET, self.sample(&self.edges[edges[0]], 0.0)?.p),
+            }
+        }
+        for &edge in &hard {
+            for v in self.edges[edge].ends.into_iter().flatten() {
+                let p = self.vertices[v].p;
+                let mut best: Option<(f64, usize)> = None;
+                for w in self.vertices[v].on.iter() {
+                    if self.edges[edge].between.contains(w) {
+                        continue;
+                    }
+                    let wall = &self.surfaces[*w].name;
+                    for (j, e) in made.edges.iter().enumerate() {
+                        let [a, b] = e.between.map(|s| &made.surfaces[s].name);
+                        let blend = |n: &String| n.starts_with(feature);
+                        if !(a == wall && blend(b) || b == wall && blend(a)) {
+                            continue;
+                        }
+                        let d = made.sample(e, 0.5 * (e.range.0 + e.range.1))?.p;
+                        let d = dist(&d, &p);
+                        if d < 4.0 * shape.size().v && best.is_none_or(|b| d < b.0) {
+                            best = Some((d, j));
+                        }
+                    }
+                }
+                caps.extend(best.map(|b| (v, b.1)));
+            }
+        }
+        Ok(Stage {
+            solid: made,
+            kept,
+            caps,
+        })
+    }
+
     /// Blend straight edges between flat faces by taking off, or filling in, what lies
     /// between each edge and its blend. The ends may run over any faces. `None` if the
     /// result has other new faces than the blends.
-    fn blended_by_boolean(
+    fn cut_by_bars(
         &self,
+        part: &Solid,
         edges: &[usize],
         shape: &Shape,
         feature: &str,
-    ) -> Result<Option<Stage>> {
+    ) -> Result<Option<Solid>> {
         let mut solid = self.clone();
         for (k, &edge) in edges.iter().enumerate() {
-            let e = &self.edges[edge];
+            let e = &part.edges[edge];
             let alone = |v: usize| {
-                let here = |x: &&usize| self.edges[**x].ends.is_some_and(|w| w.contains(&v));
+                let here = |x: &&usize| part.edges[**x].ends.is_some_and(|w| w.contains(&v));
                 edges.iter().filter(here).count() == 1
             };
-            let flat = |s: &usize| self.surfaces[*s].shape.kind == Kind::Plane;
+            let flat = |s: &usize| part.surfaces[*s].shape.kind == Kind::Plane;
             if !e.between.iter().all(flat) || !e.ends.is_some_and(|v| v.into_iter().all(alone)) {
                 return Ok(None);
             }
-            let rail = Rail::new(self, edge, shape)?;
+            let rail = Rail::new(part, edge, shape)?;
             let op = match rail.convex > 0.0 {
                 true => Op::Difference,
                 false => Op::Union,
@@ -3784,11 +3875,7 @@ impl Solid {
             };
             solid = made;
         }
-        Ok(Some(Stage {
-            solid,
-            kept: vec![None; self.edges.len()],
-            caps: vec![],
-        }))
+        Ok(Some(solid))
     }
 
     /// Whether some edge runs along this line.
@@ -3970,7 +4057,8 @@ impl Solid {
             .ok_or(Error::InvalidInput("there is no such edge"))
     }
 
-    /// These edges with all that continue them smoothly, in order.
+    /// These edges with all that continue them smoothly, in order. An edge that sticks out
+    /// does not go on in one that goes in.
     fn continued(&self, edges: &[usize]) -> Result<Vec<usize>> {
         let mut out = edges.to_vec();
         out.sort();
@@ -3991,7 +4079,10 @@ impl Solid {
                     continue;
                 };
                 for (j, other) in &tips[v] {
-                    if !out.contains(j) && norm(&cross(&way, other)) < SMOOTH {
+                    if !out.contains(j)
+                        && norm(&cross(&way, other)) < SMOOTH
+                        && self.sticks_out(i)? == self.sticks_out(*j)?
+                    {
                         out.push(*j);
                     }
                 }

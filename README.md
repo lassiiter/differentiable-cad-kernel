@@ -108,6 +108,22 @@ SolidGrad when this was measured, at commit `67d70c28`. Designs without a verifi
 SolidGrad's four wrong results are right at commit `5d7e9408`. NVIDIA's kernel was run on the first 500 WHUCAD
 designs only. The other failures are refusals, timeouts or results that the kernel itself marks as invalid.
 
+<p align="center">
+  <img src="docs/figures/kernels.png" width="880" alt="A knob, a ribbed mount and a hollow pipe fitting. SolidGrad builds all three. Open CASCADE and NVIDIA usd-brep each stop or give an invalid solid partway through.">
+</p>
+
+**Figure 2.** Three parts that SolidGrad builds at its default settings and the other two kernels do not. All
+get the same steps in the same order. *Knob*: the grip's tips are rounded, then its rim with the same radius.
+*Ribbed mount*: the plate's corners and rim are rounded with one radius, then the rib's top into a half circle.
+*Hollow fitting*: a pipe tee with a rounded seam is hollowed, then gets a lug with a fully round end. A failed
+panel shows, faded, the last shape that the kernel returned. The second column shows how fast the surface
+moves outward (red) or inward (blue) as one dimension grows, which the other two kernels do not compute.
+
+The drawn sizes are ones where both other kernels fail, and the counts cover 24 sizes of each part. A result is right if its volume and area are within 0.1% of a reference.
+The other kernels also got the [alternative settings](docs/figures/kernels.py) that were tried. These parts were
+chosen because the others fail on them, so they do not measure how often that happens, as Table 2 does.
+Another route often works: Open CASCADE made the references itself, with other steps or a slightly smaller radius.
+
 **Table 3.** Median time in milliseconds to build and measure a design on one processor core, for designs
 that every kernel gets right.
 

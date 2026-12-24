@@ -11,7 +11,9 @@ use crate::error::{Error, Result};
 use crate::intersect::{intersect_where, Near};
 use crate::primitive::CURVE_TOL;
 use crate::scalar::Var;
-use crate::solid::{Coedge, Edge, Face, Place, Solid, SurfaceRecord, Tolerance, Vertex};
+use crate::solid::{
+    Coedge, Edge, Face, Place, Solid, SurfaceRecord, Tolerance, Vertex, Whereabouts,
+};
 use crate::spline::Grid;
 use crate::surface::{Kind, Placement, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, sub, unit, Bounds, P, V3};
@@ -582,8 +584,9 @@ impl Solid {
                 let Some(room) = self.shared_room(i, j, room) else {
                     continue;
                 };
+                let faces = [i, j].map(|f| Whereabouts::new(self, f));
                 let matters = |c: &P, r: f64, _: bool| {
-                    let both = self.reaches(i, c, r)? && self.reaches(j, c, r)?;
+                    let both = faces[0].reaches(c, r)? && faces[1].reaches(c, r)?;
                     Ok(if both { Near::More } else { Near::Nothing })
                 };
                 let curves = match intersect_where(sa, sb, &room, size, CURVE_TOL * size, matters) {

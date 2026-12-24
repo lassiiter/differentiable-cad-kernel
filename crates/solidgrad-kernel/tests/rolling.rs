@@ -327,3 +327,236 @@ fn a_chamfer_leaves_through_a_wall_at_a_small_angle() {
     // A ball would have to roll over the shallow corner.
     assert!(nearly_smooth(&[c(0.3), c(0.8)], &Shape::Round).is_err());
 }
+
+/// A block with its corner at the origin.
+fn corner_block(size: [f64; 3]) -> Result<Solid> {
+    boxed("block", [0.0; 3].map(c), size.map(c))
+}
+
+/// A hole straight down, wide enough to cut away a part of a blend.
+fn drilled(s: &Solid, r: &Var, at: [f64; 2]) -> Result<Solid> {
+    let drill = post("drill", r.clone(), c(60.0), [c(at[0]), c(at[1]), c(-20.0)])?;
+    boolean(s, &drill, Op::Difference)
+}
+
+/// Blend edges near these points.
+fn blended(s: &Solid, at: &[[f64; 3]], shape: Shape) -> Result<Solid> {
+    let edges = at.iter().map(|p| s.edge_near(p));
+    s.blended("fillet", &edges.collect::<Result<Vec<_>>>()?, &shape)
+}
+
+/// A blend that crosses a hole is the same whether the hole is there before it or not.
+/// With a negative `y`, there is a peg instead that stands out from the blend at `-y`.
+/// The parameters are the radii of the hole and of the blend.
+fn in_either_order(
+    what: &str,
+    plain: &dyn Fn() -> Result<Solid>,
+    edges: &[[f64; 3]],
+    hole: [f64; 2],
+    p: [f64; 2],
+) {
+    let pierced = |s: &Solid, r: &Var| {
+        if hole[1] > 0.0 {
+            return drilled(s, r, hole);
+        }
+        let peg = post("peg", r.clone(), c(9.0), [hole[0], -hole[1], 2.0].map(c))?;
+        boolean(s, &peg, Op::Union)
+    };
+    let first = |p: &[Var]| {
+        let s = blended(&plain()?, edges, Shape::Round(p[1].clone()))?;
+        pierced(&s, &p[0])
+    };
+    let last = |p: &[Var]| {
+        let s = pierced(&plain()?, &p[0])?;
+        blended(&s, edges, Shape::Round(p[1].clone()))
+    };
+    let [a, b] = [rates_match(&first, &p, 1e-6), rates_match(&last, &p, 1e-6)];
+    close(b.volume.value, a.volume.value, 1e-10, what);
+    close(b.area.value, a.area.value, 1e-9, what);
+    for k in 0..2 {
+        let [a, b] = [&a, &b].map(|m| m.volume.gradient[k].unwrap());
+        close(b, a, 1e-7, what);
+    }
+}
+
+/// All edges of a block, where a hole cuts through one of the blends. Three of them end
+/// on a ball at each corner.
+#[test]
+fn balls_can_end_in_a_corner() {
+    let size = [20.0, 16.0, 12.0];
+    let plain = || corner_block(size);
+    let mut edges = Vec::new();
+    for k in 0..3 {
+        for i in 0..4 {
+            let mut p = [0.0; 3];
+            p[k] = 0.5 * size[k];
+            p[(k + 1) % 3] = size[(k + 1) % 3] * (i % 2) as f64;
+            p[(k + 2) % 3] = size[(k + 2) % 3] * (i / 2) as f64;
+            edges.push(p);
+        }
+    }
+    in_either_order("block", &plain, &edges, [2.3, 9.0], [1.4, 2.0]);
+}
+
+/// The rim of a disc, where a hole cuts through the blend, or two holes on both sides.
+#[test]
+fn a_ball_can_leave_a_wall_on_the_way_around() {
+    let disc = || post("disc", c(10.0), c(6.0), [0.0; 3].map(c));
+    in_either_order("rim", &disc, &[[10.0, 0.0, 6.0]], [7.6, 0.1], [1.1, 2.0]);
+    let two = || drilled(&disc()?, &c(0.8), [-7.7, 0.0]);
+    in_either_order("rims", &two, &[[10.0, 0.0, 6.0]], [7.6, 0.1], [1.1, 2.0]);
+    // One rim crosses the hole, and the other blend is far from it.
+    let step = || {
+        let top = post("top", c(4.0), c(3.0), [c(-3.0), c(0.0), c(6.0)])?;
+        boolean(&disc()?, &top, Op::Union)
+    };
+    let rims = [[10.0, 0.0, 6.0], [-3.0, 4.0, 9.0]];
+    in_either_order("apart", &step, &rims, [7.6, 0.1], [1.1, 1.5]);
+}
+
+/// Straight and round edges around the top of a block, with a hole beside a round one.
+#[test]
+fn a_ball_can_leave_a_wall_beside_an_arc() {
+    let plain = || {
+        let s = corner_block([20.0, 16.0, 6.0])?;
+        blended(&s, &[[0.0, 0.0, 3.0]], Shape::Round(c(5.0)))
+    };
+    let edges = [[0.0, 10.0, 6.0]];
+    in_either_order("arc", &plain, &edges, [3.4, 3.4], [1.0, 1.5]);
+}
+
+/// The front of an L, with the inner edge behind it. Edges that go in and stick out meet,
+/// so they are blended one after the other.
+#[test]
+fn blends_in_two_rounds_can_leave_a_wall() {
+    let plain = || {
+        let foot = corner_block([20.0, 16.0, 6.0])?;
+        let wall = boxed("wall", [0.0; 3].map(c), [6.0, 16.0, 18.0].map(c))?;
+        boolean(&foot, &wall, Op::Union)
+    };
+    let edges = [[6.0, 8.0, 6.0], [13.0, 0.0, 6.0], [6.0, 0.0, 12.0]];
+    in_either_order("rounds", &plain, &edges, [16.0, 2.2], [1.2, 2.0]);
+}
+
+/// The rim of a block or a pocket with corners that are rounder than its blend. In a
+/// corner the section turns around the axis of the rounded edge and stops there.
+/// radius of the corners, size of the blend
+#[test]
+fn a_blend_goes_around_a_corner_tighter_than_itself() {
+    let [w, d, h] = [20.0, 16.0, 8.0];
+    let around = |p: &[Var], pocket: bool, shape: &dyn Fn(Var) -> Shape| {
+        let at = |x: f64, y: f64, z: f64| [x * w, y * d, z * h];
+        let corners = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]];
+        let upright = corners.map(|[x, y]| at(x, y, 0.5));
+        let s = blended(
+            &corner_block([w, d, h])?,
+            &upright,
+            Shape::Round(p[0].clone()),
+        )?;
+        let s = match pocket {
+            false => s,
+            true => {
+                let wide = boxed(
+                    "plate",
+                    [-6.0; 3].map(c),
+                    [w + 12.0, d + 12.0, h + 6.0].map(c),
+                )?;
+                boolean(&wide, &s, Op::Difference)?
+            }
+        };
+        let rim = at(0.5, 0.0, if pocket { 0.0 } else { 1.0 });
+        let edge = s.edge_near(&rim)?;
+        s.blended("rim", &[edge], &shape(p[1].clone()))
+    };
+    let shapes: [(&dyn Fn(Var) -> Shape, bool); 2] = [(&Shape::Round, true), (&Shape::Flat, false)];
+    for (shape, round) in shapes {
+        for pocket in [false, true] {
+            let what = format!("round {round}, pocket {pocket}");
+            let (big, r) = (2.0, 3.0);
+            let make = |p: &[Var]| around(p, pocket, shape);
+            let m = rates_match(&make, &[big, r], 1e-6);
+            // How deep the blend goes at a distance from the wall, by the angle around it.
+            let steps = 200_000;
+            let mut corner = 0.0;
+            for k in 0..steps {
+                let x = big * (k as f64 + 0.5) / steps as f64;
+                let deep = match round {
+                    true => r - (r * r - (r - x) * (r - x)).sqrt(),
+                    false => r - x,
+                };
+                corner += deep * (big - x) * big / steps as f64;
+            }
+            corner *= 2.0 * PI;
+            // Beside the corners, less where two of the straight blends run together.
+            let share = if round { 1.0 - PI / 4.0 } else { 0.5 };
+            let straight = (2.0 * (w + d) - 8.0 * big) * share * r * r;
+            let twice = common(big, r, round, 800);
+            let blend = corner + straight - 4.0 * twice;
+            let block = w * d * h - (4.0 - PI) * big * big * h;
+            let whole = match pocket {
+                false => block - blend,
+                true => (w + 12.0) * (d + 12.0) * (h + 6.0) - block + blend,
+            };
+            close(m.volume.value, whole, 1e-6, &what);
+        }
+    }
+}
+
+/// What two blends of size `r` take off together where the walls meet in a corner of the
+/// radius `big`: over the square from the end of the straight walls to the contacts.
+fn common(big: f64, r: f64, round: bool, steps: usize) -> f64 {
+    let deep = |x: f64| match round {
+        true => r - (r * r - (r - x) * (r - x)).sqrt(),
+        false => r - x,
+    };
+    let step = (r - big) / steps as f64;
+    let at = |k: usize| deep(big + (k as f64 + 0.5) * step);
+    // The lower of both, once for each half of the square.
+    (0..steps)
+        .map(|k| at(k) * (2 * k + 1) as f64 * step * step)
+        .sum()
+}
+
+/// A wall that stands out over the end of its floor. Four edges meet where the inner edge
+/// ends, and the fillet ends with the floor.
+/// size over the end, radius
+#[test]
+fn a_ball_stops_with_the_floor() {
+    let make = |p: &[Var]| {
+        let floor = corner_block([20.0, 16.0, 6.0])?;
+        let wide = p[0].clone() + c(20.0);
+        let wall = boxed("wall", [c(0.0), c(0.0), c(6.0)], [wide, c(5.0), c(12.0)])?;
+        let s = boolean(&floor, &wall, Op::Union)?;
+        blended(&s, &[[10.0, 5.0, 6.0]], Shape::Round(p[1].clone()))
+    };
+    let (out, r) = (1.5, 4.0);
+    let m = rates_match(&make, &[out, r], 1e-7);
+    let whole = 20.0 * 16.0 * 6.0 + (20.0 + out) * 5.0 * 12.0;
+    let filled = 20.0 * (1.0 - PI / 4.0) * r * r;
+    close(m.volume.value, whole + filled, 1e-12, "floor");
+}
+
+/// Two of the three edges at each corner. The third goes in while they stick out, or the
+/// other way round, so the blends meet in a plane between their walls.
+#[test]
+fn blends_meet_across_an_edge_that_stays_sharp() {
+    let foot = || {
+        let plate = corner_block([24.0, 20.0, 5.0])?;
+        let post = boxed("post", [6.0, 5.0, 5.0].map(c), [11.0, 9.0, 8.0].map(c))?;
+        boolean(&plate, &post, Op::Union)
+    };
+    let edges = [
+        [11.0, 5.0, 5.0],
+        [17.0, 9.0, 5.0],
+        [11.0, 14.0, 5.0],
+        [6.0, 9.0, 5.0],
+    ];
+    in_either_order("foot", &foot, &edges, [18.6, -9.0], [1.0, 2.0]);
+    let notched = || {
+        let plate = corner_block([24.0, 20.0, 5.0])?;
+        let notch = boxed("notch", [14.0, 12.0, -1.0].map(c), [20.0, 20.0, 9.0].map(c))?;
+        boolean(&plate, &notch, Op::Difference)
+    };
+    let edges = [[14.0, 16.0, 5.0], [19.0, 12.0, 5.0]];
+    in_either_order("notch", &notched, &edges, [12.4, 16.0], [1.0, 2.0]);
+}

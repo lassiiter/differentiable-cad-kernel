@@ -271,7 +271,10 @@ computed again from them.
 
 - **Edges.** An edge is where the surfaces of its two faces meet. The curve in the file only selects a part of
   that intersection. Seams, and edges between two faces on one surface, are dropped. Where two faces are
-  tangent, the curve gives a third surface that crosses both along the edge.
+  tangent, the curve gives a third surface that crosses both along the edge. The same holds where they pass
+  each other so flatly that the file's curve lies on both but their intersection is elsewhere.
+- **Facets.** Faces given by their corners alone are planes, and two of them share an edge between the same
+  corners. Edges and faces of no size are left out.
 - **Vertices.** A vertex is where three of the surfaces around it meet. If these cross at a small angle, a
   plane across the edge keeps the vertex near the point in the file.
 - **Sides.** The outline of a face and its stated direction should agree on where the material is, but files
@@ -426,8 +429,8 @@ The following are refused, or their derivatives withheld.
 - Moved faces and draft angles that add or remove an edge, and draft angles on balls and rings.
 - At corners that are not square, three chamfers end on a flat facet. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
-- In STEP files: solids made of flat facets only, open sheets, and faces that touch along an edge at almost
-  no angle.
+- In STEP files: open sheets, solids that touch themselves along an edge, and files whose edges are further
+  from their faces than the loosest fit.
 - Part of a turn of an arc that ends on its axis, and a cut exactly along the axis of a surface
   with poles.
 - Rates to either side where balls, rings or freeform faces lie on each other, and where

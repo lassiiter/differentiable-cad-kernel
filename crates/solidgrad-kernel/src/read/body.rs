@@ -4,7 +4,7 @@ use super::form::Form;
 use super::path::{Path, Space};
 use super::{about, fail, ReadResult};
 use crate::boolean::{compact, link, split_face};
-use crate::curve::{meet, Curve};
+use crate::curve::{meet, settle, Curve};
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::primitive::{face, frame, record, CURVE_TOL};
@@ -46,10 +46,21 @@ pub struct Shell {
     surfaces: Vec<Surface<Var>>,
     names: Vec<String>,
     corners: Vec<P>,
+    /// The corners by the cell of space that they are in.
+    places: HashMap<[i64; 3], Vec<usize>>,
     wires: Vec<Wire>,
     /// Sides with a face that has no edges.
     whole: Vec<Side>,
     size: f64,
+}
+
+/// A face as the file gives it.
+struct Outline {
+    /// The number of its surface, or its own if it has none.
+    surface: u64,
+    outward: bool,
+    edges: Vec<(usize, bool)>,
+    name: String,
 }
 
 /// Wires that continue each other between the same two sides, each with whether it runs
@@ -84,13 +95,16 @@ impl Space<'_> {
             surfaces: vec![],
             names: vec![],
             corners: vec![],
+            places: HashMap::new(),
             wires: vec![],
             whole: vec![],
             size: 0.0,
         };
         // The edges of each face first, since they say how far its surface goes.
         let mut corners: HashMap<u64, usize> = HashMap::new();
-        let mut wires: HashMap<u64, usize> = HashMap::new();
+        let mut wires: HashMap<u64, Option<usize>> = HashMap::new();
+        let mut straight: HashMap<[usize; 2], usize> = HashMap::new();
+        let mut facets: HashMap<u64, Surface<Var>> = HashMap::new();
         let mut faces = Vec::new();
         for mut f in e.links(1)? {
             let mut around = true;
@@ -100,13 +114,15 @@ impl Space<'_> {
                 f = e.link(2)?;
                 e = self.get(f)?;
             }
-            if !matches!(e.name(), "ADVANCED_FACE" | "FACE_SURFACE") {
+            if !matches!(e.name(), "ADVANCED_FACE" | "FACE_SURFACE" | "FACE") {
                 return fail(
                     Some(f),
                     format!("faces of type {} cannot be read", e.name()),
                 );
             }
-            let mut mine = Vec::new();
+            let mut mine: Vec<(usize, bool)> = Vec::new();
+            let mut rings: Vec<Vec<usize>> = Vec::new();
+            let mut gone = false;
             for b in e.links(1)? {
                 let bound = self.get(b)?;
                 let ring = self.get(bound.link(1)?)?;
@@ -115,6 +131,41 @@ impl Space<'_> {
                     // A point where the surface closes up.
                     "VERTEX_LOOP" => continue,
                     "EDGE_LOOP" => {}
+                    "POLY_LOOP" => {
+                        let points = ring.links(1)?;
+                        let mut around = points
+                            .into_iter()
+                            .map(|p| self.corner(p, &mut out, &mut corners))
+                            .collect::<ReadResult<Vec<_>>>()?;
+                        around.dedup();
+                        // A facet that closes the gap between repeats of one point.
+                        if around.len() < 4 && (around.len() < 3 || around[0] == around[2]) {
+                            gone = true;
+                            continue;
+                        }
+                        for (k, a) in around.iter().enumerate() {
+                            let b = around[(k + 1) % around.len()];
+                            if *a == b {
+                                continue;
+                            }
+                            let ends = [b.min(*a), b.max(*a)];
+                            let wire = *straight.entry(ends).or_insert_with(|| {
+                                out.wires.push(Wire {
+                                    path: Path::line(ends.map(|k| out.corners[k])),
+                                    ends,
+                                    uses: vec![],
+                                    id: ring.id,
+                                });
+                                out.wires.len() - 1
+                            });
+                            mine.push((wire, (ends[0] == *a) == along));
+                        }
+                        if !along {
+                            around.reverse();
+                        }
+                        rings.push(around);
+                        continue;
+                    }
                     other => {
                         return fail(
                             Some(ring.id),
@@ -129,32 +180,83 @@ impl Space<'_> {
                     let wire = match wires.get(&edge) {
                         Some(w) => *w,
                         None => {
-                            wires.insert(edge, out.wires.len());
                             let wire = self.wire(edge, &mut out, &mut corners)?;
-                            out.wires.push(wire);
-                            out.wires.len() - 1
+                            let index = wire.is_some().then_some(out.wires.len());
+                            wires.insert(edge, index);
+                            out.wires.extend(wire);
+                            index
                         }
                     };
-                    mine.push((wire, way));
+                    match wire {
+                        Some(wire) => mine.push((wire, way)),
+                        None => gone = true,
+                    }
                 }
             }
+            if gone && mine.is_empty() {
+                continue;
+            }
+            if e.name() == "FACE" {
+                // A facet without a surface. Its loops run around its outward normal.
+                let corner = |k: &usize| out.corners[*k];
+                let Some(first) = rings.iter().flatten().next().map(corner) else {
+                    return fail(Some(f), "a face has neither a surface nor corners");
+                };
+                let mut across = [0.0; 3];
+                for ring in &rings {
+                    for (k, a) in ring.iter().enumerate() {
+                        let next = &ring[(k + 1) % ring.len()];
+                        let [a, b] = [a, next].map(|k| sub(&corner(k), &first));
+                        across = add(&across, &cross(&a, &b));
+                    }
+                }
+                if !(norm(&across) > 0.0) {
+                    return fail(Some(f), "a face has no area");
+                }
+                facets.insert(f, flat(&first, &unit(&across)));
+                faces.push(Outline {
+                    surface: f,
+                    outward: true,
+                    edges: mine,
+                    name: e.text(0),
+                });
+                continue;
+            }
             let outward = e.yes(3) == around;
-            faces.push((e.link(2)?, outward, mine, e.text(0)));
+            faces.push(Outline {
+                surface: e.link(2)?,
+                outward,
+                edges: mine,
+                name: e.text(0),
+            });
         }
+        out.close_seams(&mut faces, self.near);
         let mut forms: HashMap<u64, Vec<(usize, bool)>> = HashMap::new();
         let mut covers: HashMap<u64, Vec<P>> = HashMap::new();
         let looks: Vec<Vec<(P, P)>> = out.wires.iter().map(|w| w.path.samples(LOOKS)).collect();
-        for (surface, _, mine, _) in &faces {
-            let seen = mine.iter().flat_map(|w| &looks[w.0]).map(|x| x.0);
-            covers.entry(*surface).or_default().extend(seen);
+        for f in &faces {
+            let seen = f.edges.iter().flat_map(|w| &looks[w.0]).map(|x| x.0);
+            covers.entry(f.surface).or_default().extend(seen);
         }
         let mut owners: Vec<Vec<usize>> = vec![vec![]; out.wires.len()];
-        for (face, (surface, outward, mine, name)) in faces.into_iter().enumerate() {
+        for (face, outline) in faces.into_iter().enumerate() {
+            let Outline {
+                surface,
+                outward,
+                edges: mine,
+                name,
+            } = outline;
             let known = forms.get(&surface).and_then(|all| all.first()).copied();
             let (index, flipped) = match known {
                 Some(f) => f,
                 None => {
-                    let Form { shape, flipped } = self.form(surface, &covers[&surface])?;
+                    let Form { shape, flipped } = match facets.remove(&surface) {
+                        Some(shape) => Form {
+                            shape,
+                            flipped: false,
+                        },
+                        None => self.form(surface, &covers[&surface])?,
+                    };
                     out.surfaces.push(shape);
                     let given = name.trim();
                     let count = out.names.len() + 1;
@@ -200,34 +302,61 @@ impl Space<'_> {
         Ok(out)
     }
 
+    /// The corner at a vertex, or at a point of a facet. Files repeat some under other
+    /// numbers, and the repeats can differ by rounding.
+    fn corner(
+        &self,
+        id: u64,
+        out: &mut Shell,
+        corners: &mut HashMap<u64, usize>,
+    ) -> ReadResult<usize> {
+        if let Some(k) = corners.get(&id) {
+            return Ok(*k);
+        }
+        let vertex = self.file.kind(id).eq_ignore_ascii_case("VERTEX_POINT");
+        let p = if vertex {
+            self.vertex(id)?
+        } else {
+            self.point(id)?
+        };
+        let cell = p.map(|x| (x / self.near).floor() as i64);
+        let around = (0..27).filter_map(|i| {
+            let step = [i % 3, i / 3 % 3, i / 9].map(|k| k - 1);
+            out.places.get(&[0, 1, 2].map(|k| cell[k] + step[k]))
+        });
+        let mut known = around.flatten().copied();
+        let known = known.find(|k| dist(&out.corners[*k], &p) <= self.near);
+        let k = known.unwrap_or_else(|| {
+            out.corners.push(p);
+            let k = out.corners.len() - 1;
+            out.places.entry(cell).or_default().push(k);
+            k
+        });
+        corners.insert(id, k);
+        Ok(k)
+    }
+
+    /// An edge, or `None` for a line from a corner to itself.
     fn wire(
         &self,
         id: u64,
         out: &mut Shell,
         corners: &mut HashMap<u64, usize>,
-    ) -> ReadResult<Wire> {
+    ) -> ReadResult<Option<Wire>> {
         let e = self.get(id)?;
         e.part("EDGE_CURVE")?;
         let mut ends = [0; 2];
         for (end, i) in ends.iter_mut().zip([1, 2]) {
-            let v = e.link(i)?;
-            *end = match corners.get(&v) {
-                Some(k) => *k,
-                None => {
-                    out.corners.push(self.vertex(v)?);
-                    corners.insert(v, out.corners.len() - 1);
-                    out.corners.len() - 1
-                }
-            };
+            *end = self.corner(e.link(i)?, out, corners)?;
         }
         let at = ends.map(|k| out.corners[k]);
         let path = self.stretch(e.link(3)?, at, ends[0] == ends[1], e.yes(4))?;
-        Ok(Wire {
+        Ok(path.map(|path| Wire {
             path,
             ends,
             uses: vec![],
             id,
-        })
+        }))
     }
 }
 
@@ -235,6 +364,40 @@ impl Space<'_> {
 const FLOWING: f64 = 0.999;
 
 impl Shell {
+    /// Leave out faces between two edges that lie on each other, and join what they part.
+    fn close_seams(&mut self, faces: &mut Vec<Outline>, near: f64) {
+        let mut index = 0;
+        while index < faces.len() {
+            let [(a, along), (b, back)] = faces[index].edges[..] else {
+                index += 1;
+                continue;
+            };
+            // Both run around the face, so one goes back where the other came from.
+            let [p, q] = [a, b].map(|w| &self.wires[w].path);
+            let meets = |k: &f64| {
+                let other = if along == back { 1.0 - k } else { *k };
+                dist(&p.at(*k).0, &q.at(other).0) <= 1e3 * near
+            };
+            let beyond = |w: usize| {
+                let mut others = faces.iter().enumerate().filter(|f| f.0 != index);
+                others.any(|f| f.1.edges.iter().any(|e| e.0 == w))
+            };
+            let flat = a != b && [0.0, 0.13, 0.37, 0.5, 0.71, 1.0].iter().all(meets);
+            if !(flat && beyond(a) && beyond(b)) {
+                index += 1;
+                continue;
+            }
+            faces.remove(index);
+            for (wire, way) in faces.iter_mut().flat_map(|f| &mut f.edges) {
+                if *wire == b {
+                    (*wire, *way) = (a, *way != (along == back));
+                }
+                *wire -= (*wire > b) as usize;
+            }
+            self.wires.remove(b);
+        }
+    }
+
     /// Turn over the faces that disagree with their neighbours. Some files write a face
     /// with its back to the front. `owners` are the faces that use each wire.
     fn face_alike(&mut self, owners: &[Vec<usize>]) -> ReadResult<()> {
@@ -782,7 +945,7 @@ impl Rail<'_> {
                 least = least.min(norm(&cross(&q.normal, &r.normal)));
             }
         }
-        if least > SMOOTH {
+        if least > SMOOTH && !(least < 0.2 && self.passes(a, b)) {
             return Ok([i, j]);
         }
         // Put it across the simpler of the two.
@@ -791,6 +954,19 @@ impl Rail<'_> {
         let name = format!("{}|{}", self.shell.names[i], self.shell.names[j]);
         out.surfaces.push(record("", &name, fence));
         Ok([i, out.surfaces.len() - 1])
+    }
+
+    /// Whether two faces pass each other so flatly that the edge is as good as on both of
+    /// them where they cross somewhere else.
+    fn passes(&self, a: &Surface, b: &Surface) -> bool {
+        let near = fit::now() * self.shell.size;
+        let count = 4 * LOOKS * self.chain.wires.len();
+        (0..=count).any(|k| {
+            let (p, way) = self.at(k as f64 / (4 * LOOKS) as f64);
+            let off = [a, b].map(|s| s.project(&p).distance.abs());
+            let far = |x: P| dist(&x, &p) > 10.0 * near;
+            off[0].max(off[1]) <= near && settle(a, b, p, &p, &way).is_none_or(far)
+        })
     }
 
     /// A surface through the edge that stands across `s`.

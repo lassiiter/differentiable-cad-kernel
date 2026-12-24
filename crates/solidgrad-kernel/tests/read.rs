@@ -214,6 +214,85 @@ fn read_parts_can_be_cut() {
     close(volume.gradient[0].unwrap(), -PI * 4.0 * 8.0, 1e-12, "rate");
 }
 
+/// A square plate with a square hole, all of whose faces are given by their corners. Its
+/// top is in two halves, and one corner is there twice with a facet of no area between.
+fn facets(plain: bool) -> String {
+    let mut text = "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n".to_string();
+    let corner = |k: usize| {
+        let (size, z) = ([4.0, 1.0][k / 8], [0.0, 2.0][k / 4 % 2]);
+        let [x, y] = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]][k % 4];
+        [size * x, size * y, z]
+    };
+    for k in 0..16 {
+        let [x, y, z] = corner(k);
+        text += &format!("#{}=CARTESIAN_POINT('',({x:?},{y:?},{z:?}));\n", k + 1);
+    }
+    text += "#17=CARTESIAN_POINT('',(4.,-4.000000000000001,2.));\n";
+    let mut faces: Vec<(Vec<Vec<usize>>, [f64; 3])> = vec![
+        (vec![vec![3, 2, 1, 0], vec![8, 9, 10, 11]], [0.0, 0.0, -1.0]),
+        (vec![vec![4, 5, 13, 12, 15, 7]], [0.0, 0.0, 1.0]),
+        (vec![vec![16, 6, 7, 15, 14, 13]], [0.0, 0.0, 1.0]),
+        (vec![vec![5, 16, 13]], [0.0, 0.0, 1.0]),
+    ];
+    for i in 0..4 {
+        let j = (i + 1) % 4;
+        let out = [[0.0, -1.0], [1.0, 0.0], [0.0, 1.0], [-1.0, 0.0]][i];
+        faces.push((vec![vec![i, j, j + 4, i + 4]], [out[0], out[1], 0.0]));
+        faces.push((
+            vec![vec![j + 8, i + 8, i + 12, j + 12]],
+            [-out[0], -out[1], 0.0],
+        ));
+    }
+    let mut id = 100;
+    let mut put = |what: String| {
+        id += 1;
+        text += &format!("#{id}={what};\n");
+        format!("#{id}")
+    };
+    let mut all = Vec::new();
+    for (loops, normal) in faces {
+        let mut bounds = Vec::new();
+        for l in &loops {
+            let points: Vec<String> = l.iter().map(|k| format!("#{}", k + 1)).collect();
+            let ring = put(format!("POLY_LOOP('',({}))", points.join(",")));
+            bounds.push(put(format!("FACE_BOUND('',{ring},.T.)")));
+        }
+        let bounds = bounds.join(",");
+        all.push(if plain {
+            put(format!("FACE('',({bounds}))"))
+        } else {
+            let [x, y, z] = normal;
+            let way = put(format!("DIRECTION('',({x:?},{y:?},{z:?}))"));
+            let at = put(format!(
+                "AXIS2_PLACEMENT_3D('',#{},{way},$)",
+                loops[0][0] + 1
+            ));
+            let plane = put(format!("PLANE('',{at})"));
+            put(format!("FACE_SURFACE('',({bounds}),{plane},.T.)"))
+        });
+    }
+    let shell = put(format!("CLOSED_SHELL('',({}))", all.join(",")));
+    put(format!("FACETED_BREP('plate',{shell})"));
+    text + "ENDSEC;\nEND-ISO-10303-21;\n"
+}
+
+#[test]
+fn solids_of_facets_are_read() {
+    for plain in [false, true] {
+        let text = facets(plain);
+        let solid = one(&text).solid.unwrap();
+        assert_eq!((solid.faces.len(), solid.euler()), (10, 0));
+        let m = solid.measure().unwrap();
+        close(m.volume.value, 120.0, 1e-13, "volume");
+        close(m.area.value, 200.0, 1e-13, "area");
+        // Without its first face it encloses nothing.
+        let from = text.find("CLOSED_SHELL('',(").unwrap() + 17;
+        let next = from + text[from..].find(',').unwrap() + 1;
+        let open = text[..from].to_string() + &text[next..];
+        assert!(one(&open).solid.is_err());
+    }
+}
+
 #[test]
 fn listing_gives_what_reading_gives() {
     let text = seamed(ROUND, MILLI, 0.0);
@@ -246,4 +325,109 @@ fn broken_files_are_refused() {
     }
     assert!(read_step("solid x").is_err());
     assert!(read_step("").is_err());
+}
+
+/// Files repeat a corner under another number, list lines from a corner to itself, and
+/// have faces of no width between two edges that lie on each other.
+#[test]
+fn what_has_no_size_is_left_out() {
+    let text = seamed(ROUND, MILLI, 0.0);
+    let change = |all: &[(&str, &str)]| {
+        let mut out = text.clone();
+        for (from, to) in all {
+            assert!(out.contains(from), "{from}");
+            out = out.replacen(from, to, 1);
+        }
+        out
+    };
+    let corner = change(&[(
+        "#23=EDGE_CURVE('',#3,",
+        "#10=VERTEX_POINT('',#9);\n#9=CARTESIAN_POINT('',(5.,0.,0.));\n#23=EDGE_CURVE('',#10,",
+    )]);
+    let line = change(&[
+        ("#23=", "#24=EDGE_CURVE('',#3,#3,#8,.T.);\n#23="),
+        (
+            "#31=",
+            "#37=ORIENTED_EDGE('',*,*,#24,.T.);\n#38=ORIENTED_EDGE('',*,*,#24,.F.);\n#31=",
+        ),
+        ("(#31,#32", "(#31,#37,#32"),
+        ("(#35)", "(#35,#38)"),
+    ]);
+    let face = change(&[
+        ("#23=", "#24=EDGE_CURVE('',#3,#3,#15,.T.);\n#23="),
+        (
+            "#31=",
+            "#37=ORIENTED_EDGE('',*,*,#24,.T.);\n#38=ORIENTED_EDGE('',*,*,#24,.F.);\n#31=",
+        ),
+        (
+            "#42=EDGE_LOOP('',(#35))",
+            "#42=EDGE_LOOP('',(#38));\n#47=EDGE_LOOP('',(#35));\n#48=EDGE_LOOP('',(#37))",
+        ),
+        (
+            "#44=",
+            "#49=FACE_BOUND('',#47,.T.);\n#50=FACE_BOUND('',#48,.T.);\n#44=",
+        ),
+        ("#61=", "#64=ADVANCED_FACE('',(#49,#50),#52,.T.);\n#61="),
+        ("(#61,", "(#64,#61,"),
+    ]);
+    for (text, what) in [(corner, "corner"), (line, "line"), (face, "face")] {
+        same(&text, &bar(1.0), 1e-12, what);
+        assert_eq!(one(&text).solid.unwrap().faces.len(), 3, "{what}");
+    }
+}
+
+/// A block with a small round edge that ends 0.012 rad before it is level with the top.
+/// The top is then put so much too high that it passes over the round edge.
+#[test]
+fn faces_that_pass_each_other_almost_flat_meet_where_the_file_says() {
+    let (r, short) = (0.05_f64, 0.012_f64);
+    let [x, y] = [9.95 + r * short.sin(), 1.95 + r * short.cos()];
+    let side = |x: f64, y: f64, arc: Option<[f64; 2]>| Side {
+        start: [x.into(), y.into()],
+        arc: arc.map(|c| (c.map(Var::from), true)),
+        spline: None,
+    };
+    let ring = vec![
+        side(0.0, 0.0, None),
+        side(10.0, 0.0, None),
+        side(10.0, 1.95, Some([9.95, 1.95])),
+        side(x, y, None),
+        side(0.0, y, None),
+    ];
+    let along = [0.0, 0.0, 3.0].map(Var::from);
+    let block = extrude("block", &Frame::ground(), &[ring], &along).unwrap();
+    let text = block.to_step().unwrap();
+    // The origin of the plane that faces along y.
+    let line = |id: &str| {
+        text.lines()
+            .find(|l| l.starts_with(&format!("{id}=")))
+            .unwrap()
+    };
+    let links = |l: &str| -> Vec<String> {
+        let parts = l.split(['(', ')', ',']).filter(|p| p.starts_with('#'));
+        parts.skip(1).map(|p| p.to_string()).collect()
+    };
+    let numbers = |l: &str| -> Vec<f64> {
+        let list = &l[l.rfind('(').unwrap() + 1..l.find("))").unwrap()];
+        list.split(',').map(|n| n.trim().parse().unwrap()).collect()
+    };
+    let planes = text.lines().filter(|l| l.contains("=PLANE("));
+    let origins: Vec<&str> = planes
+        .map(|l| line(&links(l)[0]))
+        .filter(|axes| numbers(line(&links(axes)[1]))[1].abs() > 0.9)
+        .map(|axes| line(&links(axes)[0]))
+        .filter(|at| numbers(at)[1] > 1.0)
+        .collect();
+    let [top] = origins[..] else {
+        panic!("one top");
+    };
+    let raised = text.replace(
+        top,
+        &top.replace(&format!("{y:.17E}"), &format!("{:.17E}", 2.0 + 1e-6)),
+    );
+    assert_ne!(raised, text);
+    let solid = one(&raised).solid.unwrap();
+    assert_eq!((solid.faces.len(), solid.euler()), (7, 2));
+    assert!(solid.fit <= 1e-6);
+    same(&raised, &block.measure().unwrap(), 4e-6, "raised");
 }

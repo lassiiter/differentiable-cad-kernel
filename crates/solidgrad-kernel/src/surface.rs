@@ -556,8 +556,16 @@ impl Surface<f64> {
     /// The closest point of the surface. Far from a freeform surface the
     /// distance can be only a lower bound.
     pub fn project(&self, q: &P) -> Projection {
+        self.project_near(q, None)
+    }
+
+    /// `project` for a point close to one whose projection is known. That only saves time.
+    pub(crate) fn project_near(&self, q: &P, known: Option<&Projection>) -> Projection {
         if let Some((_, tree)) = self.freeform() {
-            let f = tree.foot(q);
+            let f = match known {
+                Some(p) => tree.foot_near(q, [p.u, p.v]),
+                None => tree.foot(q),
+            };
             return Projection {
                 u: f.u,
                 v: self.past_cut(f.v),

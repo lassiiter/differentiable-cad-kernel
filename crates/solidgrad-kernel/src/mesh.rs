@@ -1107,12 +1107,16 @@ impl Builder<'_> {
             }
             let (a, b) = (ts[i], ts[i + 1]);
             let mut t = a + (b - a) * left / lengths[i];
+            let (least, mut last) = (1e-15 * (e.range.1 - e.range.0), 0.0);
             for _ in 0..8 {
                 let step = (left - run(a, t)?) / solid.sample(&e, t)?.speed;
                 t = (t + step).clamp(a, b);
-                if step.abs() <= 1e-15 * (e.range.1 - e.range.0) {
+                // The next step is shorter by this share at least.
+                if step.abs() * (step.abs() / last).min(1.0) <= 0.01 * least || step.abs() <= least
+                {
                     break;
                 }
+                last = step.abs();
             }
             marks.push(t);
         }

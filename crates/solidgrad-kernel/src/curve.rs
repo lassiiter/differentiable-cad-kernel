@@ -6,7 +6,7 @@ use crate::surface::Surface;
 use crate::touch::Valley;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 /// Position, unit tangent and speed along a path.
 #[derive(Clone, Copy, Debug)]
@@ -43,12 +43,46 @@ pub struct Curve {
     /// tolerance, because these pass a junction without quite meeting there.
     pub loose: [bool; 2],
     pub(crate) boxes: Boxes,
+    pub(crate) smooth: Smooth,
 }
 
 /// Boxes around a curve and around each of its spans, kept once they are known. A
 /// copy starts without them, since a curve is copied in order to change it.
 #[derive(Debug, Default)]
 pub(crate) struct Boxes(OnceLock<(Bounds, Vec<Bounds>)>);
+
+/// Ranges of a curve, each with the parameters that divide it where one of the curve's own
+/// surfaces is less smooth. Edges ask for them many times. A copy starts without them too.
+#[derive(Debug, Default)]
+pub(crate) struct Smooth(Mutex<Vec<Divided>>);
+
+/// A range and the parameters that divide it.
+type Divided = ((f64, f64), Vec<f64>);
+
+impl Clone for Smooth {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+impl Smooth {
+    pub fn over(
+        &self,
+        range: (f64, f64),
+        find: impl FnOnce() -> Result<Vec<f64>>,
+    ) -> Result<Vec<f64>> {
+        let known = |all: &Vec<Divided>| {
+            let own = all.iter().find(|x| x.0 == range);
+            own.map(|x| x.1.clone())
+        };
+        if let Some(spans) = known(&self.0.lock().unwrap()) {
+            return Ok(spans);
+        }
+        let spans = find()?;
+        self.0.lock().unwrap().push((range, spans.clone()));
+        Ok(spans)
+    }
+}
 
 impl Clone for Boxes {
     fn clone(&self) -> Self {
@@ -76,17 +110,33 @@ pub(crate) const LEAST_SINE: f64 = 1e-8;
 
 /// Move `x` onto both surfaces while keeping it in the plane through `through`
 /// with normal `dir`.
-pub fn settle(a: &Surface, b: &Surface, mut x: P, through: &P, dir: &P) -> Option<P> {
+pub fn settle(a: &Surface, b: &Surface, x: P, through: &P, dir: &P) -> Option<P> {
+    settle_with_normals(a, b, x, through, dir).map(|(x, _)| x)
+}
+
+/// `settle`, with the surfaces' normals at the point.
+fn settle_with_normals(
+    a: &Surface,
+    b: &Surface,
+    mut x: P,
+    through: &P,
+    dir: &P,
+) -> Option<(P, [P; 2])> {
     let scale = 1.0 + norm(&sub(&x, &a.origin)) + norm(&sub(&x, &b.origin));
     let mut last = f64::INFINITY;
+    let mut known = None;
     for _ in 0..25 {
-        let (pa, pb) = (a.project(&x), b.project(&x));
+        let before = known.as_ref();
+        let pa = a.project_near(&x, before.map(|(p, _)| p));
+        let pb = b.project_near(&x, before.map(|(_, p)| p));
         let rhs = [-pa.distance, -pb.distance, dot(dir, &sub(through, &x))];
         let step = solve3(&[pa.normal, pb.normal, *dir], rhs)?;
         x = add(&x, &step);
         let len = norm(&step);
+        // The last step is too short to turn the normals.
+        let normals = [pa.normal, pb.normal];
         if len <= 1e-15 * scale {
-            return Some(x);
+            return Some((x, normals));
         }
         // Rounding keeps the steps from shrinking. Where the surfaces cross at a
         // small angle it moves the point further, along both of them. The point itself
@@ -95,11 +145,13 @@ pub fn settle(a: &Surface, b: &Surface, mut x: P, through: &P, dir: &P) -> Optio
         let still = pa.distance.abs().max(pb.distance.abs()) <= rounding;
         let sine = || norm(&cross(&pa.normal, &pb.normal));
         if len >= 0.5 * last && (len <= 1e-12 * scale || still && sine() > LEAST_SINE) {
-            return Some(x);
+            return Some((x, normals));
         }
         last = len;
+        known = Some((pa, pb));
     }
-    (last <= 1e-12 * scale).then_some(x)
+    let (a, b) = known?;
+    (last <= 1e-12 * scale).then_some((x, [a.normal, b.normal]))
 }
 
 /// Polish the common point of three surfaces.
@@ -194,6 +246,7 @@ impl Curve {
             pinned: [p, q].map(|p| a.is_sharp(&p) || b.is_sharp(&p)),
             loose: [false; 2],
             boxes: Default::default(),
+            smooth: Default::default(),
         }
     }
 
@@ -227,6 +280,7 @@ impl Curve {
             pinned,
             loose: [false; 2],
             boxes: Default::default(),
+            smooth: Default::default(),
         };
         let place = |curve: &Curve, t: f64| -> Result<(Node, f64)> {
             let (p, way) = at(t)?;
@@ -349,6 +403,7 @@ impl Curve {
             pinned: [false; 2],
             loose: [false; 2],
             boxes: Default::default(),
+            smooth: Default::default(),
         }
     }
 
@@ -403,6 +458,7 @@ impl Curve {
             pinned: [true, false],
             loose: [false; 2],
             boxes: Default::default(),
+            smooth: Default::default(),
         };
         // Start inside the reach, where no other curve can be mistaken for it.
         let mut step = 0.5 * from.reach;
@@ -714,13 +770,13 @@ impl Curve {
             return stored(x);
         }
         let dir = unit(&sub(&n.p, &m.p));
-        let Some(p) = settle(a, b, x, &x, &dir) else {
+        let Some((p, [na, nb])) = settle_with_normals(a, b, x, &x, &dir) else {
             if i == 0 && self.pinned[0] || last && self.pinned[1] {
                 return stored(x);
             }
             return Err(Error::Tangent { at: x });
         };
-        let c = cross(&a.project(&p).normal, &b.project(&p).normal);
+        let c = cross(&na, &nb);
         let tangent = scale(&c, &(self.sign / norm(&c)));
         let ahead = dot(&tangent, &dir);
         if ahead.is_nan() || ahead <= 0.0 {
@@ -855,6 +911,7 @@ impl Curve {
             pinned: [self.pinned[1], self.pinned[0]],
             loose: [self.loose[1], self.loose[0]],
             boxes: Default::default(),
+            smooth: Default::default(),
             ..*self
         }
     }
@@ -883,6 +940,7 @@ impl Curve {
             pinned,
             loose: [0, 1].map(|i| pinned[i] && like.loose[i]),
             boxes: Default::default(),
+            smooth: Default::default(),
             ..*like
         }
     }

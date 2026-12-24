@@ -79,6 +79,11 @@ impl Bounds {
         }
         self
     }
+    /// Whether the other box is further away than `clear` in some direction.
+    pub fn beyond(&self, o: &Bounds, clear: f64) -> bool {
+        (0..3).any(|k| (o.lo[k] - self.hi[k]).max(self.lo[k] - o.hi[k]) > clear)
+    }
+
     /// The overlap of both boxes grown by `pad`, if there is any.
     pub fn overlap(&self, o: &Bounds, pad: f64) -> Option<Bounds> {
         let b = Bounds {

@@ -52,14 +52,15 @@ pub struct Grid {
     pub weights: Option<Arc<Vec<f64>>>,
 }
 
-/// Basis functions that are not zero at a parameter, with two derivatives.
-struct Basis {
+/// Basis functions that are not zero at a parameter, with two derivatives. There is room
+/// for `N`, one more than the degree at least.
+struct Basis<const N: usize = { MOST + 1 }> {
     first: usize,
     count: usize,
-    b: [[f64; 3]; MOST + 1],
+    b: [[f64; 3]; N],
 }
 
-impl Basis {
+impl<const N: usize> Basis<N> {
     fn all(&self) -> &[[f64; 3]] {
         &self.b[..self.count]
     }
@@ -576,24 +577,61 @@ impl Grid {
 
     fn basis(&self, k: usize, t: f64) -> Basis {
         let t = self.wrap(k, t);
-        let (p, s, knots) = (self.degree[k], self.span(k, t), &self.knots[k]);
-        // Each entry is a value with two derivatives.
-        let mut b = [[0.0; 3]; MOST + 1];
-        b[0][0] = 1.0;
-        for d in 1..=p {
-            let mut carry = [0.0; 3];
+        let (s, knots) = (self.span(k, t), &self.knots[k]);
+        self.basis_in(k, t, s, |d, i| {
+            1.0 / (knots[s + 1 + i] - knots[s + 1 + i - d])
+        })
+    }
+
+    /// The same for the span `s` that holds `t`. `inverse` gives one over the distance of
+    /// the knots that function `i` of degree `d - 1` spans.
+    #[inline(always)]
+    fn basis_in<const N: usize>(
+        &self,
+        k: usize,
+        t: f64,
+        s: usize,
+        inverse: impl Fn(usize, usize) -> f64,
+    ) -> Basis<N> {
+        let (p, knots) = (self.degree[k], &self.knots[k][..]);
+        // Only the last two degrees need derivatives.
+        let mut n = [0.0; N];
+        n[0] = 1.0;
+        let raise = |n: &mut [f64; N], d: usize| {
+            let mut carry = 0.0;
             for i in 0..d {
-                let (lo, hi) = (knots[s + 1 + i - d], knots[s + 1 + i]);
-                let w = 1.0 / (hi - lo);
-                let [x, y, z] = b[i];
-                let ramp = |s: f64, slope: f64| -> [f64; 3] {
-                    [s * x, s * y + slope * x, s * z + 2.0 * slope * y]
-                };
-                let (up, down) = (ramp((t - lo) * w, w), ramp((hi - t) * w, -w));
-                b[i] = [carry[0] + down[0], carry[1] + down[1], carry[2] + down[2]];
-                carry = up;
+                let x = n[i] * inverse(d, i);
+                n[i] = carry + (knots[s + 1 + i] - t) * x;
+                carry = (t - knots[s + 1 + i - d]) * x;
             }
-            b[d] = carry;
+            n[d] = carry;
+        };
+        // The derivative of functions of degree `d`, from those of one degree less.
+        let slope = |n: &[f64; N], d: usize| {
+            let mut out = [0.0; N];
+            let mut carry = 0.0;
+            for i in 0..d {
+                let x = d as f64 * n[i] * inverse(d, i);
+                out[i] = carry - x;
+                carry = x;
+            }
+            out[d] = carry;
+            out
+        };
+        let (mut first, mut second) = ([0.0; N], [0.0; N]);
+        for d in 1..=p {
+            if d + 1 == p {
+                second = slope(&n, d);
+            }
+            if d == p {
+                first = slope(&n, d);
+                second = slope(&second, d);
+            }
+            raise(&mut n, d);
+        }
+        let mut b = [[0.0; 3]; N];
+        for i in 0..=p {
+            b[i] = [n[i], first[i], second[i]];
         }
         Basis {
             first: s - p,
@@ -687,6 +725,7 @@ fn shares(a: &[f64; 6], b: &[f64; 6]) -> [f64; 6] {
 }
 
 /// Position with first and second derivatives.
+#[derive(Clone, Debug)]
 struct Local {
     p: P,
     su: P,
@@ -720,6 +759,8 @@ struct Piece {
     /// The largest curvature towards the side of the normal, and to the other. Known more
     /// closely than `curvature`, and only worked out where that is not enough.
     bends: OnceLock<[f64; 2]>,
+    /// The surface at the middle of a leaf, where searches start.
+    middle: OnceLock<Local>,
 }
 
 /// A point to which a surface runs at the start or the end of `v`.
@@ -760,6 +801,10 @@ pub struct Tree {
     /// The last answer, since callers often repeat a question.
     last: Mutex<Option<(P, Foot)>>,
     girth: OnceLock<f64>,
+    /// `Grid::reach`.
+    reach: [(f64, f64); 2],
+    /// For each span one over the distances of its knots, as `Grid::basis_in` asks for them.
+    inverse: [Vec<f64>; 2],
 }
 
 /// Bézier control points row by row.
@@ -893,8 +938,20 @@ impl Tree {
         for (p, w) in poles.iter_mut().zip(pull.iter().flatten()) {
             *p = scale(p, &w[0]);
         }
+        let reach = [0, 1].map(|k| grid.reach(k));
+        let inverse = [0, 1].map(|k| {
+            let (p, knots) = (grid.degree[k], &grid.knots[k]);
+            let steps: Vec<_> = (1..=p).flat_map(|d| (0..d).map(move |i| (d, i))).collect();
+            let of = |s: usize| {
+                let far = move |(d, i): &(usize, usize)| knots[s + 1 + i] - knots[s + 1 + i - d];
+                steps.iter().map(move |at| 1.0 / far(at))
+            };
+            (p..grid.count(k)).flat_map(of).collect()
+        });
         let mut tree = Tree {
             grid,
+            reach,
+            inverse,
             poles,
             pieces: vec![],
             root: 0,
@@ -1062,6 +1119,7 @@ impl Tree {
                         wane: [0, 1].map(|i| p.wane[i].max(q.wane[i])),
                         parts: Some([a, b]),
                         bends: OnceLock::new(),
+                        middle: OnceLock::new(),
                     };
                     self.pieces.push(piece);
                     self.pieces.len() - 1
@@ -1254,6 +1312,7 @@ impl Tree {
             wane,
             parts: None,
             bends: OnceLock::new(),
+            middle: OnceLock::new(),
         });
         // Even so, a thick box says little about where the piece is.
         let far = |b: &Bounds| (b.hi[0] - b.lo[0]).max(b.hi[1] - b.lo[1]);
@@ -1318,9 +1377,39 @@ impl Tree {
         at
     }
 
+    /// `Grid::basis`.
+    #[inline(always)]
+    fn basis<const N: usize>(&self, k: usize, t: f64) -> Basis<N> {
+        let (t, p) = (self.wrap(k, t), self.grid.degree[k]);
+        let s = self.grid.span(k, t);
+        let size = p * (p + 1) / 2;
+        let own = &self.inverse[k][(s - p) * size..][..size];
+        (self.grid).basis_in(k, t, s, |d, i| own[d * (d - 1) / 2 + i])
+    }
+
+    /// `Grid::wrap`.
+    fn wrap(&self, k: usize, t: f64) -> f64 {
+        if !self.grid.closed[k] {
+            return t;
+        }
+        let (a, b) = self.reach[k];
+        a + (t - a).rem_euclid(b - a)
+    }
+
     fn local(&self, u: f64, v: f64) -> Local {
-        let a = self.grid.basis(0, u);
-        let b = self.grid.basis(1, v);
+        // Most of the work is here, and most degrees are low.
+        match self.grid.degree {
+            [..=3, ..=1] => self.local_in::<4, 2>(u, v),
+            [..=3, ..=3] => self.local_in::<4, 4>(u, v),
+            [..=7, ..=1] => self.local_in::<8, 2>(u, v),
+            [..=7, ..=7] => self.local_in::<8, 8>(u, v),
+            _ => self.local_in::<{ MOST + 1 }, { MOST + 1 }>(u, v),
+        }
+    }
+
+    fn local_in<const N: usize, const M: usize>(&self, u: f64, v: f64) -> Local {
+        let a = self.basis::<N>(0, u);
+        let b = self.basis::<M>(1, v);
         let row = self.grid.count(0);
         let mut s = [[[0.0; 3]; 3]; 3];
         let mut pull = [[0.0; 3]; 3];
@@ -1339,24 +1428,27 @@ impl Tree {
         let heavy = |i: usize| self.grid.weights.as_ref().map_or(1.0, |w| w[i]);
         for (j, y) in b.all().iter().enumerate() {
             let at = (b.first + j) * row + a.first;
-            for m in 0..3 {
-                let mut c = [0.0; 3];
-                match tip {
-                    None => {
-                        for (x, p) in a.all().iter().zip(&self.poles[at..]) {
-                            c = along(&c, x[m], p);
-                        }
+            let mut c = [[0.0; 3]; 3];
+            let mut put = |x: &[f64; 3], p: &P| {
+                for m in 0..3 {
+                    for k in 0..3 {
+                        c[m][k] += x[m] * p[k];
                     }
-                    Some(tip) if still != b.first + j => {
-                        for (i, x) in a.all().iter().enumerate() {
-                            let p = along(&self.poles[at + i], -heavy(at + i), &tip);
-                            c = along(&c, x[m], &p);
-                        }
-                    }
-                    _ => {}
                 }
+            };
+            let poles = a.all().iter().zip(&self.poles[at..]);
+            match tip {
+                None => poles.for_each(|(x, p)| put(x, p)),
+                Some(tip) if still != b.first + j => {
+                    for (i, (x, p)) in poles.enumerate() {
+                        put(x, &along(p, -heavy(at + i), &tip));
+                    }
+                }
+                _ => {}
+            }
+            for m in 0..3 {
                 for n in 0..3 - m {
-                    s[m][n] = along(&s[m][n], y[n], &c);
+                    s[m][n] = along(&s[m][n], y[n], &c[m]);
                 }
             }
             for (x, w) in a
@@ -1492,11 +1584,20 @@ impl Tree {
 
     /// Where the line from `q` meets the surface squarely, starting from
     /// `(u, v)`. `None` if that leaves the surface.
-    fn drop(&self, q: &P, mut u: f64, mut v: f64) -> Option<(f64, f64, f64, P)> {
-        let reach = [0, 1].map(|k| self.grid.reach(k));
+    fn drop(
+        &self,
+        q: &P,
+        mut u: f64,
+        mut v: f64,
+        mut first: Option<Local>,
+    ) -> Option<(f64, f64, f64, P)> {
+        let reach = self.reach;
         let mut last = f64::INFINITY;
+        // Whether the last step left nothing but rounding.
+        let mut done = false;
+        let mut sharp = false;
         for _ in 0..30 {
-            let mut s = self.local(u, v);
+            let mut s = first.take().unwrap_or_else(|| self.local(u, v));
             let w = sub(q, &s.p);
             let end = self.from_end(v);
             let mut bends = [dot(&w, &s.suu), dot(&w, &s.suv), dot(&w, &s.svv)];
@@ -1518,10 +1619,16 @@ impl Tree {
             }
             let (f, g) = (dot(&w, &s.su), dot(&w, &s.sv));
             let first = [dot(&s.su, &s.su), dot(&s.su, &s.sv), dot(&s.sv, &s.sv)];
+            if done {
+                let n = unit(&cross(&s.su, &s.sv));
+                return Some((u, v, dot(&w, &n), n));
+            }
             let mut h = [0, 1, 2].map(|i| first[i] - bends[i]);
+            let mut newton = end.is_none();
             // Far from the surface, drop the bending term to keep descending.
             if h[0] <= 0.0 || h[0] * h[2] - h[1] * h[1] <= 0.01 * first[0] * first[2] {
                 h = first;
+                newton = false;
             }
             let det = h[0] * h[2] - h[1] * h[1];
             let du = (f * h[2] - g * h[1]) / det;
@@ -1538,8 +1645,10 @@ impl Tree {
                     0.0
                 }
             });
-            u = self.grid.wrap(0, u + du).clamp(reach[0].0, reach[0].1);
-            v = self.grid.wrap(1, v + dv).clamp(reach[1].0, reach[1].1);
+            let to = (self.wrap(0, u + du), self.wrap(1, v + dv));
+            u = to.0.clamp(reach[0].0, reach[0].1);
+            v = to.1.clamp(reach[1].0, reach[1].1);
+            let free = (u, v) == to;
             let size = norm(&s.p) + norm(q) + 1.0;
             if (u, v) == old && step > 1e-9 * size {
                 return None;
@@ -1548,6 +1657,10 @@ impl Tree {
                 let n = unit(&cross(&s.su, &s.sv));
                 return Some((old.0, old.1, dot(&w, &n), n));
             }
+            // Each of Newton's steps is about the square of the one before.
+            let next = step * (step / last).powi(2);
+            done = sharp && newton && free && step < 0.01 * last && next <= 1e-17 * size;
+            sharp = newton;
             last = step;
         }
         None
@@ -1558,7 +1671,7 @@ impl Tree {
     fn rim(&self, q: &P, piece: &Piece, within: f64) -> (f64, [f64; 2]) {
         let mut best = (f64::INFINITY, [0.5; 2]);
         for k in (0..2).filter(|k| !self.grid.closed[*k]) {
-            let ends = self.grid.reach(k);
+            let ends = self.reach[k];
             let sides = [(piece.rect[k].0, ends.0), (piece.rect[k].1, ends.1)];
             for (i, (side, end)) in sides.into_iter().enumerate() {
                 if let (1, Some(apex)) = (k, self.ends[i]) {
@@ -1604,12 +1717,19 @@ impl Tree {
                 return f;
             }
         }
-        let f = self.search(q);
+        let f = self.search(q, None);
         *self.last.lock().unwrap() = Some((*q, f));
         f
     }
 
-    fn search(&self, q: &P) -> Foot {
+    /// `foot` where the answer is likely close to these parameters.
+    pub(crate) fn foot_near(&self, q: &P, start: [f64; 2]) -> Foot {
+        // Not stored, because rounding depends on the start, and answers may not depend on
+        // earlier questions.
+        self.search(q, Some(start))
+    }
+
+    fn search(&self, q: &P, start: Option<[f64; 2]>) -> Foot {
         let mut best: Option<(f64, f64, f64, P)> = None;
         // Least distance that could not be settled.
         let mut open = f64::INFINITY;
@@ -1629,8 +1749,18 @@ impl Tree {
                 todo.extend(next);
                 continue;
             }
-            let [u, mut v] = piece.rect.map(|(a, b)| 0.5 * (a + b));
-            for end in self.ends() {
+            let [mut u, mut v] = piece.rect.map(|(a, b)| 0.5 * (a + b));
+            let within = |at: &[f64; 2]| {
+                (0..2).all(|k| {
+                    let (a, b) = piece.rect[k];
+                    at[k] >= a && at[k] <= b
+                })
+            };
+            let start = start.filter(within);
+            if let Some(at) = start {
+                [u, v] = at;
+            }
+            for end in self.ends().filter(|_| start.is_none()) {
                 // From a point the pieces are as long as they can be, so start beside `q`.
                 let (a, b) = piece.rect[1];
                 if a == end.v || b == end.v {
@@ -1642,6 +1772,10 @@ impl Tree {
             if gap < closest.0 {
                 closest = (gap, u, v);
             }
+            let first = || {
+                let plain = start.is_none() && self.ends().next().is_none();
+                plain.then(|| piece.middle.get_or_init(|| self.local(u, v)).clone())
+            };
             let inside = |&(u, v, _, _): &(f64, f64, f64, P)| {
                 let [a, b] = piece.rect;
                 u >= a.0 && u <= a.1 && v >= b.0 && v <= b.1
@@ -1650,7 +1784,7 @@ impl Tree {
             // compared with how sharply the piece bends.
             let mut found = match best.filter(inside) {
                 Some(f) => Some(f),
-                None => self.drop(q, u, v),
+                None => self.drop(q, u, v, first()),
             };
             if let Some(f) = found {
                 if f.2.abs() < near {
@@ -1665,14 +1799,19 @@ impl Tree {
                 let [(a, b), (c, d)] = piece.rect;
                 let quarter = |k: usize| {
                     let share = |k: usize| 0.25 + 0.5 * (k % 2) as f64;
-                    self.drop(q, a + share(k) * (b - a), c + share(k / 2) * (d - c))
+                    self.drop(q, a + share(k) * (b - a), c + share(k / 2) * (d - c), None)
                 };
                 let side = |f: &(f64, f64, f64, P)| self.bends(piece)[(f.2 < 0.0) as usize];
                 let sure = |f: &(f64, f64, f64, P)| away(&Some(*f)) * side(f) <= FARTHEST;
                 far = !found.as_ref().is_some_and(sure);
                 if found.is_none() || !far && !found.as_ref().is_some_and(inside) {
-                    let more = (0..4).filter_map(quarter);
-                    let other = more.reduce(|f, g| if inside(&f) { f } else { g });
+                    let mut other = None;
+                    for f in (0..4).filter_map(quarter) {
+                        other = Some(f);
+                        if inside(&f) {
+                            break;
+                        }
+                    }
                     if let Some(f) = other.filter(|f| found.is_none() || inside(f)) {
                         (found, far) = (other, !sure(&f));
                         if f.2.abs() < near {
@@ -1731,7 +1870,7 @@ impl Tree {
         let mut rect = [(foot.u, foot.u), (foot.v, foot.v)];
         // On a closed surface, count from the foot both ways.
         let turn = [0, 1].map(|k| {
-            let ends = self.grid.reach(k);
+            let ends = self.reach[k];
             (ends.1 - ends.0) * self.grid.closed[k] as u8 as f64
         });
         let beside = |p: &Piece| {

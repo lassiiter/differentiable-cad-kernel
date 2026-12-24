@@ -43,8 +43,9 @@ fn lean(a: &Surface, b: &Surface, flip: f64, x: &P) -> P {
 }
 
 fn gap(a: &Surface, b: &Surface, x: &P, h: f64) -> Gap {
-    let flip = facing(a, b, x);
-    let n = a.project(x).normal;
+    let known = [a, b].map(|s| s.project(x));
+    let n = known[0].normal;
+    let flip = dot(&n, &known[1].normal).signum();
     let side = if n[0].abs() < 0.6 {
         [1.0, 0.0, 0.0]
     } else {
@@ -53,7 +54,11 @@ fn gap(a: &Surface, b: &Surface, x: &P, h: f64) -> Gap {
     let u = unit(&cross(&n, &side));
     let v = cross(&n, &u);
     let turning = |t: &P| {
-        let [p, q] = [h, -h].map(|h| lean(a, b, flip, &along(x, h, t)));
+        let [p, q] = [h, -h].map(|h| {
+            let x = along(x, h, t);
+            let normal = |s: &Surface, near| s.project_near(&x, Some(near)).normal;
+            along(&normal(b, &known[1]), -flip, &normal(a, &known[0]))
+        });
         scale(&sub(&p, &q), &(0.5 / h))
     };
     let (hu, hv) = (turning(&u), turning(&v));

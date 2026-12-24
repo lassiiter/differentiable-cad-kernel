@@ -158,9 +158,7 @@ impl Cell {
     }
 
     fn apart(&self, o: &Cell, clear: f64) -> bool {
-        let gap =
-            |k: usize| (o.bounds.lo[k] - self.bounds.hi[k]).max(self.bounds.lo[k] - o.bounds.hi[k]);
-        if (0..3).any(|k| gap(k) > clear) {
+        if self.bounds.beyond(&o.bounds, clear) {
             return true;
         }
         let normal = |c: &Cell| cross(&c.ways[0], &c.ways[1]);
@@ -361,12 +359,29 @@ impl Tube {
     pub fn check(&mut self, clear: f64) -> Result<()> {
         let (n, m) = (self.base.len(), self.base[0].len());
         let all: Vec<[usize; 2]> = (0..n).flat_map(|i| (0..m).map(move |j| [i, j])).collect();
+        // Only pieces whose boxes meet can touch. Neighbours do, as they share an end.
+        let boxes: Vec<Bounds> = all.iter().map(|p| self.cell([0, 0], *p).bounds).collect();
+        let whole = boxes.iter().fold(Bounds::empty(), |mut all, b| {
+            all.include(&b.lo, 0.0);
+            all.include(&b.hi, 0.0);
+            all
+        });
+        let size = |k: &usize| whole.hi[*k] - whole.lo[*k];
+        let along = (0..3).max_by(|a, b| size(a).total_cmp(&size(b))).unwrap();
+        let mut order: Vec<usize> = (0..all.len()).collect();
+        order.sort_by(|&i, &k| boxes[i].lo[along].total_cmp(&boxes[k].lo[along]));
         let mut open: Vec<Pair> = Vec::new();
-        for (k, a) in all.iter().enumerate() {
-            open.extend(all[k..].iter().map(|b| Pair {
-                level: [0, 0],
-                places: [*a, *b],
-            }));
+        for (n, &i) in order.iter().enumerate() {
+            let reach = boxes[i].hi[along] + clear;
+            let near = order[n..]
+                .iter()
+                .take_while(|&&k| boxes[k].lo[along] <= reach);
+            for &k in near.filter(|&&k| !boxes[i].beyond(&boxes[k], clear)) {
+                open.push(Pair {
+                    level: [0, 0],
+                    places: [all[i.min(k)], all[i.max(k)]],
+                });
+            }
         }
         while !open.is_empty() {
             let mut left = Vec::new();
@@ -408,20 +423,19 @@ impl Tube {
     fn clear(&mut self, pair: &Pair, clear: f64) -> bool {
         let (level, [a, b]) = (pair.level, pair.places);
         let counts = [self.base.len(), self.base[0].len()];
-        let around = between(a[0], b[0], level[0], counts[0], true);
-        let along = between(a[1], b[1], level[1], counts[1], self.closed);
-        let block = around.zip(along);
         let next = |k: usize| {
             let (gap, n) = (a[k].abs_diff(b[k]), counts[k] << level[k]);
             gap <= 1 || gap == n - 1 && (k == 0 || self.closed)
         };
         if !(next(0) && next(1)) {
-            let (a, b) = (self.cell(level, a), self.cell(level, b));
-            if a.apart(&b, clear) {
+            let (p, q) = (self.cell(level, a), self.cell(level, b));
+            if p.apart(&q, clear) {
                 return true;
             }
         }
-        let Some((u, v)) = block else {
+        let around = between(a[0], b[0], level[0], counts[0], true);
+        let along = between(a[1], b[1], level[1], counts[1], self.closed);
+        let Some((u, v)) = around.zip(along) else {
             return false;
         };
         let mut cells = Vec::new();

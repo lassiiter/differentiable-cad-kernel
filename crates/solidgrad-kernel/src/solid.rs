@@ -430,6 +430,53 @@ pub(crate) struct Step {
     ends: [Mark; 2],
 }
 
+/// Where a function changes sign between two places, given with their values. It takes few
+/// steps if the function is smooth, and finds a jump as well.
+pub(crate) fn crossing(
+    f: impl Fn(f64) -> Result<f64>,
+    mut a: (f64, f64),
+    mut b: (f64, f64),
+) -> Result<f64> {
+    let least = 2.0_f64.powi(-45) * (b.0 - a.0).abs();
+    let whole = a.1.abs() + b.1.abs();
+    // The value now, and the one three steps ago.
+    let (mut size, mut before) = (f64::INFINITY, f64::INFINITY);
+    let (mut last, mut moved) = (f64::INFINITY, None);
+    for k in 0..200 {
+        if (b.0 - a.0).abs() <= least {
+            break;
+        }
+        // Halve it where straight lines through the ends do not get closer to zero.
+        let halve = k % 3 == 2 && size > 0.01 * before;
+        if k % 3 == 2 {
+            before = size;
+        }
+        let share = a.1 / (a.1 - b.1);
+        let share = if halve || !share.is_finite() {
+            0.5
+        } else {
+            share
+        };
+        let t = a.0 + share * (b.0 - a.0);
+        if (t - last).abs() <= least && size < 1e-6 * whole {
+            return Ok(t);
+        }
+        last = t;
+        let x = f(t)?;
+        size = x.abs();
+        // An end that stays twice loses weight, or else the other would close in slowly.
+        let first = (x < 0.0) == (a.1 < 0.0);
+        let less = if moved == Some(first) { 0.5 } else { 1.0 };
+        if first {
+            (a, b.1) = ((t, x), less * b.1);
+        } else {
+            (b, a.1) = ((t, x), less * a.1);
+        }
+        moved = Some(first);
+    }
+    Ok(b.0)
+}
+
 impl Solid {
     pub fn bound(&self, e: &Edge) -> (Arc<Curve>, &Surface, &Surface) {
         (
@@ -454,11 +501,12 @@ impl Solid {
 
     /// `spans`, divided further where the surface's coordinates change fast.
     pub(crate) fn spans_on(&self, e: &Edge, s: &Surface) -> Result<Vec<f64>> {
-        let mut spans = Self::spans(e);
         // The edge itself is less smooth where a defining surface is.
         let [a, b] = e.on.map(|i| &self.surfaces[i].shape);
-        spans = self.split_at_breaks(e, a, spans)?;
-        spans = self.split_at_breaks(e, b, spans)?;
+        let mut spans = e.curve.smooth.over(e.range, || {
+            let spans = self.split_at_breaks(e, a, Self::spans(e))?;
+            self.split_at_breaks(e, b, spans)
+        })?;
         if !std::ptr::eq(s, a) && !std::ptr::eq(s, b) {
             spans = self.split_at_breaks(e, s, spans)?;
         }
@@ -584,16 +632,8 @@ impl Solid {
                 for k in 0..2 {
                     let (f, g) = (ends[0][k], ends[1][k]);
                     for line in lines[k].iter().filter(|x| (f < **x) != (g < **x)) {
-                        let (mut a, mut b) = (pair[0], pair[1]);
-                        for _ in 0..45 {
-                            let m = 0.5 * (a + b);
-                            if (at(m)?[k] < *line) == (f < *line) {
-                                a = m;
-                            } else {
-                                b = m;
-                            }
-                        }
-                        out.push(b);
+                        let off = |t: f64| Ok(at(t)?[k] - line);
+                        out.push(crossing(off, (pair[0], f - line), (pair[1], g - line))?);
                     }
                 }
             }
@@ -1771,5 +1811,33 @@ impl Solid {
     pub(crate) fn walk(&self, e: &Edge, normal: &P, inner: &P) -> Result<bool> {
         let x = self.sample(e, e.range.0)?;
         Ok(dot(&cross(normal, &x.tangent), &sub(inner, &x.p)) > 0.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    #[test]
+    fn sign_changes_are_found_in_few_steps() {
+        let count = Cell::new(0);
+        let find = |f: &dyn Fn(f64) -> f64| {
+            count.set(0);
+            let g = |t: f64| {
+                count.set(count.get() + 1);
+                Ok(f(t))
+            };
+            crossing(g, (0.0, f(0.0)), (2.0, f(2.0))).unwrap()
+        };
+        for at in [0.1, 0.77, 1.9] {
+            let bent = |t: f64| (t - at) * (1.0 + t * t);
+            assert!((find(&bent) - at).abs() < 1e-13 && count.get() < 16);
+            assert!((find(&|t| -bent(t)) - at).abs() < 1e-13);
+            let jump = |t: f64| if t < at { -0.2 } else { 5.0 };
+            assert!((find(&jump) - at).abs() < 1e-13 && count.get() < 150);
+            let flat = |t: f64| (t - at).powi(5);
+            assert!((find(&flat) - at).abs() < 1e-3);
+        }
     }
 }

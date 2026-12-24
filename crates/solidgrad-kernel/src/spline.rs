@@ -6,7 +6,8 @@
 //! the point returned is the closest on the whole surface and not only locally.
 
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P};
-use std::sync::{Arc, Mutex};
+use std::f64::consts::FRAC_PI_2;
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// The highest degree of a surface.
 pub(crate) const MOST: usize = 25;
@@ -297,6 +298,21 @@ impl Grid {
         out
     }
 
+    /// The same grid walked backwards in `u` and in `v`. The poles go in reverse order.
+    pub fn turned_round(&self) -> Self {
+        let mut out = self.reversed();
+        let all = &self.knots[1];
+        let ends = all[0] + all[all.len() - 1];
+        out.knots[1] = all.iter().rev().map(|t| ends - t).collect();
+        out.pinched.reverse();
+        if let Some(w) = &mut out.weights {
+            let n = self.count(0);
+            let rows: Vec<Vec<f64>> = w.chunks(n).rev().map(<[f64]>::to_vec).collect();
+            *w = Arc::new(rows.concat());
+        }
+        out
+    }
+
     /// `v` for `u`, with the poles to go along.
     fn swapped(&self, poles: &[P]) -> (Self, Vec<P>) {
         let [m, n] = [self.count(0), self.count(1)];
@@ -325,6 +341,30 @@ impl Grid {
         let (out, poles) = out.swapped(&poles);
         let (out, poles) = out.opened_rows(&poles);
         out.swapped(&poles)
+    }
+
+    /// Knots that end a curve in `u` where its domain does, and how its new poles follow
+    /// from the old ones, a row for each.
+    pub fn clamping(&self) -> (Vec<f64>, Vec<Vec<f64>>) {
+        let n = self.count(0);
+        let (mut knots, mut rows) = (vec![], vec![vec![]; 0]);
+        for at in (0..n).step_by(3) {
+            // Three poles at a time move along an axis each.
+            let lift = |i: usize| std::array::from_fn(|k| (i == at + k) as u8 as f64);
+            let single = Grid {
+                degree: [self.degree[0], 0],
+                knots: [self.knots[0].clone(), vec![0.0, 1.0]],
+                weights: None,
+                ..*self
+            };
+            let (grid, made) = single.opened_rows(&(0..n).map(lift).collect::<Vec<P>>());
+            rows.resize(made.len(), vec![]);
+            for (row, p) in rows.iter_mut().zip(&made) {
+                row.extend(&p[..3.min(n - at)]);
+            }
+            [knots, _] = grid.knots;
+        }
+        (knots, rows)
     }
 
     /// The same surface with poles where its rows begin and end.
@@ -432,8 +472,11 @@ impl Grid {
             let (a, b) = (breaks[0], breaks[breaks.len() - 1]);
             let forward = |margin: f64| {
                 (0..lines).all(|line| {
-                    [(a, a - b), (b, b - a)].iter().all(|(end, out)| {
-                        let start = way(line, *end);
+                    // Nothing goes on past a point.
+                    let ends = [(a, a - b), (b, b - a)].into_iter().zip(self.pinched);
+                    let mut ends = ends.filter(|e| k == 0 || !e.1).map(|e| e.0);
+                    ends.all(|(end, out)| {
+                        let start = way(line, end);
                         let least = 0.25 * dot(&start, &start);
                         (1..=8).all(|i| {
                             let t = end + margin * out * i as f64 / 8.0;
@@ -592,7 +635,10 @@ struct Piece {
     /// A box that follows a leaf's own directions. A long slanted leaf fills little of
     /// `bounds`.
     slab: Option<([P; 3], Bounds)>,
-    /// The same for its sides at the start and end of `u` and of `v`.
+    /// For one that starts at a point to which the surface runs: that point, and a cone
+    /// from there that holds the piece, by its axis and half-angle.
+    fan: Option<(P, P, f64)>,
+    /// `slab` for its sides at the start and end of `u` and of `v`.
     sides: [Bounds; 4],
     axis: P,
     /// Half-angle of the normal cone, or more than a right angle if unknown.
@@ -642,6 +688,7 @@ pub struct Tree {
     ends: [Option<Apex>; 2],
     /// The last answer, since callers often repeat a question.
     last: Mutex<Option<(P, Foot)>>,
+    girth: OnceLock<f64>,
 }
 
 /// Bézier control points row by row.
@@ -746,7 +793,17 @@ impl Piece {
             .slab
             .as_ref()
             .map_or(0.0, |(to, b)| off(b, &to.map(|t| dot(&t, q))));
-        off(&self.bounds, q).max(own)
+        let beside = self.fan.map_or(0.0, |(tip, axis, half)| {
+            let w = sub(q, &tip);
+            let far = norm(&w);
+            let past = norm(&cross(&w, &axis)).atan2(dot(&w, &axis)) - half;
+            if past > 0.0 {
+                far * past.min(FRAC_PI_2).sin()
+            } else {
+                0.0
+            }
+        });
+        off(&self.bounds, q).max(own).max(beside)
     }
 
     /// A cone that holds the normals of two pieces.
@@ -772,6 +829,7 @@ impl Tree {
             root: 0,
             ends: [None; 2],
             last: Mutex::new(None),
+            girth: OnceLock::new(),
         };
         tree.ends = [0, 1].map(|end| tree.grid.pinched[end].then(|| tree.apex(end)));
         let cells = [0, 1].map(|k| tree.grid.cells(k));
@@ -832,6 +890,67 @@ impl Tree {
         self.ends.iter().flatten()
     }
 
+    /// How far the surface stays to one side of a plane through a point to which it runs,
+    /// as a share of the distance from there, up to about `far` from it.
+    pub(crate) fn clearance(&self, point: &P, normal: &P, far: f64) -> f64 {
+        let Some(end) = self.ends().find(|e| e.p == *point) else {
+            return 0.0;
+        };
+        let (n, rows) = (self.grid.count(0), self.grid.count(1));
+        let breaks = self.grid.breaks(1);
+        let first = if end.way > 0.0 {
+            (breaks[0], breaks[1])
+        } else {
+            (breaks[breaks.len() - 2], breaks[breaks.len() - 1])
+        };
+        // Nothing else of it may come near.
+        let mut todo = vec![self.root];
+        while let Some(i) = todo.pop() {
+            let piece = &self.pieces[i];
+            let (lo, hi) = piece.rect[1];
+            if lo >= first.0 && hi <= first.1 || piece.gap(point) > far {
+                continue;
+            }
+            match piece.parts {
+                Some(parts) => todo.extend(parts),
+                None => return 0.0,
+            }
+        }
+        // The first strip lies between these poles.
+        let row = |j: usize| if end.way > 0.0 { j } else { rows - 1 - j };
+        let poles = (1..=self.grid.degree[1]).flat_map(|j| (0..n).map(move |i| (j, i)));
+        let heights = poles.map(|(j, i)| {
+            let at = row(j) * n + i;
+            let pull = self.grid.weights.as_ref().map_or(1.0, |w| w[at]);
+            dot(
+                &unit(&sub(&scale(&self.poles[at], &(1.0 / pull)), point)),
+                normal,
+            )
+        });
+        let (lo, hi) = heights.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), x| {
+            (lo.min(x), hi.max(x))
+        });
+        lo.max(-hi)
+    }
+
+    /// Half the shortest tangent along `v` that some points see.
+    pub(crate) fn girth(&self) -> f64 {
+        *self.girth.get_or_init(|| {
+            let looks = |k: usize| -> Vec<f64> {
+                let all = self.grid.breaks(k);
+                let inner = |w: &[f64]| [0.0, 0.25, 0.5, 0.75].map(|x| w[0] + x * (w[1] - w[0]));
+                all.windows(2).flat_map(inner).collect()
+            };
+            let (us, vs) = (looks(0), looks(1));
+            let long = |u: &f64| {
+                vs.iter()
+                    .map(|v| norm(&self.tangents(*u, *v).1))
+                    .fold(f64::INFINITY, f64::min)
+            };
+            0.5 * us.iter().map(long).fold(f64::INFINITY, f64::min)
+        })
+    }
+
     /// Largest curvature of a piece within `range` of `q`.
     fn bend(&self, piece: &Piece, q: &P, range: f64) -> f64 {
         let near = |(wane, end): (&f64, &Option<Apex>)| match end {
@@ -864,6 +983,7 @@ impl Tree {
                         rect,
                         bounds: p.bounds.union(&q.bounds),
                         slab: None,
+                        fan: None,
                         sides: [Bounds::empty(); 4],
                         axis,
                         cone,
@@ -1035,11 +1155,26 @@ impl Tree {
             }
             (own, b)
         });
+        let fan = end.and_then(|(end, apex)| {
+            let wide = whole[0].len();
+            let others = || {
+                points()
+                    .skip((1 - end) * wide)
+                    .take((whole.len() - 1) * wide)
+            };
+            let away = || others().map(|p| sub(&p, &apex.p));
+            let axis = unit(&away().fold([0.0; 3], |s, d| add(&s, &unit(&d))));
+            let turn = |d: P| norm(&cross(&d, &axis)).atan2(dot(&d, &axis));
+            let half = away().map(turn).fold(0.0, f64::max);
+            // Rounding must not leave a pole outside.
+            (half < 1.5).then_some((apex.p, axis, half + 1e-9))
+        });
         let at = self.pieces.len();
         self.pieces.push(Piece {
             rect,
             bounds,
             slab,
+            fan,
             sides,
             axis,
             cone,
@@ -1111,17 +1246,23 @@ impl Tree {
     }
 
     fn local(&self, u: f64, v: f64) -> Local {
-        let (a, b) = (self.grid.basis(0, u), self.grid.basis(1, v));
+        let a = self.grid.basis(0, u);
+        let b = self.grid.basis(1, v);
         let row = self.grid.count(0);
         let mut s = [[[0.0; 3]; 3]; 3];
         let mut pull = [[0.0; 3]; 3];
         // Next to a point to which the surface runs, measure from that point. Then the
         // tangents keep their digits however short they get.
-        let last = self.grid.count(1) - 1;
-        let from = [b.first == 0, b.first + b.count > last];
-        let end = (0..2).find(|i| from[*i] && self.ends[*i].is_some());
-        let tip = end.and_then(|i| self.ends[i]).map(|e| e.p);
-        let still = end.map(|i| [0, last][i]);
+        let (tip, still) = match self.ends {
+            [None, None] => (None, 0),
+            _ => {
+                let last = self.grid.count(1) - 1;
+                let from = [b.first == 0, b.first + b.count > last];
+                let end = (0..2).find(|i| from[*i] && self.ends[*i].is_some());
+                let tip = end.and_then(|i| self.ends[i].as_ref()).map(|e| e.p);
+                (tip, end.map_or(0, |i| [0, last][i]))
+            }
+        };
         let heavy = |i: usize| self.grid.weights.as_ref().map_or(1.0, |w| w[i]);
         for (j, y) in b.all().iter().enumerate() {
             let at = (b.first + j) * row + a.first;
@@ -1133,7 +1274,7 @@ impl Tree {
                             c = along(&c, x[m], p);
                         }
                     }
-                    Some(tip) if still != Some(b.first + j) => {
+                    Some(tip) if still != b.first + j => {
                         for (i, x) in a.all().iter().enumerate() {
                             let p = along(&self.poles[at + i], -heavy(at + i), &tip);
                             c = along(&c, x[m], &p);
@@ -1179,9 +1320,8 @@ impl Tree {
     }
 
     /// How far `v` is from the nearer point to which the surface runs, and that point.
-    fn from_end(&self, v: f64) -> Option<(f64, Apex)> {
-        let far = |e: &Apex| ((v - e.v) * e.way, *e);
-        let all = self.ends().map(far);
+    fn from_end(&self, v: f64) -> Option<(f64, &Apex)> {
+        let all = self.ends().map(|e| ((v - e.v) * e.way, e));
         all.min_by(|a, b| a.0.total_cmp(&b.0))
     }
 
@@ -1199,7 +1339,7 @@ impl Tree {
     pub fn normal(&self, u: f64, v: f64) -> P {
         let s = self.local(u, v);
         match self.from_end(v) {
-            Some((far, end)) => unit(&cross(&Self::sideways(&s, far, &end), &s.sv)),
+            Some((far, end)) => unit(&cross(&Self::sideways(&s, far, end), &s.sv)),
             None => unit(&cross(&s.su, &s.sv)),
         }
     }

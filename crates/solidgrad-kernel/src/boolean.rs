@@ -2451,12 +2451,12 @@ fn defining(
     let p = s.vertices[vertex].p;
     // A tip has no normal. The solid that has it knows what fixes it.
     let count = on.len();
-    on.retain(|&i| !s.surfaces[i].shape.is_tip(&p));
+    on.retain(|&i| !s.surfaces[i].shape.is_sharp(&p));
     if on.len() < count {
         let known = input.iter().flat_map(|s| &s.vertices);
         for v in known.filter(|v| dist(&v.p, &p) <= tol.on) {
             for &i in &v.on {
-                if !on.contains(&i) && !s.surfaces[i].shape.is_tip(&p) {
+                if !on.contains(&i) && !s.surfaces[i].shape.is_sharp(&p) {
                     on.push(i);
                 }
             }

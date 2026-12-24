@@ -454,43 +454,50 @@ impl Net {
             .filter(|w| w.iter().any(|x| (x / w[0] - 1.0).abs() > 1e-14));
         self = self.clamped().swapped().clamped().swapped();
         let size = extent(self.poles.iter()).diagonal();
-        let closed = self.closes(size);
-        let turned = self.clone().swapped();
-        let flipped = turned.closes(size);
-        if closed && flipped {
-            return fail(
-                Some(id),
-                "spline surfaces that close both ways cannot be read yet",
-            );
-        }
+        let mut turned = self.clone().swapped();
+        let mut pinched = [&self, &turned].map(|n| n.pinches(size));
+        // Rows that are points agree at both ends too.
+        let mut closed = [
+            pinched[1] == [false; 2] && self.closes(size),
+            pinched[0] == [false; 2] && turned.closes(size),
+        ];
+        // A surface runs to a point along `v`, and closes around `u` if it closes at all.
+        let flipped =
+            pinched[1] != [false; 2] || pinched[0] == [false; 2] && !closed[0] && closed[1];
         if flipped {
-            self = turned;
+            std::mem::swap(&mut self, &mut turned);
+            pinched.reverse();
+            closed.reverse();
         }
-        // A side that shrinks to a point has no normal there.
-        let n = self.count(0);
-        let row = |r: &[P]| r.iter().all(|p| dist(p, &r[0]) <= SAME * size);
-        let ends = [&self.poles[..n], &self.poles[self.poles.len() - n..]];
-        let column = |i: usize| {
-            self.poles
-                .iter()
-                .skip(i)
-                .step_by(n)
-                .copied()
-                .collect::<Vec<P>>()
-        };
-        if ends.into_iter().any(row) || row(&column(0)) || row(&column(n - 1)) {
+        if pinched[1] != [false; 2] || pinched[0] == [true; 2] && !closed[0] {
             return fail(
                 Some(id),
-                "spline surfaces with a side that shrinks to a point cannot be read yet",
+                "spline surfaces with several sides that shrink to points cannot be read yet",
             );
         }
-        let grid = if closed || flipped {
-            self.close_up()
-        } else {
-            self.open()
+        if pinched[0] == [true, false] {
+            // Walking both ways backwards keeps the side to which the normal points.
+            self = self.reversed();
+            pinched[0] = [false, true];
+        }
+        for end in (0..2).filter(|end| pinched[0][*end]) {
+            self.sharpen(end, size);
+        }
+        if closed[0] {
+            self.close_up();
+        }
+        if closed[1] {
+            self = self.swapped();
+            self.close_up();
+            self = self.swapped();
+        }
+        let grid = Grid {
+            closed,
+            pinched: pinched[0],
+            ..self.open()
         };
         let shape = Surface::spline(
-            Arc::new(grid),
+            Arc::new(with_margin(grid)),
             self.poles.into_iter().map(|p| p.map(Var::from)).collect(),
         );
         Ok(Form { shape, flipped })
@@ -501,11 +508,56 @@ impl Net {
         grid.degree = self.degree;
         grid.knots = self.knots.clone();
         grid.weights = self.weights.clone().map(Arc::new);
-        with_margin(grid)
+        grid
+    }
+
+    /// Whether the first and the last row are each a single point.
+    fn pinches(&self, size: f64) -> [bool; 2] {
+        let n = self.count(0);
+        let ends = [&self.poles[..n], &self.poles[self.poles.len() - n..]];
+        ends.map(|r| r.iter().all(|p| dist(p, &r[0]) <= SAME * size))
+    }
+
+    /// Both ways walked backwards.
+    fn reversed(mut self) -> Net {
+        self.knots.iter_mut().for_each(|all| {
+            let ends = all[0] + all[all.len() - 1];
+            all.reverse();
+            all.iter_mut().for_each(|t| *t = ends - *t);
+        });
+        self.poles.reverse();
+        self.weights.iter_mut().for_each(|w| w.reverse());
+        self
+    }
+
+    /// Make the first or last row exactly one point. Move the row beside it into a plane
+    /// with that point, where only rounding keeps it out.
+    fn sharpen(&mut self, end: usize, size: f64) {
+        let (n, all) = (self.count(0), self.poles.len());
+        let [first, next] = [[0, n], [all - n, all - 2 * n]][end];
+        let tip = self.poles[first];
+        self.poles[first..first + n].fill(tip);
+        let row = &mut self.poles[next..next + n];
+        let away: Vec<P> = row.iter().map(|p| sub(p, &tip)).collect();
+        let most = |of: &dyn Fn(&P) -> f64| -> P {
+            *(away.iter().max_by(|a, b| of(a).total_cmp(&of(b)))).unwrap()
+        };
+        let long = most(&norm);
+        let up = cross(&long, &most(&|d| norm(&cross(&long, d))));
+        if norm(&up) <= 1e-6 * dot(&long, &long) {
+            return;
+        }
+        let up = unit(&up);
+        let off = away.iter().map(|d| dot(d, &up).abs()).fold(0.0, f64::max);
+        if off <= (1e-6 * norm(&long)).min(SAME * size) {
+            for (p, d) in row.iter_mut().zip(&away) {
+                *p = along(p, -dot(d, &up), &up);
+            }
+        }
     }
 
     /// The same net without its last column, closed around `u`.
-    fn close_up(&mut self) -> Grid {
+    fn close_up(&mut self) {
         let (n, p) = (self.count(0), self.degree[0]);
         let knots = &self.knots[0];
         let (a, b) = (knots[p], knots[n]);
@@ -530,11 +582,9 @@ impl Net {
             .weights
             .take()
             .map(|w| at.iter().map(|i| w[*i]).collect());
-        let mut grid = Grid::between([p, 1], [&each, &[(0.0, 1), (1.0, 1)]], [true, false]);
-        grid.degree[1] = self.degree[1];
-        grid.knots[1] = self.knots[1].clone();
-        grid.weights = self.weights.clone().map(Arc::new);
-        with_margin(grid)
+        let ends = [(0.0, 1), (1.0, 1)];
+        let [around, _] = Grid::between([p, 1], [&each, &ends], [true, false]).knots;
+        self.knots[0] = around;
     }
 }
 

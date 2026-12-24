@@ -14,7 +14,7 @@ use crate::scalar::Var;
 use crate::solid::{Edge, Face, Solid, SurfaceRecord};
 use crate::surface::{Kind, Surface};
 use crate::tape::{Tape, Terms, Terms3};
-use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, P};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -225,8 +225,7 @@ impl Ruler {
         let (along, across) = (s.breaks(k), s.breaks(1 - k));
         let normal = |t: f64, other: f64| {
             let q = if k == 0 { [t, other] } else { [other, t] };
-            let (su, sv) = s.tangents(q[0], q[1]);
-            unit(&cross(&su, &sv))
+            s.upright(q[0], q[1])
         };
         let pieces = along.len().saturating_sub(1) as f64;
         let whole = along.last().unwrap_or(&0.0) - along.first().unwrap_or(&0.0);
@@ -249,7 +248,7 @@ impl Ruler {
         }
         Ruler {
             marks,
-            closed: k == 0 && s.period().is_some(),
+            closed: s.net.as_ref().is_some_and(|n| n.grid.closed[k]),
         }
     }
 
@@ -1031,7 +1030,7 @@ impl Builder<'_> {
         }
         let edge_nodes = uv.len();
         let firsts: Vec<usize> = rims.iter().map(|r| r.nodes[0]).collect();
-        let tip = self.solid.tip_of(f)?;
+        let ends = self.solid.tips_of(f)?;
         let (chart, middles, tris) = match self.like.map(|l| &l.faces[index]) {
             Some(Piece::Sheet {
                 chart,
@@ -1039,8 +1038,8 @@ impl Builder<'_> {
                 tris,
                 ..
             }) => {
-                uv.extend(chart.extra.iter().map(|e| match tip {
-                    Some(v) if e.tip => [e.at[0], v],
+                uv.extend(chart.extra.iter().map(|e| match ends[..] {
+                    [v] if e.tip => [e.at[0], v],
                     _ => e.at,
                 }));
                 (chart.clone(), middles.clone(), tris.clone())
@@ -1048,7 +1047,7 @@ impl Builder<'_> {
             Some(_) => return Err(Error::Inconsistent("a face changed its kind")),
             None => {
                 let step = self.step / self.finest(f) as f64;
-                let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, tip, step)?;
+                let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, &ends, step)?;
                 let (middles, tris) =
                     self.divide(&s, &self.rulers[f.surface], &uv, &points, &chart, walks)?;
                 (chart, middles, tris)
@@ -1134,9 +1133,12 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// The rate of the `v` of a cone's tip.
+    /// The rate of the `v` of a cone's tip. That of a freeform surface stays.
     fn tip_slide(&self, surface: usize) -> Terms {
         let s = self.shape(surface);
+        if s.net.is_some() {
+            return vec![];
+        }
         let (sin, cos) = s.b.sin_cos();
         let mut slide = Vec::new();
         self.param(&mut slide, surface, 12, -1.0 / sin);
@@ -1181,7 +1183,13 @@ impl Builder<'_> {
         // longer where it bends less, up to four times.
         let n = uv.len() as f64;
         let (mut size, mut bend) = ([0.0; 2], [0.0; 2]);
+        let middle = uv.iter().map(|q| q[1]).sum::<f64>() / n;
+        let tips = s.net.as_ref().map_or([false; 2], |n| n.grid.pinched);
+        let ends = [s.breaks(1).first().copied(), s.breaks(1).last().copied()];
         for q in uv {
+            // Where the surface runs to a point it has no width. Look further in.
+            let tip = (0..2).any(|i| tips[i] && ends[i] == Some(q[1]));
+            let q = [q[0], if tip { 0.5 * (q[1] + middle) } else { q[1] }];
             let (su, sv) = s.tangents(q[0], q[1]);
             let m = s.normal_motion(q[0], q[1]);
             for (k, (t, turn)) in [(su, m.nu), (sv, m.nv)].iter().enumerate() {
@@ -1296,10 +1304,7 @@ impl Builder<'_> {
         let excess = |a: [f64; 2], b: [f64; 2]| -> f64 {
             if s.kind == Kind::Spline {
                 let mid = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
-                let [a3, m3, b3] = [a, mid, b].map(|q| {
-                    let (su, sv) = s.tangents(q[0], q[1]);
-                    unit(&cross(&su, &sv))
-                });
+                let [a3, m3, b3] = [a, mid, b].map(|q| s.upright(q[0], q[1]));
                 let turn = angle(&a3, &m3) + angle(&m3, &b3);
                 let [a, b] = [a, b].map(|q| [0, 1].map(|k| rulers[k].at(q[k])));
                 let wide = (a[0] - b[0]).abs().max((a[1] - b[1]).abs());

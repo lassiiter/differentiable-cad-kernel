@@ -443,10 +443,11 @@ impl Solid {
             }
             // A face without edges, or one that runs to a tip, needs a point.
             let shape = &shapes[f.surface];
-            let tip = self.tip_of(f)?.map(|v| shape.point(0.0, v));
-            if bounds.is_empty() || tip.is_some() {
-                let at = tip.unwrap_or_else(|| shape.base_point());
-                bounds.push(w.at_point(&at));
+            for v in self.tips_of(f)? {
+                bounds.push(w.at_point(&shape.point(0.0, v)));
+            }
+            if bounds.is_empty() {
+                bounds.push(w.at_point(&shape.base_point()));
             }
             let s = w.surface(&shapes[f.surface]);
             let same = if f.sense > 0.0 { ".T." } else { ".F." };

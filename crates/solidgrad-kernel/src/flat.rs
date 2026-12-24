@@ -341,6 +341,29 @@ impl Flat {
         best
     }
 
+    /// Whether a coordinate is positive all the way between the ends of the side, where it
+    /// may be zero.
+    pub fn stays_above(&self, k: usize) -> bool {
+        let n = self.bits.len();
+        let bits = self.bits.iter().enumerate();
+        let mut todo: Vec<_> = bits
+            .map(|(i, b)| (b.clone(), i == 0, i + 1 == n, 0))
+            .collect();
+        while let Some((bit, first, last, depth)) = todo.pop() {
+            let end = bit.net.len() - 1;
+            let inner = bit.net[first as usize..=end - last as usize].iter();
+            if inner.into_iter().all(|q| q[k] > 0.0) {
+                continue;
+            }
+            if depth == 40 {
+                return false;
+            }
+            let [a, b] = bit.halves();
+            todo.extend([(a, first, false, depth + 1), (b, false, last, depth + 1)]);
+        }
+        true
+    }
+
     /// Twice the area swept from the origin.
     pub fn area(&self) -> f64 {
         // `x dy - y dx` has a degree one less than twice that of the side.

@@ -195,6 +195,38 @@ impl<T: Real> Surface<T> {
         Ok(out)
     }
 
+    /// The points on its axis at which the surface ends: the tip of a cone, those where
+    /// a ring crosses the axis, and those to which a freeform surface runs.
+    pub(crate) fn ends(&self) -> Vec<V3<T>> {
+        if let Some(n) = &self.net {
+            let last = n.poles.len() - 1;
+            let ends = [0, last].into_iter().zip(n.grid.pinched);
+            return ends.filter(|e| e.1).map(|e| n.poles[e.0].clone()).collect();
+        }
+        let up = |high: T| add(&self.origin, &scale(&self.z, &high));
+        let (a, b) = (self.a.clone(), self.b.clone());
+        match self.kind {
+            Kind::Cone if b.val() != 0.0 => {
+                let (sin, cos) = b.sin_cos();
+                vec![up(-(a * cos / sin))]
+            }
+            Kind::Torus if self.meets_axis() => {
+                let square = b.clone() * b - a.clone() * a;
+                // Rounding must not take it below zero.
+                let less = T::cst(square.val().min(0.0));
+                let high = (square - less).sqrt();
+                vec![up(-high.clone()), up(high)]
+            }
+            _ => vec![],
+        }
+    }
+
+    /// Whether the tube of a ring is no thinner than its hole. One as wide as the hole
+    /// touches the axis in a point, give or take rounding.
+    pub(crate) fn meets_axis(&self) -> bool {
+        self.kind == Kind::Torus && self.a.val().abs() <= self.b.val() * (1.0 + 1e-9)
+    }
+
     /// Every number that defines the surface.
     pub fn params(&self) -> Vec<T> {
         match &self.net {
@@ -208,13 +240,21 @@ impl<T: Real> Surface<T> {
         if let Some(n) = &self.net {
             let mut poles: Vec<V3<T>> = n.poles.iter().map(|p| m.point(p)).collect();
             if !m.mirror {
-                return Self::spline(n.grid.clone(), poles);
+                return Surface {
+                    cut: self.cut,
+                    home: self.home,
+                    ..Self::spline(n.grid.clone(), poles)
+                };
             }
             // A mirror turns the normal around. So does walking `u` backwards.
             poles
                 .chunks_mut(n.grid.count(0))
                 .for_each(|row| row.reverse());
-            return Self::spline(Arc::new(n.grid.reversed()), poles);
+            return Surface {
+                cut: self.cut,
+                home: TAU - self.home,
+                ..Self::spline(Arc::new(n.grid.reversed()), poles)
+            };
         }
         let y = m.turned(&self.y);
         Surface {
@@ -305,8 +345,12 @@ impl<T: Real> Surface<T> {
         }
     }
 
-    /// The same cone with `v` running the other way.
+    /// The same cone or freeform surface with `v` running the other way.
     pub(crate) fn upside_down(&self) -> Self {
+        if let Some(n) = &self.net {
+            let poles = n.poles.iter().rev().cloned().collect();
+            return Self::spline(Arc::new(n.grid.turned_round()), poles);
+        }
         let back = |v: &V3<T>| v.clone().map(|x| -x);
         Surface {
             y: back(&self.y),
@@ -326,6 +370,7 @@ impl<T: Real> Surface<T> {
             let tree = Tree::new((*n.grid).clone(), poles.clone());
             let mut out = Surface::spline(n.grid.clone(), poles);
             out.net.as_mut().unwrap().tree = Some(Arc::new(tree));
+            (out.cut, out.home) = (self.cut, self.home);
             return out;
         }
         Surface {
@@ -480,7 +525,7 @@ impl Surface<f64> {
             let f = tree.foot(q);
             return Projection {
                 u: f.u,
-                v: f.v,
+                v: self.past_cut(f.v),
                 distance: f.distance - self.a,
                 normal: f.normal,
             };
@@ -521,7 +566,7 @@ impl Surface<f64> {
                 };
                 let v = match self.pole() {
                     Some(pole) => sv.atan2(cv).clamp(-pole, pole),
-                    None => self.cut + (sv.atan2(cv) - self.cut).rem_euclid(TAU),
+                    None => self.past_cut(sv.atan2(cv)),
                 };
                 (j.atan2(i), v, d - self.b, [c * cv, s * cv, sv])
             }
@@ -533,7 +578,7 @@ impl Surface<f64> {
                 let long = self.a.hypot(self.c);
                 let out = off[0] * c + off[1] * s;
                 let side = (off[2] * self.a - (off[1] * c - off[0] * s) * self.c) / long;
-                let v = self.cut + (side.atan2(out) - self.cut).rem_euclid(TAU);
+                let v = self.past_cut(side.atan2(out));
                 let n = if d > 0.0 {
                     off.map(|x| x / d)
                 } else {
@@ -550,6 +595,15 @@ impl Surface<f64> {
             v,
             distance,
             normal,
+        }
+    }
+
+    /// The place `v` around a tube, counted from where that starts.
+    fn past_cut(&self, v: f64) -> f64 {
+        if self.is_tube() {
+            self.cut + (v - self.cut).rem_euclid(TAU)
+        } else {
+            v
         }
     }
 
@@ -807,9 +861,8 @@ impl Surface<f64> {
     /// hole. Such a ring runs from pole to pole like a ball. With a centre beyond
     /// the axis it is the part near the axis, else the part away from it.
     pub fn pole(&self) -> Option<f64> {
-        // One as wide as its hole touches the axis in a point, give or take rounding.
-        let meets = self.kind == Kind::Torus && self.a.abs() <= self.b * (1.0 + 1e-9);
-        meets.then(|| (-self.a / self.b).clamp(-1.0, 1.0).acos())
+        self.meets_axis()
+            .then(|| (-self.a / self.b).clamp(-1.0, 1.0).acos())
     }
 
     /// The direction on a ball that stands for a point of a surface from pole to
@@ -849,19 +902,39 @@ impl Surface<f64> {
         match self.kind {
             Kind::Sphere => (-FRAC_PI_2, Some(FRAC_PI_2)),
             Kind::Torus | Kind::Helix => (self.cut, Some(self.cut + TAU)),
-            Kind::Spline => (self.breaks(1)[0], None),
+            Kind::Spline if self.is_tube() => (self.cut, Some(self.cut + TAU)),
+            Kind::Spline => {
+                let all = self.breaks(1);
+                (all[0], self.is_ball().then(|| all[all.len() - 1]))
+            }
             _ => (0.0, None),
         }
     }
 
     /// Whether `v` returns to its start.
     pub fn is_tube(&self) -> bool {
-        matches!(self.kind, Kind::Torus | Kind::Helix) && self.pole().is_none()
+        let closed = |n: &Net| n.grid.closed == [true; 2];
+        self.net.as_ref().is_some_and(closed)
+            || matches!(self.kind, Kind::Torus | Kind::Helix) && self.pole().is_none()
+    }
+
+    /// Whether this is a freeform surface that goes around from one point to another,
+    /// as a ball does from pole to pole.
+    pub(crate) fn is_ball(&self) -> bool {
+        self.net
+            .as_ref()
+            .is_some_and(|n| n.grid.pinched == [true; 2])
     }
 
     /// Whether every line along `v` is straight.
     pub fn is_ruled(&self) -> bool {
         matches!(self.kind, Kind::Plane | Kind::Cylinder | Kind::Cone)
+    }
+
+    /// How much `u` changes from one side of a freeform surface to the other.
+    pub(crate) fn u_width(&self) -> f64 {
+        let all = self.breaks(0);
+        all[all.len() - 1] - all[0]
     }
 
     /// `u` brought into one turn, if `u` repeats.
@@ -874,40 +947,76 @@ impl Surface<f64> {
         self.span.map_or((0.0, TAU), |s| (s.lo, s.hi))
     }
 
-    /// Where the surface runs to a point on its axis, with the sine of the angle
-    /// between the axis and the surface there.
-    pub(crate) fn points(&self) -> Vec<(P, f64)> {
-        if let Some(pole) = self.pole() {
-            return [-pole, pole]
-                .map(|v| (self.point(0.0, v), pole.sin()))
-                .to_vec();
+    /// Points at which the surface has no normal, because it runs there from all sides.
+    pub(crate) fn points(&self) -> Vec<P> {
+        match self.freeform() {
+            Some((_, tree)) => tree
+                .ends()
+                .filter(|e| e.normal.is_none())
+                .map(|e| e.p)
+                .collect(),
+            None => self.ends(),
         }
-        let tip = self.tip().map(|v| (self.point(0.0, v), self.b.sin().abs()));
-        tip.into_iter().collect()
     }
 
-    /// For a point where the surface runs to its axis: a point of the surface about
-    /// `step` away from it at `u`.
-    pub(crate) fn beside_point(&self, p: &P, u: f64, step: f64) -> Option<P> {
+    /// How far the surface stays to one side of a plane through one of its `points` with
+    /// this normal, as a share of the distance to that point. Not positive if it crosses
+    /// the plane. It holds up to about `far` from the point.
+    pub(crate) fn clearance(&self, point: &P, normal: &P, far: f64) -> f64 {
+        if let Some((_, tree)) = self.freeform() {
+            return tree.clearance(point, normal, far);
+        }
+        // How far the axis stays from lying in the plane, less how wide the tip opens.
+        let (wide, bend) = match self.pole() {
+            Some(pole) => (pole.sin(), far / self.b),
+            None => (self.b.sin().abs(), 0.0),
+        };
+        dot(normal, &self.z).abs() - wide - bend
+    }
+
+    /// For one of its `points`: a point of the surface about `step` away from it. `turn`
+    /// goes around the point.
+    pub(crate) fn beside_point(&self, p: &P, turn: f64, step: f64) -> Option<P> {
+        if let Some((net, tree)) = self.freeform() {
+            let all = net.grid.breaks(0);
+            let (a, b) = (all[0], all[all.len() - 1]);
+            let u = a + (b - a) * (turn / TAU).rem_euclid(1.0);
+            let mut ends = tree.ends().filter(|e| e.normal.is_none());
+            let end = ends.find(|e| dist(&e.p, p) < 1e-3 * step)?;
+            let far = step / norm(&self.tangents(u, end.v).1);
+            return Some(self.point(u, end.v + end.way * far));
+        }
         let near = |v: f64| dist(&self.point(0.0, v), p) < 1e-3 * step;
         if let Some(pole) = self.pole() {
             let v = [-pole, pole].into_iter().find(|v| near(*v))?;
-            return Some(self.point(u, v - v.signum() * step / self.b));
+            return Some(self.point(turn, v - v.signum() * step / self.b));
         }
         let v = self.tip().filter(|v| near(*v))?;
-        Some(self.point(u, v + self.b.signum() * step))
+        Some(self.point(turn, v + self.b.signum() * step))
     }
 
-    /// The `v` of the tip, if the surface runs to a point and ends there.
+    /// The `v` of the tip, if the surface runs to one point and ends there.
     pub fn tip(&self) -> Option<f64> {
+        if let Some((_, tree)) = self.freeform() {
+            let one = !self.is_ball();
+            return tree.ends().next().filter(|_| one).map(|e| e.v);
+        }
         let cone = self.kind == Kind::Cone && self.b != 0.0;
         cone.then(|| -self.a / self.b.sin())
     }
 
-    /// Whether a point is the tip, where the surface has no normal and every `u`
-    /// is the same point.
+    /// Whether a point is the tip, where every `u` is the same point.
     pub(crate) fn is_tip(&self, p: &P) -> bool {
-        self.tip().is_some() && self.chart_scale(p) < 1e-9 * (self.a.abs() + norm(&self.origin))
+        let size = match self.freeform() {
+            Some((_, tree)) => tree.bounds().diagonal() + norm(p),
+            None => self.a.abs() + norm(&self.origin),
+        };
+        self.tip().is_some() && self.chart_scale(p) < 1e-9 * size
+    }
+
+    /// Whether a point is a tip where the surface has no normal.
+    pub(crate) fn is_sharp(&self, p: &P) -> bool {
+        self.is_tip(p) && !self.points().is_empty()
     }
 
     /// Whether `v` starts at a point or line that a face can contain.
@@ -915,6 +1024,10 @@ impl Surface<f64> {
         match self.kind {
             Kind::Sphere | Kind::Torus | Kind::Helix => true,
             Kind::Cone => self.b > 0.0,
+            Kind::Spline => {
+                let grid = &self.net.as_ref().unwrap().grid;
+                grid.closed[0] && (grid.closed[1] || grid.pinched[0])
+            }
             _ => false,
         }
     }
@@ -941,7 +1054,45 @@ impl Surface<f64> {
     /// Of those between the ends, the ones where even low derivatives jump.
     pub fn kinks(&self, k: usize) -> Vec<f64> {
         let all = self.net.as_ref().map_or(vec![], |n| n.grid.kinks(k));
-        all.into_iter().map(|x| x.0).collect()
+        let place = |t: f64| if k == 1 { self.past_cut(t) } else { t };
+        let mut all: Vec<f64> = all.into_iter().map(|x| place(x.0)).collect();
+        all.sort_by(f64::total_cmp);
+        all
+    }
+
+    /// Lines between which the surface is easy to integrate: its kinks, and enough of the
+    /// other knots that few lie between them.
+    pub(crate) fn strips(&self, k: usize) -> Vec<f64> {
+        const MOST: usize = 3;
+        let kinks = self.kinks(k);
+        let all = self.breaks(k);
+        let (mut out, mut passed) = (kinks.clone(), 0);
+        for t in all.iter().skip(1).rev().skip(1).rev() {
+            let t = if k == 1 { self.past_cut(*t) } else { *t };
+            passed += 1;
+            if kinks.contains(&t) {
+                passed = 0;
+            } else if passed == MOST {
+                out.push(t);
+                passed = 0;
+            }
+        }
+        out.sort_by(f64::total_cmp);
+        out
+    }
+
+    /// How far a point can move along the surface before `v` changes by one, at least.
+    /// Only a tube has this.
+    pub(crate) fn girth(&self) -> f64 {
+        self.freeform().map_or(self.b, |(_, tree)| tree.girth())
+    }
+
+    /// The unit normal at a parameter. At a tip it is the limit along `v`.
+    pub(crate) fn upright(&self, u: f64, v: f64) -> P {
+        match self.freeform() {
+            Some((_, tree)) => tree.normal(u, v),
+            None => self.normal_motion(u, v).n,
+        }
     }
 
     /// A box around the whole surface, if it is freeform.
@@ -996,7 +1147,13 @@ impl Surface<f64> {
     /// Distance over which `(u, v)` stays well behaved near `q`. It shrinks to
     /// zero where the coordinates have a pole.
     pub fn chart_scale(&self, q: &P) -> f64 {
-        if matches!(self.kind, Kind::Plane | Kind::Spline) {
+        if let Some((_, tree)) = self.freeform() {
+            return tree
+                .ends()
+                .map(|e| dist(&e.p, q))
+                .fold(f64::INFINITY, f64::min);
+        }
+        if self.kind == Kind::Plane {
             return f64::INFINITY;
         }
         let w = sub(q, &self.origin);
@@ -1051,7 +1208,9 @@ impl Surface<f64> {
                 sv: [0.0; 3],
                 rates: Vec::new(),
             };
-            for (i, [w, wu, wv]) in n.grid.weights(u, v) {
+            let weights = n.grid.weights(u, v);
+            out.rates.reserve_exact(3 * weights.len());
+            for (i, [w, wu, wv]) in weights {
                 let pole = &n.poles[i];
                 out.p = along(&out.p, w, pole);
                 out.su = along(&out.su, wu, pole);
@@ -1126,7 +1285,10 @@ impl Surface<f64> {
     pub(crate) fn normal_motion(&self, u: f64, v: f64) -> NormalMotion {
         let zero = [0.0; 3];
         let axis = |k: usize, w: f64| std::array::from_fn(|m| if m == k { w } else { 0.0 });
-        if let Some((net, _)) = self.freeform() {
+        if let Some((net, tree)) = self.freeform() {
+            if let Some(end) = tree.ends().find(|e| e.v == v) {
+                return self.tip_motion(u, end.way);
+            }
             let weights = net.grid.weights2(u, v);
             let mut s = [zero; 6];
             for (i, w) in &weights {
@@ -1155,6 +1317,50 @@ impl Surface<f64> {
                 rates,
             };
         }
+        self.framed_motion(u, v)
+    }
+
+    /// `normal_motion` where a freeform surface runs to a point, for the `v` that lies in
+    /// the direction `way` from there. The tangent along `u` is zero, and the
+    /// normal follows from how it starts to grow.
+    fn tip_motion(&self, u: f64, way: f64) -> NormalMotion {
+        let (net, tree) = self
+            .freeform()
+            .expect("only a freeform surface has such an end");
+        let v = tree.ends().find(|e| e.way == way).unwrap().v;
+        let weights = net.grid.weights2(u, v);
+        let sum = |k: usize| {
+            weights
+                .iter()
+                .fold([0.0; 3], |s, (i, w)| along(&s, w[k], &net.poles[*i]))
+        };
+        // The tangents along `v` and, for each step in `v`, along `u`.
+        let (sv, grows) = (sum(2), scale(&sum(4), &way));
+        let big = cross(&grows, &sv);
+        let size = norm(&big);
+        let n = scale(&big, &(1.0 / size));
+        let turn = |du: &P, dv: &P| {
+            let d = add(&cross(du, &sv), &cross(&grows, dv));
+            scale(&along(&d, -dot(&n, &d), &n), &(1.0 / size))
+        };
+        let axis = |k: usize, w: f64| std::array::from_fn(|m| if m == k { w } else { 0.0 });
+        let rates = (weights.iter())
+            .flat_map(|(i, w)| (0..3).map(move |k| (3 * i + k, k, *w)))
+            .map(|(p, k, w)| (p, turn(&axis(k, way * w[4]), &axis(k, w[2]))))
+            .collect();
+        // It changes along the surface as it does a little further on.
+        let all = net.grid.breaks(1);
+        let beside = self.normal_motion(u, v + way * 1e-6 * (all[all.len() - 1] - all[0]));
+        NormalMotion {
+            n,
+            nu: beside.nu,
+            nv: beside.nv,
+            rates,
+        }
+    }
+
+    fn framed_motion(&self, u: f64, v: f64) -> NormalMotion {
+        let axis = |k: usize, w: f64| std::array::from_fn(|m| if m == k { w } else { 0.0 });
         let (su, cu) = u.sin_cos();
         // Components along x, y and z, then their rates in u, v and b.
         let zero3 = [0.0; 3];

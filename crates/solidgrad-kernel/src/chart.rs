@@ -65,7 +65,7 @@ pub(crate) fn lay_out(
     sense: f64,
     uv: &mut Vec<[f64; 2]>,
     rims: Vec<Rim>,
-    tip: Option<f64>,
+    tips: &[f64],
     step: f64,
 ) -> Result<(Chart, Vec<Loop>)> {
     let mut chart = Chart::default();
@@ -89,7 +89,28 @@ pub(crate) fn lay_out(
             }
         })
         .collect();
-    if let Some(v) = tip {
+    if let [low, high] = *tips {
+        // The face goes from one point to the other, and all around.
+        let count = (TAU / step).ceil().max(3.0) as usize;
+        for (row, v) in [low, high].into_iter().enumerate() {
+            let first = uv.len();
+            for k in 0..count {
+                chart.extra.push(Extra {
+                    at: [TAU * k as f64 / count as f64, v],
+                    tip: true,
+                    twin: row * count,
+                });
+                uv.push([TAU * k as f64 / count as f64, v]);
+            }
+            let mut nodes: Vec<usize> = (first..first + count).collect();
+            let mut turns = 1;
+            if row > 0 {
+                nodes.reverse();
+                turns = -1;
+            }
+            walks.push(Loop { nodes, turns });
+        }
+    } else if let [v] = *tips {
         let rim = walks.iter().find(|w| w.turns != 0).ok_or(FAILED)?;
         let mut nodes = Vec::new();
         for &i in rim.nodes.iter().rev() {

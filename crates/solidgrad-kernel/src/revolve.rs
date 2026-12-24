@@ -1,6 +1,6 @@
 //! Solids of revolution.
 
-use crate::affine::AROUND;
+use crate::affine::Profile;
 use crate::boolean::close_face;
 use crate::curve::Curve;
 use crate::error::{Error, Result};
@@ -9,7 +9,7 @@ use crate::scalar::{Real, Var};
 use crate::sketch::{arc_edge, check_rings, direction, Frame, Point2, Ring, Side};
 use crate::solid::{Coedge, Edge, Kink, Solid, Vertex};
 use crate::spline::Grid;
-use crate::strand::{values, Strand};
+use crate::strand::Strand;
 use crate::surface::{Kind, Placement, Surface, IDENTITY};
 use crate::vec3::{cross, dot, sub, Bounds, V3};
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
@@ -43,26 +43,23 @@ fn stays_zero(v: &Var, size: f64) -> bool {
     v.v.abs() <= 1e-12 * size && v.d.iter().all(|d| d.abs() <= 1e-12)
 }
 
-/// The surface of a freeform side, with `u` around the axis.
-fn turned_spline(side: &Strand<2>) -> Surface<Var> {
-    let (around, angles, out) = Grid::ring(AROUND.0, AROUND.1);
-    let mut grid = Grid::between(
-        [1, side.degree],
-        [&[(0.0, 1), (1.0, 1)], &side.knots],
-        [false; 2],
-    );
-    grid.degree[0] = around.degree[0];
-    grid.knots[0] = around.knots[0].clone();
-    grid.closed[0] = true;
-    let mut poles = Vec::new();
-    for [r, z] in &side.poles {
-        for t in &angles {
-            let far = |k: f64| r.clone() * Var::from(k * out);
-            poles.push([far(t.cos()), far(t.sin()), z.clone()]);
-        }
+/// The surface of a freeform side, with `u` around the axis. `on_axis` tells which ends
+/// are there.
+fn turned_spline(side: &Strand<2>, on_axis: [bool; 2]) -> Surface<Var> {
+    let line = [(0.0, 1), (1.0, 1)];
+    let [_, knots] = Grid::between([1, side.degree], [&line, &side.knots], [false; 2]).knots;
+    let mut poles = side.poles.clone();
+    let last = poles.len() - 1;
+    for (i, _) in [0, last].into_iter().zip(on_axis).filter(|x| x.1) {
+        poles[i][0] = 0.0.into();
     }
-    let grid = grid.going_forward(&values(&poles));
-    Surface::spline(Arc::new(grid), poles)
+    let profile = Profile {
+        degree: side.degree,
+        knots,
+        closed: false,
+        poles,
+    };
+    profile.spun(&|p| p)
 }
 
 /// The surfaces and circles that a profile makes around the z axis, before
@@ -120,18 +117,21 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
         let mut spots = vec![shape.a, shape.b];
         let (surface, sense) = match &side.arc {
             None if side.spline.is_some() => {
-                let least = shape
-                    .spline
-                    .as_ref()
-                    .map_or(0.0, |s| s.least(0, 1e-3 * size));
-                if least <= 1e-6 * size {
+                let course = shape.spline.as_ref().expect("a freeform side has a course");
+                let ends = [shape.a, shape.b].map(|p| on_axis(p[0]));
+                let clear = if ends.contains(&true) {
+                    course.stays_above(0)
+                } else {
+                    course.least(0, 1e-3 * size) > 1e-6 * size
+                };
+                if !clear {
                     return Err(Error::InvalidInput(
-                        "a spline side that reaches the axis cannot be turned yet",
+                        "a spline side can reach the axis only at its ends, and not along it",
                     ));
                 }
                 let [lo, hi] = shape.bounds();
                 spots.extend([lo, hi]);
-                (turned_spline(&side.strand(next, shape, false)), 1.0)
+                (turned_spline(&side.strand(next, shape, false), ends), 1.0)
             }
             None => {
                 if on_axis(shape.a[0]) && on_axis(shape.b[0]) {
@@ -297,7 +297,7 @@ pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
             let at = [p[0].hypot(p[1]), p[2]];
             match ring.shapes[i].arc {
                 // Only the tip can be a base here.
-                None => loops.len() < 2,
+                None => loops.len() < 2 && s.net.as_ref().is_none_or(|n| n.grid.pinched[0]),
                 Some(_) => ring.shapes[i].holds(at, 0.0),
             }
         };
@@ -360,7 +360,7 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
         let across = upright(&from);
         out.surfaces.push(record(feature, "axis", across));
     }
-    // A cone that ends in a tip on the axis has it at the top of its range.
+    // A side that ends in a tip on the axis has it at the top of its range.
     for (i, s) in place.iter().enumerate() {
         let Some(s) = *s else { continue };
         if !(on_axis(i) || on_axis(i + 1)) {
@@ -372,7 +372,11 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
                 s.source = s.source.upside_down();
                 s.shape = s.source.value();
             }
-            Kind::Torus => {
+            Kind::Spline if s.shape.tip() == Some(s.shape.v_range().0) => {
+                s.source = s.source.upside_down();
+                s.shape = s.source.value();
+            }
+            Kind::Torus | Kind::Spline if s.shape.tip().is_none() => {
                 return Err(Error::InvalidInput(
                     "a ring that reaches the axis can only be turned all the way",
                 ))

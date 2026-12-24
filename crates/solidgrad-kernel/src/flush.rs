@@ -1579,7 +1579,7 @@ fn down(shape: &Surface, u: f64, v: f64, visit: &mut dyn FnMut(f64, &P, f64)) ->
         return Err(LOST);
     }
     let rule = gauss(shape.v_order());
-    for w in strip(&shape.kinks(1), base, v).windows(2) {
+    for w in strip(&shape.strips(1), base, v).windows(2) {
         let half = 0.5 * (w[1] - w[0]);
         for (y, wy) in &rule {
             let v = w[0] + half * (1.0 + y);

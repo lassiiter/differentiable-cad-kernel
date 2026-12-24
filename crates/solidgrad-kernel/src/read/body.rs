@@ -189,7 +189,10 @@ impl Space<'_> {
         out.size = b.diagonal();
         if out.wires.is_empty() {
             let s = out.surfaces.first();
-            out.size = s.map_or(0.0, |s| 4.0 * (s.a.v.abs() + s.b.v.abs()));
+            out.size = s.map_or(0.0, |s| match s.value().extent() {
+                Some(b) => 4.0 * b.diagonal(),
+                None => 4.0 * (s.a.v.abs() + s.b.v.abs()),
+            });
         }
         if !(out.size > 0.0 && out.size.is_finite()) {
             return fail(Some(id), "a shell has no size");
@@ -687,6 +690,11 @@ impl Shell {
         }
         let first = three.1.map(|k| on[k]);
         let at = place(out, &on, three.1)?;
+        // A point to which a surface runs is where that surface says.
+        let mut tips = (edges.iter().flatten()).flat_map(|s| out.surfaces[*s].shape.ends());
+        let at = tips
+            .find(|tip| dist(tip, &p) < 1e-6 * self.size)
+            .unwrap_or(at);
         if !(dist(&at, &p) < WILD * self.size) {
             let what = "a corner is not where its faces meet";
             return Err(Error::Touching { what, at: p });
@@ -701,7 +709,7 @@ impl Shell {
 
 /// Whether a point is where a cone or a ring runs to its axis. Files round it.
 fn near_tip(s: &Surface, p: &P, size: f64) -> bool {
-    s.points().iter().any(|(tip, _)| dist(tip, p) < 1e-6 * size)
+    s.points().iter().any(|tip| dist(tip, p) < 1e-6 * size)
 }
 
 /// The plane through a point with this normal.

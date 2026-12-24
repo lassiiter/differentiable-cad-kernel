@@ -215,7 +215,8 @@ Extrusions, revolves, lofts, sweeps, helices and non-uniform scaling only place 
 edges between them. Their dimensions carry derivatives, so none of them has a derivative rule.
 
 **Sketch curves.** The side of a sketch can be a B-spline of any degree. Extruding it gives an exact freeform wall.
-If it is revolved, swept or slanted, it is handled by the same code as other freeform faces.
+If it is revolved, swept or slanted, it is handled by the same code as other freeform faces. An ellipse is such a B-spline too, with one piece of degree seven
+for every 15 degrees. It follows the ellipse to about $2 \times 10^{-11}$ of its size and has exact end points.
 
 **Text.** The outlines of a glyph become sketches. An outline bounds the letter where the winding number is zero
 on one side only, so outlines may overlap.

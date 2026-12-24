@@ -8,6 +8,7 @@ use crate::intersect::{crossings, Line};
 use crate::scalar::{Real, Var};
 use crate::surface::{u_rate, Kind, Placement, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
+use std::cell::RefCell;
 use std::f64::consts::TAU;
 use std::sync::{Arc, OnceLock};
 
@@ -345,6 +346,47 @@ impl Tolerance {
             on: fit::now() * size,
             clear: fit::clear() * size,
         }
+    }
+}
+
+/// How a face lies to a ball.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Reach {
+    No,
+    /// An edge of it may be close.
+    Near,
+    /// It runs through, and no edge is close.
+    Inner,
+}
+
+/// One face, for asking about many balls. It remembers places where it has no edge.
+pub(crate) struct Whereabouts<'a> {
+    solid: &'a Solid,
+    face: usize,
+    inner: RefCell<Vec<(P, f64)>>,
+}
+
+impl<'a> Whereabouts<'a> {
+    pub fn new(solid: &'a Solid, face: usize) -> Self {
+        Whereabouts {
+            solid,
+            face,
+            inner: RefCell::new(vec![]),
+        }
+    }
+
+    /// Whether the face might come within `r` of `c`.
+    pub fn reaches(&self, c: &P, r: f64) -> Result<bool> {
+        let holds = |b: &(P, f64)| dist(&b.0, c) + r <= b.1;
+        // Boxes come sorted by place, so one that holds this ball came lately.
+        if self.inner.borrow().iter().rev().take(32).any(holds) {
+            return Ok(true);
+        }
+        let reach = self.solid.reach(self.face, c, r)?;
+        if reach == Reach::Inner {
+            self.inner.borrow_mut().push((*c, 2.0 * r));
+        }
+        Ok(reach != Reach::No)
     }
 }
 
@@ -944,24 +986,32 @@ impl Solid {
         let off = |m: &Mark| s.u_delta(m.u, u0);
         let side = &outline.sides[step.coedge];
         let [a, b] = &step.ends;
-        let (mut fa, mut fb) = (off(a), off(b));
-        let (mut v, mut a, mut b) = (a.v, a.t, b.t);
-        for k in 0..80 {
-            let mut t = b - fb * (b - a) / (fb - fa);
-            if k % 3 == 2 || !(t > a && t < b) {
-                t = 0.5 * (a + b);
-            }
+        // Newton's method, kept between the ends.
+        let (fa, fb) = (off(a), off(b));
+        let (mut v, mut lo, mut hi) = (a.v, a.t, b.t);
+        let mut t = b.t - fb * (b.t - a.t) / (fb - fa);
+        let mut last = hi - lo;
+        if !(t > lo && t < hi) {
+            t = 0.5 * (lo + hi);
+        }
+        for _ in 0..80 {
             let m = self.mark(s, side, t)?;
             let f = off(&m);
             v = m.v;
             if (f >= 0.0) == (fa >= 0.0) {
-                (a, fa) = (t, f);
+                lo = t;
             } else {
-                (b, fb) = (t, f);
+                hi = t;
             }
-            if f == 0.0 || b - a < 1e-14 * (1.0 + b.abs()) {
+            let least = 1e-14 * (1.0 + hi.abs());
+            let step = f / m.rate;
+            if f == 0.0 || hi - lo < least || step.abs() < 0.1 * least {
                 break;
             }
+            // Steps that do not shrink fast give way to halving.
+            let newton = step.abs() < 0.5 * last && t - step > lo && t - step < hi;
+            last = if newton { step.abs() } else { 0.5 * (hi - lo) };
+            t = if newton { t - step } else { 0.5 * (lo + hi) };
         }
         Ok(Rung {
             v,
@@ -1112,12 +1162,16 @@ impl Solid {
 
     /// Whether face `i` might come within `r` of `c`.
     pub(crate) fn reaches(&self, i: usize, c: &P, r: f64) -> Result<bool> {
+        Ok(self.reach(i, c, r)? != Reach::No)
+    }
+
+    fn reach(&self, i: usize, c: &P, r: f64) -> Result<Reach> {
         self.comes_near(i, c, r, |e| Ok(self.nearest_on(e, c, 3.0 * r)?.is_some()))
     }
 
     /// The same, where what takes long to tell counts as close.
     pub(crate) fn may_reach(&self, i: usize, c: &P, r: f64) -> bool {
-        self.comes_near(i, c, r, |_| Ok(true)).unwrap_or(true)
+        !matches!(self.comes_near(i, c, r, |_| Ok(true)), Ok(Reach::No))
     }
 
     fn comes_near(
@@ -1126,12 +1180,12 @@ impl Solid {
         c: &P,
         r: f64,
         look: impl Fn(&Edge) -> Result<bool>,
-    ) -> Result<bool> {
+    ) -> Result<Reach> {
         let f = &self.faces[i];
         let s = &self.surfaces[f.surface].shape;
         let q = s.project(c);
         if q.distance.abs() > r || !f.bounds.touches_ball(c, r) {
-            return Ok(false);
+            return Ok(Reach::No);
         }
         for co in f.loops.iter().flatten() {
             let e = &self.edges[co.edge];
@@ -1143,12 +1197,13 @@ impl Solid {
                 None => look(e)?,
             };
             if near {
-                return Ok(true);
+                return Ok(Reach::Near);
             }
         }
         // No edge is close, so the whole neighbourhood is in or out together.
         let foot = along(c, -q.distance, &q.normal);
-        Ok(f.bounds.touches_ball(&foot, r) && self.is_within(f, &foot)?)
+        let within = f.bounds.touches_ball(&foot, r) && self.is_within(f, &foot)?;
+        Ok(if within { Reach::Inner } else { Reach::No })
     }
 
     /// Whether face `i` might come within `pad` of a stretch of a curve. Boxes

@@ -74,7 +74,7 @@ pub use scalar::{Jet, Real, Var};
 pub use section::Section;
 pub use sketch::{extrude, polygon, Frame, Point2, Side, Spline};
 pub use solid::{Coedge, Edge, Face, Kink, Place, Solid, SurfaceRecord, Tolerance, Vertex};
-pub use strand::Strand;
+pub use strand::{Ellipse, Strand};
 pub use surface::{Kind, Placement, Projection, Surface};
 pub use sweep::helix;
 pub use unite::unite;

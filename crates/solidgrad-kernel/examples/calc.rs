@@ -15,6 +15,7 @@
 //! control point. `curved` is a `loft` of such sections, and takes one more number, which
 //! is 1 for smooth walls. `duct` runs from a square, by half its width, to a circle, by
 //! its radius, over a height.
+//! `ellipse` takes its half axes, the turn of the first one in degrees and a height.
 //! `helix` takes the radii of the bar and of the helix, its height and its turns.
 //! `sweep` carries an outline along a path that sets off upwards from the origin. It takes
 //! the corners and their number, or a radius and 0 for a disc. Then x, y, z and a rounding
@@ -214,6 +215,16 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                 let circle = Side::arc([r, zero()], [zero(), zero()], true);
                 let sections = [(level(zero()), polygon(&square)), (level(h), vec![circle])];
                 loft(&name, &sections, false)?
+            }
+            "ellipse" => {
+                let [a, b, turn, h] = st.numbers();
+                let ellipse = Ellipse {
+                    center: [0.0.into(), 0.0.into()],
+                    radii: [a, b],
+                    turn: turn * Var::from(std::f64::consts::PI / 180.0),
+                };
+                let along = [0.0.into(), 0.0.into(), h];
+                extrude(&name, &Frame::ground(), &[vec![ellipse.whole()?]], &along)?
             }
             "helix" => {
                 let [tube, radius, height, turns] = st.numbers();

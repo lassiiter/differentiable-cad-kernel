@@ -68,7 +68,7 @@ The [design note](decisions/0004-sketch-constraints.md) explains the method and 
 
 ## Draw curves and loft between sections
 
-A sketch side can be a line, an arc, a Bézier curve or a smooth curve through points. A loft joins
+A sketch side can be a line, an arc, an arc of an ellipse, a Bézier curve or a smooth curve through points. A loft joins
 two or more sketches. This is a vase with an oval foot and a round mouth:
 
 ```python
@@ -81,10 +81,13 @@ vase = v.compile(v.loft([foot, middle, top], smooth=True))
 
 leaf = v.sketch().move_to(0, 0).bezier_to(8, 0, controls=[(2, 3), (6, 3)]).spline_to([(4, -2), (0, 0)])
 plate = v.compile(leaf.hole(v.sketch().circle(4, 0, 0.5)).extrude(1))
+cam = v.compile(v.sketch().ellipse(0, 0, 6, belly - 1, rotation_deg=20).extrude(2))
 ```
 
 - **Curves:** `bezier_to` takes the control points between its ends. `spline_to` goes through all its
   points, and `start_tangent` and `end_tangent` set its directions. `closed_spline` is a whole outline.
+- **Ellipses:** `ellipse(cx, cy, rx, ry, rotation_deg=...)` is a whole outline. `ellipse_arc_to` goes to a
+  point along an ellipse given by `center`, `radii` and `rotation_deg`. Both ends have to lie on it.
 - **Walls:** lofts have straight walls between neighbouring sections, or with `smooth=True` one smooth
   wall through all of them. `closed=True` joins the last section to the first.
 - **Corners:** the sections need equally many sides, which are joined in order from the first. A smooth
@@ -184,7 +187,7 @@ corners, and where three such fillets share a corner.
 
 ## Write text
 
-Text needs one more package: `pip install 'solidgrad[text]'`. Give it any TrueType or OpenType file:
+Text needs one more package: `uv pip install uharfbuzz`. Give it any TrueType or OpenType file:
 
 ```python
 label = m.xy(7.5).text("SG-1", 6.0, font="Inter-Bold.otf", x=28.0, y=5.0, halign="center")

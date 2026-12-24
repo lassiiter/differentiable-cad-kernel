@@ -16,7 +16,7 @@ from .autograd import (
     _AtPoints, _Integrals, _Measured, _PlateInertia, _PlateIntegral, _capture_for_forward,
 )
 from .constraints import Arc, Constraints, Freedom, Line
-from .expr import Expr, ScalarLike, as_expr
+from .expr import Expr, ScalarLike, as_expr, cos, sin
 from .mesh_frame import MeshFrame
 from .pick import Edge, EdgePick, Face, FacePick, _record
 from .section import Section, cut
@@ -664,6 +664,50 @@ class Sketch2D:
         )
         self._cursor = end
         return self
+
+    def ellipse_arc_to(
+        self,
+        x: ScalarLike,
+        y: ScalarLike,
+        *,
+        center: Sequence[ScalarLike],
+        radii: Sequence[ScalarLike],
+        rotation_deg: ScalarLike = 0.0,
+        ccw: bool = True,
+    ) -> "Sketch2D":
+        """Append an arc of an ellipse from the current cursor to `(x, y)`.
+
+        `radii` are the two half axes. The first one lies at `rotation_deg` from the
+        sketch's x axis. Both ends of the arc must be points of the ellipse.
+        """
+        return self._curve_to("ellipse_arc", (x, y), **self._ellipse(center, radii, rotation_deg), ccw=bool(ccw))
+
+    def ellipse(
+        self,
+        cx: ScalarLike,
+        cy: ScalarLike,
+        rx: ScalarLike,
+        ry: ScalarLike,
+        *,
+        rotation_deg: ScalarLike = 0.0,
+    ) -> "Sketch2D":
+        """Set the outer contour to an ellipse with the half axes `rx` and `ry`.
+
+        `rx` lies at `rotation_deg` from the sketch's x axis.
+        """
+        turn = as_expr(rotation_deg, owner=self._model) * (math.pi / 180)
+        start = (cx + rx * cos(turn), cy + rx * sin(turn))
+        fields = self._ellipse((cx, cy), (rx, ry), rotation_deg)
+        return self.move_to(*start)._curve_to("ellipse_arc", start, **fields)
+
+    def _ellipse(
+        self, center: Sequence[ScalarLike], radii: Sequence[ScalarLike], rotation_deg: ScalarLike
+    ) -> dict[str, Any]:
+        return {
+            "center": _pt2_dict(center, owner=self._model),
+            "radii": _pt2_dict(radii, owner=self._model),
+            "rotation_deg": as_expr(rotation_deg, owner=self._model).to_dict(),
+        }
 
     def bezier_to(
         self, x: ScalarLike, y: ScalarLike, *, controls: Sequence[Sequence[ScalarLike]]

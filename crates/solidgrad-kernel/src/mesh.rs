@@ -15,7 +15,7 @@ use crate::scalar::Var;
 use crate::solid::{Edge, Face, Solid, SurfaceRecord};
 use crate::surface::{Kind, Surface};
 use crate::tape::{Tape, Terms, Terms3};
-use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, P};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, P};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -243,8 +243,7 @@ impl Ruler {
         let (along, across) = (s.breaks(k), s.breaks(1 - k));
         let normal = |t: f64, other: f64| {
             let q = if k == 0 { [t, other] } else { [other, t] };
-            let (su, sv) = s.tangents(q[0], q[1]);
-            unit(&cross(&su, &sv))
+            s.upright(q[0], q[1])
         };
         let pieces = along.len().saturating_sub(1) as f64;
         let whole = along.last().unwrap_or(&0.0) - along.first().unwrap_or(&0.0);
@@ -267,7 +266,19 @@ impl Ruler {
         }
         Ruler {
             marks,
-            closed: k == 0 && s.period().is_some(),
+            closed: s.net.as_ref().is_some_and(|n| n.grid.closed[k]),
+        }
+    }
+
+    /// Into how many equal parts to divide a stretch, at least `count`, so that none
+    /// passes over a whole piece.
+    fn parts(&self, from: f64, to: f64, mut count: usize) -> usize {
+        loop {
+            let at = |i: usize| self.at(from + (to - from) * i as f64 / count as f64);
+            if (0..count).all(|i| (at(i + 1) - at(i)).abs() <= 1.0) || count > 100_000 {
+                return count;
+            }
+            count += count.div_ceil(8);
         }
     }
 
@@ -1301,7 +1312,7 @@ impl Builder<'_> {
         // before and after the corner, and its share of the way between.
         let mut tips: BTreeMap<usize, (usize, usize, f64)> = BTreeMap::new();
         let mut fans = Vec::new();
-        let apex = s.tip();
+        let apex = s.apex();
         for (k, l) in loops.iter().enumerate() {
             let mut l = l.clone();
             let at_tip = |i: &usize| s.is_tip(&self.positions[*i]);
@@ -1317,7 +1328,9 @@ impl Builder<'_> {
             };
             // Around a tip, the way that keeps the face on the left.
             let past = |q: f64, p: f64| {
-                let (by, way) = (s.u_delta(q, p), f.sense * s.b.signum());
+                let first = apex == Some(s.v_range().0) || s.kind == Kind::Cone && s.b > 0.0;
+                let way = if first { f.sense } else { -f.sense };
+                let by = s.u_delta(q, p);
                 let whole = if by * way < -1e-9 { TAU * way } else { 0.0 };
                 p + by + whole
             };
@@ -1339,7 +1352,10 @@ impl Builder<'_> {
                     let step = self.step / self.finest(f) as f64;
                     let count = match known {
                         Some(b) => b.1[fans.len()],
-                        None => ((to - from).abs() / step).ceil().max(1.0) as usize,
+                        None => {
+                            let count = ((to - from).abs() / step).ceil().max(1.0) as usize;
+                            self.rulers[f.surface][0].parts(from, to, count)
+                        }
                     };
                     fans.push(count);
                     let b = match ends {
@@ -1378,7 +1394,7 @@ impl Builder<'_> {
         }
         let edge_nodes = uv.len();
         let firsts: Vec<usize> = rims.iter().map(|r| r.nodes[0]).collect();
-        let tip = self.solid.tip_of(f)?;
+        let ends = self.solid.tips_of(f)?;
         let (chart, middles, tris) = match self.like.map(|l| &l.faces[index]) {
             Some(Piece::Sheet {
                 chart,
@@ -1386,8 +1402,8 @@ impl Builder<'_> {
                 tris,
                 ..
             }) => {
-                uv.extend(chart.extra.iter().map(|e| match tip {
-                    Some(v) if e.tip => [e.at[0], v],
+                uv.extend(chart.extra.iter().map(|e| match ends[..] {
+                    [v] if e.tip => [e.at[0], v],
                     _ => e.at,
                 }));
                 (chart.clone(), middles.clone(), tris.clone())
@@ -1395,7 +1411,11 @@ impl Builder<'_> {
             Some(_) => return Err(Error::Inconsistent("a face changed its kind")),
             None => {
                 let step = self.step / self.finest(f) as f64;
-                let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, tip, step)?;
+                let around = |axis: usize| {
+                    let count = (TAU / step).ceil().max(3.0) as usize;
+                    self.rulers[f.surface][axis].parts(0.0, TAU, count)
+                };
+                let (chart, walks) = lay_out(&s, f.sense, &mut uv, rims, &ends, &around)?;
                 let (middles, tris) =
                     self.divide(&s, &self.rulers[f.surface], &uv, &points, &chart, walks)?;
                 (chart, middles, tris)
@@ -1481,13 +1501,26 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// The rate of the `v` of a cone's tip.
+    /// The rate of the `v` at which a cone or a ring ends in a tip. That of a freeform surface stays.
     fn tip_slide(&self, surface: usize) -> Terms {
         let s = self.shape(surface);
-        let (sin, cos) = s.b.sin_cos();
+        if s.net.is_some() {
+            return vec![];
+        }
+        let (by_a, by_b) = if s.kind == Kind::Cone {
+            let (sin, cos) = s.b.sin_cos();
+            (-1.0 / sin, s.a * cos / (sin * sin))
+        } else {
+            // A ring whose tube is wider than its hole.
+            let half = ((s.b - s.a) * (s.b + s.a)).max(0.0).sqrt();
+            if half < 1e-6 * s.b {
+                return vec![];
+            }
+            (1.0 / half, -s.a / (s.b * half))
+        };
         let mut slide = Vec::new();
-        self.param(&mut slide, surface, 12, -1.0 / sin);
-        self.param(&mut slide, surface, 13, s.a * cos / (sin * sin));
+        self.param(&mut slide, surface, 12, by_a);
+        self.param(&mut slide, surface, 13, by_b);
         slide
     }
 
@@ -1533,7 +1566,13 @@ impl Builder<'_> {
         // longer where it bends less, up to four times.
         let n = uv.len() as f64;
         let (mut size, mut bend) = ([0.0; 2], [0.0; 2]);
+        let middle = uv.iter().map(|q| q[1]).sum::<f64>() / n;
+        let tips = s.net.as_ref().map_or([false; 2], |n| n.grid.pinched);
+        let ends = [s.breaks(1).first().copied(), s.breaks(1).last().copied()];
         for q in uv {
+            // Where the surface runs to a point it has no width. Look further in.
+            let tip = (0..2).any(|i| tips[i] && ends[i] == Some(q[1]));
+            let q = [q[0], if tip { 0.5 * (q[1] + middle) } else { q[1] }];
             let (su, sv) = s.tangents(q[0], q[1]);
             let m = s.normal_motion(q[0], q[1]);
             for (k, (t, turn)) in [(su, m.nu), (sv, m.nv)].iter().enumerate() {
@@ -1648,10 +1687,7 @@ impl Builder<'_> {
         let excess = |a: [f64; 2], b: [f64; 2]| -> f64 {
             if s.kind == Kind::Spline {
                 let mid = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
-                let [a3, m3, b3] = [a, mid, b].map(|q| {
-                    let (su, sv) = s.tangents(q[0], q[1]);
-                    unit(&cross(&su, &sv))
-                });
+                let [a3, m3, b3] = [a, mid, b].map(|q| s.upright(q[0], q[1]));
                 let turn = angle(&a3, &m3) + angle(&m3, &b3);
                 let [a, b] = [a, b].map(|q| [0, 1].map(|k| rulers[k].at(q[k])));
                 let wide = (a[0] - b[0]).abs().max((a[1] - b[1]).abs());

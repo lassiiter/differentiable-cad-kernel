@@ -175,13 +175,14 @@ fn run(program: &str, params: &[Var]) -> Result<Solid> {
                 revolve(&name, &frame, &polygon(&points), &axis(3), &axis(2), &angle)?
             }
             "loft" => {
-                let [n, m] = st.numbers();
-                let mut sections: Vec<(Frame, Vec<Side>)> = (0..m.v as usize)
-                    .map(|_| {
+                let m = st.number().v as usize;
+                // From the last section to the first, like the sections themselves.
+                let counts: Vec<usize> = (0..m).map(|_| st.number().v as usize).collect();
+                let mut sections: Vec<(Frame, Vec<Side>)> = (counts.into_iter())
+                    .map(|n| {
                         let mut frame = Frame::ground();
                         frame.origin[2] = st.number();
-                        let mut points: Vec<Point2> =
-                            (0..n.v as usize).map(|_| st.numbers()).collect();
+                        let mut points: Vec<Point2> = (0..n).map(|_| st.numbers()).collect();
                         points.reverse();
                         (frame, polygon(&points))
                     })

@@ -898,9 +898,23 @@ fn blends_that_do_not_fit_are_refused() {
     }
     let tray = |t: f64| measured("rounded_tray", &[30.0, 4.0, t]).map(|_| ());
     tray(1.0).unwrap();
-    // The hollow would lose its rounded edges, or nothing would be left.
-    for t in [1.6, 4.0, 11.0, 0.0] {
+    // Nothing would be left.
+    for t in [11.0, 0.0] {
         assert!(tray(t).is_err(), "wall {t}");
+    }
+    // The hollow loses its rounded edges below, and keeps those at its sides.
+    let volume = |t: f64| {
+        let part = measured("rounded_tray", &[30.0, 4.0, t]).unwrap().1;
+        part.volume.value
+    };
+    let hollow = |t: f64| {
+        let [w, d, r] = [30.0 - 2.0 * t, 20.0 - 2.0 * t, 4.0 - t];
+        (w * d - (4.0 - PI) * r * r) * (12.0 - t)
+    };
+    let first = volume(1.6);
+    for t in [1.61, 2.0, 3.0] {
+        let gained = hollow(1.6) - hollow(t);
+        close(volume(t) - first, gained, 1e-10, &format!("wall {t}"));
     }
 }
 
@@ -3304,5 +3318,141 @@ fn an_arc_from_axis_to_axis_can_be_turned_and_cut() {
                 s.mesh(24).unwrap();
             }
         }
+    }
+}
+
+/// A long wall does not move to a short one that happens to lie closer to a third.
+#[test]
+fn a_long_wall_stays_where_it_is() {
+    let c = |x: f64, y: f64| [Var::from(x), Var::from(y)];
+    let up = [0.0.into(), 0.0.into(), 30.0.into()];
+    let make = |p: &[Point2]| extrude("part", &Frame::ground(), &[polygon(p)], &up).unwrap();
+    let (bend, tilt) = (1e-3, 1e-6);
+    let above = make(&[
+        c(-41.0, 40.0 * tilt),
+        c(-1.0, 0.0),
+        c(0.0, 0.0),
+        c(3.0, 3.0 * bend),
+        c(3.0, 2.0),
+        c(-41.0, 2.0),
+    ]);
+    // In line with the short wall.
+    let below = make(&[c(-5.0, 0.0), c(-5.0, -40.0), c(2.0, -40.0), c(0.0, 0.0)]);
+    let volume = |s: &Solid| s.measure().unwrap().volume.value;
+    let both = with_fit(1e-6, || boolean(&above, &below, Op::Union)).unwrap();
+    let sum = volume(&above) + volume(&below);
+    close(volume(&both), sum, 3e-7, "plates");
+}
+
+/// Two cuts round the corners of a block with cylinders that almost coincide. The edge
+/// that one leaves runs along the other cylinder, but beside its face.
+#[test]
+fn an_edge_beside_a_face_of_its_surface_is_clear() {
+    let c = |x: f64, y: f64| [Var::from(x), Var::from(y)];
+    let line = |p: [f64; 2]| line(&p[0].into(), &p[1].into());
+    let (a, h) = (10.0, 7.0);
+    let part = block("block", [2.0 * a, 2.0 * a, h].map(Var::from)).unwrap();
+    let mut made = part;
+    let mut left = 4.0 * a * a * h;
+    for (r, up) in [(10.02, false), (10.02 + 1e-7, true)] {
+        // The round starts and ends where it leaves the block.
+        let half = f64::sqrt(r * r - a * a);
+        let center = c(a, a);
+        let (low, high) = (a - half, a + half);
+        let from = |p: [f64; 2]| Side {
+            arc: Some((center.clone(), !up)),
+            ..line(p)
+        };
+        let ring = if up {
+            vec![
+                from([0.0, high]),
+                line([low, 2.0 * a]),
+                line([low, 21.0]),
+                line([-1.0, 21.0]),
+                line([-1.0, high]),
+            ]
+        } else {
+            vec![
+                from([0.0, low]),
+                line([low, 0.0]),
+                line([low, -1.0]),
+                line([-1.0, -1.0]),
+                line([-1.0, low]),
+            ]
+        };
+        let long = [0.0.into(), 0.0.into(), h.into()];
+        let tool = extrude("tool", &Frame::ground(), &[ring], &long).unwrap();
+        made = boolean(&made, &tool, Op::Difference).unwrap();
+        let sector = 0.5 * r * r * (PI / 2.0 - 2.0 * (half / r).asin());
+        left -= (a * a - a * half - sector) * h;
+    }
+    close(
+        made.measure().unwrap().volume.value,
+        left,
+        1e-9,
+        "round corners",
+    );
+}
+
+/// Walls that miss being tangent by the same small angle all along are offset as if
+/// they were.
+#[test]
+fn walls_that_are_almost_tangent_all_along_become_shells() {
+    let (l, w, t, h) = (20.0, 5.0, 1.0, 12.0);
+    for miss in [1e-3, 2e-4, 0.0] {
+        let flat = |x: f64, y: f64| line(&x.into(), &y.into());
+        let round = arc(&l.into(), &0.0.into(), &(l - miss).into(), &w.into());
+        let ring = vec![flat(0.0, 0.0), round, flat(l, 2.0 * w), flat(0.0, 2.0 * w)];
+        let up = [0.0.into(), 0.0.into(), h.into()];
+        let part = extrude("part", &Frame::ground(), &[ring], &up).unwrap();
+        let top = part.face_near(&[3.0, 3.0, h], None).unwrap();
+        let shell = with_fit(1e-6, || part.shelled("wall", &t.into(), &[top])).unwrap();
+        // The length of the part at height `y` over its middle, summed up to `w`.
+        let half = |r: f64, w: f64| {
+            let round = w * (r * r - w * w).max(0.0).sqrt() + r * r * (w / r).min(1.0).asin();
+            2.0 * w * (l - miss) + round
+        };
+        let r = w.hypot(miss);
+        let inner = half(r - t, w - t) - 2.0 * t * (w - t);
+        let exact = half(r, w) * h - inner * (h - t);
+        close(shell.measure().unwrap().volume.value, exact, 1e-6, "shell");
+    }
+}
+
+/// What runs inside `with_fit` can tell how loosely it may heal its input.
+#[test]
+fn the_fit_that_is_tried_can_be_read() {
+    let tried = std::cell::RefCell::new(vec![]);
+    let made = with_fit(1e-6, || {
+        tried.borrow_mut().push(fit_now());
+        if fit_now() < 5e-8 {
+            Err(())
+        } else {
+            Ok(())
+        }
+    });
+    assert!(made.is_ok());
+    assert_eq!(*tried.borrow(), [1e-9, 1e-8, 1e-7]);
+    assert_eq!(fit_now(), 1e-9);
+}
+
+/// A rod sticks out of both sides of a block, by so little that the circle where it
+/// leaves the top hardly leaves the space around the block. The circle is one ring
+/// however the steps along it fall.
+#[test]
+fn rings_that_hardly_leave_the_block_are_followed_once() {
+    let (long, high, r, from, len) = (98.0, 130.0, 28.0, 122.0, 22.0);
+    for i in 0..150 {
+        let share = 0.85 + 0.001 * i as f64;
+        let d = share * r;
+        let part = block("block", [long, 2.0 * d, high].map(Var::from)).unwrap();
+        let rod = cylinder("rod", r.into(), len.into()).unwrap();
+        let at = [0.5 * long, d, from].map(Var::from);
+        let rod = rod.moved([0.0, 0.0, 1.0], 0.0.into(), at);
+        let both = boolean(&part, &rod, Op::Union).unwrap();
+        // The rod between the sides of the block.
+        let inside = 2.0 * r * r * (share.asin() + share * (1.0 - share * share).sqrt());
+        let exact = long * 2.0 * d * high + PI * r * r * len - inside * (high - from);
+        close(both.measure().unwrap().volume.value, exact, 1e-9, "volume");
     }
 }

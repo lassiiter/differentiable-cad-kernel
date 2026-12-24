@@ -4,7 +4,7 @@
 //! moved faces meet, and the pieces keep their neighbours. An offset that
 //! would remove a piece is refused.
 
-use crate::blend::through;
+use crate::blend::{joint, through};
 use crate::boolean::{boolean, compact, Op};
 use crate::curve::{meet, settle, Curve, Sample};
 use crate::error::{Error, Result};
@@ -16,8 +16,12 @@ use crate::solid::{
 };
 use crate::spline::Grid;
 use crate::surface::{Kind, Placement, Surface};
-use crate::vec3::{add, along, cross, dist, dot, norm, sub, unit, Bounds, P, V3};
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
 use std::sync::Arc;
+
+/// Strips of a fitted surface thinner than this share of it are not divided. What is still
+/// off there is a kink in what it should follow.
+const THIN: f64 = 1e-5;
 
 /// Degree of an offset freeform surface.
 const DEGREE: usize = 7;
@@ -62,7 +66,7 @@ pub(crate) fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<V
     let mut knots = [0, 1].map(|k| {
         // Edges may move out over the margin, so that is followed too.
         let (lo, hi) = old.reach(k);
-        let closed = k == 0 && old.closed;
+        let closed = old.closed[k];
         let mut out = vec![(lo, 1)];
         let kinks = old.kinks(k).into_iter();
         // The normal has one derivative less than the surface.
@@ -78,17 +82,36 @@ pub(crate) fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<V
         }
         out
     });
-    if old.closed {
+    for k in (0..2).filter(|k| old.closed[*k]) {
         // A kink where the surface closes stays there.
-        let start = old.kinks(0).into_iter().find(|x| x.0 == knots[0][0].0);
-        knots[0][0].1 = start.map_or(1, |x| (DEGREE + 1 - x.1).min(DEGREE));
+        let start = old.kinks(k).into_iter().find(|x| x.0 == knots[k][0].0);
+        knots[k][0].1 = start.map_or(1, |x| (DEGREE + 1 - x.1).min(DEGREE));
     }
     let target = |u: f64, v: f64| {
         let m = s.shape.motion(u, v);
         along(&m.p, by.v, &s.shape.normal_motion(u, v).n)
     };
     let sample = |u: f64, v: f64| moved(s, u, v, by);
-    let made = fitted(knots, [DEGREE; 2], old.closed, &sample, &target, size)?;
+    let mut tips = [const { None }; 2];
+    for end in (0..2).filter(|end| old.pinched[*end]) {
+        let ((u, _), v) = (old.reach(0), old.reach(1));
+        let v = [v.0, v.1][end];
+        let p = moved(s, u, v, &0.0.into());
+        let at = p.each_ref().map(|x| x.v);
+        if s.shape
+            .points()
+            .iter()
+            .any(|sharp| dist(sharp, &at) < 1e-9 * size)
+        {
+            return refuse("a freeform face with a sharp tip cannot be offset", at);
+        }
+        let normal = sub(&moved(s, u, v, &1.0.into()), &p);
+        tips[end] = Some(Tip {
+            p: add(&p, &scale(&normal, by)),
+            normal,
+        });
+    }
+    let made = fitted(knots, [DEGREE; 2], old.closed, tips, &sample, &target, size)?;
     made.ok_or(Error::Touching {
         what: "a freeform face bends too sharply for this offset",
         at: s.shape.point(old.reach(0).0, old.reach(1).0),
@@ -98,12 +121,49 @@ pub(crate) fn lifted(s: &SurfaceRecord, by: &Var, size: f64) -> Result<Surface<V
 /// Knots of a surface to be, each with its number of repeats.
 pub(crate) type Knots = [Vec<(f64, usize)>; 2];
 
+/// A point to which a surface runs smoothly, with the normal there.
+#[derive(Clone)]
+pub(crate) struct Tip {
+    p: V3<Var>,
+    normal: V3<Var>,
+}
+
+impl Tip {
+    /// Let the surface run to it at the start or end of `v`. The poles that are beside it
+    /// lie in its tangent plane, except for rounding.
+    fn close(&self, grid: &mut Grid, poles: &mut [V3<Var>], end: usize) {
+        grid.pinched[end] = true;
+        let (row, rows) = (grid.count(0), grid.count(1));
+        let (first, next) = [(0, 1), (rows - 1, rows - 2)][end];
+        poles[first * row..][..row].fill(self.p.clone());
+        for p in &mut poles[next * row..][..row] {
+            let off = dot(&sub(p, &self.p), &self.normal);
+            *p = sub(p, &scale(&self.normal, &off));
+        }
+    }
+}
+
+/// The surface when it runs to these points at the start and end of `v`.
+fn closed_at(s: Surface<Var>, tips: &[Option<Tip>; 2]) -> Surface<Var> {
+    let Some(net) = s.net.as_ref().filter(|_| tips.iter().any(|t| t.is_some())) else {
+        return s;
+    };
+    let (mut grid, mut poles) = ((*net.grid).clone(), net.poles.clone());
+    for (end, tip) in tips.iter().enumerate() {
+        if let Some(tip) = tip {
+            tip.close(&mut grid, &mut poles, end);
+        }
+    }
+    Surface::spline(Arc::new(grid), poles)
+}
+
 /// A freeform surface through given points, with more knots added until it
 /// follows them to about eleven digits. `None` if that takes too many.
 pub(crate) fn fitted(
     mut knots: Knots,
     degree: [usize; 2],
-    closed: bool,
+    closed: [bool; 2],
+    tips: [Option<Tip>; 2],
     sample: &dyn Fn(f64, f64) -> V3<Var>,
     target: &dyn Fn(f64, f64) -> P,
     size: f64,
@@ -163,9 +223,10 @@ pub(crate) fn fitted(
         for on_nodes in [true, false] {
             for k in (0..2).filter(|k| degree[*k] > 1) {
                 next[k] = vec![knots[k][0]];
+                let least = THIN * (knots[k][knots[k].len() - 1].0 - knots[k][0].0);
                 for w in knots[k].windows(2) {
                     worst = worst.max(poor(k, w, false));
-                    if poor(k, w, on_nodes) > 0.5e-11 * size {
+                    if poor(k, w, on_nodes) > 0.5e-11 * size && w[1].0 - w[0].0 > least {
                         next[k].push((0.5 * (w[0].0 + w[1].0), 1));
                     }
                     next[k].push(w[1]);
@@ -176,12 +237,12 @@ pub(crate) fn fitted(
             }
         }
         if worst <= 1e-11 * size {
-            return Ok(Some(out));
+            return Ok(Some(closed_at(out, &tips)));
         }
         // Straight lines take two knots where a curved strip may take many.
-        let most = if degree[1] > 1 { 2500 } else { 400 };
-        if next[0].len() * next[1].len() > most {
-            return Ok((worst < 1e-9 * size).then_some(out));
+        let most = if degree[1] > 1 { 10000 } else { 400 };
+        if next == knots || next[0].len() * next[1].len() > most {
+            return Ok((worst < 1e-9 * size).then(|| closed_at(out, &tips)));
         }
         knots = next;
     }
@@ -193,7 +254,7 @@ type Follow<'a> = &'a dyn Fn(usize, &[usize], P) -> Result<usize>;
 /// New surfaces for the faces of a solid.
 pub(crate) struct Refaced {
     /// A copy of the solid, with the new surfaces added.
-    out: Solid,
+    pub out: Solid,
     /// The surface that each face gets.
     pub faces: Vec<usize>,
     /// The surface that each old one becomes where it only helps to define an
@@ -201,8 +262,12 @@ pub(crate) struct Refaced {
     pub helpers: Vec<usize>,
     /// Where the marked faces were taken as a whole.
     pub carried: Option<(Placement<f64>, Vec<bool>)>,
+    /// How far each face goes out, for an offset.
+    pub lifts: Option<Vec<f64>>,
+    /// Faces whose new surface has its normal on the other side.
+    pub turned: Vec<usize>,
     /// Surfaces made so far, by the old one and by what was done to it.
-    made: Vec<(usize, Var, usize)>,
+    pub made: Vec<(usize, Var, usize)>,
 }
 
 impl Refaced {
@@ -214,6 +279,8 @@ impl Refaced {
             faces: s.faces.iter().map(|f| f.surface).collect(),
             helpers: (0..s.surfaces.len()).collect(),
             carried: None,
+            lifts: None,
+            turned: vec![],
             made: vec![],
         }
     }
@@ -264,12 +331,41 @@ impl Solid {
     /// The solid with its faces moved outwards by the distances `by`, one for
     /// each face. Negative distances move them inwards.
     pub fn offset(&self, feature: &str, by: &[Var]) -> Result<Solid> {
+        self.offset_named(by, &|f| {
+            let name = &self.surfaces[self.faces[f].surface].name;
+            format!("{feature}/{name}")
+        })
+    }
+
+    /// `offset`, given the names of the new surfaces by face.
+    pub(crate) fn offset_named(&self, by: &[Var], name: &dyn Fn(usize) -> String) -> Result<Solid> {
         if by.len() != self.faces.len() {
             return Err(Error::InvalidInput("an offset needs a distance per face"));
         }
+        let widest = by.iter().map(|b| b.v.abs()).fold(0.0, f64::max);
+        self.tried(widest, &self.lifts(by), &|s, in_turn| match in_turn {
+            false => s.offset_whole(by, name),
+            true => s.offset_in_turn(by, name),
+        })
+    }
+
+    /// The furthest that freeform surfaces go against and along their normals.
+    fn lifts(&self, by: &[Var]) -> [f64; 2] {
+        let free = |f: &Face| self.surfaces[f.surface].shape.net.is_some();
+        let faces = self.faces.iter().zip(by).filter(|x| free(x.0));
+        faces.fold([0.0, 0.0], |[lo, hi], (f, by)| {
+            let lift = f.sense * by.v;
+            [lift.min(lo), lift.max(hi)]
+        })
+    }
+
+    /// `offset`, where all pieces keep their neighbours.
+    fn offset_whole(&self, by: &[Var], name: &dyn Fn(usize) -> String) -> Result<Solid> {
         let _fit = crate::fit::at_least(self.fit);
         let size = self.bounds.diagonal();
-        for e in &self.edges {
+        // Edges whose walls are tangent on only part of them, with that surface.
+        let mut bent: Vec<(usize, usize)> = vec![];
+        for (i, e) in self.edges.iter().enumerate() {
             let sides: Vec<&Var> = (self.faces.iter().zip(by))
                 .filter(|(f, _)| e.between.contains(&f.surface))
                 .map(|x| x.1)
@@ -282,15 +378,34 @@ impl Solid {
                 let at = self.sample(e, e.range.0)?.p;
                 return refuse("a face can only be opened at sharp edges", at);
             }
-            // That surface stays. The edge only stays on it if the faces are tangent all along.
+            if !helped || sides[0].v == 0.0 {
+                continue;
+            }
+            // That surface stays if the faces are tangent all along the edge. At a small angle
+            // they part by its square.
+            let far = sides[0].v.abs();
             for k in [0.0, 0.17, 0.39, 0.61, 0.83, 1.0] {
                 let x = self.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
                 let [m, n] = e
                     .between
                     .map(|s| self.surfaces[s].shape.project(&x.p).normal);
-                if helped && dot(&cross(&m, &n), &x.tangent).abs() > 1e-6 {
-                    let what = "walls that are tangent on only part of their edge cannot be offset";
-                    return refuse(what, x.p);
+                let sine = dot(&cross(&m, &n), &x.tangent);
+                if far * sine * sine > crate::fit::now() * size {
+                    let helpers: Vec<_> = held
+                        .into_iter()
+                        .filter(|s| !e.between.contains(s))
+                        .collect();
+                    let alone = |s: usize| {
+                        self.edges.iter().filter(|e| e.on.contains(&s)).count() == 1
+                            && self.faces.iter().all(|f| f.surface != s)
+                    };
+                    if helpers.len() != 1 || !alone(helpers[0]) {
+                        let what =
+                            "walls that are tangent on only part of their edge cannot be offset";
+                        return refuse(what, x.p);
+                    }
+                    bent.push((i, helpers[0]));
+                    break;
                 }
             }
         }
@@ -303,13 +418,25 @@ impl Solid {
             }
             let lift = by.clone() * Var::from(f.sense);
             let old = &self.surfaces[f.surface];
-            let made = || {
-                let name = format!("{feature}/{}", old.name);
-                Ok((name, lifted(old, &lift, size)?))
-            };
+            let made = || Ok((name(i), lifted(old, &lift, size)?));
             new.put(i, lift.clone(), made)?;
         }
+        for (i, helper) in bent {
+            let beside = |f: &usize| {
+                let mut edges = self.faces[*f].loops.iter().flatten();
+                edges.any(|c| c.edge == i)
+            };
+            let faces: Vec<usize> = (0..self.faces.len()).filter(beside).collect();
+            let &[a, b] = &faces[..] else {
+                let at = self.sample(&self.edges[i], self.edges[i].range.0)?.p;
+                return refuse("a seam with a bend cannot be offset", at);
+            };
+            let made = self.mitre(&self.edges[i], [a, b], &by[a])?;
+            let name = format!("{}/edge", name(a));
+            new.helpers[helper] = new.add(name, made);
+        }
         let widest = by.iter().map(|b| b.v.abs()).fold(0.0, f64::max);
+        new.lifts = Some(by.iter().map(|b| b.v).collect());
         self.reseated(new, Reach::Within(widest))
     }
 
@@ -324,11 +451,14 @@ impl Solid {
             faces: moves,
             helpers,
             carried,
+            lifts,
+            turned,
             ..
         } = new;
         // Where to look for a point that some faces share.
-        let carry = |p: &P, faces: &[usize]| match &carried {
-            Some((to, marked)) if faces.iter().any(|f| marked[*f]) => to.point(p),
+        let carry = |p: &P, faces: &[usize]| match (&carried, &lifts) {
+            (Some((to, marked)), _) if faces.iter().any(|f| marked[*f]) => to.point(p),
+            (_, Some(lifts)) => self.lifted_point(p, faces, lifts),
             _ => *p,
         };
         // The faces beside each edge: first the one to its left.
@@ -383,7 +513,16 @@ impl Solid {
         }
         out.edges.clear();
         for ((e, faces), held) in self.edges.iter().zip(&beside).zip(&held) {
-            let new = self.moved_edge(&out, e, *held, *faces, &moves, &follow, &carry)?;
+            let new = self.moved_edge(
+                &out,
+                e,
+                *held,
+                *faces,
+                &moves,
+                &follow,
+                &carry,
+                lifts.is_none(),
+            )?;
             out.edges.push(new);
         }
         // How far each edge went.
@@ -413,6 +552,11 @@ impl Solid {
             bounds.include(&f.bounds.hi, 1.01 * widest);
             let mut new = Face {
                 surface: moves[i],
+                sense: if turned.contains(&i) {
+                    -f.sense
+                } else {
+                    f.sense
+                },
                 bounds: bounds.union(&out.edge_bounds(&f.loops)),
                 outline: Default::default(),
                 ..f.clone()
@@ -429,9 +573,28 @@ impl Solid {
         Ok(out)
     }
 
+    /// About where a point goes that some faces share when these are lifted.
+    fn lifted_point(&self, p: &P, faces: &[usize], lifts: &[f64]) -> P {
+        let mut to = *p;
+        let mut known: Vec<P> = vec![];
+        for &f in faces {
+            let n = self.outward(&self.faces[f], p);
+            // What this one adds to those before it.
+            let fresh = known.iter().fold(n, |x, k| along(&x, -dot(&x, k), k));
+            let sine = norm(&fresh);
+            if sine < 0.2 {
+                continue;
+            }
+            let way = unit(&fresh);
+            to = along(&to, (lifts[f] - dot(&sub(&to, p), &n)) / sine, &way);
+            known.push(way);
+        }
+        to
+    }
+
     /// The two surfaces that define an edge: those of the faces beside it where
     /// they cross, and else the ones it was made with.
-    fn held(&self, e: &Edge) -> Result<[usize; 2]> {
+    pub(crate) fn held(&self, e: &Edge) -> Result<[usize; 2]> {
         if !e.has_helper() {
             return Ok(e.on);
         }
@@ -502,7 +665,7 @@ impl Solid {
 
     /// Check that the loops of a face lie inside each other as they should: a
     /// line across the face goes in and out by turns.
-    fn check_nested(&self, f: &Face) -> Result<()> {
+    pub(crate) fn check_nested(&self, f: &Face) -> Result<()> {
         let s = &self.surfaces[f.surface].shape;
         let outline = self.outline_of(f)?;
         let mut stops = outline.stops();
@@ -629,6 +792,7 @@ impl Solid {
         moves: &[usize],
         follow: Follow,
         carry: &dyn Fn(&P, &[usize]) -> P,
+        rigid: bool,
     ) -> Result<Edge> {
         let old = self.sample(e, 0.5 * (e.range.0 + e.range.1))?;
         let gone = || Error::Touching {
@@ -637,13 +801,15 @@ impl Solid {
         };
         // The edge is looked for around here.
         let carried = |old: &Sample| {
-            let (start, ahead) = (carry(&old.p, &faces), add(&old.p, &old.tangent));
+            let step = 1e-4 * self.bounds.diagonal();
+            let (start, ahead) = (carry(&old.p, &faces), along(&old.p, step, &old.tangent));
             Sample {
                 p: start,
                 tangent: unit(&sub(&carry(&ahead, &faces), &start)),
                 speed: old.speed,
             }
         };
+        let mut from = old.p;
         let mut middle = carried(&old);
         let [x, y] = held.map(|s| follow(s, &faces, old.p));
         let on = [x?, y?];
@@ -674,7 +840,8 @@ impl Solid {
                 if seed.is_some() {
                     break;
                 }
-                middle = carried(&self.sample(e, e.range.0 + part * (e.range.1 - e.range.0))?);
+                let old = self.sample(e, e.range.0 + part * (e.range.1 - e.range.0))?;
+                (from, middle) = (old.p, carried(&old));
                 seed = settle(a, b, middle.p, &middle.p, &middle.tangent);
             }
         }
@@ -683,9 +850,11 @@ impl Solid {
             edge: self.edges.iter().position(|x| std::ptr::eq(x, e)).unwrap(),
             forward: true,
         }]]);
-        let shift = dist(&seed, &middle.p);
+        let shift = dist(&seed, &middle.p) + if rigid { 0.0 } else { dist(&middle.p, &from) };
         let own = room;
-        let own_ends = own.corners().map(|p| carry(&p, &faces));
+        let own_ends = own
+            .corners()
+            .map(|p| if rigid { carry(&p, &faces) } else { p });
         for p in own_ends
             .iter()
             .chain(corners.iter().flatten())
@@ -695,7 +864,18 @@ impl Solid {
         }
         let size = self.bounds.diagonal();
         // An edge that bends more than before may need a larger box.
-        let mut curve = Curve::trace(a, b, seed, &room, CURVE_TOL * size)?;
+        let mut curve = match (Curve::trace(a, b, seed, &room, CURVE_TOL * size), e.ends) {
+            // The surfaces are tangent at an end of the edge or beyond it.
+            (Err(Error::Tangent { .. }), Some(ends)) => {
+                let (_, curve, range) = joint(out, on, ends, &room, size)?;
+                let half = curve.eval(a, b, 0.5 * (range.0 + range.1))?;
+                if dot(&half.tangent, &middle.tangent) <= 0.0 {
+                    return Err(gone());
+                }
+                return Ok(edge(curve, range));
+            }
+            (found, _) => found?,
+        };
         for grow in [0.3, 2.0] {
             let holds = |p: &P| Ok(curve.nearest(a, b, p, 1e-6 * size)?.is_some());
             let whole = match corners {
@@ -756,15 +936,69 @@ impl Solid {
         // the bottom of a slot or a pocket it would run into the walls beside it, so
         // there it ends on the open face.
         let mut by = vec![-thickness.clone(); self.faces.len()];
+        let mut out = Vec::new();
         for &i in open {
             let mut free = true;
             for c in self.faces[i].loops.iter().flatten() {
                 free &= self.sticks_out(c.edge)?;
             }
             by[i] = Var::from(if free { 0.5 * thickness.v } else { 0.0 });
+            out.push(by[i].clone());
         }
-        let hollow = self.offset(feature, &by)?;
+        let name = |f: usize| {
+            let name = &self.surfaces[self.faces[f].surface].name;
+            format!("{feature}/{name}")
+        };
+        let hollow = self.tried(thickness.v, &self.lifts(&by), &|s, in_turn| match in_turn {
+            false => s.offset_whole(&by, &name),
+            true => (s.offset_in_turn(&by, &name))
+                .or_else(|_| s.hollowed(feature, thickness, open, &out, &name)),
+        })?;
         boolean(self, &hollow, Op::Difference)
+    }
+
+    /// The hollow of a shell, made as if all were closed and opened after that.
+    fn hollowed(
+        &self,
+        feature: &str,
+        thickness: &Var,
+        open: &[usize],
+        out: &[Var],
+        name: &dyn Fn(usize) -> String,
+    ) -> Result<Solid> {
+        let closed = self.offset(feature, &vec![-thickness.clone(); self.faces.len()])?;
+        let hollow = self.opened(closed, open, out, thickness, name)?;
+        self.check_opened(&hollow, open, thickness.v)?;
+        Ok(hollow)
+    }
+
+    /// Check that no wall is left under an open face where none of the other faces is near.
+    fn check_opened(&self, hollow: &Solid, open: &[usize], thickness: f64) -> Result<()> {
+        let tol = Tolerance::for_size(self.bounds.diagonal());
+        let left = boolean(self, hollow, Op::Difference)?;
+        for v in &left.vertices {
+            let mut below = false;
+            for &i in open {
+                let f = &self.faces[i];
+                let foot = self.surfaces[f.surface].shape.project(&v.p);
+                let deep = -f.sense * foot.distance;
+                let foot = along(&v.p, -foot.distance, &foot.normal);
+                below |= deep > -tol.clear
+                    && deep < thickness
+                    && self.place_on_face(i, &foot, tol)? != Place::Outside;
+            }
+            if !below {
+                continue;
+            }
+            let mut near = false;
+            for i in (0..self.faces.len()).filter(|i| !open.contains(i)) {
+                near = near || self.distance_to_face(i, &v.p)? <= thickness + 10.0 * tol.clear;
+            }
+            if !near {
+                return refuse("a wall would be left below an open face", v.p);
+            }
+        }
+        Ok(())
     }
 
     /// The face nearest to a point, among those whose outward normal there

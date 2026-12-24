@@ -7,12 +7,12 @@ use crate::error::{Error, Result};
 use crate::offset::{fitted, moved, Reach, Refaced};
 use crate::scalar::{Real, Var};
 use crate::sketch::direction;
-use crate::solid::{Solid, SurfaceRecord};
+use crate::solid::{Place, Solid, SurfaceRecord, Tolerance};
 use crate::surface::{Kind, Placement, Surface};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, Bounds, P, V3};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::f64::consts::{FRAC_PI_2, TAU};
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::rc::Rc;
 
 /// Degree of a freeform leaning face around the part. It is straight the
@@ -33,6 +33,19 @@ pub struct Draft {
     /// Between the leaning faces and `pull`, in radians. When positive, faces
     /// look towards `pull` and the part gets slimmer that way.
     pub angle: Var,
+}
+
+/// The part of a surface that carries a face, seen along the pull.
+struct Wall {
+    /// Whether the normal of the surface points out of the part.
+    sense: f64,
+    /// How far it must reach along the pull.
+    heights: (f64, f64),
+    /// On a ring, whether it crosses the neutral plane outside (1) or inside (-1) the
+    /// circle in the middle of the tube.
+    side: f64,
+    /// The part of a ring that it takes up around the axis, if not all.
+    around: Option<(f64, f64)>,
 }
 
 fn plain(v: &V3<Var>) -> P {
@@ -77,17 +90,15 @@ impl Draft {
     }
 
     /// The surface through the line where `s` meets the neutral plane, leaning
-    /// by the angle all along it. `sense` tells the outside of the face and
-    /// `heights` how far it must reach along the unit vector `pull`.
+    /// by the angle all along it.
     fn lean(
         &self,
         s: &SurfaceRecord,
-        sense: f64,
+        wall: &Wall,
         pull: &V3<Var>,
-        heights: (f64, f64),
         size: f64,
     ) -> Result<Surface<Var>> {
-        let source = &s.source;
+        let (source, sense) = (&s.source, wall.sense);
         let (sin, cos) = self.angle.clone().sin_cos();
         let up = dot(&source.z, pull);
         if source.kind == Kind::Plane {
@@ -112,33 +123,72 @@ impl Draft {
                 ..source.clone()
             });
         }
-        let round = matches!(source.kind, Kind::Cylinder | Kind::Cone);
-        if round && cross(&source.z, pull).iter().all(|x| stays_zero(x, 1.0)) {
-            let height = dot(&sub(&self.neutral, &source.origin), &source.z);
-            let mut radius = source.a.clone();
-            if source.kind == Kind::Cone {
-                let (sin, cos) = source.b.clone().sin_cos();
-                radius = radius + height.clone() * sin / cos;
-            }
-            let grows = Var::cst(-sense * up.v.signum());
-            let at = |h: f64| {
-                let above = h - dot(&plain(&self.neutral), &plain(pull));
-                radius.v - sense * above * sin.v / cos.v
-            };
-            if radius.v <= 1e-9 * size || at(heights.0).min(at(heights.1)) <= 1e-9 * size {
-                let what = "a round face comes to a point at this draft angle";
+        let tied = || cross(&source.z, pull).iter().all(|x| stays_zero(x, 1.0));
+        let round = match source.kind {
+            Kind::Sphere => true,
+            Kind::Cylinder | Kind::Cone | Kind::Torus => tied(),
+            _ => false,
+        };
+        if !round {
+            return self.lean_freely(s, wall, pull, size);
+        }
+        // The circle in the neutral plane, and whether the wall looks away from its axis.
+        let axis = match source.kind {
+            Kind::Sphere => pull,
+            _ => &source.z,
+        };
+        let height = dot(&sub(&self.neutral, &source.origin), axis);
+        // Half the width of a ball or a tube at that height.
+        let half = |r: &Var| -> Result<Var> {
+            let square = r.clone() * r.clone() - height.clone() * height.clone();
+            if square.v < 1e-6 * r.v * r.v {
+                let what = "this curved face does not cross the neutral plane all the way round";
                 return Err(Error::InvalidInput(what));
             }
-            let straight = self.angle.v == 0.0 && self.angle.d.iter().all(|d| *d == 0.0);
-            return Ok(Surface {
-                kind: if straight { Kind::Cylinder } else { Kind::Cone },
-                origin: add(&source.origin, &scale(&source.z, &height)),
-                a: radius,
-                b: self.angle.clone() * grows,
-                ..source.clone()
-            });
+            Ok(square.sqrt())
+        };
+        let (radius, outside) = match source.kind {
+            Kind::Sphere => (half(&source.a)?, sense),
+            Kind::Torus => {
+                let side = Var::cst(wall.side);
+                (
+                    source.a.clone() + half(&source.b)? * side,
+                    sense * wall.side,
+                )
+            }
+            Kind::Cone => {
+                let (sin, cos) = source.b.clone().sin_cos();
+                (source.a.clone() + height.clone() * sin / cos, sense)
+            }
+            _ => (source.a.clone(), sense),
+        };
+        let at = |h: f64| {
+            let above = h - dot(&plain(&self.neutral), &plain(pull));
+            radius.v - outside * above * sin.v / cos.v
+        };
+        if radius.v <= 1e-9 * size || at(wall.heights.0).min(at(wall.heights.1)) <= 1e-9 * size {
+            let what = "a round face comes to a point at this draft angle";
+            return Err(Error::InvalidInput(what));
         }
-        self.lean_freely(s, sense, pull, heights, size)
+        let straight = self.angle.v == 0.0 && self.angle.d.iter().all(|d| *d == 0.0);
+        let mut out = Surface {
+            kind: if straight { Kind::Cylinder } else { Kind::Cone },
+            origin: add(&source.origin, &scale(axis, &height)),
+            a: radius,
+            b: self.angle.clone() * Var::cst(-outside * dot(axis, pull).v.signum()),
+            ..source.clone()
+        };
+        if source.kind == Kind::Sphere {
+            // Any direction square to the pull will do.
+            let way = plain(pull);
+            let least = (0..3).min_by(|i, j| way[*i].abs().total_cmp(&way[*j].abs()));
+            let mut aside = [0.0; 3];
+            aside[least.unwrap()] = 1.0;
+            out.x = direction(&cross(&aside.map(Var::cst), pull))?;
+            out.y = cross(pull, &out.x);
+            out.z = pull.clone();
+        }
+        Ok(out)
     }
 
     /// `lean`, for any surface that crosses the neutral plane once along each
@@ -146,12 +196,11 @@ impl Draft {
     fn lean_freely(
         &self,
         s: &SurfaceRecord,
-        sense: f64,
+        wall: &Wall,
         pull: &V3<Var>,
-        heights: (f64, f64),
         size: f64,
     ) -> Result<Surface<Var>> {
-        let shape = &s.shape;
+        let (shape, sense, heights) = (&s.shape, wall.sense, wall.heights);
         let (way, home) = (plain(pull), plain(&self.neutral));
         let none = || {
             let what = "this curved face does not cross the neutral plane all the way round";
@@ -162,6 +211,7 @@ impl Draft {
         let crossing = |u: f64| -> Result<f64> {
             let mut v = match limits {
                 Some((lo, hi)) => 0.5 * (lo + hi),
+                None if wall.side < 0.0 => PI,
                 None => 0.0,
             };
             let mut last = f64::INFINITY;
@@ -183,8 +233,8 @@ impl Draft {
             }
             Err(none())
         };
-        if !matches!(shape.kind, Kind::Cylinder | Kind::Cone | Kind::Spline) {
-            let what = "only flat, round and freeform walls can get a draft angle";
+        if matches!(shape.kind, Kind::Plane | Kind::Sphere | Kind::Helix) {
+            let what = "a wound tube cannot get a draft angle";
             return Err(Error::InvalidInput(what));
         }
         let (sin, cos) = self.angle.clone().sin_cos();
@@ -227,9 +277,10 @@ impl Draft {
             Ok(made)
         };
         let net = shape.net.as_ref();
-        let closed = net.is_none_or(|n| n.grid.closed);
+        let closed = net.map_or(wall.around.is_none(), |n| n.grid.closed[0]);
         let mut around: Vec<(f64, usize)> = Vec::new();
-        let (lo, hi) = net.map_or((0.0, TAU), |n| n.grid.reach(0));
+        let whole = wall.around.unwrap_or((0.0, TAU));
+        let (lo, hi) = net.map_or(whole, |n| n.grid.reach(0));
         let kinks = net.map_or(vec![], |n| n.grid.kinks(0));
         let repeats = |same: usize| (DEGREE + 1 - same).min(DEGREE);
         let first = kinks.iter().find(|k| k.0 == lo);
@@ -286,7 +337,8 @@ impl Draft {
         let made = fitted(
             [around, across],
             [DEGREE, 1],
-            closed,
+            [closed, false],
+            [const { None }; 2],
             &sample,
             &target,
             size,
@@ -351,17 +403,8 @@ impl Solid {
         let by: Vec<Var> = (chosen.iter())
             .map(|c| if *c { by.clone() } else { 0.0.into() })
             .collect();
-        let mut out = self.offset(feature, &by)?;
         // Only names that would stand for two surfaces must change.
-        for i in 0..self.faces.len() {
-            let name = match chosen[i] {
-                true => self.renamed_for(feature, i, &chosen),
-                false => self.surfaces[self.faces[i].surface].name.clone(),
-            };
-            let id = out.faces[i].surface;
-            out.surfaces[id].name = name;
-        }
-        Ok(out)
+        self.offset_named(&by, &|f| self.renamed_for(feature, f, &chosen))
     }
 
     /// The solid with some faces moved, turned or scaled in space. The rest
@@ -371,13 +414,34 @@ impl Solid {
             return Err(Error::InvalidInput("faces cannot be moved by a mirror"));
         }
         let chosen = self.listed(faces)?;
+        let place = to.value();
+        let far = |b: &Bounds| {
+            let each = b.corners().map(|c| dist(&c, &place.point(&c)));
+            each.into_iter().fold(0.0, f64::max)
+        };
+        let picked = self.faces.iter().zip(&chosen).filter(|x| *x.1);
+        let far = picked.map(|(f, _)| far(&f.bounds)).fold(0.0, f64::max);
+        self.tried(far, &[], &|s, in_turn| {
+            s.placed_once(feature, &chosen, to, far, in_turn)
+        })
+    }
+
+    /// `placed_faces` for surfaces as they are, all at once or `in_turn`.
+    fn placed_once(
+        &self,
+        feature: &str,
+        chosen: &[bool],
+        to: &Placement,
+        far: f64,
+        in_turn: bool,
+    ) -> Result<Solid> {
         let size = self.bounds.diagonal();
         let goes = |s: usize| self.surfaces[s].source.placed(to);
         let slides = |s: usize| same_surface(&self.surfaces[s].source, &goes(s), size);
         let mut new = Refaced::new(self);
         for f in (0..self.faces.len()).filter(|f| chosen[*f]) {
             let made = || {
-                let name = self.renamed_for(feature, f, &chosen);
+                let name = self.renamed_for(feature, f, chosen);
                 Ok((name, goes(self.faces[f].surface)))
             };
             new.put(f, Var::cst(0.0), made)?;
@@ -412,13 +476,11 @@ impl Solid {
             new.helpers[s] = new.add(self.surfaces[s].name.clone(), goes(s));
         }
         let to = to.value();
-        let far = |b: &Bounds| {
-            let each = b.corners().map(|c| dist(&c, &to.point(&c)));
-            each.into_iter().fold(0.0, f64::max)
-        };
-        let picked = self.faces.iter().zip(&chosen).filter(|x| *x.1);
-        let far = picked.map(|(f, _)| far(&f.bounds)).fold(0.0, f64::max);
-        new.carried = Some((to, chosen));
+        if in_turn {
+            let made = new.targets();
+            return self.replaced(chosen, &made, None, Some(to));
+        }
+        new.carried = Some((to, chosen.to_vec()));
         self.reseated(new, Reach::WithEdges(far))
     }
 
@@ -452,21 +514,156 @@ impl Solid {
             };
             return Err(Error::Touching { what, at: middle.p });
         }
+        // How far the ends of the leaning faces move.
+        let (lo, hi) = self.heights(&chosen, &way);
+        let still = dot(&plain(&draft.neutral), &way);
+        let far = draft.angle.v.abs().tan() * (hi - still).abs().max((still - lo).abs());
+        self.tried(far.min(size), &[], &|s, in_turn| {
+            s.drafted_once(feature, &chosen, draft, &pull, in_turn)
+        })
+    }
+
+    /// `drafted` for surfaces as they are, all at once or `in_turn`.
+    fn drafted_once(
+        &self,
+        feature: &str,
+        chosen: &[bool],
+        draft: &Draft,
+        pull: &V3<Var>,
+        in_turn: bool,
+    ) -> Result<Solid> {
+        let size = self.bounds.diagonal();
+        let way = plain(pull);
         let mut new = Refaced::new(self);
+        // Faces on one surface go on sharing one, unless they cross the neutral plane in
+        // different places.
+        let mut walls: Vec<(usize, Wall, Vec<usize>)> = Vec::new();
         for (i, f) in self.faces.iter().enumerate().filter(|x| chosen[x.0]) {
-            let mut heights = (f64::INFINITY, f64::NEG_INFINITY);
-            let edges = self.edge_bounds(&f.loops);
-            for c in edges.corners() {
-                let h = dot(&c, &way);
-                heights = (heights.0.min(h), heights.1.max(h));
+            let wall = self.wall_of(i, draft, &way)?;
+            let known = walls.iter_mut().find(|(s, w, _)| {
+                *s == f.surface
+                    && w.sense == wall.sense
+                    && w.side == wall.side
+                    && w.around == wall.around
+            });
+            match known {
+                Some((_, w, faces)) => {
+                    w.heights.0 = w.heights.0.min(wall.heights.0);
+                    w.heights.1 = w.heights.1.max(wall.heights.1);
+                    faces.push(i);
+                }
+                None => walls.push((f.surface, wall, vec![i])),
             }
-            let made = || {
-                let s = &self.surfaces[f.surface];
-                let leaning = draft.lean(s, f.sense, &pull, heights, size)?;
-                Ok((self.renamed_for(feature, i, &chosen), leaning))
-            };
-            new.put(i, Var::cst(f.sense), made)?;
+        }
+        for (k, (s, wall, faces)) in walls.iter().enumerate() {
+            let mut name = self.renamed_for(feature, faces[0], chosen);
+            let before = walls[..k].iter().filter(|w| w.0 == *s).count();
+            if before > 0 {
+                name = format!("{name}/{}", before + 1);
+            }
+            let id = new.add(name, draft.lean(&self.surfaces[*s], wall, pull, size)?);
+            faces.iter().for_each(|f| new.faces[*f] = id);
+            // The normal of a cone looks away from its axis, that of a ring's inside to it.
+            let old = self.surfaces[*s].shape.kind;
+            if wall.side < 0.0
+                && old == Kind::Torus
+                && new.out.surfaces[id].shape.kind != Kind::Spline
+            {
+                new.turned.extend(faces);
+            }
+        }
+        if in_turn {
+            let still = Some((&draft.neutral, pull));
+            return self.replaced(chosen, &new.targets(), still, None);
         }
         self.reseated(new, Reach::WithEdges(0.0))
+    }
+
+    /// What a draft angle has to know about a face.
+    fn wall_of(&self, face: usize, draft: &Draft, way: &P) -> Result<Wall> {
+        let only: Vec<bool> = (0..self.faces.len()).map(|k| k == face).collect();
+        let f = &self.faces[face];
+        let s = &self.surfaces[f.surface].shape;
+        let mut wall = Wall {
+            sense: f.sense,
+            heights: self.heights(&only, way),
+            side: 1.0,
+            around: None,
+        };
+        if !matches!(s.kind, Kind::Sphere | Kind::Torus) {
+            return Ok(wall);
+        }
+        let tol = Tolerance::for_size(self.bounds.diagonal());
+        let holds =
+            |p: &P| -> Result<bool> { Ok(self.place_on_face(face, p, tol)? != Place::Outside) };
+        if s.kind == Kind::Sphere {
+            if holds(&along(&s.origin, s.a, way))? || holds(&along(&s.origin, -s.a, way))? {
+                let what = "a ball that is round at its top or bottom has no draft angle there";
+                return Err(Error::InvalidInput(what));
+            }
+            return Ok(wall);
+        }
+        let mut feet = Vec::new();
+        for c in f.loops.iter().flatten() {
+            let e = &self.edges[c.edge];
+            for k in 0..=16 {
+                let t = e.range.0 + k as f64 / 16.0 * (e.range.1 - e.range.0);
+                feet.push(s.project(&self.sample(e, t)?.p));
+            }
+        }
+        if feet.is_empty() {
+            return Err(Error::InvalidInput("a whole ring has no draft angle"));
+        }
+        // The face goes round the axis up to the widest gap between its edges.
+        let mut turns: Vec<f64> = feet.iter().map(|q| q.u.rem_euclid(TAU)).collect();
+        turns.sort_by(f64::total_cmp);
+        turns.push(turns[0] + TAU);
+        let gaps = turns.windows(2).map(|w| (w[1] - w[0], w[1]));
+        let (gap, start) = gaps.fold((0.0, 0.0), |a, b| if b.0 > a.0 { b } else { a });
+        if gap > 0.5 {
+            let pad = 0.2 * gap;
+            wall.around = Some((start - pad, start + TAU - gap + pad));
+        }
+        // Where the neutral plane crosses the tube, looking for places on the face.
+        let home = plain(&draft.neutral);
+        let (lo, hi) = wall.around.unwrap_or((0.0, TAU));
+        let mut sides = [false; 2];
+        for i in 0..24 {
+            let u = lo + (hi - lo) * (i as f64 + 0.5) / 24.0;
+            let above = |v: f64| dot(&sub(&s.point(u, v), &home), way);
+            for k in 0..48 {
+                let ends = [k, k + 1].map(|k| TAU * k as f64 / 48.0);
+                let [a, b] = ends.map(above);
+                if (a > 0.0) == (b > 0.0) {
+                    continue;
+                }
+                let v = ends[0] + (ends[1] - ends[0]) * a / (a - b);
+                let p = s.point(u, v);
+                if holds(&p)? {
+                    sides[(v.cos() < 0.0) as usize] = true;
+                }
+            }
+        }
+        let outside = feet.iter().any(|q| q.v.cos() > 1e-6);
+        let inside = feet.iter().any(|q| q.v.cos() < -1e-6);
+        wall.side = match (sides, [outside, inside]) {
+            ([true, false], _) | ([false, false], [true, false]) => 1.0,
+            ([false, true], _) | ([false, false], [false, true]) => -1.0,
+            _ => {
+                let what = "a ring that crosses the neutral plane twice has no draft angle";
+                return Err(Error::InvalidInput(what));
+            }
+        };
+        Ok(wall)
+    }
+
+    /// The range that the edges of some faces take up along a direction.
+    fn heights(&self, faces: &[bool], way: &P) -> (f64, f64) {
+        let chosen = self.faces.iter().zip(faces).filter(|x| *x.1);
+        let corners = chosen.flat_map(|(f, _)| self.edge_bounds(&f.loops).corners());
+        corners.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), c| {
+            let h = dot(&c, way);
+            (lo.min(h), hi.max(h))
+        })
     }
 }

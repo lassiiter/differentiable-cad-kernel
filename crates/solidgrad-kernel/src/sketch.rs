@@ -595,6 +595,7 @@ fn common(
 }
 
 /// A closed profile, cleaned: sides that continue each other are one side.
+#[derive(Clone)]
 pub(crate) struct Ring {
     pub sides: Vec<Side>,
     pub shapes: Vec<Shape>,

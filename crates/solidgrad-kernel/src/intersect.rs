@@ -205,7 +205,7 @@ fn tips(a: &Surface, b: &Surface, size: f64) -> Vec<Junction> {
     let same = |p: &P, q: &P| dist(p, q) <= 1e-6 * size;
     let mut out: Vec<Junction> = Vec::new();
     for (a, b) in [(a, b), (b, a)] {
-        for (tip, _) in a.points() {
+        for tip in a.points() {
             let on = b.project(&tip).distance.abs() <= fit::now() * size;
             if on && !out.iter().any(|j| same(&j.p, &tip)) {
                 out.extend(tip_junction(a, b, tip, size));
@@ -217,12 +217,12 @@ fn tips(a: &Surface, b: &Surface, size: f64) -> Vec<Junction> {
 
 fn tip_junction(a: &Surface, b: &Surface, p: P, size: f64) -> Option<Junction> {
     let points = b.points();
-    let other = points.iter().find(|q| dist(&q.0, &p) <= 1e-6 * size);
+    let other = points.iter().find(|q| dist(q, &p) <= 1e-6 * size);
     let normal = b.project(&p).normal;
     // How fast the line of `a` at `u` leaves `b`.
     let rise = |u: f64| -> Option<f64> {
         let way = a.leaving(&p, u)?;
-        let Some((q, _)) = other else {
+        let Some(q) = other else {
             return Some(dot(&way, &normal));
         };
         let at = |step: f64| b.project(&along(q, step, &way)).distance / step;
@@ -260,10 +260,9 @@ fn tip_junction(a: &Surface, b: &Surface, p: P, size: f64) -> Option<Junction> {
         }
         arms.push(a.leaving(&p, 0.5 * (lo + hi))?);
     }
-    let bends = |s: &Surface, tip: bool, r: f64| match (tip, s.pole()) {
-        (false, _) => s.normal_change(&p, r),
-        (true, Some(_)) => r / s.b,
-        (true, None) => 0.0,
+    let bends = |s: &Surface, tip: bool, r: f64| match tip {
+        true => s.sway(&p, r),
+        false => s.normal_change(&p, r),
     };
     let mut reach = 0.05 * size;
     while bends(a, true, reach) + bends(b, other.is_some(), reach) > 0.2 * least {
@@ -277,6 +276,20 @@ fn tip_junction(a: &Surface, b: &Surface, p: P, size: f64) -> Option<Junction> {
         arms,
         ahead: vec![],
         reach,
+    })
+}
+
+/// Whether a ball is beside a tip of `a`, where that stands on `b` and all else
+/// of `a` near it lies to one side of `b`.
+fn on_tip(a: &Surface, b: &Surface, c: &P, r: f64, size: f64) -> bool {
+    a.points().iter().any(|tip| {
+        let far = dist(c, tip) + r;
+        if far > 1e-3 * size {
+            return false;
+        }
+        let foot = b.project(tip);
+        foot.distance.abs() <= fit::now() * size
+            && a.clearance(tip, &foot.normal, far) > 1e-3 + b.normal_change(tip, far)
     })
 }
 
@@ -666,6 +679,9 @@ pub fn intersect_where(
                     }
                 }
             }
+            if on_tip(a, b, &c, r, size) || on_tip(b, a, &c, r, size) {
+                continue;
+            }
             if matters(&c, r, false)? != Near::More {
                 continue;
             }
@@ -678,11 +694,15 @@ pub fn intersect_where(
                         .iter()
                         .any(|(p, big)| dist(p, &c) < 2.0 * big && r > 0.6 * big);
                 if !known {
-                    if let Some(new) = Valley::follow(a, b, &c, bounds, size) {
-                        for (p, half) in new.sides() {
-                            let Some(q) = drop_onto(a, b, p, half) else {
-                                return Err(Error::Tangent { at: p });
-                            };
+                    // Without a curve to each side where it says so, it is not to be trusted.
+                    let follow = || {
+                        let new = Valley::follow(a, b, &c, bounds, size)?;
+                        let sides = new.sides().into_iter();
+                        let beside = sides.map(|(p, half)| drop_onto(a, b, p, half));
+                        Some((beside.collect::<Option<Vec<P>>>()?, new))
+                    };
+                    if let Some((beside, new)) = follow() {
+                        for q in beside {
                             let wanted = bounds.contains(&q)
                                 && matters(&q, new.step, true)? != Near::Nothing;
                             if wanted && !a.runs_out(&q) && !b.runs_out(&q) {
@@ -929,9 +949,11 @@ pub fn crossings(
             }
         }
         if !steady {
-            // Smaller parts tell no more where the gap stays the same.
+            // Smaller parts tell no more where the gap stays the same, once they are
+            // small enough to tell whether they are in the bounds.
             let vary = r * (slope + drift);
-            let level = foot.distance.abs() + vary <= near && vary <= 1e-3 * near;
+            let level =
+                foot.distance.abs() + vary <= near && vary <= 1e-3 * near && hi - lo < 1e-3 * size;
             if level || hi - lo < floor_at(s, &at.p, size) * size {
                 hits.push(Hit {
                     t: mid,

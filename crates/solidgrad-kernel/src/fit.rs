@@ -39,6 +39,14 @@ pub(crate) fn now() -> f64 {
     FIT.get().now
 }
 
+/// The fit that `with_fit` tries at the moment, as a share of the size.
+///
+/// A sketch that `align` heals only this far stays closer to what was drawn. That can
+/// help where a part made from fully healed sketches is refused.
+pub fn fit_now() -> f64 {
+    now()
+}
+
 /// How far apart things have to be to count as apart, as a share of the size.
 pub(crate) fn clear() -> f64 {
     let Fit { now, apart, .. } = FIT.get();

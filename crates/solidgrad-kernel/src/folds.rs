@@ -31,7 +31,7 @@ const FINEST_RIM: usize = 6;
 fn stretches(s: &Strand<3>) -> Vec<Vec<Vec<f64>>> {
     let d = s.degree;
     let line = |knots: &[(f64, usize)], closed| {
-        Grid::between([d, 1], [knots, &[(0.0, 1), (1.0, 1)]], closed)
+        Grid::between([d, 1], [knots, &[(0.0, 1), (1.0, 1)]], [closed, false])
     };
     let grid = line(&s.knots, s.closed);
     let one = line(&[(0.0, 1), (1.0, 1)], false);

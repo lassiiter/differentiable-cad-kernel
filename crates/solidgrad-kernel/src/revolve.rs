@@ -97,7 +97,7 @@ fn turned(feature: &str, sides: &[Side]) -> Result<Turned> {
     let [ring] = ring;
     // A wall with a corner at an end has it at the top of its range, so it may only have
     // one. A cut through the axis can make such corners.
-    let ring = halve_arcs(ring, size)?;
+    let ring = halve_walls(ring, size)?;
     let on_axis = |r: f64| r.abs() <= 1e-9 * size;
     let n = ring.sides.len();
     let mut out = Solid {
@@ -337,18 +337,23 @@ pub(crate) fn full_turn(feature: &str, sides: &[Side]) -> Result<Solid> {
     Ok(out)
 }
 
-/// Divide arcs that run from the axis to the axis around a centre beside it.
-fn halve_arcs(ring: Ring, size: f64) -> Result<Ring> {
+/// Divide splines, and arcs around a centre beside the axis, that run from axis to axis.
+fn halve_walls(ring: Ring, size: f64) -> Result<Ring> {
     let n = ring.sides.len();
     let mut sides = Vec::new();
     for (i, side) in ring.sides.iter().enumerate() {
-        sides.push(side.clone());
         let next = &ring.sides[(i + 1) % n].start;
+        let on_axis = |p: &Point2| p[0].v.abs() <= 1e-9 * size;
+        let through = n > 1 && on_axis(&side.start) && on_axis(next);
+        if let Some(spline) = side.open_spline(next).filter(|_| through) {
+            sides.extend(spline.halved());
+            continue;
+        }
+        sides.push(side.clone());
         let Some((centre, ccw)) = &side.arc else {
             continue;
         };
-        let on_axis = |p: &Point2| p[0].v.abs() <= 1e-9 * size;
-        if n > 1 && on_axis(&side.start) && on_axis(next) && !on_axis(centre) {
+        if through && !on_axis(centre) {
             let [x, y] = [0, 1].map(|k| side.start[k].clone() - centre[k].clone());
             let radius = (x.clone() * x + y.clone() * y).sqrt();
             sides.push(Side {
@@ -378,12 +383,6 @@ fn part_turn(feature: &str, sides: &[Side], angle: &Var) -> Result<Solid> {
     } = turned(feature, sides)?;
     let n = ring.sides.len();
     let on_axis = |i: usize| ring.shapes[i % n].a[0].abs() <= 1e-9 * size;
-    // An arc that does is halved. Its wall may only have one corner at an end.
-    if (0..n).any(|i| ring.sides[i].spline.is_some() && on_axis(i) && on_axis(i + 1)) {
-        return Err(Error::InvalidInput(
-            "a spline from the axis to the axis can only be turned all the way",
-        ));
-    }
     // A negative angle ends where a positive one starts.
     let (from, to) = if angle.v > 0.0 {
         (zero(), angle.clone())

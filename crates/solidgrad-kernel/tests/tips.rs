@@ -259,13 +259,16 @@ fn turned_curves_can_end_on_the_axis() {
     ];
     let mut all = vec![];
     for (name, r, z) in shapes {
-        for (turn, drilled) in [(360.0, false), (250.0, false), (360.0, true)] {
-            if r[0] > 0.0 || turn == 360.0 {
-                all.push((name, r, z, turn, drilled));
-            }
+        for (turn, cut) in [
+            (360.0, ""),
+            (250.0, ""),
+            (360.0, "drilled"),
+            (360.0, "halved"),
+        ] {
+            all.push((name, r, z, turn, cut));
         }
     }
-    together(&all, |(name, r, z, turn, drilled)| {
+    together(&all, |(name, r, z, turn, cut)| {
         let n = r.len();
         let values: Vec<f64> = r[1..n - 1].iter().chain(z[1..].iter()).copied().collect();
         // Poles level with the top or the bottom stay so.
@@ -284,23 +287,30 @@ fn turned_curves_can_end_on_the_axis() {
                 });
             }
             let s = bullet(&far, &high, *turn)?;
-            if *drilled {
-                return boolean(
-                    &s,
-                    &drill(&1.0.into(), [1.5, 0.5, 6.0], 0.8)?,
-                    Op::Difference,
-                );
-            }
-            Ok(s)
+            let tool = match *cut {
+                "drilled" => drill(&1.0.into(), [1.5, 0.5, 6.0], 0.8)?,
+                // Its side goes through the axis.
+                "halved" => {
+                    let half = block("half", fixed([40.0, 20.0, 40.0]))?;
+                    half.moved([0.0, 0.0, 1.0], 0.0.into(), fixed([-20.0, 0.0, -10.0]))
+                }
+                _ => return Ok(s),
+            };
+            boolean(&s, &tool, Op::Difference)
         };
-        let what = format!("{name} {turn} {drilled}");
+        let what = format!("{name} {turn} {cut}");
         let m = part(&Var::parameters(&values)).unwrap_or_else(|e| panic!("{what}: {e}"));
         let m = m.measure().unwrap_or_else(|e| panic!("{what}: {e}"));
         let volume = |p: &[f64]| {
             let plain: Vec<Var> = p.iter().map(|x| Var::from(*x)).collect();
             part(&plain).unwrap().measure().unwrap().volume.value
         };
-        if !drilled {
+        let text = part(&Var::parameters(&values)).unwrap().to_step().unwrap();
+        let back = read_step(&text).unwrap().remove(0).solid;
+        let back = back.unwrap_or_else(|e| panic!("{what}: {e}"));
+        let off = back.measure().unwrap().volume.value / m.volume.value - 1.0;
+        assert!(off.abs() < 1e-9, "{what}: read back off by {off}");
+        if *cut != "drilled" {
             // Of a Bezier curve, by its poles.
             let choose =
                 |i: usize| (0..i).fold(1.0, |c, j| c * (n - 1 - j) as f64 / (j + 1) as f64);
@@ -314,7 +324,8 @@ fn turned_curves_can_end_on_the_axis() {
                 let [a, b] = [k, k + 1].map(|k| k as f64 / steps as f64);
                 on(r, 0.5 * (a + b)).powi(2) * (on(z, b) - on(z, a))
             };
-            let want = 0.5 * turn.to_radians() * (0..steps).map(disc).sum::<f64>();
+            let left = if *cut == "halved" { 0.5 } else { 1.0 };
+            let want = 0.5 * left * turn.to_radians() * (0..steps).map(disc).sum::<f64>();
             assert!(
                 (m.volume.value / want - 1.0).abs() < 1e-7,
                 "{what}: {} is not {want}",

@@ -47,10 +47,15 @@ def test_clearance_conforms_on_both_caps(angle, segments):
     assert rates[1:].abs().max().item() < 1e-7
 
 
-def test_contact_does_not_create_independent_bore():
-    p = program(45., 0.)
-    with pytest.raises(dc.CadBuildError):
-        p.capture(p.initial_theta(dtype=torch.float64), circle_segments=48)
+@pytest.mark.parametrize("angle", [30., 45., 60.])
+def test_bore_can_touch_the_rounded_corner(angle):
+    p = program(angle, 0.)
+    t = p.initial_theta(dtype=torch.float64)
+    volume = p.plate_moments(t, circle_segments=48)[0]
+    plate = 10.*(144.-9.*(4.-math.pi))
+    assert volume.item() == pytest.approx(plate-10.*math.pi, rel=1e-10)
+    rates, = torch.autograd.grad(volume, t)
+    assert rates.tolist() == pytest.approx([-20.*math.pi, 0., 0.], abs=1e-6)
 
 
 @pytest.mark.parametrize("method", ["chamfer_edges", "fillet_edges"])

@@ -898,11 +898,9 @@ fn blends_that_do_not_fit_are_refused() {
     }
     let tray = |t: f64| measured("rounded_tray", &[30.0, 4.0, t]).map(|_| ());
     tray(1.0).unwrap();
-    // Nothing would be left.
-    for t in [11.0, 0.0] {
-        assert!(tray(t).is_err(), "wall {t}");
-    }
-    // The hollow loses its rounded edges below, and keeps those at its sides.
+    assert!(tray(0.0).is_err());
+    // The hollow loses its rounded edges below, and keeps those at its sides. Walls that
+    // meet leave none.
     let volume = |t: f64| {
         let part = measured("rounded_tray", &[30.0, 4.0, t]).unwrap().1;
         part.volume.value
@@ -911,10 +909,9 @@ fn blends_that_do_not_fit_are_refused() {
         let [w, d, r] = [30.0 - 2.0 * t, 20.0 - 2.0 * t, 4.0 - t];
         (w * d - (4.0 - PI) * r * r) * (12.0 - t)
     };
-    let first = volume(1.6);
-    for t in [1.61, 2.0, 3.0] {
-        let gained = hollow(1.6) - hollow(t);
-        close(volume(t) - first, gained, 1e-10, &format!("wall {t}"));
+    let whole = volume(11.0);
+    for t in [1.6, 1.61, 2.0, 3.0] {
+        close(whole - volume(t), hollow(t), 1e-10, &format!("wall {t}"));
     }
 }
 

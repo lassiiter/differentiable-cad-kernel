@@ -108,9 +108,6 @@ impl Solid {
     /// Check the edges of an offset. No face may have passed them, and the faces next to
     /// them must come from one near there.
     fn check_offset(&self, result: &Solid, by: &[Var]) -> Result<()> {
-        if result.faces.is_empty() {
-            return refuse("nothing is left of an offset solid", self.bounds.center());
-        }
         let size = self.bounds.diagonal();
         let tol = Tolerance::for_size(size);
         let far = by.iter().map(|b| b.v.abs()).fold(0.0, f64::max);

@@ -776,6 +776,14 @@ impl Shell {
                 (p, scale(&d, &[1.0, -1.0][k]))
             };
             let ((p, d), (_, e)) = (leaving(x), leaving(y));
+            // An edge that runs over the round end of a surface is divided there.
+            let over = |u: (Side, bool)| {
+                let ends = shapes[u.0 .0].round_ends();
+                ends.iter().any(|q| dist(q, &p) < 1e-6 * self.size)
+            };
+            if uses[x.0].unwrap().into_iter().any(over) {
+                continue;
+            }
             let [a, b] = uses[x.0]
                 .unwrap()
                 .map(|u| shapes[u.0 .0].project(&p).normal);

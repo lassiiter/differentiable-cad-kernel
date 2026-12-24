@@ -1271,6 +1271,16 @@ impl Surface<f64> {
         self.runs_to_tip() && self.chart_scale(p) < 1e-9 * size
     }
 
+    /// The ends of a freeform surface that are round there. Its coordinates turn around
+    /// such a point like those of a ball around its poles.
+    pub(crate) fn round_ends(&self) -> Vec<P> {
+        let ends = self
+            .freeform()
+            .into_iter()
+            .flat_map(|(_, tree)| tree.ends());
+        ends.filter(|e| e.normal.is_some()).map(|e| e.p).collect()
+    }
+
     /// Whether a point is a tip where the surface has no normal.
     pub(crate) fn is_sharp(&self, p: &P) -> bool {
         self.is_tip(p) && !self.points().is_empty()

@@ -1227,6 +1227,15 @@ fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<
             }
             let crossed = met.into_iter().filter(|m| !m.arms.is_empty());
             out.junctions.extend(crossed.map(|j| j.p));
+            // An edge has to end where it runs over the round end of a surface.
+            let [a, b] = on.map(|s| &input[0].surfaces[s].shape);
+            for p in [a, b].into_iter().flat_map(Surface::round_ends) {
+                for c in &curves {
+                    if c.nearest(a, b, &p, tol.on)?.is_some() {
+                        out.junctions.push(p);
+                    }
+                }
+            }
             let touching = lines.iter().filter(|l| l.0 == on);
             let touching = touching.map(|(_, e)| (e.on, e.curve.clone(), true));
             let crossing = curves.into_iter().map(|c| (on, Arc::new(c), false));
@@ -2351,8 +2360,10 @@ fn join_at(
             let off = |s: usize, p: &P| table.surfaces[s].shape.project(p).distance.abs();
             let strays =
                 |x: &crate::curve::Sample| a.edge.on.iter().any(|&s| off(s, &x.p) > tol.on);
-            // Two surfaces that are tangent at the vertex need it as an end.
-            let junction = a.edge.pinned(1) || b.edge.pinned(0);
+            // Two surfaces that are tangent at the vertex need it as an end, and so does
+            // one that has its own end there.
+            let end = |s: &usize| table.surfaces[*s].shape.is_tip(&x.p);
+            let junction = a.edge.pinned(1) || b.edge.pinned(0) || a.edge.on.iter().any(end);
             if junction || dot(&x.tangent, &y.tangent) < 1.0 - 1e-9 || more.iter().any(strays) {
                 return Ok(());
             }
@@ -2844,6 +2855,17 @@ fn defining(
         .iter()
         .map(|&i| s.surfaces[i].shape.project(&p).normal)
         .collect();
+    let round = |i: &&usize| s.surfaces[**i].shape.round_ends().contains(&p);
+    if let ([a, b], Some(&i)) = (&n[..], on.iter().find(round)) {
+        // An edge that runs over the end of a surface is divided there.
+        let way = cross(a, b);
+        let steep = |r: &SurfaceRecord| dot(&r.shape.z, &way).abs();
+        let planes = follow_tip(&s.surfaces[i], &p).into_iter();
+        let across = planes.max_by(|q, r| steep(q).total_cmp(&steep(r)));
+        s.surfaces.extend(across);
+        on.push(s.surfaces.len() - 1);
+        return Ok(on);
+    }
     let Some(first) = steadiest(&n) else {
         let ends_here = |e: &&Edge| {
             e.ends

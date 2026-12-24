@@ -20,6 +20,8 @@ pub(crate) type Tri = [Corner; 3];
 pub(crate) type Way = (usize, usize, i32);
 type P2 = [f64; 2];
 
+/// Lengths below this share of the patch count as nothing.
+const FLAT: f64 = 1e-11;
 /// How much better a choice must be to replace an earlier one.
 const TIE: f64 = 0.01;
 /// Two ways to divide four corners closer than this are equally good.
@@ -70,18 +72,25 @@ impl Patch {
             nodes,
             tris: vec![],
             period,
-            flat: 1e-11 * size,
+            flat: FLAT * size,
             left: HashMap::new(),
             fresh: vec![],
         };
         let ring = out.join(loops)?;
-        out.clip(ring)?;
+        for part in out.lobes(ring) {
+            out.clip(part)?;
+        }
         for i in 0..out.tris.len() {
             out.link(i)?;
         }
         out.improve(out.edges())?;
         out.tidy()?;
         Ok(out)
+    }
+
+    /// Twice the area of a strip as long as the patch that counts as nothing.
+    fn thin(&self) -> f64 {
+        self.flat * (self.flat / FLAT)
     }
 
     pub fn at(&self, c: Corner) -> P2 {
@@ -146,7 +155,8 @@ impl Patch {
         let mut ring = still(&loops[first]);
         let mut rest: Vec<(Vec<Corner>, i32)> = Vec::new();
         for (i, l) in loops.iter().enumerate().filter(|(i, _)| *i != first) {
-            if l.turns == 0 && area(l) >= 0.0 {
+            // A slit, along which a wall is infinitely thin, has no area.
+            if l.turns == 0 && area(l) > self.thin() {
                 return Err(FAILED);
             }
             rest.push((still(&loops[i]), l.turns));
@@ -165,10 +175,10 @@ impl Patch {
         let mut fresh = ring.clone();
         while !rest.is_empty() {
             for (hole, best) in rest.iter().zip(&mut best) {
-                for (c, b) in hole.0.iter().zip(best) {
+                for (i, (c, b)) in hole.0.iter().zip(best).enumerate() {
                     for r in &fresh {
                         let (d, lap) = self.reach(*r, *c);
-                        if d < b.0 * (1.0 - TIE) {
+                        if d < b.0 * (1.0 - TIE) && self.meets(&hole.0, 0, i, *r, lap) {
                             *b = (d, *r, lap);
                         }
                     }
@@ -192,20 +202,28 @@ impl Patch {
                 &rest,
             )?;
             let (_, h, i) = pick;
-            let (_, best_corner, lap) = best[h][i];
-            let r = best_corner;
+            let (best_gap, r, lap) = best[h][i];
             let mut hole = rest.remove(h).0;
             best.remove(h);
             hole.rotate_left(i);
             hole.push(hole[0]);
             // A corner on the cut of a band is in the ring once on each side.
             let n = ring.len();
-            let place = (0..n)
-                .filter(|&k| ring[k].node == r.node)
-                .find(|&k| {
+            // From a rim that it touches, look along the hole.
+            let ahead = if best_gap <= self.flat { 1 } else { 0 };
+            let by = |k: usize| {
+                if ring[k].node == r.node {
+                    Some(ring[k].lap - r.lap)
+                } else {
+                    (gap(self.at(ring[k]), self.at(r)) <= self.flat).then_some(0)
+                }
+            };
+            let (place, by) = (0..n)
+                .filter_map(|k| by(k).map(|by| (k, by)))
+                .find(|&(k, by)| {
                     let to = Corner {
-                        lap: hole[0].lap + lap + ring[k].lap - r.lap,
-                        ..hole[0]
+                        lap: hole[ahead].lap + lap + by,
+                        ..hole[ahead]
                     };
                     self.opens(
                         ring[(k + n - 1) % n],
@@ -216,7 +234,7 @@ impl Patch {
                 })
                 .ok_or(FAILED)?;
             let r = ring[place];
-            let lap = lap + r.lap - best_corner.lap;
+            let lap = lap + by;
             hole.iter_mut().for_each(|c| c.lap += lap);
             fresh = hole.clone();
             hole.push(r);
@@ -234,6 +252,26 @@ impl Patch {
             0
         };
         (gap(p, [q[0] + lap as f64 * self.period, q[1]]), b.lap + lap)
+    }
+
+    /// Whether a way from `to` to corner `i` of a walk, moved to `lap`, comes from the side
+    /// of the region. Of two corners at one place, only one may be on that side.
+    fn meets(&self, walk: &[Corner], turns: i32, i: usize, to: Corner, lap: i32) -> bool {
+        let n = walk.len();
+        let corner = |k: usize, by: i32| Corner {
+            lap: walk[k].lap + by + lap - walk[i].lap,
+            ..walk[k]
+        };
+        let before = match i {
+            0 => corner(n - 1, -turns),
+            _ => corner(i - 1, 0),
+        };
+        let after = match i + 1 {
+            k if k == n => corner(0, turns),
+            k => corner(k, 0),
+        };
+        let (here, to) = (corner(i, 0), self.at(to));
+        gap(self.at(here), to) <= self.flat || self.opens(before, here, after, to)
     }
 
     /// Whether the way from `b` to `to` starts inside the corner at `b`.
@@ -306,7 +344,11 @@ impl Patch {
             let mut best = (f64::INFINITY, (i, 0), 0);
             for (j, q) in b.iter().enumerate() {
                 let (d, lap) = self.reach(*p, *q);
-                if d < best.0 * (1.0 - TIE) {
+                let far = Corner { lap, ..*q };
+                if d < best.0 * (1.0 - TIE)
+                    && self.meets(&b, -1, j, *p, lap)
+                    && self.meets(&a, 1, i, far, p.lap)
+                {
                     best = (d, (i, lap), j);
                 }
             }
@@ -332,8 +374,67 @@ impl Patch {
         Ok(a)
     }
 
+    /// The parts of a ring on both sides of each place at which it touches itself. Its two
+    /// nodes there are joined, by triangles without any area, so that the mesh stays
+    /// closed. A hole that touches the rim is no such part.
+    fn lobes(&mut self, ring: Vec<Corner>) -> Vec<Vec<Corner>> {
+        let area = |s: &Self, ring: &[Corner]| -> f64 {
+            let at = |i: usize| s.at(ring[i % ring.len()]);
+            (0..ring.len())
+                .map(|i| area2(at(0), at(i), at(i + 1)))
+                .sum()
+        };
+        let mut out = Vec::new();
+        let mut todo = vec![ring];
+        while let Some(ring) = todo.pop() {
+            let mut order: Vec<usize> = (0..ring.len()).collect();
+            order.sort_by(|&i, &j| self.at(ring[i])[0].total_cmp(&self.at(ring[j])[0]));
+            let mut pairs: Vec<(usize, usize)> = Vec::new();
+            for (k, &i) in order.iter().enumerate() {
+                let p = self.at(ring[i]);
+                let near = order[k + 1..].iter();
+                let near = near.take_while(|&&j| self.at(ring[j])[0] - p[0] <= self.flat);
+                let same = near.filter(|&&j| {
+                    ring[i].node != ring[j].node && gap(p, self.at(ring[j])) <= self.flat
+                });
+                pairs.extend(same.map(|&j| (i.min(j), i.max(j))));
+            }
+            pairs.sort();
+            let least = self.thin();
+            let parts = pairs.into_iter().find_map(|(i, j)| {
+                let one = ring[i..j].to_vec();
+                let two = [&ring[j..], &ring[..i]].concat();
+                (area(self, &one) > least && area(self, &two) > least).then_some([one, two])
+            });
+            match parts {
+                Some(parts) => {
+                    let [a, b] = [parts[0][0], parts[1][0]];
+                    for (part, end) in parts.iter().zip([b, a]) {
+                        self.tris.push([part[part.len() - 1], end, part[0]]);
+                    }
+                    todo.extend(parts);
+                }
+                None => out.push(ring),
+            }
+        }
+        out
+    }
+
     /// Cut off one well-shaped corner after another.
     fn clip(&mut self, mut ring: Vec<Corner>) -> Result<()> {
+        // Two loops that touch are joined there by nothing but a point.
+        let mut k = 0;
+        while ring.len() > 3 && k < ring.len() {
+            let n = ring.len();
+            let t = [ring[(k + n - 1) % n], ring[k], ring[(k + 1) % n]];
+            if t[1].node != t[2].node && gap(self.at(t[1]), self.at(t[2])) <= self.flat {
+                self.tris.push(t);
+                ring.remove(k);
+                k = k.saturating_sub(1);
+            } else {
+                k += 1;
+            }
+        }
         // Between an arc and its chord there is nothing until the arc is divided.
         if ring.len() < 3 {
             return Err(FAILED);

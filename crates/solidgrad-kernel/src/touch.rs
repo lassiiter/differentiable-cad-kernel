@@ -9,7 +9,7 @@ use crate::curve::Curve;
 use crate::error::Result;
 use crate::fit;
 use crate::intersect::{Bound, Path};
-use crate::scalar::Var;
+use crate::scalar::{Real, Var};
 use crate::solid::{Solid, SurfaceRecord};
 use crate::surface::Surface;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
@@ -484,7 +484,57 @@ pub(crate) fn graze(path: &Bound, t: f64, s: &Surface, size: f64) -> Result<Opti
             break;
         }
     }
+    // Where the gap grows with the fourth power, that only finds the neighbourhood. The
+    // middle of it is where the third derivative vanishes.
+    let far = 5e-3 * size;
+    let mut middle = t;
+    for _ in 0..8 {
+        if !c.closed && !(2.0 * far..=c.length() - 2.0 * far).contains(&middle) {
+            break;
+        }
+        let mut at = [0.0; 5];
+        for (k, x) in at.iter_mut().enumerate() {
+            *x = slope(middle + (k as f64 - 2.0) * far)?;
+        }
+        let (first, second, third) = slopes(&at, far);
+        let step = -second / third;
+        // It is one only if the second derivative is nothing beside the fourth.
+        if !(first.abs() < 1e-3 * far * far * third.abs() && (middle + step - t).abs() < far) {
+            break;
+        }
+        middle += step;
+        if step.abs() < 1e-12 * size {
+            return Ok(Some(middle));
+        }
+    }
     Ok(Some(t))
+}
+
+/// First, second and third derivative from values at -2 to 2 steps `h`.
+fn slopes([p, q, x, r, s]: &[f64; 5], h: f64) -> (f64, f64, f64) {
+    (
+        (p - 8.0 * q + 8.0 * r - s) / (12.0 * h),
+        (-p + 16.0 * q - 30.0 * x + 16.0 * r - s) / (12.0 * h * h),
+        (s - 2.0 * r + 2.0 * q - p) / (2.0 * h * h * h),
+    )
+}
+
+/// Three planes through the tip of a surface that stay with it.
+pub(crate) fn follow_tip(cone: &SurfaceRecord) -> [SurfaceRecord; 3] {
+    let (sin, cos) = cone.source.b.clone().sin_cos();
+    let far = -(cone.source.a.clone() * cos / sin);
+    let tip = add(&cone.source.origin, &scale(&cone.source.z, &far));
+    let axis = |k: usize| [0, 1, 2].map(|i| (i == k) as u8 as f64);
+    [0, 1, 2].map(|k| {
+        let plane = Surface::flat(tip.clone().map(|x| x.v), &axis((k + 1) % 3), &axis(k));
+        let mut source = plane.moving(&vec![vec![]; plane.size()]);
+        source.origin = tip.clone();
+        SurfaceRecord {
+            shape: source.value(),
+            source,
+            name: format!("{} tip", cone.name),
+        }
+    })
 }
 
 /// A plane across an edge where the edge grazes surface `s`. It follows that
@@ -506,11 +556,11 @@ pub(crate) fn stop(table: &Solid, on: [usize; 2], at: &P, s: usize) -> Option<Su
     let bend = (crate::curve::tangent_change(a, b, at, 1e-4 * size)
         + shape(s).normal_change(at, 1e-4 * size))
         / (1e-4 * size);
-    let h = (1e-3 * size).min(1e-2 / bend);
+    let mut h = (1e-3 * size).min(1e-2 / bend);
     let count = table.parameters();
     // Along the edge: how steeply it meets the surface, and how fast the two
     // part there with each parameter.
-    let look = |j: f64| {
+    let look = |j: f64, h: f64| {
         let guess = along(at, j * h, &way);
         let x = crate::curve::settle(a, b, guess, &guess, &way)?;
         let [na, nb, ns] = normals(&x);
@@ -524,16 +574,31 @@ pub(crate) fn stop(table: &Solid, on: [usize; 2], at: &P, s: usize) -> Option<Su
         let part = (0..count).map(part).collect::<Option<Vec<f64>>>()?;
         Some((dot(&t, &ns) * speed, part))
     };
-    let at_steps = [look(-2.0)?, look(-1.0)?, look(1.0)?, look(2.0)?];
+    let at_steps = [look(-2.0, h)?, look(-1.0, h)?, look(1.0, h)?, look(2.0, h)?];
     let slope = |f: Read| {
         let [p, q, r, s] = &at_steps;
         (f(p) - 8.0 * f(q) + 8.0 * f(r) - f(s)) / (12.0 * h)
     };
-    let growth = slope(&|q| q.0);
+    let mut growth = slope(&|q| q.0);
+    let mut moves: Vec<f64> = (0..count).map(|k| slope(&|q| q.1[k])).collect();
     // The vertex is known, so the two may part slowly as long as they clearly do.
     let strip = (2.0 * fit::now() * size / growth.abs()).sqrt();
     if !parts(growth.abs(), bend, size) && strip > 0.01 * size {
-        return None;
+        // The gap may grow with the fourth power. Its third derivative is zero there.
+        h *= 5.0;
+        let at_steps = [
+            look(-2.0, h)?,
+            look(-1.0, h)?,
+            look(0.0, h)?,
+            look(1.0, h)?,
+            look(2.0, h)?,
+        ];
+        let third = |f: Read| slopes(&at_steps.each_ref().map(f), h).2;
+        growth = third(&|q| q.0);
+        moves = (0..count).map(|k| third(&|q| q.1[k])).collect();
+        if growth.abs() < 1e-3 * bend.powi(3) {
+            return None;
+        }
     }
     let side = if way[0].abs() < 0.6 {
         [1.0, 0.0, 0.0]
@@ -542,10 +607,9 @@ pub(crate) fn stop(table: &Solid, on: [usize; 2], at: &P, s: usize) -> Option<Su
     };
     let plane = Surface::flat(*at, &unit(&cross(&way, &side)), &way);
     let mut rates = vec![vec![0.0; count]; plane.size()];
-    let moves: Vec<f64> = (0..count).map(|k| -slope(&|q| q.1[k]) / growth).collect();
     for (row, &w) in rates.iter_mut().zip(&way) {
         for (rate, m) in row.iter_mut().zip(&moves) {
-            *rate = m * w;
+            *rate = -m / growth * w;
         }
     }
     Some(SurfaceRecord {

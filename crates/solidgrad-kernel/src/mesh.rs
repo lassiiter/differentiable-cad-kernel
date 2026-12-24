@@ -66,7 +66,7 @@ enum Piece {
     Sheet {
         /// Where the first node of each loop is, to within half a lap.
         begins: Vec<[f64; 2]>,
-        /// How many parts lie between the edges at a corner on a tip.
+        /// How many parts lie between the edges at each corner on a tip.
         fans: Vec<usize>,
         chart: Chart,
         middles: Vec<[Corner; 2]>,
@@ -348,21 +348,14 @@ impl Solid {
                     }
                 }
             }
-            // Two rims that touch from within cross each other, or run along each
-            // other, unless the outer and longer one has the finer points.
-            let length = |e: &usize| self.edges[*e].range.1 - self.edges[*e].range.0;
-            let round = |e: &&usize| self.edges[**e].ends.is_some_and(|v| v[0] == v[1]);
-            let touching: Vec<usize> = failed.iter().filter(round).copied().collect();
-            let vertex = |e: usize| self.edges[e].ends.map(|v| v[0]);
-            let pair = touching.iter().any(|a| {
-                let twin = |b: &usize| a != b && vertex(*a) == vertex(*b);
-                touching.iter().any(twin)
-            });
-            if pair {
-                let longest = touching
-                    .iter()
-                    .max_by(|a, b| length(a).total_cmp(&length(b)));
-                failed = longest.copied().into_iter().collect();
+            // Two edges that touch from within cross each other, or run along each
+            // other, unless the one that bends less has the finer points.
+            let mut flatter = self.flatter(&failed);
+            flatter.retain(|(e, other)| plan.finer[*e] < 4 * plan.finer[*other]);
+            if !flatter.is_empty() {
+                failed = flatter.into_iter().map(|(e, _)| e).collect();
+                failed.sort();
+                failed.dedup();
             }
             let around = failed;
             let finer = &mut plan.finer;
@@ -379,6 +372,47 @@ impl Solid {
             plan.split.clear();
         }
         Err(last)
+    }
+
+    /// Pairs of edges that leave one place in the same direction and bend to the same side.
+    /// The first bends less.
+    fn flatter(&self, edges: &[usize]) -> Vec<(usize, usize)> {
+        // Where each edge starts, its direction there and how that turns.
+        let near = 1e-9 * self.bounds.diagonal();
+        let mut starts = Vec::new();
+        for &e in edges {
+            let edge = &self.edges[e];
+            let Some(ends) = edge.ends else { continue };
+            let (from, to) = edge.range;
+            let step = 1e-4 * (to - from);
+            for (vertex, t, way) in [(ends[0], from, 1.0), (ends[1], to, -1.0)] {
+                let pair = [t, t + way * step].map(|t| self.sample(edge, t));
+                if let [Ok(a), Ok(b)] = pair {
+                    let [p, q] = [&a, &b].map(|x| scale(&x.tangent, &way));
+                    let bend = scale(&sub(&q, &p), &(1.0 / dist(&a.p, &b.p).max(1e-300)));
+                    starts.push((e, self.vertices[vertex].p, p, bend));
+                }
+            }
+        }
+        let mut out = Vec::new();
+        for (i, a) in starts.iter().enumerate() {
+            for b in &starts[i + 1..] {
+                if dist(&a.1, &b.1) > near || dist(&a.2, &b.2) > 1e-4 {
+                    continue;
+                }
+                // Both bend with the face alike. The rest is within the face.
+                let apart = sub(&a.3, &b.3);
+                let [x, y] = [&a.3, &b.3].map(|k| dot(k, &apart));
+                if x * y > 1e-6 * dot(&apart, &apart).powi(2) {
+                    out.push(if x.abs() < y.abs() {
+                        (a.0, b.0)
+                    } else {
+                        (b.0, a.0)
+                    });
+                }
+            }
+        }
+        out
     }
 
     /// The mesh that a mesh of a similar solid becomes when that solid turns
@@ -976,57 +1010,79 @@ impl Builder<'_> {
         // before and after the corner, and its share of the way between.
         let mut tips: BTreeMap<usize, (usize, usize, f64)> = BTreeMap::new();
         let mut fans = Vec::new();
+        let apex = s.tip();
         for (k, l) in loops.iter().enumerate() {
             let mut l = l.clone();
             let at_tip = |i: &usize| s.is_tip(&self.positions[*i]);
-            let corner = l.iter().position(at_tip);
-            if let Some(at) = corner {
+            let corner = apex.and_then(|v| Some((l.iter().position(at_tip)?, v)));
+            if let Some((at, _)) = corner {
                 // The edges lead from one side of the tip to the other.
-                l.rotate_left(at);
-                l.remove(0);
-                if l.iter().any(at_tip) {
-                    return Err(Error::InvalidInput(
-                        "a face that meets a cone's tip twice cannot be meshed yet",
-                    ));
-                }
+                l.rotate_left(at + 1);
             }
             let mut last = known.map(|b| b.0[k]);
-            let mut nodes = Vec::new();
+            let mut nodes: Vec<usize> = Vec::new();
             let near = |q: [f64; 2], p: [f64; 2]| {
                 [p[0] + s.u_delta(q[0], p[0]), p[1] + s.v_delta(q[1], p[1])]
             };
-            for &i in &l {
+            // Around a tip, the way that keeps the face on the left.
+            let past = |q: f64, p: f64| {
+                let (by, way) = (s.u_delta(q, p), f.sense * s.b.signum());
+                let whole = if by * way < -1e-9 { TAU * way } else { 0.0 };
+                p + by + whole
+            };
+            let mut waits = None;
+            let mut turns = [0; 2];
+            for (n, &i) in l.iter().enumerate() {
+                if let (Some((_, v)), true) = (corner, at_tip(&i)) {
+                    let a = nodes.len().checked_sub(1).map(|a| nodes[a]);
+                    let a = a.filter(|_| waits.is_none());
+                    let a =
+                        a.ok_or(Error::Inconsistent("an edge at a cone's tip is too coarse"))?;
+                    let ends = n + 1 == l.len();
+                    let next = match ends {
+                        true => uv[nodes[0]][0],
+                        false => s.project(&self.positions[l[n + 1]]).u,
+                    };
+                    let from = uv[a][0];
+                    let to = past(next, from);
+                    let step = self.step / self.finest(f) as f64;
+                    let count = match known {
+                        Some(b) => b.1[fans.len()],
+                        None => ((to - from).abs() / step).ceil().max(1.0) as usize,
+                    };
+                    fans.push(count);
+                    let b = match ends {
+                        true => nodes[0],
+                        false => points.len() + count + 1,
+                    };
+                    for m in 0..=count {
+                        let share = m as f64 / count as f64;
+                        tips.insert(points.len(), (a, b, share));
+                        nodes.push(points.len());
+                        points.push(i);
+                        uv.push([from + share * (to - from), v]);
+                    }
+                    if ends {
+                        turns[0] = ((to - next) / TAU).round() as i32;
+                    }
+                    waits = Some(to);
+                    continue;
+                }
                 let q = s.project(&self.positions[i]);
-                let q = last.map_or([q.u, q.v], |p| near([q.u, q.v], p));
+                let q = match waits.take() {
+                    Some(u) => [u, q.v],
+                    None => last.map_or([q.u, q.v], |p| near([q.u, q.v], p)),
+                };
                 last = Some(q);
                 nodes.push(points.len());
                 points.push(i);
                 uv.push(q);
             }
-            let first = uv[nodes[0]];
-            if let (Some(at), Some(v)) = (corner, s.tip()) {
-                let (a, b) = (nodes[nodes.len() - 1], nodes[0]);
-                let (from, to) = (uv[a][0], uv[b][0]);
-                let step = self.step / self.finest(f) as f64;
-                let count = match known {
-                    Some(b) => b.1[k],
-                    None => ((to - from).abs() / step).ceil().max(1.0) as usize,
-                };
-                fans.push(count);
-                for i in 0..=count {
-                    let share = i as f64 / count as f64;
-                    tips.insert(points.len(), (a, b, share));
-                    nodes.push(points.len());
-                    points.push(loops[k][at]);
-                    uv.push([from + share * (to - from), v]);
-                }
-                let turns = [0; 2];
-                rims.push(Rim { nodes, turns });
-                continue;
+            if corner.is_none() {
+                let first = uv[nodes[0]];
+                let back = near(first, uv[uv.len() - 1]);
+                turns = [0, 1].map(|k| ((back[k] - first[k]) / TAU).round() as i32);
             }
-            fans.push(0);
-            let back = near(first, uv[uv.len() - 1]);
-            let turns = [0, 1].map(|k| ((back[k] - first[k]) / TAU).round() as i32);
             rims.push(Rim { nodes, turns });
         }
         let edge_nodes = uv.len();
@@ -1159,8 +1215,13 @@ impl Builder<'_> {
     /// Refuse a triangle that faces against its normals.
     fn check_turn(&self, t: [usize; 3], n: [usize; 3], sense: f64) -> Result<()> {
         let [a, b, c] = t.map(|i| self.positions[i]);
+        // Where a face touches itself, triangles without area hold the mesh together.
+        let size = self.solid.bounds.diagonal();
+        let joins = [(a, b), (b, c), (c, a)]
+            .iter()
+            .any(|(p, q)| dist(p, q) < 1e-11 * size);
         let up = cross(&sub(&b, &a), &sub(&c, &a));
-        if n.iter().all(|&i| sense * dot(&up, &self.normals[i]) > 0.0) {
+        if joins || n.iter().all(|&i| sense * dot(&up, &self.normals[i]) > 0.0) {
             Ok(())
         } else {
             Err(Error::Inconsistent("a triangle turned over"))
@@ -1260,7 +1321,7 @@ impl Builder<'_> {
             let up = cross(&sub(&b.0, &a.0), &sub(&c.0, &a.0));
             let point = [(a, b), (b, c), (c, a)]
                 .iter()
-                .any(|(a, b)| dist(&a.0, &b.0) < 1e-12 * patch_size);
+                .any(|(a, b)| dist(&a.0, &b.0) < 1e-11 * patch_size);
             if point || [a, b, c].iter().all(|x| dot(&up, &x.1) > 0.0) {
                 continue;
             }
@@ -1525,8 +1586,7 @@ impl Builder<'_> {
                 dirs.push(q);
             }
         }
-        let tris = crate::ball::hull(dirs)?;
-        let mut tris = crate::ball::inside(tris, sides)?;
+        let mut tris = crate::ball::part(dirs, sides)?;
         // Drop points outside the face.
         let mut used = vec![false; dirs.len()];
         used[..edge_nodes].fill(true);

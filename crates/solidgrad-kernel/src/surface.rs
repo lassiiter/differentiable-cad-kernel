@@ -957,6 +957,11 @@ impl Surface<f64> {
         tip.into_iter().collect()
     }
 
+    /// Whether the surface runs to its axis at a point.
+    pub(crate) fn is_point(&self, p: &P, within: f64) -> bool {
+        self.points().iter().any(|(q, _)| dist(p, q) <= within)
+    }
+
     /// For a point where the surface runs to its axis: a point of the surface about
     /// `step` away from it at `u`.
     pub(crate) fn beside_point(&self, p: &P, u: f64, step: f64) -> Option<P> {
@@ -967,6 +972,20 @@ impl Surface<f64> {
         }
         let v = self.tip().filter(|v| near(*v))?;
         Some(self.point(u, v + self.b.signum() * step))
+    }
+
+    /// For a point where the surface runs to its axis: the direction in which the
+    /// surface leaves it at `u`.
+    pub(crate) fn leaving(&self, p: &P, u: f64) -> Option<P> {
+        let near = |v: &f64| dist(&self.point(0.0, *v), p) < 1e-6 * (self.a.abs() + self.b.abs());
+        let (v, way) = match self.pole() {
+            Some(pole) => {
+                let v = [-pole, pole].into_iter().find(near)?;
+                (v, -v.signum())
+            }
+            None => (self.tip().filter(near)?, self.b.signum()),
+        };
+        Some(scale(&unit(&self.tangents(u, v).1), &way))
     }
 
     /// The `v` of the tip, if the surface runs to a point and ends there.

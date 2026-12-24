@@ -91,8 +91,16 @@ pub(crate) fn lay_out(
         .collect();
     if let Some(v) = tip {
         let rim = walks.iter().find(|w| w.turns != 0).ok_or(FAILED)?;
+        // The rim may swing back and forth on its way around. The tip does not.
+        let way = -rim.turns as f64;
         let mut nodes = Vec::new();
+        let mut gone: Option<(f64, f64)> = None;
         for &i in rim.nodes.iter().rev() {
+            let u = way * uv[i][0];
+            if gone.is_some_and(|(first, last)| u <= last || u >= first + TAU) {
+                continue;
+            }
+            gone = Some((gone.map_or(u, |g| g.0), u));
             nodes.push(uv.len() + nodes.len());
             chart.extra.push(Extra {
                 at: [uv[i][0], v],
@@ -118,6 +126,11 @@ pub(crate) fn lay_out(
             uv[i] = chart.unflat([p[0] + by[0], p[1] + by[1]]);
         }
     };
+    // A few nodes that tell where a loop is, even if it touches another at some.
+    let some = |w: &Loop| -> Vec<usize> {
+        let n = w.nodes.len();
+        w.nodes.iter().copied().step_by(n.div_ceil(16)).collect()
+    };
     if walks.iter().any(|w| w.turns != 0) {
         if s.period().is_none() {
             return Ok((chart, walks));
@@ -139,9 +152,16 @@ pub(crate) fn lay_out(
             })
         };
         for (i, w) in walks.iter().enumerate().filter(|(i, _)| *i != low) {
-            let p = chart.flat(uv[w.nodes[0]]);
-            let rise = p[1] - low_at(uv, p[0]).ok_or(FAILED)?;
-            let mut up = rise.rem_euclid(TAU);
+            let mut best = (-1.0, 0.0, 0.0);
+            for i in some(w) {
+                let p = chart.flat(uv[i]);
+                let rise = p[1] - low_at(uv, p[0]).ok_or(FAILED)?;
+                let up = rise.rem_euclid(TAU);
+                if up.min(TAU - up) > best.0 {
+                    best = (up.min(TAU - up), rise, up);
+                }
+            }
+            let (_, rise, mut up) = best;
             if up == 0.0 && walks[i].turns != 0 {
                 up = TAU;
             }
@@ -165,12 +185,21 @@ pub(crate) fn lay_out(
             odd
         };
         for w in walks.iter().enumerate().filter(|w| w.0 != outer) {
-            let p = uv[w.1.nodes[0]];
             let laps = [0.0, TAU, -TAU];
             let along: &[f64] = if s.period().is_some() { &laps } else { &[0.0] };
             let all = along.iter().flat_map(|x| laps.map(|y| [*x, y]));
-            let by = { all }.find(|by| inside([p[0] + by[0], p[1] + by[1]]));
-            shift(&chart, uv, w.1, by.ok_or(FAILED)?);
+            let mut best = (0, [0.0; 2]);
+            for by in all {
+                let within = |&i: &usize| inside([uv[i][0] + by[0], uv[i][1] + by[1]]);
+                let count = some(w.1).into_iter().filter(|i| within(i)).count();
+                if count > best.0 {
+                    best = (count, by);
+                }
+            }
+            if best.0 == 0 {
+                return Err(FAILED);
+            }
+            shift(&chart, uv, w.1, best.1);
         }
         return Ok((chart, walks));
     }

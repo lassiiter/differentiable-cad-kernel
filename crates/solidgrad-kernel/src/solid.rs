@@ -49,6 +49,13 @@ impl Edge {
         self.on.iter().any(|s| !self.between.contains(s))
     }
 
+    /// Whether a parameter of the curve belongs to the edge.
+    pub(crate) fn has(&self, t: f64) -> bool {
+        let laps = if self.curve.closed { 2 } else { 1 };
+        let at = |lap: i32| t + lap as f64 * self.curve.length();
+        (0..laps).any(|lap| at(lap) >= self.range.0 && at(lap) <= self.range.1)
+    }
+
     /// Whether an end, `0` or `1`, is where the defining surfaces are tangent.
     pub(crate) fn pinned(&self, end: usize) -> bool {
         let len = self.curve.length();
@@ -479,7 +486,7 @@ impl Solid {
                 }
                 if b - a <= 0.7 * room {
                     out.push(b);
-                } else if depth < 20 {
+                } else if depth < 30 {
                     let mid = 0.5 * (a + b);
                     todo.extend([(mid, b, depth + 1), (a, mid, depth + 1)]);
                 } else {

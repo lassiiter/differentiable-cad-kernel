@@ -401,7 +401,7 @@ impl Curve {
             }
             let from = *self.nodes.last().unwrap();
             let dir = scale(&from.tangent, &way);
-            if h < 1e-9 * size {
+            if h < 1e-11 * size {
                 return Err(Error::Tangent { at: from.p });
             }
             if let Some((next, gap)) = self.arrive(a, b, &from, stops) {

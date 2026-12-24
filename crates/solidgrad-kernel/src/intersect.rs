@@ -24,6 +24,17 @@ const MOST_TOUCHING: usize = 2000;
 /// Padding for rounding in otherwise exact bounds, relative to the model size.
 const ROUNDING: f64 = 1e-12;
 
+/// How small a box or interval can get near `c`, relative to the model size. Beside a
+/// point that a surface runs to, all looks alike at every size, and a miss shows only in
+/// boxes smaller than itself.
+fn floor_at(s: &Surface, c: &P, size: f64) -> f64 {
+    if s.is_point(c, 1e-4 * size) {
+        1e-5 * FLOOR
+    } else {
+        FLOOR
+    }
+}
+
 /// Whether a gap between nearly parallel surfaces stays open within `r` of `c`.
 /// The difference of the two distances vanishes wherever the surfaces meet, and
 /// changes slowly where the normals agree.
@@ -187,20 +198,80 @@ fn junction(a: &Surface, b: &Surface, mut x: P, size: f64) -> Result<Option<Junc
     }))
 }
 
-/// Whether a ball is beside the tip of `a`, where that stands on `b` and all else
-/// of `a` near it lies to one side of `b`.
-fn on_tip(a: &Surface, b: &Surface, c: &P, r: f64, size: f64) -> bool {
-    a.points().iter().any(|(tip, wide)| {
-        let far = dist(c, tip) + r;
-        if far > 1e-3 * size {
-            return false;
+/// Where a surface runs to a point on another one, there is no normal to go by. Each
+/// curve leaves along a line of the first surface that leaves along the second.
+fn tips(a: &Surface, b: &Surface, size: f64) -> Vec<Junction> {
+    let same = |p: &P, q: &P| dist(p, q) <= 1e-6 * size;
+    let mut out: Vec<Junction> = Vec::new();
+    for (a, b) in [(a, b), (b, a)] {
+        for (tip, _) in a.points() {
+            let on = b.project(&tip).distance.abs() <= fit::now() * size;
+            if on && !out.iter().any(|j| same(&j.p, &tip)) {
+                out.extend(tip_junction(a, b, tip, size));
+            }
         }
-        let foot = b.project(tip);
-        // How far the axis stays from lying along `b`, less how wide the tip opens.
-        let room = dot(&foot.normal, &a.z).abs() - wide;
-        foot.distance.abs() <= fit::now() * size
-            && room > 1e-3 + b.normal_change(tip, far) + a.pole().map_or(0.0, |_| far / a.b)
-    })
+    }
+    out
+}
+
+fn tip_junction(a: &Surface, b: &Surface, p: P, size: f64) -> Option<Junction> {
+    let points = b.points();
+    let other = points.iter().find(|q| dist(&q.0, &p) <= 1e-6 * size);
+    let normal = b.project(&p).normal;
+    // How fast the line of `a` at `u` leaves `b`.
+    let rise = |u: f64| -> Option<f64> {
+        let way = a.leaving(&p, u)?;
+        let Some((q, _)) = other else {
+            return Some(dot(&way, &normal));
+        };
+        let at = |step: f64| b.project(&along(q, step, &way)).distance / step;
+        let step = 1e-5 * size;
+        Some(2.0 * at(0.5 * step) - at(step))
+    };
+    const COUNT: usize = 180;
+    let at = |k: usize| TAU * (k as f64 + 0.5) / COUNT as f64;
+    let rises = (0..=COUNT)
+        .map(|k| rise(at(k)))
+        .collect::<Option<Vec<f64>>>()?;
+    // Wherever they are this clear of each other or cross at this slope, they still do
+    // so a little away from the tip.
+    let steep = |w: &[f64]| {
+        let (mean, slope) = (0.5 * (w[0] + w[1]), (w[1] - w[0]) * COUNT as f64 / TAU);
+        mean.hypot(slope)
+    };
+    let least = rises.windows(2).map(steep).fold(1.0, f64::min);
+    if least < 1e-3 {
+        return None;
+    }
+    let mut arms = Vec::new();
+    for (k, w) in rises.windows(2).enumerate() {
+        if (w[0] > 0.0) == (w[1] > 0.0) {
+            continue;
+        }
+        let (mut lo, mut hi) = (at(k), at(k + 1));
+        for _ in 0..60 {
+            let mid = 0.5 * (lo + hi);
+            if (rise(mid)? > 0.0) == (w[0] > 0.0) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        arms.push(a.leaving(&p, 0.5 * (lo + hi))?);
+    }
+    let bends = |s: &Surface, tip: bool, r: f64| match (tip, s.pole()) {
+        (false, _) => s.normal_change(&p, r),
+        (true, Some(_)) => r / s.b,
+        (true, None) => 0.0,
+    };
+    let mut reach = 0.05 * size;
+    while bends(a, true, reach) + bends(b, other.is_some(), reach) > 0.2 * least {
+        reach *= 0.5;
+        if reach < 1e-5 * size {
+            return None;
+        }
+    }
+    Some(Junction { p, arms, reach })
 }
 
 /// The part of the line through `p` along `way` that lies in a box.
@@ -533,6 +604,15 @@ pub fn intersect_where(
         }
         seeds = kept;
     }
+    let near = |j: &Junction| !stack.is_empty() && bounds.touches_ball(&j.p, j.reach);
+    let points: Vec<Junction> = tips(a, b, size).into_iter().filter(near).collect();
+    junctions.extend(points.iter().filter(|j| !j.arms.is_empty()).cloned());
+    let floor = |c: &P| {
+        size * [a, b]
+            .map(|s| floor_at(s, c, size))
+            .into_iter()
+            .fold(FLOOR, f64::min)
+    };
     let mut valleys: Vec<Valley> = Vec::new();
     // Boxes that found none. Smaller ones may lie closer to it.
     let mut plain: Vec<(P, f64)> = Vec::new();
@@ -545,7 +625,8 @@ pub fn intersect_where(
         if pa.distance.abs() > reach || pb.distance.abs() > reach || apart(a, b, &c, reach) {
             continue;
         }
-        if junctions.iter().any(|j| dist(&j.p, &c) + r < j.reach) {
+        let mut known = junctions.iter().chain(&points);
+        if known.any(|j| dist(&j.p, &c) + r < j.reach) {
             continue;
         }
         if crosses_cleanly(a, b, &c, 3.0 * r) {
@@ -574,9 +655,6 @@ pub fn intersect_where(
                         continue;
                     }
                 }
-            }
-            if on_tip(a, b, &c, r, size) || on_tip(b, a, &c, r, size) {
-                continue;
             }
             if matters(&c, r, false)? != Near::More {
                 continue;
@@ -626,7 +704,7 @@ pub fn intersect_where(
                     continue;
                 }
             }
-            if r < FLOOR * size {
+            if r < floor(&c) {
                 // Where a contact line ends or crosses another curve, nothing tells
                 // its direction. Look for a clearer place on it.
                 if touch::beside(a, b, &c, size).is_some() {
@@ -810,7 +888,7 @@ pub fn crossings(
             // Smaller parts tell no more where the gap stays the same.
             let vary = r * (slope + drift);
             let level = foot.distance.abs() + vary <= near && vary <= 1e-3 * near;
-            if level || hi - lo < 1e-6 * size {
+            if level || hi - lo < floor_at(s, &at.p, size) * size {
                 hits.push(Hit {
                     t: mid,
                     at,

@@ -17,7 +17,7 @@ use crate::solid::{
     Whereabouts,
 };
 use crate::surface::{Kind, Surface};
-use crate::touch::{contact, follow_contact, graze, parts, stop};
+use crate::touch::{contact, follow_contact, follow_tip, graze, parts, stop};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -676,6 +676,16 @@ pub(crate) fn strikes(
 ) -> Result<Vec<P>> {
     let mut points = Vec::new();
     let whole = clear_start(path, e, s, tol)?;
+    for (p, _) in s.points() {
+        let new = !known.iter().any(|q| dist(&p, q) <= tol.on);
+        let near = path.curve.nearest(path.a, path.b, &p, tol.on)?;
+        if near.is_some_and(|(t, _)| new && e.has(t)) {
+            if holds(&p)? {
+                points.push(p);
+            }
+            known.push(p);
+        }
+    }
     // Ranges without a crossing, and places between two crossings close together.
     let mut done: Vec<(f64, f64)> = Vec::new();
     let off = |t: f64| -> Result<f64> { Ok(s.project(&path.at(t)?.p).distance) };
@@ -817,7 +827,9 @@ fn between_contacts(
         });
         let (from, to) = (from?, to?);
         cuts.extend(laps.clone().map(|l| (from + l, to + l)));
-        if slope(&x).abs() > 1e-7 {
+        // A surface has no normal where it runs to a point.
+        let point = s.is_point(p, tol.on);
+        if !point && slope(&x).abs() > 1e-7 {
             continue;
         }
         let h = 1e-4 * size;
@@ -831,7 +843,7 @@ fn between_contacts(
             }
         }
         let bend = (path.turn(p, h) + s.normal_change(p, h)) / h;
-        if growth < 1e-3 * bend || growth == 0.0 {
+        if point || growth < 1e-3 * bend || growth == 0.0 {
             // Next to a junction the bound on the bend says nothing. Go by how
             // the gap grows instead.
             let mut last = [0.0; 2];
@@ -1374,6 +1386,9 @@ pub(crate) fn stretches(c: &Carrier, tol: Tolerance) -> Vec<Stretch> {
     out
 }
 
+/// The fault of a curve that leaves a face at a place that is not a vertex.
+const UNMARKED: &str = "curve crosses a face or an edge unmarked";
+
 /// Work out what the result looks like along one stretch, and record an edge
 /// if there is one.
 #[allow(clippy::too_many_arguments)]
@@ -1442,7 +1457,8 @@ fn examine(
                     break;
                 }
             }
-            Err(e @ Error::Touching { .. }) => last = e,
+            // Where the solid touches itself, that need not mark the edges.
+            Err(e @ (Error::Touching { .. } | Error::Inconsistent(UNMARKED))) => last = e,
             Err(e) => return Err(e),
         }
     }
@@ -1545,7 +1561,7 @@ pub(crate) fn wedges(
             }
             let n = s.outward(f, p);
             if dot(&n, t).abs() > fit::now().sqrt().max(1e-6) {
-                return Err(Error::Inconsistent("curve crosses a face unmarked"));
+                return Err(Error::Inconsistent(UNMARKED));
             }
             let d = cross(&n, t);
             rays.push(ray(f.surface, n, d));
@@ -1568,7 +1584,7 @@ pub(crate) fn wedges(
                     let what = "an edge grazes an edge";
                     return Err(Error::Touching { what, at: *p });
                 }
-                return Err(Error::Inconsistent("curve crosses an edge unmarked"));
+                return Err(Error::Inconsistent(UNMARKED));
             }
             let between = |f: &Face| edge.between.contains(&f.surface);
             for (i, f) in s.faces.iter().enumerate().filter(|(_, f)| between(f)) {
@@ -2558,9 +2574,9 @@ fn defining(
     }
     let p = s.vertices[vertex].p;
     // A tip has no normal. The solid that has it knows what fixes it.
-    let count = on.len();
+    let tip = on.iter().copied().find(|&i| s.surfaces[i].shape.is_tip(&p));
     on.retain(|&i| !s.surfaces[i].shape.is_tip(&p));
-    if on.len() < count {
+    if let Some(tip) = tip {
         let known = input.iter().flat_map(|s| &s.vertices);
         for v in known.filter(|v| dist(&v.p, &p) <= tol.on) {
             for &i in &v.on {
@@ -2568,6 +2584,17 @@ fn defining(
                     on.push(i);
                 }
             }
+        }
+        let fixed = {
+            let normal = |&i: &usize| s.surfaces[i].shape.project(&p).normal;
+            steadiest(&on.iter().map(normal).collect::<Vec<P>>()).is_some()
+        };
+        if !fixed {
+            // Else it goes where the tip goes.
+            let first = s.surfaces.len();
+            let planes = follow_tip(&s.surfaces[tip]);
+            s.surfaces.extend(planes);
+            on.splice(0..0, first..first + 3);
         }
     }
     let n: Vec<P> = on
@@ -2897,23 +2924,25 @@ fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
         same.for_each(|g| *g = to);
     };
     let (start, end) = (s.cut, s.cut + TAU);
-    let mut rows: Vec<Vec<(f64, f64, usize)>> = Vec::new();
-    let mut home = None;
-    for &u in &lines {
-        let rungs = out.rungs(s, &outline, u)?;
+    // The stretches of a line within the face, and the loops at their ends.
+    let across = |out: &Solid, u: f64| -> Result<Vec<_>> {
+        let mut rungs = out.rungs(s, &outline, u)?;
         let mut row = Vec::new();
         let mut inside = outline.base_at(whole.base, u) > 0.5;
+        // Two parts that share an edge meet it at one `v`. The lower one ends first.
+        for i in 0..rungs.len().saturating_sub(1) {
+            let within = (i % 2 == 0) == inside;
+            let (a, b) = (rungs[i], rungs[i + 1]);
+            if within && a.up > 0.0 && b.up < 0.0 && b.v - a.v < 1e-9 {
+                rungs.swap(i, i + 1);
+            }
+        }
         let (mut from, mut last) = (start, None);
         let edge = |out: f64, k: Option<usize>| (out, k);
         for (v, k) in (rungs.iter().map(|r| edge(r.v, Some(owner[r.coedge])))).chain([(end, None)])
         {
             if inside {
-                let id = group.len();
-                group.push(id);
-                for k in [last, k].into_iter().flatten() {
-                    join(&mut group, k, id);
-                }
-                row.push((from, v, id));
+                row.push((from, v, [last, k]));
             }
             inside = !inside;
             (from, last) = (v, k);
@@ -2921,6 +2950,20 @@ fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
         // An odd number of steps would leave the line on the other side.
         if inside == (outline.base_at(whole.base, u) > 0.5) {
             return Err(Error::Inconsistent("face boundary does not nest"));
+        }
+        Ok(row)
+    };
+    let mut rows: Vec<Vec<(f64, f64, usize)>> = Vec::new();
+    let mut home = None;
+    for &u in &lines {
+        let mut row = Vec::new();
+        for (from, to, ends) in across(out, u)? {
+            let id = group.len();
+            group.push(id);
+            for k in ends.into_iter().flatten() {
+                join(&mut group, k, id);
+            }
+            row.push((from, to, id));
         }
         if let (Some(a), Some(b)) = (row.first(), row.last()) {
             if a.0 == start && b.1 == end {
@@ -2932,10 +2975,38 @@ fn split_tube(out: &mut Solid, s: &Surface, whole: Face) -> Result<()> {
         }
         rows.push(row);
     }
+    // Where the boundary touches itself, parts of the face may meet in no more than a
+    // point. That shows right beside it.
+    let mut starts: Vec<usize> = Vec::new();
+    for c in &coedges {
+        starts.extend(out.edges[c.edge].ends.map(|e| e[!c.forward as usize]));
+    }
+    starts.sort();
+    let touches = starts.windows(2).filter(|w| w[0] == w[1]);
+    let touches: Vec<f64> = touches
+        .map(|w| s.u_turn(s.project(&out.vertices[w[0]].p).u))
+        .collect();
     for i in 0..rows.len() {
-        for a in &rows[i] {
-            for b in &rows[(i + 1) % rows.len()] {
-                if a.0.max(b.0) + 1e-6 < a.1.min(b.1) {
+        let (a, b) = (&rows[i], &rows[(i + 1) % rows.len()]);
+        let (u, next) = (lines[i], lines[(i + 1) % rows.len()]);
+        let gap = |x: f64| s.period().map_or(x - u, |p| (x - u).rem_euclid(p));
+        let mut close = None;
+        if let Some(at) = touches
+            .iter()
+            .find(|x| (1e-7..gap(next)).contains(&gap(**x)))
+        {
+            let beside = [-1e-8, 1e-8].map(|by| across(out, s.u_turn(at + by)));
+            if let [Ok(x), Ok(y)] = beside {
+                close = Some((x, y)).filter(|(x, y)| x.len() == a.len() && y.len() == b.len());
+            }
+        }
+        for (j, a) in a.iter().enumerate() {
+            for (k, b) in b.iter().enumerate() {
+                let (a0, a1, b0, b1, least) = match &close {
+                    Some((x, y)) => (x[j].0, x[j].1, y[k].0, y[k].1, 1e-3),
+                    None => (a.0, a.1, b.0, b.1, 1e-6),
+                };
+                if a0.max(b0) + least < a1.min(b1) {
                     join(&mut group, a.2, b.2);
                 }
             }

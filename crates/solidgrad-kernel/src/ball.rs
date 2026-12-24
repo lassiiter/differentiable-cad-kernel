@@ -1,8 +1,11 @@
 //! Points on the unit sphere and the triangles between them.
 
 use crate::error::{Error, Result};
-use crate::vec3::{add, along, cross, dot, norm, scale, sub, unit, Bounds, P};
-use std::collections::HashMap;
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P};
+use std::collections::{HashMap, VecDeque};
+
+/// Points of the unit sphere closer than this are the same place.
+const SAME: f64 = 1e-11;
 
 /// Evenly spread points, at most `step` radians apart.
 pub(crate) fn spread(step: f64) -> Vec<P> {
@@ -217,6 +220,134 @@ pub(crate) fn inside(tris: Vec<[usize; 3]>, sides: &[(usize, usize)]) -> Result<
     }
     let mut keep = keep.into_iter();
     Ok(tris.into_iter().filter(|_| keep.next().unwrap()).collect())
+}
+
+/// Exchange sides of triangles until the wanted ones are there. Between two edges that
+/// touch, no circle through the ends of a side may be empty.
+fn force(tris: &mut [[usize; 3]], p: &[P], wanted: &[(usize, usize)]) {
+    let mut left = HashMap::new();
+    for (i, t) in tris.iter().enumerate() {
+        left.extend([0, 1, 2].map(|k| ((t[k], t[(k + 1) % 3]), i)));
+    }
+    let turn = |a: usize, b: usize, c: usize| dot(&cross(&p[a], &p[b]), &p[c]);
+    let cross = |(a, b): (usize, usize), (c, d): (usize, usize)| {
+        turn(a, b, c) * turn(a, b, d) < 0.0
+            && turn(c, d, a) * turn(c, d, b) < 0.0
+            && dot(&add(&p[a], &p[b]), &add(&p[c], &p[d])) > 0.0
+    };
+    for &(a, b) in wanted {
+        if left.contains_key(&(a, b)) {
+            continue;
+        }
+        let near = |&&(c, d): &&(usize, usize)| c < d && cross((a, b), (c, d));
+        let mut todo: Vec<_> = left.keys().filter(near).copied().collect();
+        todo.sort();
+        let mut todo = VecDeque::from(todo);
+        let mut tries = 20 * todo.len() * todo.len();
+        while let Some((c, d)) = todo.pop_front() {
+            if tries == 0 {
+                return;
+            }
+            tries -= 1;
+            let (i, j) = (left[&(c, d)], left[&(d, c)]);
+            let other = |t: [usize; 3]| t.into_iter().find(|x| *x != c && *x != d).unwrap();
+            let (e, f) = (other(tris[i]), other(tris[j]));
+            if turn(e, f, d) <= 0.0 || turn(f, e, c) <= 0.0 {
+                todo.push_back((c, d));
+                continue;
+            }
+            left.remove(&(c, d));
+            left.remove(&(d, c));
+            (tris[i], tris[j]) = ([e, f, d], [f, e, c]);
+            for i in [i, j] {
+                let t = tris[i];
+                left.extend([0, 1, 2].map(|k| ((t[k], t[(k + 1) % 3]), i)));
+            }
+            if cross((a, b), (e, f)) {
+                todo.push_back((e, f));
+            }
+        }
+    }
+}
+
+/// The triangles to the left of the sides. Sides may touch at a place that is in the
+/// list of points several times. Triangles without area join those points.
+pub(crate) fn part(p: &[P], sides: &[(usize, usize)]) -> Result<Vec<[usize; 3]>> {
+    // The first of all points at the place of each corner.
+    let mut first: Vec<usize> = (0..p.len()).collect();
+    let mut corners: Vec<usize> = sides.iter().map(|s| s.0).collect();
+    corners.sort();
+    corners.dedup();
+    corners.sort_by(|&a, &b| p[a][0].total_cmp(&p[b][0]));
+    for (k, &a) in corners.iter().enumerate() {
+        let ahead = corners[k + 1..].iter();
+        for &b in ahead.take_while(|&&b| p[b][0] - p[a][0] < SAME) {
+            if dist(&p[a], &p[b]) < SAME {
+                let (x, y) = (first[a], first[b]);
+                let both = first.iter_mut().filter(|f| **f == x || **f == y);
+                both.for_each(|f| *f = x.min(y));
+            }
+        }
+    }
+    let one = |i: &usize| first[*i] == *i;
+    if (0..p.len()).all(|i| one(&i)) {
+        let mut tris = hull(p)?;
+        force(&mut tris, p, sides);
+        return inside(tris, sides);
+    }
+    let names: Vec<usize> = (0..p.len()).filter(one).collect();
+    let places: Vec<P> = names.iter().map(|&i| p[i]).collect();
+    let mut tris = hull(&places)?;
+    tris.iter_mut().flatten().for_each(|i| *i = names[*i]);
+    let merged: Vec<_> = sides.iter().map(|s| (first[s.0], first[s.1])).collect();
+    force(&mut tris, p, &merged);
+    let mut tris = inside(tris, &merged)?;
+
+    // Give every corner of a triangle back to the side from which it is reached.
+    let mut left = HashMap::new();
+    for (i, t) in tris.iter().enumerate() {
+        for k in 0..3 {
+            left.insert((t[k], t[(k + 1) % 3]), i);
+        }
+    }
+    let walls: HashMap<(usize, usize), usize> = merged.iter().copied().zip(0..).collect();
+    let whole = tris.clone();
+    let mut flat = Vec::new();
+    let mut open: Vec<(usize, usize)> = Vec::new();
+    for (&(a, _), &(place, mut to)) in sides.iter().zip(&merged) {
+        if first.iter().filter(|f| **f == place).count() < 2 {
+            continue;
+        }
+        loop {
+            let i = left[&(place, to)];
+            let k = whole[i].iter().position(|x| *x == place).unwrap();
+            tris[i][k] = a;
+            let back = whole[i][(k + 2) % 3];
+            if let Some(&side) = walls.get(&(back, place)) {
+                let (from, end) = sides[side];
+                if end != a {
+                    flat.push([from, end, a]);
+                    open.push((end, a));
+                }
+                break;
+            }
+            to = back;
+        }
+    }
+    // The points at one place are joined in rings. Two of them close by themselves.
+    while let Some((a, b)) = open.pop() {
+        if let Some(k) = open.iter().position(|o| *o == (b, a)) {
+            open.swap_remove(k);
+            continue;
+        }
+        let missing = Error::Inconsistent("points on a sphere could not be connected");
+        let k = open.iter().position(|o| o.0 == b).ok_or(missing)?;
+        let (_, c) = open.swap_remove(k);
+        flat.push([b, a, c]);
+        open.push((a, c));
+    }
+    tris.extend(flat);
+    Ok(tris)
 }
 
 #[cfg(test)]

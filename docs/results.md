@@ -19,8 +19,8 @@ with the right volume but clearly the wrong surface area is not correct. *Refuse
 *Not verifiable* means that there is no reference.
 
 **Sampling.** Designs were drawn at random before the kernel ran on them. *Complex* means at least four
-profiles and an arc or a circle. The datasets are cited in the [README](../README.md#references). Their
-designs are not included here, for licensing reasons.
+profiles and an arc or a circle. The datasets are cited in the [README](../README.md#references). The
+designs in Table 1 are published in [CAD Histories](https://github.com/lassiiter/cad-histories), under each source's own terms.
 
 ## Unseen designs
 

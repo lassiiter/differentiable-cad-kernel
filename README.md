@@ -205,8 +205,9 @@ The [full list](docs/architecture/new-core.md#limitations) is in the method desc
 
 [Validation](validation/README.md) describes the comparison of 187 parts with Open CASCADE, which
 generates its own geometry. 170 are correct, 6 are close, 11 have no comparable Open CASCADE result and are checked
-by rebuilding, and none is refused or wrong. The public designs in Table 1 are not redistributed here for licensing
-reasons. [Contributing](CONTRIBUTING.md) explains how to run the test suite.
+by rebuilding, and none is refused or wrong. The designs in Table 1 are published in
+[CAD Histories](https://github.com/lassiiter/cad-histories), with reference values and each source's own
+license terms. [Contributing](CONTRIBUTING.md) explains how to run the test suite.
 
 ```
 python/solidgrad          Python API

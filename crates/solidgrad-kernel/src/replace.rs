@@ -106,9 +106,10 @@ impl Solid {
     }
 
     /// Check the edges of an offset. No face may have passed them, and the faces next to
-    /// them must come from one that moves to there.
+    /// them must come from one near there.
     fn check_offset(&self, result: &Solid, by: &[Var]) -> Result<()> {
-        let tol = Tolerance::for_size(self.bounds.diagonal());
+        let size = self.bounds.diagonal();
+        let tol = Tolerance::for_size(size);
         let far = by.iter().map(|b| b.v.abs()).fold(0.0, f64::max);
         let slack = 1e-6 * far + 10.0 * tol.clear;
         // How far a face goes together with all those around it.
@@ -161,16 +162,46 @@ impl Solid {
             }
             Ok(true)
         };
-        let left = |i: usize, q: &P| by[i].v.abs() - ahead(i, q);
-        // Whether one of these faces arrives at a point with that normal.
-        let reached = |faces: &[usize], q: &P, n: &P| {
-            faces
-                .iter()
-                .all(|i| by[*i].v == 0.0 || left(*i, q) > -1e-3 * far)
-                && faces.iter().any(|i| {
-                    left(*i, q).abs() < 1e-3 * far
-                        && dot(&self.outward(&self.faces[*i], q), n) > 0.99
-                })
+        // How far a moved face can go past the edges of the old one, by the angles there.
+        let spread = |i: usize| -> Result<f64> {
+            let mut most: f64 = 0.0;
+            for c in self.faces[i].loops.iter().flatten() {
+                let e = &self.edges[c.edge];
+                for part in [0.0, 0.5, 1.0] {
+                    let x = self.sample(e, e.range.0 + part * (e.range.1 - e.range.0))?;
+                    let [m, n] = e
+                        .between
+                        .map(|s| self.surfaces[s].shape.project(&x.p).normal);
+                    let sine = norm(&cross(&m, &n));
+                    most = most.max(far * (1.0 + dot(&m, &n).abs()) / sine.max(1e-9));
+                }
+            }
+            Ok(1.5 * most)
+        };
+        let spread: Vec<f64> = (0..by.len()).map(spread).collect::<Result<_>>()?;
+        // Whether a face with this normal arrives at a point.
+        let reached = |q: &P, n: &P| -> Result<bool> {
+            for (i, f) in self.faces.iter().enumerate() {
+                let foot = self.surfaces[f.surface].shape.project(q);
+                let off = by[i].v * f.sense - foot.distance;
+                if off.abs() > 1e-3 * far || dot(&foot.normal, n).abs() < 0.99 {
+                    continue;
+                }
+                let foot = along(q, -foot.distance, &foot.normal);
+                if self.place_on_face(i, &foot, tol)? != Place::Outside {
+                    return Ok(true);
+                }
+                for c in f.loops.iter().flatten() {
+                    if spread[i] > size
+                        || self
+                            .nearest_on(&self.edges[c.edge], &foot, spread[i])?
+                            .is_some()
+                    {
+                        return Ok(true);
+                    }
+                }
+            }
+            Ok(false)
         };
         for f in &result.faces {
             for c in f.loops.iter().flatten() {
@@ -180,14 +211,12 @@ impl Solid {
                         .sample(e, e.range.0 + part * (e.range.1 - e.range.0))?
                         .p;
                     let n = result.outward(f, &q);
-                    let mut from_one = false;
-                    for (faces, from) in self.below(&q, 2.0 * far + slack, tol)? {
+                    for (faces, from) in self.below(&q, 2.0 * far, tol)? {
                         if passed(&faces, &from, &q)? {
                             return refuse("moved faces leave a part behind", q);
                         }
-                        from_one |= reached(&faces, &q, &n);
                     }
-                    if !from_one {
+                    if !reached(&q, &n)? {
                         return refuse("moved faces take a part too much", q);
                     }
                 }

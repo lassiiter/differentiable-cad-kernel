@@ -159,24 +159,33 @@ struct Piece {
 /// `with_fit` accepts that. This tries the finest fit first and takes a looser one only
 /// where faces almost touch. The result says which it took.
 pub fn boolean(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
+    boolean_knowing(a, b, op, &|_, _| false)
+}
+
+/// Whether a face of each solid, given by index, is known to meet the other only along
+/// edges that the solids have already.
+pub(crate) type Settled<'a> = &'a dyn Fn(&[Solid; 2], [usize; 2]) -> bool;
+
+/// `boolean`, for solids that were made to fit each other.
+pub(crate) fn boolean_knowing(a: &Solid, b: &Solid, op: Op, settled: Settled) -> Result<Solid> {
     let _from = fit::at_least(a.fit.max(b.fit));
     let mut first = None;
     for step in fit::steps() {
         let _at = fit::at_least(step);
-        match boolean_at(a, b, op) {
+        match boolean_at(a, b, op, settled) {
             Ok(s) => return Ok(s),
             Err(e) => first = first.or(Some(e)),
         }
     }
     if let Some(_drawn) = fit::settled() {
-        if let Ok(s) = boolean_at(a, b, op) {
+        if let Ok(s) = boolean_at(a, b, op, settled) {
             return Ok(s);
         }
     }
     Err(first.expect("there is always a step"))
 }
 
-fn boolean_at(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
+fn boolean_at(a: &Solid, b: &Solid, op: Op, settled: Settled) -> Result<Solid> {
     let size = a.bounds.union(&b.bounds).diagonal();
     let tol = Tolerance::for_size(size);
     let (mut input, kinks) = share_surfaces(a, b, tol)?;
@@ -195,7 +204,7 @@ fn boolean_at(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
         mut carriers,
         junctions,
         pinches,
-    } = section(&mut input, op, size, tol)?;
+    } = section(&mut input, op, settled, size, tol)?;
     let mut out = Solid {
         surfaces: input[0].surfaces.clone(),
         vertices: vec![],
@@ -222,8 +231,8 @@ fn boolean_at(a: &Solid, b: &Solid, op: Op) -> Result<Solid> {
     for p in junctions {
         add_point(&mut points, p, tol)?;
     }
-    pierce(&input, &mut points, size, tol)?;
-    for (on, p) in tangent_corners(&input, op, &points, tol)? {
+    pierce(&input, settled, &mut points, size, tol)?;
+    for (on, p) in tangent_corners(&input, op, settled, &points, tol)? {
         note_pinch(&mut out, on, &p);
         notes.spots.push(Spot {
             at: p,
@@ -796,11 +805,21 @@ pub(crate) fn add_point(points: &mut Vec<P>, p: P, tol: Tolerance) -> Result<usi
 }
 
 /// Find where edges of one solid cross faces of the other.
-fn pierce(input: &[Solid; 2], points: &mut Vec<P>, size: f64, tol: Tolerance) -> Result<()> {
+fn pierce(
+    input: &[Solid; 2],
+    settled: Settled,
+    points: &mut Vec<P>,
+    size: f64,
+    tol: Tolerance,
+) -> Result<()> {
     let mut known = points.clone();
     for side in 0..2 {
         let (this, other) = (&input[side], &input[1 - side]);
-        for e in &this.edges {
+        let mut faces: Vec<Vec<usize>> = vec![vec![]; this.edges.len()];
+        for (k, f) in this.faces.iter().enumerate() {
+            f.loops.iter().flatten().for_each(|c| faces[c.edge].push(k));
+        }
+        for (id, e) in this.edges.iter().enumerate() {
             let (c, sa, sb) = this.bound(e);
             if c.bounds(e.range)
                 .overlap(&other.bounds, tol.clear)
@@ -819,6 +838,11 @@ fn pierce(input: &[Solid; 2], points: &mut Vec<P>, size: f64, tol: Tolerance) ->
             let before = close.len();
             for (i, f) in other.faces.iter().enumerate() {
                 if around.overlap(&f.bounds, tol.clear).is_none() {
+                    continue;
+                }
+                // All of an edge lies on its faces.
+                let known = |k: usize| settled(input, if side == 0 { [k, i] } else { [i, k] });
+                if faces[id].iter().any(|k| known(*k)) {
                     continue;
                 }
                 let s = &other.surfaces[f.surface].shape;
@@ -1134,7 +1158,13 @@ fn both_reach(input: &[Solid; 2], [i, j]: [usize; 2], room: &Bounds, pad: f64) -
 }
 
 /// Trace the curves where faces of the two solids cross or touch.
-fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<Section> {
+fn section(
+    input: &mut [Solid; 2],
+    op: Op,
+    settled: Settled,
+    size: f64,
+    tol: Tolerance,
+) -> Result<Section> {
     let mut out = Section {
         carriers: vec![],
         junctions: vec![],
@@ -1149,7 +1179,7 @@ fn section(input: &mut [Solid; 2], op: Op, size: f64, tol: Tolerance) -> Result<
         for j in 0..input[1].faces.len() {
             let (fa, fb) = (&input[0].faces[i], &input[1].faces[j]);
             let room = fa.bounds.overlap(&fb.bounds, tol.clear);
-            if fa.surface == fb.surface || room.is_none() {
+            if fa.surface == fb.surface || room.is_none() || settled(input, [i, j]) {
                 continue;
             }
             // The bounds of a face can reach beyond those of its solid.
@@ -1350,10 +1380,11 @@ fn pinched(input: &[Solid; 2], faces: [usize; 2], op: Op, p: &P, tol: Tolerance)
 
 /// The vertices at which a face of one solid is `pinched` by one of the other. It can
 /// be that the two only have this point in common, though their surfaces touch along
-/// a line.
+/// a line. Faces that were made to fit each other also move together.
 fn tangent_corners(
     input: &[Solid; 2],
     op: Op,
+    settled: Settled,
     points: &[P],
     tol: Tolerance,
 ) -> Result<Vec<([usize; 2], P)>> {
@@ -1373,6 +1404,7 @@ fn tangent_corners(
                 let on = [input[0].faces[*i].surface, input[1].faces[*j].surface];
                 if on[0] != on[1]
                     && norm(&cross(n, m)) < 1e-6
+                    && !settled(input, [*i, *j])
                     && pinched(input, [*i, *j], op, p, tol)?
                 {
                     out.push((on, *p));

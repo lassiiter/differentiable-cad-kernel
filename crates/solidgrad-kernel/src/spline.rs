@@ -25,6 +25,10 @@ const THICK: f64 = 0.1;
 /// Points are too far for a sure answer beyond this share of the radius of
 /// curvature, past which the closest point could change.
 const FAR: f64 = 0.5;
+/// The same share where the curvature on the side of the point is known more closely.
+const FARTHEST: f64 = 0.95;
+/// Parts of a piece in each direction to find that curvature.
+const PARTS: usize = 4;
 /// A surface that runs to a point has a normal there if it leaves the point in a plane,
 /// to within this share of the distance to the next poles.
 const FLAT: f64 = 1e-8;
@@ -713,6 +717,9 @@ struct Piece {
     /// divided by the distance from it. For the points at the start and end of `v`.
     wane: [f64; 2],
     parts: Option<[usize; 2]>,
+    /// The largest curvature towards the side of the normal, and to the other. Known more
+    /// closely than `curvature`, and only worked out where that is not enough.
+    bends: OnceLock<[f64; 2]>,
 }
 
 /// A point to which a surface runs at the start or the end of `v`.
@@ -1054,6 +1061,7 @@ impl Tree {
                         curvature: p.curvature.max(q.curvature),
                         wane: [0, 1].map(|i| p.wane[i].max(q.wane[i])),
                         parts: Some([a, b]),
+                        bends: OnceLock::new(),
                     };
                     self.pieces.push(piece);
                     self.pieces.len() - 1
@@ -1245,6 +1253,7 @@ impl Tree {
             curvature,
             wane,
             parts: None,
+            bends: OnceLock::new(),
         });
         // Even so, a thick box says little about where the piece is.
         let far = |b: &Bounds| (b.hi[0] - b.lo[0]).max(b.hi[1] - b.lo[1]);
@@ -1381,6 +1390,79 @@ impl Tree {
             suv: s[1][1],
             svv: s[0][2],
         }
+    }
+
+    /// Bounds on how sharply a piece bends towards the side of its normal and away from it.
+    fn bends(&self, piece: &Piece) -> [f64; 2] {
+        // Beside a point to which the surface runs, it is not known.
+        if piece.fan.is_some() || piece.wane != [0.0; 2] {
+            return [f64::INFINITY; 2];
+        }
+        *piece.bends.get_or_init(|| {
+            let mut out = [0.0_f64; 2];
+            for k in 0..PARTS * PARTS {
+                let part = |(a, b): (f64, f64), i: usize| {
+                    let at = |i: usize| a + (b - a) * i as f64 / PARTS as f64;
+                    (at(i), at(i + 1))
+                };
+                let [u, v] = piece.rect;
+                let own = self.bends_over([part(u, k % PARTS), part(v, k / PARTS)]);
+                out = [0, 1].map(|i| out[i].max(own[i]));
+            }
+            out.map(|k| k.min(piece.curvature))
+        })
+    }
+
+    /// The same over a small rectangle of parameters.
+    fn bends_over(&self, rect: [(f64, f64); 2]) -> [f64; 2] {
+        let unknown = [f64::INFINITY; 2];
+        if self.grid.weights.is_some() {
+            return unknown;
+        }
+        let net = self.grid.bezier(rect, &self.poles);
+        let ways = tangents(&net, None);
+        let middle = ways
+            .each_ref()
+            .map(|d| unit(&d.iter().flatten().fold([0.0; 3], |sum, x| add(&sum, x))));
+        let axis = unit(&cross(&middle[0], &middle[1]));
+        // The shortest tangents, and the widest angles they make with the middle ones.
+        let least = [0, 1].map(|k| {
+            let ahead = |x: &P| dot(x, &middle[k]);
+            ways[k]
+                .iter()
+                .flatten()
+                .map(ahead)
+                .fold(f64::INFINITY, f64::min)
+        });
+        if least[0] <= 0.0 || least[1] <= 0.0 {
+            return unknown;
+        }
+        let most = |k: usize, to: &P| {
+            let sine = |x: &P| norm(&cross(x, to)) / norm(x);
+            ways[k].iter().flatten().map(sine).fold(0.0, f64::max)
+        };
+        let turn = most(0, &middle[0]).asin() + most(1, &middle[1]).asin();
+        let lean = (dot(&middle[0], &middle[1]).abs().acos() - turn).max(0.0);
+        let lift = |k: usize| {
+            let sine = |x: &P| dot(x, &axis).abs() / norm(x);
+            ways[k].iter().flatten().map(sine).fold(0.0, f64::max)
+        };
+        let spread = (lift(0) + lift(1)) / lean.sin();
+        if spread.is_nan() || spread >= 1.0 {
+            return unknown;
+        }
+        let across = |net: &Net| slope(&turned(net));
+        let bent = |net: Net, side: f64| {
+            let ahead = |x: &P| side * dot(x, &axis) + spread * norm(x);
+            net.iter().flatten().map(ahead).fold(0.0, f64::max)
+        };
+        let [a, b] = least;
+        [1.0, -1.0].map(|side| {
+            let own =
+                (bent(slope(&ways[0]), side) / (a * a)).max(bent(across(&ways[1]), side) / (b * b));
+            let twist = bent(across(&ways[0]), 1.0).max(bent(across(&ways[0]), -1.0));
+            (own + twist / (a * b)) / (1.0 - lean.cos())
+        })
     }
 
     /// How far `v` is from the nearer point to which the surface runs, and that point.
@@ -1566,7 +1648,7 @@ impl Tree {
             };
             // A foot found earlier in this piece is its only one if it is close
             // compared with how sharply the piece bends.
-            let found = match best.filter(inside) {
+            let mut found = match best.filter(inside) {
                 Some(f) => Some(f),
                 None => self.drop(q, u, v),
             };
@@ -1576,8 +1658,29 @@ impl Tree {
                     best = found;
                 }
             }
-            let far = found.map_or(gap, |f| f.2.abs().max(gap));
-            let far = far * self.bend(piece, q, far) > FAR;
+            let away = |f: &Option<(f64, f64, f64, P)>| f.map_or(gap, |f| f.2.abs().max(gap));
+            let mut far = away(&found) * self.bend(piece, q, away(&found)) > FAR;
+            if far && piece.curvature.is_finite() {
+                // This far out, look from more than one place.
+                let [(a, b), (c, d)] = piece.rect;
+                let quarter = |k: usize| {
+                    let share = |k: usize| 0.25 + 0.5 * (k % 2) as f64;
+                    self.drop(q, a + share(k) * (b - a), c + share(k / 2) * (d - c))
+                };
+                let side = |f: &(f64, f64, f64, P)| self.bends(piece)[(f.2 < 0.0) as usize];
+                let sure = |f: &(f64, f64, f64, P)| away(&Some(*f)) * side(f) <= FARTHEST;
+                far = !found.as_ref().is_some_and(sure);
+                if found.is_none() || !far && !found.as_ref().is_some_and(inside) {
+                    let more = (0..4).filter_map(quarter);
+                    let other = more.reduce(|f, g| if inside(&f) { f } else { g });
+                    if let Some(f) = other.filter(|f| found.is_none() || inside(f)) {
+                        (found, far) = (other, !sure(&f));
+                        if f.2.abs() < near {
+                            (near, best) = (f.2.abs(), other);
+                        }
+                    }
+                }
+            }
             if far {
                 open = open.min(gap);
             } else if !found.as_ref().is_some_and(inside) {
@@ -1624,6 +1727,7 @@ impl Tree {
         let d = foot.distance.abs();
         let range = d + 2.0 * r;
         let mut curvature: f64 = 0.0;
+        let mut within = Vec::new();
         let mut rect = [(foot.u, foot.u), (foot.v, foot.v)];
         // On a closed surface, count from the foot both ways.
         let turn = [0, 1].map(|k| {
@@ -1661,13 +1765,30 @@ impl Tree {
                 return UNKNOWN;
             }
             curvature = curvature.max(self.bend(p, q, range));
+            within.push(i);
             for (r, s) in rect.iter_mut().zip(&beside(p)) {
                 *r = (r.0.min(s.0), r.1.max(s.1));
             }
         }
-        let bend = curvature * (d + r);
-        if bend > FAR {
-            return UNKNOWN;
+        // How far the query can get to either side, and how much the normal then turns.
+        let mut turned = curvature * r / (1.0 - curvature * (d + r));
+        if curvature * (d + r) > FAR {
+            let mut most = [0.0_f64; 2];
+            for i in within {
+                let bends = self.bends(&self.pieces[i]);
+                most = [0, 1].map(|k| most[k].max(bends[k]));
+            }
+            if foot.distance < 0.0 {
+                most.reverse();
+            }
+            let bend = [most[0] * (d + r), most[1] * (r - d).max(0.0)];
+            if !(bend[0].max(bend[1]) <= FARTHEST) {
+                return UNKNOWN;
+            }
+            turned = [0, 1]
+                .map(|k| most[k] * r / (1.0 - bend[k]))
+                .into_iter()
+                .fold(0.0, f64::max);
         }
         // Everything between the parts found must face the same way too, or
         // they could be separate sheets.
@@ -1688,7 +1809,7 @@ impl Tree {
             }
         }
 
-        curvature * r / (1.0 - bend)
+        turned
     }
 
     /// Tangents at a parameter.

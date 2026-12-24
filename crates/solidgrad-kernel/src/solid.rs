@@ -461,6 +461,9 @@ impl Solid {
         if s.is_tube() {
             spans = self.split_at_cut(e, s, spans)?;
         }
+        if let Some(net) = &s.net {
+            spans = self.split_by_knots(e, s, &net.grid, spans)?;
+        }
         let even = s.kind == Kind::Spline && s.ends().is_empty();
         if even || s.kind == Kind::Plane || s.kind == Kind::Cylinder && self.runs_along(e, &s.z) {
             return Ok(spans);
@@ -514,6 +517,44 @@ impl Solid {
         };
         let mut nodes = e.curve.nodes.iter();
         e.on.iter().all(simple) && nodes.all(|n| norm(&cross(&n.tangent, way)) < 1e-12)
+    }
+
+    /// `spans`, divided where a straight edge or a wide arc passes many knots of a spline
+    /// surface.
+    fn split_by_knots(
+        &self,
+        e: &Edge,
+        s: &Surface,
+        grid: &crate::spline::Grid,
+        spans: Vec<f64>,
+    ) -> Result<Vec<f64>> {
+        let lines = [0, 1].map(|k| grid.breaks(k));
+        let at = |t: f64| -> Result<[f64; 2]> {
+            let q = s.project(&self.sample(e, t)?.p);
+            Ok([q.u, q.v])
+        };
+        let mut out = vec![spans[0]];
+        let mut last = at(spans[0])?;
+        for w in spans.windows(2) {
+            let next = at(w[1])?;
+            let mut passed = 0;
+            for k in 0..2 {
+                let (a, b) = (last[k].min(next[k]), last[k].max(next[k]));
+                let between = lines[k].iter().filter(|x| **x > a && **x < b).count();
+                let wraps = k == 0 && s.period().is_some_and(|p| b - a > 0.5 * p);
+                passed = passed.max(if wraps {
+                    lines[k].len() - between
+                } else {
+                    between
+                });
+            }
+            let parts = passed / 2 + 1;
+            let part = |i: usize| w[0] + (w[1] - w[0]) * i as f64 / parts as f64;
+            out.extend((1..parts).map(part));
+            out.push(w[1]);
+            last = next;
+        }
+        Ok(out)
     }
 
     /// Divide spans where the edge crosses a line on which `s` is less smooth.

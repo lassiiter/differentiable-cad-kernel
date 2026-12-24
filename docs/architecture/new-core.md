@@ -320,14 +320,29 @@ A fillet is the surface left by a rolling ball. The formulation is closely relat
    perpendicular to the contact line defines it together with the wall.
 5. **Corners.** Three fillets at a corner end on a sphere, and three chamfers on a flat facet. Two blends
    meet along their own intersection, and a blend that ends at a face is cut by it. Edges that continue
-   smoothly are blended together.
+   smoothly are blended together. Where more than three fillets meet, the ball rests on three walls at a time.
+   Each such place leaves part of a sphere, and between two places the ball rolls on walls that share no edge.
+   Chamfers there need one flat facet that fits all of them.
 6. **Reentrant corners.** A blend that runs past a corner pointing into the wall continues to where the ball
    leaves the wall. On an arc with the same radius as the ball, the ball turns in place and leaves part of a sphere.
-7. **Several sizes.** `blended_each` applies several sizes at once. At a shared corner, either two edges are
-   blended and the third stays sharp, or the largest is applied first and two equal smaller ones follow.
+7. **Several sizes.** `blended_each` applies several sizes at once. At a corner of three edges, one may stay
+   sharp. Of three fillets, two need the same radius. The larger ones are applied first, and the ball of the smaller
+   ones follows the edges that they leave. Three chamfers of any size share the flat facet through the points where
+   their contact lines cross.
 8. **Varying radius and two lengths.** A radius can follow a smooth curve over the fraction of the edge's length.
    The path is then no longer where two offset walls meet, so the center is found in the plane perpendicular to the
-   edge at each point. A chamfer with two lengths uses one length for each wall.
+   edge at each point. Three such fillets need the same radius at their corner. The radius changes from where the ball
+   leaves the corner, with no slope there. Around an edge without ends the curve starts beside a given point.
+   A chamfer with two lengths uses one length for each wall.
+9. **Past the end of a wall.** Where a wall ends, the ball rolls on over a wall that continues it smoothly, or turns
+   around the sharp edge at its end. Every stretch with the same two supports is one blend. The space between each
+   blend and its walls becomes a small solid, which is united with the part or cut from it.
+   Where the next wall at the end of an edge turns away by less than 0.1 radians, a chamfer runs on until it leaves
+   the part there. At a larger angle that wall ends it. Between a flat and a round wall at such a small angle a fillet
+   can be refused.
+10. **Points.** Where equal pipes cross, their walls are tangent at a point, and both contact lines run into it.
+   The blend is fitted there as a wider arc, which stays regular. Close to the point, directions are extrapolated
+   along the path. A parameter that changes only one of the pipes has no rate.
 
 The same procedure applies to all walls, whichever operation created them.
 
@@ -455,18 +470,18 @@ The following are refused, or their derivatives withheld.
 - Rare exact contacts. In a random test of 8,000 small parts on a whole-number grid 2 were refused. Both have a
   ring that exactly fits another round face.
 - Freeform walls that lie within about $10^{-5}$ of each other but not on each other.
-- A fillet that has to roll from one wall onto the next, and equal pipes whose four
-  fillets narrow to a point.
+- Fillets of three different radii at one corner, which have no single shape. Fillets of different sizes where
+  more than three edges meet, and chamfers there that no flat facet fits.
+- A varying radius where more than three edges meet, or where a fillet has to roll onto the next wall. Chamfers
+  and partly round blends where equal pipes cross.
+- Rounding the edge of a freeform wall by more than about 85% of the radius at which the wall bends
+  towards the ball.
 - Shells and offsets of freeform faces with a sharp tip.
-- Rounding the edge of a freeform wall by more than about half the radius at which the wall bends.
-- A radius that varies along an edge without ends, or on three fillets at one corner.
 - Uneven scaling of a cone with faces on both sides of its tip, and of a ring that only touches its axis.
-- Blends where more than three edges meet, blends of different sizes that share a
-  corner in other ways than above, and a radius larger than the wall it rolls on.
 - Offsets, shells and moved faces that change edges in ways that the check above cannot confirm, such as walls
   that part again after they met, or two moved features whose order makes a difference.
 - Draft angles on a ball that is round at its top, and on a ring that crosses the neutral plane twice.
-- At corners that are not square, three chamfers end on a flat facet. Open CASCADE
+- At corners that are not square, three chamfers end on a flat facet, by choice. Open CASCADE
   fits a curved patch there, so those parts are checked by rebuilds only.
 - In STEP files: open sheets, solids that touch themselves along an edge, files whose edges are further
   from their faces than the loosest fit, and faces of a ring with a corner at both of its poles.

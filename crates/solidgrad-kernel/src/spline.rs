@@ -29,6 +29,9 @@ const FAR: f64 = 0.5;
 const FARTHEST: f64 = 0.95;
 /// Parts of a piece in each direction to find that curvature.
 const PARTS: usize = 4;
+/// Where a surface folds, its normals turn however often a piece is halved. No surface that
+/// bounds a solid needs this many pieces.
+const PIECES: usize = 1 << 16;
 /// A surface that runs to a point has a normal there if it leaves the point in a plane,
 /// to within this share of the distance to the next poles.
 const FLAT: f64 = 1e-8;
@@ -1320,7 +1323,7 @@ impl Tree {
             let bend = curvature.max(wane[0].max(wane[1]) / far(&b));
             (b.hi[2] - b.lo[2]) * bend > THICK
         });
-        if (cone > CONE || turn > FAN || long) && depth < 24 {
+        if (cone > CONE || turn > FAN || long) && depth < 24 && at < PIECES {
             // Split across the direction in which the tangents change most. What only
             // makes them longer does not matter, unless they shrink to nothing and turn back.
             let k = if near.len() == 2 {

@@ -18,7 +18,7 @@ use crate::surface::{Kind, Surface};
 use crate::touch::{contact, follow_contact, graze, parts, stop};
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
@@ -421,11 +421,13 @@ fn share_surfaces(
         .iter_mut()
         .for_each(|v| v.on.iter_mut().for_each(|s| *s += n));
     b.faces.iter_mut().for_each(|f| f.surface += n);
+    let mut changed = BTreeSet::new();
     for theirs in n..a.surfaces.len() {
         // Those of the first solid that are the same, and how far off each is.
-        let mut same: Vec<(usize, bool, f64)> = Vec::new();
+        let mut same: Vec<(usize, Shared)> = Vec::new();
         let mut around = None;
-        for ours in 0..n {
+        let used: BTreeSet<usize> = a.faces.iter().map(|f| f.surface).collect();
+        for ours in used {
             let meet = b.faces.iter().filter(|f| f.surface == theirs).any(|g| {
                 let near = |f: &&Face| f.bounds.overlap(&g.bounds, 0.5 * tol.clear).is_some();
                 a.faces
@@ -438,36 +440,59 @@ fn share_surfaces(
             }
             let points = match &around {
                 Some(points) => points,
-                None => around.insert(probes(&b, theirs)?),
+                None => around.insert(probes(&[&a, &b], theirs)?),
             };
-            if let Some((same_way, off)) = coincide(&b, ours, theirs, points, tol) {
-                same.push((ours, same_way, off));
+            if let Some(shared) = share(&[&a, &b], [ours, theirs], points, tol)? {
+                same.push((ours, shared));
             }
         }
         // The closest one, where that differs by more than rounding.
-        let least = same.iter().map(|x| x.2).fold(f64::INFINITY, f64::min);
-        let close = |x: &&(usize, bool, f64)| x.2 <= 2.0 * least + 1e-3 * tol.on;
-        let Some(&(one, way, _)) = same.iter().find(close) else {
+        let least = same.iter().map(|x| x.1.off).fold(f64::INFINITY, f64::min);
+        let close = |x: &(usize, Shared)| x.1.off <= 2.0 * least + 1e-3 * tol.on;
+        let (Some(first), Some(points)) = (same.iter().position(close), around) else {
             continue;
         };
-        for &(ours, same_way, _) in &same {
+        let nearest = same.remove(first);
+        same.insert(0, nearest);
+        // The surface that stands for all so far.
+        let mut one = theirs;
+        for (ours, mut shared) in same {
+            if one != theirs {
+                let points = probes(&[&a, &b], ours)?;
+                let Some(found) = share(&[&a, &b], [one, ours], &points, tol)? else {
+                    continue;
+                };
+                shared = found;
+            }
+            let to = shared.keep;
+            let from = if to == ours { one } else { ours };
+            if let Some(whole) = shared.whole {
+                for s in [&mut a, &mut b] {
+                    s.surfaces[to] = (*whole).clone();
+                }
+                changed.insert(to);
+            }
             // It can also join surfaces that were apart in the first solid, unless
             // edges between surfaces that hardly cross would then be elsewhere.
-            if ours != one {
-                if !stays(&a, ours, one, tol)? {
-                    continue;
-                }
-                rename(&mut a, ours, one, way == same_way);
-                rename(&mut b, ours, one, way == same_way);
+            if from != theirs && !stays(&a, from, to, tol)? {
+                continue;
             }
-            kinks.extend(parting(&b, ours, theirs, same_way, true)?);
+            let shape = |i: usize| &a.surfaces[i].shape;
+            let apart = if shape(ours).covers(&points) {
+                parting(&a, [ours, theirs], &points)
+            } else {
+                parting(&a, [ours, one], &probes(&[&a, &b], ours)?)
+            };
+            kinks.extend(apart);
+            rename(&mut a, from, to, shared.way);
+            rename(&mut b, from, to, shared.way);
+            one = to;
         }
-        rename(&mut b, theirs, one, way);
     }
     // A face on another surface than before has other coordinates.
     for (new, old, shift) in [(&mut a, first, 0), (&mut b, second, n)] {
         for (f, old) in new.faces.iter_mut().zip(&old.faces) {
-            if f.surface == old.surface + shift {
+            if f.surface == old.surface + shift && !changed.contains(&f.surface) {
                 f.outline = old.outline.share();
             }
         }
@@ -517,21 +542,35 @@ fn rename(s: &mut Solid, from: usize, to: usize, same_way: bool) {
     }
 }
 
-/// Points of a surface around the edges that use it, and off to their sides.
-fn probes(s: &Solid, surface: usize) -> Result<Vec<P>> {
-    let shape = &s.surfaces[surface].shape;
+/// Points of a surface around the edges that use it in either solid, and off to their
+/// sides, where it can be used.
+fn probes(input: &[&Solid], surface: usize) -> Result<Vec<P>> {
+    let shape = &input[0].surfaces[surface].shape;
     let mut out = Vec::new();
-    for e in s.edges.iter().filter(|e| e.between.contains(&surface)) {
-        let reach = 0.05 * s.bounds.diagonal();
-        for k in [0.0, 0.31, 0.67] {
-            let x = s.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
-            let n = shape.project(&x.p).normal;
-            for step in [0.0, reach, -reach] {
-                let y = along(&x.p, step, &cross(&n, &x.tangent));
-                let q = shape.project(&y);
-                out.push(along(&y, -q.distance, &q.normal));
+    for s in input {
+        for e in s.edges.iter().filter(|e| e.between.contains(&surface)) {
+            for k in [0.0, 0.31, 0.67] {
+                let x = s.sample(e, e.range.0 + k * (e.range.1 - e.range.0))?;
+                let n = shape.project(&x.p).normal;
+                out.push(x.p);
+                for side in [1.0, -1.0] {
+                    // A low wall ends soon.
+                    let mut reach = 0.05 * side * s.bounds.diagonal();
+                    for _ in 0..10 {
+                        let y = along(&x.p, reach, &cross(&n, &x.tangent));
+                        if !shape.runs_out(&y) {
+                            let q = shape.project(&y);
+                            out.push(along(&y, -q.distance, &q.normal));
+                            break;
+                        }
+                        reach *= 0.5;
+                    }
+                }
             }
         }
+    }
+    if out.is_empty() {
+        out = shape.inside(&[]);
     }
     if out.is_empty() {
         for u in [0.0, 1.0, 2.5, 4.0] {
@@ -541,20 +580,144 @@ fn probes(s: &Solid, surface: usize) -> Result<Vec<P>> {
     Ok(out)
 }
 
-/// Whether two surfaces are the same, and if so whether their normals agree and
-/// how far off they are. The `points` are on the second.
-fn coincide(
-    s: &Solid,
-    ours: usize,
-    theirs: usize,
+/// Two surfaces that are the same wherever either of them has a face.
+struct Shared {
+    /// The one that covers the faces of both.
+    keep: usize,
+    /// What to put in its place, if it has to go on further for that.
+    whole: Option<Box<SurfaceRecord>>,
+    /// Whether their normals agree.
+    way: bool,
+    /// How far off they are.
+    off: f64,
+}
+
+/// Whether two surfaces are the same. The `points` are on the second.
+///
+/// A freeform surface has ends, so the two may each cover a part of it. Its outer pieces
+/// have only one way to go on, which the other has to follow.
+fn share(
+    input: &[&Solid],
+    [a, b]: [usize; 2],
     points: &[P],
     tol: Tolerance,
-) -> Option<(bool, f64)> {
+) -> Result<Option<Shared>> {
+    let [first, second] = [a, b].map(|i| &input[0].surfaces[i].shape);
+    let found = |keep: usize, whole, (way, off)| {
+        let (whole, off) = (whole, off);
+        Some(Shared {
+            keep,
+            whole,
+            way,
+            off,
+        })
+    };
+    // Most differ already where both can be used.
+    let both: Vec<P> = (points.iter().copied())
+        .filter(|p| first.covers(&[*p]))
+        .collect();
+    let all = both.len() == points.len();
+    if !both.is_empty() && coincide(first, second, &both, tol).is_none() {
+        return Ok(None);
+    }
+    let within = |s: &Surface, t: &Surface, points: &[P]| -> Option<(bool, f64)> {
+        let inner = t.inside(points);
+        coincide(s, t, &[points, &inner].concat(), tol)
+    };
+    if all {
+        return Ok(within(first, second, points).and_then(|x| found(a, None, x)));
+    }
+    let ours = probes(input, a)?;
+    let both_ways: Vec<P> = (ours.iter().copied())
+        .filter(|p| second.covers(&[*p]))
+        .collect();
+    if both.is_empty() && both_ways.is_empty() {
+        return Ok(None);
+    }
+    if !both_ways.is_empty() && coincide(second, first, &both_ways, tol).is_none() {
+        return Ok(None);
+    }
+    if both_ways.len() == ours.len() {
+        return Ok(within(second, first, &ours).and_then(|x| found(b, None, x)));
+    }
+    for (keep, other, points) in [(a, b, points), (b, a, &ours)] {
+        let record = &input[0].surfaces[keep];
+        let longer = record.shape.reaching(points).and_then(|ends| {
+            let source = record.source.extended(ends)?;
+            let shape = source.value();
+            let same = within(&shape, &input[0].surfaces[other].shape, points)?;
+            let name = record.name.clone();
+            Some((
+                SurfaceRecord {
+                    shape,
+                    source,
+                    name,
+                },
+                same,
+            ))
+        });
+        if let Some((whole, same)) = longer {
+            return Ok(found(keep, Some(Box::new(whole)), same));
+        }
+    }
+    Ok(None)
+}
+
+/// Let freeform surfaces that are the same go on far enough for each to cover the faces
+/// of the others. The solid is a table of surfaces with the edges on them.
+pub(crate) fn reach_out(table: &mut Solid, tol: Tolerance) -> Result<()> {
+    let bends = |s: &SurfaceRecord| s.shape.kind == Kind::Spline;
+    let all: Vec<usize> = (0..table.surfaces.len())
+        .filter(|i| bends(&table.surfaces[*i]))
+        .collect();
+    if all.len() < 2 {
+        return Ok(());
+    }
+    let points = (all.iter())
+        .map(|i| probes(&[table], *i))
+        .collect::<Result<Vec<_>>>()?;
+    let boxes: Vec<Bounds> = (points.iter())
+        .map(|points| {
+            let mut out = Bounds::empty();
+            points.iter().for_each(|p| out.include(p, tol.clear));
+            out
+        })
+        .collect();
+    // One that has grown may then meet others.
+    loop {
+        let mut grown = false;
+        for i in 0..all.len() {
+            for k in (0..all.len()).filter(|k| *k != i) {
+                let shape = |k: usize| &table.surfaces[all[k]].shape;
+                if boxes[i].overlap(&boxes[k], 0.0).is_none()
+                    || shape(i).covers(&points[k])
+                    || share(&[table], [all[i], all[k]], &points[k], tol)?.is_none()
+                {
+                    continue;
+                }
+                let record = &table.surfaces[all[i]];
+                let ends = record.shape.reaching(&points[k]);
+                if let Some(source) = ends.and_then(|ends| record.source.extended(ends)) {
+                    table.surfaces[all[i]].shape = source.value();
+                    table.surfaces[all[i]].source = source;
+                    grown = true;
+                }
+            }
+        }
+        if !grown {
+            return Ok(());
+        }
+    }
+}
+
+/// Whether two surfaces are the same at points on the second, and if so whether their
+/// normals agree and how far off they are.
+fn coincide(ours: &Surface, theirs: &Surface, points: &[P], tol: Tolerance) -> Option<(bool, f64)> {
     let mut way = None;
     let mut off = 0.0_f64;
     for p in points {
-        let q = s.surfaces[ours].shape.project(p);
-        let c = dot(&q.normal, &s.surfaces[theirs].shape.project(p).normal);
+        let q = ours.project(p);
+        let c = dot(&q.normal, &theirs.project(p).normal);
         let turned = (3e2 * fit::now()).powi(2).max(1e-12);
         if q.distance.abs() > tol.on || c.abs() < 1.0 - turned {
             return None;
@@ -565,26 +728,26 @@ fn coincide(
     way.map(|way| (way, off))
 }
 
-/// Parameters that move two coincident surfaces apart.
-fn parting(s: &Solid, a: usize, b: usize, same_way: bool, volume: bool) -> Result<Vec<Kink>> {
+/// Parameters that move two coincident surfaces apart at some of these points.
+fn parting(s: &Solid, on: [usize; 2], points: &[P]) -> Vec<Kink> {
     let mut apart = vec![false; s.parameters()];
-    for p in probes(s, b)? {
-        let [(_, ra), (_, rb)] = s.normal_rates([a, b], &p);
+    for p in points {
+        let [(m, ra), (n, rb)] = s.normal_rates(on, p);
         for (k, (x, y)) in ra.iter().zip(&rb).enumerate() {
-            let y = if same_way { *y } else { -y };
+            let y = if dot(&m, &n) > 0.0 { *y } else { -y };
             apart[k] |= (x - y).abs() > 1e-9 * (1.0 + x.abs());
         }
     }
-    Ok(apart
+    apart
         .iter()
         .enumerate()
         .filter(|(_, x)| **x)
         .map(|(parameter, _)| Kink {
             parameter,
-            volume,
-            between: [a, b].map(|i| s.surfaces[i].name.clone()),
+            volume: true,
+            between: on.map(|i| s.surfaces[i].name.clone()),
         })
-        .collect())
+        .collect()
 }
 
 /// Add a vertex unless it is already there, and return its index.

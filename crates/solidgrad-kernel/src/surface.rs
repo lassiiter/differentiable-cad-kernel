@@ -163,6 +163,23 @@ impl<T: Real> Surface<T> {
         }
     }
 
+    /// A freeform surface with other `ends` in both directions, as far as it is open.
+    pub(crate) fn extended(&self, ends: [[f64; 2]; 2]) -> Option<Self> {
+        let net = self.net.as_ref()?;
+        let (mut grid, mut poles) = ((*net.grid).clone(), net.poles.clone());
+        for (k, ends) in ends.into_iter().enumerate() {
+            if !grid.closed[k] && ends != grid.domain(k) {
+                (grid, poles) = grid.extended(k, ends, &poles)?;
+            }
+        }
+        let plain: Vec<P> = (poles.iter())
+            .map(|p| [0, 1, 2].map(|i| p[i].val()))
+            .collect();
+        let mut out = Surface::spline(Arc::new(grid.going_forward(&plain)), poles);
+        (out.cut, out.home) = (self.cut, self.home);
+        Some(out)
+    }
+
     /// The surface at a signed distance along its normal. That of a freeform
     /// surface serves only to measure distances.
     pub fn offset(&self, by: &T) -> Result<Self> {
@@ -621,6 +638,87 @@ impl Surface<f64> {
                 .enumerate()
                 .any(|(k, &t)| n.grid.runs_out(k, t))
         })
+    }
+
+    /// Whether every one of these points lies beside a part of the surface that can be
+    /// used, or at its edge.
+    pub(crate) fn covers(&self, points: &[P]) -> bool {
+        points.iter().all(|p| {
+            // Far from the surface, its closest point is not certain.
+            let sure = self.freeform().is_none_or(|(_, tree)| tree.foot(p).sure);
+            sure && !self.runs_out(p)
+        })
+    }
+
+    /// Points in every piece of a freeform surface, within the range of these points on
+    /// it. Without any, points all over it.
+    pub(crate) fn inside(&self, around: &[P]) -> Vec<P> {
+        let Some((n, tree)) = self.freeform() else {
+            return vec![];
+        };
+        let feet: Vec<[f64; 2]> = (around.iter())
+            .map(|p| tree.foot(p))
+            .map(|f| [f.u, f.v])
+            .collect();
+        let [us, vs] = [0, 1].map(|k| {
+            let breaks = n.grid.breaks(k);
+            let mut range = (breaks[0], breaks[breaks.len() - 1]);
+            if !n.grid.closed[k] && !feet.is_empty() {
+                let (lo, hi) = (feet.iter().map(|f| f[k]))
+                    .fold((range.1, range.0), |(a, b), t| (a.min(t), b.max(t)));
+                range = (range.0.max(lo), range.1.min(hi));
+            }
+            let count = n.grid.degree[k].min(3) + 1;
+            let mut out = Vec::new();
+            for w in breaks.windows(2) {
+                let (lo, hi) = (w[0].max(range.0), w[1].min(range.1));
+                if lo < hi {
+                    let at = |i: usize| lo + (hi - lo) * (i as f64 + 0.5) / count as f64;
+                    out.extend((0..count).map(at));
+                }
+            }
+            out
+        });
+        (us.iter())
+            .flat_map(|u| vs.iter().map(|v| self.point(*u, *v)))
+            .collect()
+    }
+
+    /// Where a freeform surface has to start and end, in both directions, for it to
+    /// cover these points. Its outer pieces go on as far as that.
+    pub(crate) fn reaching(&self, points: &[P]) -> Option<[[f64; 2]; 2]> {
+        let mut now = self.clone();
+        for _ in 0..8 {
+            let (n, tree) = now.freeform()?;
+            let old = [0, 1].map(|k| n.grid.domain(k));
+            let mut ends = old;
+            for p in points {
+                let f = tree.foot(p);
+                if now.covers(&[*p]) {
+                    continue;
+                }
+                // Go on straight from there to the place beside the point.
+                let (su, sv) = tree.tangents(f.u, f.v);
+                let off = sub(p, &now.point(f.u, f.v));
+                let (uu, uv, vv) = (dot(&su, &su), dot(&su, &sv), dot(&sv, &sv));
+                let (ou, ov) = (dot(&su, &off), dot(&sv, &off));
+                let det = uu * vv - uv * uv;
+                let to = [
+                    f.u + (vv * ou - uv * ov) / det,
+                    f.v + (uu * ov - uv * ou) / det,
+                ];
+                for (k, t) in to.into_iter().enumerate() {
+                    if t.is_finite() && n.grid.runs_out(k, t) {
+                        ends[k] = [ends[k][0].min(t), ends[k][1].max(t)];
+                    }
+                }
+            }
+            if ends == old {
+                return now.covers(points).then_some(ends);
+            }
+            now = now.extended(ends)?.value();
+        }
+        None
     }
 
     /// A freeform surface that follows a helical tube to about ten digits, for

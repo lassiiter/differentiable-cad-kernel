@@ -5,7 +5,8 @@
 //! control points. A query discards every piece whose box is too far away, so
 //! the point returned is the closest on the whole surface and not only locally.
 
-use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P};
+use crate::scalar::Real;
+use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, P, V3};
 use std::f64::consts::FRAC_PI_2;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -346,6 +347,11 @@ impl Grid {
     /// Knots that end a curve in `u` where its domain does, and how its new poles follow
     /// from the old ones, a row for each.
     pub fn clamping(&self) -> (Vec<f64>, Vec<Vec<f64>>) {
+        self.ending(self.domain(0))
+    }
+
+    /// The same with other ends. Beyond the old ones the outer pieces go on.
+    fn ending(&self, ends: [f64; 2]) -> (Vec<f64>, Vec<Vec<f64>>) {
         let n = self.count(0);
         let (mut knots, mut rows) = (vec![], vec![vec![]; 0]);
         for at in (0..n).step_by(3) {
@@ -357,7 +363,7 @@ impl Grid {
                 weights: None,
                 ..*self
             };
-            let (grid, made) = single.opened_rows(&(0..n).map(lift).collect::<Vec<P>>());
+            let (grid, made) = single.rows_ending(ends, &(0..n).map(lift).collect::<Vec<P>>());
             rows.resize(made.len(), vec![]);
             for (row, p) in rows.iter_mut().zip(&made) {
                 row.extend(&p[..3.min(n - at)]);
@@ -367,11 +373,69 @@ impl Grid {
         (knots, rows)
     }
 
+    /// The same surface with other `ends` in direction `k`, where it is open. Beyond the
+    /// old ones its outer pieces go on. Nothing if they come to pull the wrong way.
+    pub fn extended<T: Real>(
+        &self,
+        k: usize,
+        ends: [f64; 2],
+        poles: &[V3<T>],
+    ) -> Option<(Self, Vec<V3<T>>)> {
+        let (wide, high) = (self.count(0), self.count(1));
+        let (knots, rows) = match k {
+            0 => self.ending(ends),
+            _ => {
+                let any = vec![[0.0; 3]; wide * high];
+                self.swapped(&any).0.ending(ends)
+            }
+        };
+        let pull = |i: usize| self.weights.as_ref().map_or(1.0, |w| w[i]);
+        let made = |line: usize, row: &[f64]| {
+            let at = |i: usize| [line * wide + i, i * wide + line][k];
+            let share = row
+                .iter()
+                .enumerate()
+                .map(|(i, x)| (at(i), x * pull(at(i))));
+            let share: Vec<(usize, f64)> = share.filter(|x| x.1 != 0.0).collect();
+            let sum: f64 = share.iter().map(|x| x.1).sum();
+            let zero = std::array::from_fn(|_| T::cst(0.0));
+            let pole = share.iter().fold(zero, |p, (i, x)| {
+                add(&p, &scale(&poles[*i], &T::cst(x / sum)))
+            });
+            (sum, pole)
+        };
+        let all: Vec<(f64, V3<T>)> = match k {
+            0 => (0..high)
+                .flat_map(|line| rows.iter().map(move |r| (line, r)))
+                .map(|(line, r)| made(line, r))
+                .collect(),
+            _ => (rows.iter())
+                .flat_map(|r| (0..wide).map(move |line| (line, r)))
+                .map(|(line, r)| made(line, r))
+                .collect(),
+        };
+        let (weights, poles): (Vec<f64>, Vec<_>) = all.into_iter().unzip();
+        let mut out = self.clone();
+        out.knots[k] = knots;
+        out.weights = self.weights.as_ref().map(|_| Arc::new(weights));
+        out.pulls().then_some((out, poles))
+    }
+
+    /// Where the surface starts and ends, without its margin.
+    pub(crate) fn domain(&self, k: usize) -> [f64; 2] {
+        [self.degree[k], self.count(k)].map(|i| self.knots[k][i])
+    }
+
     /// The same surface with poles where its rows begin and end.
     fn opened_rows(&self, poles: &[P]) -> (Self, Vec<P>) {
+        self.rows_ending(self.domain(0), poles)
+    }
+
+    /// The same surface with other `ends` in `u`. Beyond the old ones its outer pieces
+    /// go on.
+    fn rows_ending(&self, [from, to]: [f64; 2], poles: &[P]) -> (Self, Vec<P>) {
         let (p, n) = (self.degree[0], self.count(0));
         let old = &self.knots[0];
-        let [from, to] = [old[p], old[n]];
         let mut knots = vec![from; p + 1];
         knots.extend(old[p + 1..n].iter().filter(|t| **t > from && **t < to));
         knots.extend(vec![to; p + 1]);
@@ -383,7 +447,7 @@ impl Grid {
             let first = made.len();
             for at in knots.windows(p + 2) {
                 // De Boor's rule, with one of the new pole's own knots at each level.
-                let k = old.partition_point(|t| *t <= at[0]) - 1;
+                let k = old.partition_point(|t| *t <= at[0]).max(p + 1) - 1;
                 let mut d = row[k - p..=k].to_vec();
                 for r in 1..=p {
                     for j in (r..=p).rev() {
@@ -394,7 +458,7 @@ impl Grid {
                 }
                 made.push(d[p]);
             }
-            if self.closed[0] {
+            if self.closed[0] && [from, to] == self.domain(0) {
                 *made.last_mut().unwrap() = made[first];
             }
         }

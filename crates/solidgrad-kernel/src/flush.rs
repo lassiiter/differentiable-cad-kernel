@@ -14,6 +14,7 @@
 //! Nothing here is probed by building the solid again. Anything that does not
 //! add up is given up, and the rate stays withheld.
 
+use crate::boolean::reach_out;
 use crate::boolean::{
     add_point, contacts, lies_in, starting_on, starts, stretches, strikes, wedges, Carrier, Op,
 };
@@ -31,13 +32,15 @@ use crate::vec3::{add, along, cross, dist, dot, norm, scale, sub, unit, Bounds, 
 use std::collections::HashMap;
 use std::f64::consts::TAU;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// How a solid was made from solids whose own rates all exist.
 #[derive(Clone, Debug)]
 pub(crate) struct History {
     tree: Arc<Tree>,
     notes: Notes,
+    /// Every surface and edge of the solids at the ends of the tree, once they are needed.
+    table: OnceLock<Solid>,
 }
 
 /// What to look at again when faces part, or a further solid comes.
@@ -91,6 +94,7 @@ impl History {
         History {
             tree: Arc::new(Tree::Node(op, trees)),
             notes,
+            table: OnceLock::new(),
         }
     }
 
@@ -107,7 +111,40 @@ impl History {
         History {
             tree: Arc::new(self.tree.placed(m)),
             notes,
+            table: OnceLock::new(),
         }
+    }
+
+    /// Every surface and edge of the solids at the ends of the tree, and nothing else.
+    fn table(&self) -> &Solid {
+        self.table.get_or_init(|| {
+            let mut leaves = Vec::new();
+            self.tree.leaves(&mut leaves);
+            let mut out = Solid {
+                surfaces: vec![],
+                vertices: vec![],
+                edges: vec![],
+                faces: vec![],
+                bounds: Bounds::empty(),
+                kinks: vec![],
+                history: None,
+                fit: fit::now(),
+            };
+            for s in leaves {
+                let n = out.surfaces.len();
+                out.surfaces.extend(s.surfaces.iter().cloned());
+                out.edges.extend(s.edges.iter().map(|e| Edge {
+                    on: e.on.map(|s| s + n),
+                    between: e.between.map(|s| s + n),
+                    ..e.clone()
+                }));
+                out.bounds = out.bounds.union(&s.bounds);
+            }
+            // Where that fails, faces that line up are told apart, or nothing is said.
+            let tol = Tolerance::for_size(out.bounds.diagonal());
+            let _ = reach_out(&mut out, tol);
+            out
+        })
     }
 }
 
@@ -265,7 +302,7 @@ struct Work<'a> {
     tree: &'a Tree,
     leaves: Vec<&'a Solid>,
     /// Every surface and edge of the leaves, and nothing else.
-    table: Solid,
+    table: &'a Solid,
     /// Where each leaf's surfaces start in the table.
     first: Vec<usize>,
     /// Per surface, per surface parameter: its rate for each way of moving.
@@ -339,39 +376,21 @@ impl<'a> Work<'a> {
     fn new(history: &'a History, ways: &[Vec<f64>], drift: &[f64]) -> Self {
         let mut leaves = Vec::new();
         history.tree.leaves(&mut leaves);
-        let mut surfaces: Vec<SurfaceRecord> = Vec::new();
-        let mut edges = Vec::new();
-        let mut first = Vec::new();
-        let mut bounds = Bounds::empty();
+        let mut first = vec![0];
         for s in &leaves {
-            let n = surfaces.len();
-            first.push(n);
-            surfaces.extend(s.surfaces.iter().cloned());
-            edges.extend(s.edges.iter().map(|e| Edge {
-                on: e.on.map(|s| s + n),
-                between: e.between.map(|s| s + n),
-                ..e.clone()
-            }));
-            bounds = bounds.union(&s.bounds);
+            first.push(first[first.len() - 1] + s.surfaces.len());
         }
-        let size = bounds.diagonal();
+        first.pop();
+        let table = history.table();
+        let size = table.bounds.diagonal();
         let count = leaves.iter().map(|s| s.parameters()).max().unwrap_or(0);
-        let adrift = drifting(&bounds.center(), size, count);
+        let adrift = drifting(&table.bounds.center(), size, count);
         let drives = |s: &SurfaceRecord| drive(s, ways, drift, &adrift);
-        let drive = surfaces.iter().map(drives).collect();
+        let drive = table.surfaces.iter().map(drives).collect();
         Work {
             tree: &history.tree,
             leaves,
-            table: Solid {
-                surfaces,
-                vertices: vec![],
-                edges,
-                faces: vec![],
-                bounds,
-                kinks: vec![],
-                history: None,
-                fit: fit::now(),
-            },
+            table,
             first,
             drive,
             drift: drift.to_vec(),

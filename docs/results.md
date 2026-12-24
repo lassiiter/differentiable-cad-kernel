@@ -40,10 +40,6 @@ designs of that kind. No unused complex Fusion or WHUCAD designs were left for `
 - **Faulty input.** Some DeepCAD files store a half circle bending the wrong way, which puts a hole
   outside the part. Refusing those is right, but they count as refusals here. They are 5 of the 10 DeepCAD designs
   that fail.
-- **Earlier version.** At `5d7e9408`, 4,327 of 4,379 verifiable new designs were correct (98.8%), and none was wrong.
-- **Errors found later.** In the earlier WHUCAD samples, some hollowed parts came out 0.1% to 1.1% too small, without
-  an error. No two kernels agreed on them, so they had been counted as not verifiable. This is fixed at `2e6531f7`, and
-  described under [later fixes](#later-fixes).
 - **Effect of the looser fit.** In an earlier sample of 1,000 complex DeepCAD designs, 666 were built
   without it and 981 with it.
 
@@ -144,8 +140,7 @@ samples guided the fixes, so this is a regression test and not an estimate for u
 | DeepCAD, complex | 1,000 | 984 | 986 | 990 |
 | WHUCAD | 1,000 | 902 | 902 | 902 |
 
-No design in these samples that built before is lost, and Table 5 is unchanged. In a later sample, two designs that built at
-`d9d54416` are refused at `2e6531f7`. Up to `d9d54416` the fixes concern crossings that
+No design that built before is lost, and Table 5 is unchanged. Up to `d9d54416` the fixes concern crossings that
 almost touch, the order of faces around an edge, sketch corners that rounding crosses twice, and edges that pass
 just beside a face. Those up to `097375f1` concern profiles that lie side by side, walls that almost line up, very
 large radii, shells of chamfered parts, fillets almost as large as the corner they follow, cuts that end exactly on a

@@ -187,10 +187,14 @@ fn forward(bits: &[&Bit]) -> bool {
     fits(&steps)
 }
 
-/// Where two bits come closer than `clear`. If the first leads into the second, that
-/// point does not count.
-fn meet(a: &Bit, b: &Bit, joint: bool, clear: f64) -> Option<Q> {
+/// Where two bits come closer than `clear`, outside the discs `known`, each given by its
+/// centre and radius. If the first bit leads into the second, that point does not count.
+fn meet(a: &Bit, b: &Bit, joint: bool, clear: f64, known: &[(Q, f64)]) -> Option<Q> {
     if joint && forward(&[a, b]) || !joint && a.apart(b, clear) {
+        return None;
+    }
+    let inside = |b: &Bit, (c, r): &(Q, f64)| b.net.iter().all(|p| len(sub(*p, *c)) <= *r);
+    if known.iter().any(|k| inside(a, k) && inside(b, k)) {
         return None;
     }
     let sizes = [a.size(), b.size()];
@@ -199,31 +203,38 @@ fn meet(a: &Bit, b: &Bit, joint: bool, clear: f64) -> Option<Q> {
     }
     if joint {
         let ([p, q], [r, s]) = (a.halves(), b.halves());
-        return meet(&q, &r, true, clear)
-            .or_else(|| meet(&p, &r, false, clear))
-            .or_else(|| meet(&p, &s, false, clear))
-            .or_else(|| meet(&q, &s, false, clear));
+        return meet(&q, &r, true, clear, known)
+            .or_else(|| meet(&p, &r, false, clear, known))
+            .or_else(|| meet(&p, &s, false, clear, known))
+            .or_else(|| meet(&q, &s, false, clear, known));
     }
     if sizes[0] > sizes[1] {
         let halves = a.halves();
-        halves.iter().find_map(|h| meet(h, b, false, clear))
+        halves.iter().find_map(|h| meet(h, b, false, clear, known))
     } else {
         let halves = b.halves();
-        halves.iter().find_map(|h| meet(a, h, false, clear))
+        halves.iter().find_map(|h| meet(a, h, false, clear, known))
     }
 }
 
 /// Where two sides meet away from the corners at which one leads into the other:
-/// whether the first leads into the second, and the second into the first.
-pub(crate) fn sides_meet(a: &[Bit], b: &[Bit], leads: [bool; 2], clear: f64) -> Option<Q> {
+/// whether the first leads into the second, and the second into the first. What lies
+/// inside the discs `known` does not count.
+pub(crate) fn sides_meet(
+    a: &[Bit],
+    b: &[Bit],
+    leads: [bool; 2],
+    clear: f64,
+    known: &[(Q, f64)],
+) -> Option<Q> {
     for (i, p) in a.iter().enumerate() {
         for (j, q) in b.iter().enumerate() {
             let found = if leads[0] && i + 1 == a.len() && j == 0 {
-                meet(p, q, true, clear)
+                meet(p, q, true, clear, known)
             } else if leads[1] && j + 1 == b.len() && i == 0 {
-                meet(q, p, true, clear)
+                meet(q, p, true, clear, known)
             } else {
-                meet(p, q, false, clear)
+                meet(p, q, false, clear, known)
             };
             if found.is_some() {
                 return found;
@@ -409,11 +420,11 @@ impl Flat {
                     // Two bits that share both ends.
                     (true, true) => {
                         let ([p, q], [r, s]) = (a.halves(), b.halves());
-                        sides_meet(&[p, q], &[r, s], [true, true], clear)
+                        sides_meet(&[p, q], &[r, s], [true, true], clear, &[])
                     }
-                    (true, false) => meet(a, b, true, clear),
-                    (false, true) => meet(b, a, true, clear),
-                    _ => meet(a, b, false, clear),
+                    (true, false) => meet(a, b, true, clear, &[]),
+                    (false, true) => meet(b, a, true, clear, &[]),
+                    _ => meet(a, b, false, clear, &[]),
                 };
                 if found.is_some() {
                     return found;
@@ -448,7 +459,7 @@ mod tests {
         // The parabola `y = x (4 - x) / 4` has its top at 1.
         let arch = bezier(&[[0.0, 0.0], [2.0, 2.0], [4.0, 0.0]]);
         let bar = |y: f64| [Bit::line([-1.0, y], [5.0, y])];
-        let meets = |y: f64| sides_meet(arch.bits(), &bar(y), [false; 2], 1e-7).is_some();
+        let meets = |y: f64| sides_meet(arch.bits(), &bar(y), [false; 2], 1e-7, &[]).is_some();
         assert!(meets(0.5) && meets(1.0) && meets(1.0 + 5e-8));
         assert!(!meets(1.0 + 3e-7) && !meets(1.1));
         assert!((arch.distance([2.0, 1.5]) - 0.5).abs() < 1e-12);

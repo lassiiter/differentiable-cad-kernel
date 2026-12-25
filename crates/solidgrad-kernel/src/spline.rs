@@ -1599,10 +1599,24 @@ impl Tree {
         // Whether the last step left nothing but rounding.
         let mut done = false;
         let mut sharp = false;
-        for _ in 0..30 {
+        // Where the last step started, how far that was from `q`, and the step.
+        let mut before: Option<([f64; 2], f64, [f64; 2])> = None;
+        for _ in 0..40 {
             let mut s = first.take().unwrap_or_else(|| self.local(u, v));
             let w = sub(q, &s.p);
             let end = self.from_end(v);
+            // Where the parameters run unevenly, a step can end farther away than it began.
+            // Then go half as far.
+            if let Some((at, far, by)) = before.as_mut().filter(|b| norm(&w) > (1.0 + 1e-6) * b.1) {
+                if norm(&w) - *far > 1e-9 * (norm(&s.p) + norm(q) + 1.0) {
+                    *by = by.map(|x| 0.5 * x);
+                    let to =
+                        [0, 1].map(|k| self.wrap(k, at[k] + by[k]).clamp(reach[k].0, reach[k].1));
+                    [u, v] = to;
+                    (done, sharp, last) = (false, false, f64::INFINITY);
+                    continue;
+                }
+            }
             let mut bends = [dot(&w, &s.suu), dot(&w, &s.suv), dot(&w, &s.svv)];
             if let Some((far, end)) = &end {
                 s.su = Self::sideways(&s, *far, end);
@@ -1648,6 +1662,7 @@ impl Tree {
                     0.0
                 }
             });
+            before = end.is_none().then_some(([u, v], norm(&w), [du, dv]));
             let to = (self.wrap(0, u + du), self.wrap(1, v + dv));
             u = to.0.clamp(reach[0].0, reach[0].1);
             v = to.1.clamp(reach[1].0, reach[1].1);

@@ -166,7 +166,7 @@ The [user guide](docs/guide.md) covers sketch constraints, measuring, fitting, o
 
 - **Near misses.** Faces that miss each other by a hair are built as drawn, with a thin slit and a warning, unless a looser fit is allowed.
 - **Blends.** Some corners are refused, such as those with fillets of three different radii.
-- **Splines.** Of 456 designs with splines or ellipses, 16 are refused and 3 take more than a minute.
+- **Splines.** At the tested commit `4f5c165f`, 16 of 456 designs with splines or ellipses are refused and 3 take more than a minute.
 - **STEP input.** Open sheets are refused. Of 3,139 solids in 649 public files, 2,915 are read and 200 are open sheets ([details](docs/results.md#reading-step-files)).
 - **Scope.** Derivatives are first order.
 

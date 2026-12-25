@@ -143,8 +143,8 @@ $10^{-6}$ plus the uncertainty of the reference, and *close* within $10^{-3}$. O
 | adOCCT, best set-up for each part | 1,009 | 62 | 588 | 1 | 1 | 2 |
 
 On four of these parts the fillet that Open CASCADE builds is taken to be inaccurate, and SolidGrad is checked only against its own rebuilds. With
-Open CASCADE as the reference, they count as 2 wrong values and 2 wrong derivatives. For one of the four, a separate check found nothing wrong
-with Open CASCADE's fillet, so SolidGrad's derivative may be the wrong one.
+Open CASCADE as the reference, they count as 2 wrong values and 2 wrong derivatives. For one of the four
+(`blend/simple/H8`), Open CASCADE's own check calls its result invalid, so that part does not settle which kernel is right.
 
 **Table 6.** Median time in milliseconds to build a part and compute all derivatives, on one processor core. Only parts that both get right are timed, with
 adOCCT's fastest set-up that is right on each. Both were called from compiled programs.

@@ -125,10 +125,6 @@ where $w$ is the outward rate of the boundary within the surface.
 defines a surface. The derivatives from construction are then applied once. An additional design parameter therefore
 does not need another pass over the geometry.
 
-**Quadrature.** Integrals over a face become integrals along its edges. Each stretch of an edge takes three, five or eight
-Gauss points, depending on how unevenly the tangent, the normal and the speed change along it. In a sample of
-120 parts with freeform walls, volume and area stayed within about $10^{-10}$ of those with 41 points.
-
 ## Boolean operations
 
 A Boolean operation combines two solids in five steps.

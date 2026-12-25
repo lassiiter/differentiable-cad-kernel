@@ -4,12 +4,11 @@
 //! gathers one adjoint per surface parameter and applies the construction
 //! derivatives once at the end.
 
-use crate::curve::Sample;
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::scalar::Var;
 use crate::solid::{Solid, SurfaceRecord};
-use crate::surface::{u_rate, Motion, Projection, Surface};
+use crate::surface::{u_rate, Motion, Surface};
 use crate::vec3::{add, along, cross, dot, norm, scale, sub, P};
 use std::f64::consts::TAU;
 
@@ -20,10 +19,6 @@ pub(crate) type Row = [f64; OUTPUTS];
 /// The largest gap between faces, as a share of their area, that can come from
 /// rounding and integration.
 const OPEN: f64 = 1e-7;
-/// How uneven an edge may be along a stretch for rules of three, five and eight points. If
-/// its parts change like `exp(hx)`, then this is about `h^2`, and three points are off by
-/// `h^6 / 2e6`, five by `h^10 / 7e12`.
-const UNEVEN: [f64; 3] = [1e-4, 1e-2, f64::INFINITY];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Quantity {
@@ -152,60 +147,6 @@ pub(crate) fn strip(breaks: &[f64], a: f64, b: f64) -> Vec<f64> {
         out.reverse();
     }
     out
-}
-
-/// A place on an edge as one of its faces sees it.
-struct Stop {
-    at: Sample,
-    q: Projection,
-    m: Motion,
-    /// How fast `u` changes with the parameter of the edge.
-    along: f64,
-}
-
-impl Stop {
-    /// What an integral along the edge is made of, each part about one in size.
-    fn parts(&self) -> [f64; 7] {
-        let n = self.m.area_vector();
-        let (d, n) = (
-            scale(&self.at.tangent, &self.at.speed),
-            scale(&n, &(1.0 / norm(&n))),
-        );
-        let u = self.along * norm(&self.m.su);
-        [d[0], d[1], d[2], u, n[0], n[1], n[2]]
-    }
-}
-
-/// The stops of the smallest rule that is exact enough for a stretch of an edge, with their
-/// weights. Curves are stored in short stretches, and most of those are nearly straight.
-fn crossings(
-    rules: &[Vec<(f64, f64)>; 3],
-    mut look: impl FnMut(f64) -> Result<Stop>,
-) -> Result<Vec<(Stop, f64)>> {
-    let mut middle: Option<Stop> = None;
-    for (rule, most) in rules.iter().zip(UNEVEN) {
-        let mut out = Vec::with_capacity(rule.len());
-        for &(x, w) in rule {
-            // Rules of odd length share their middle.
-            let stop = match middle.take_if(|_| x.abs() < 1e-15) {
-                Some(stop) => stop,
-                None => look(x)?,
-            };
-            out.push((stop, w));
-        }
-        if most.is_infinite() {
-            return Ok(out);
-        }
-        let half = out.len() / 2;
-        let [a, b, c] = [0, half, 2 * half].map(|i| out[i].0.parts());
-        // The square of the step from end to end, and how far the middle is off the line.
-        let uneven = |i: usize| (c[i] - a[i]).powi(2) + (a[i] - 2.0 * b[i] + c[i]).abs();
-        if (0..a.len()).all(|i| uneven(i) <= most) {
-            return Ok(out);
-        }
-        middle = Some(out.swap_remove(half).0);
-    }
-    unreachable!("the last rule takes everything")
 }
 
 pub(crate) struct Sums {
@@ -358,7 +299,7 @@ impl Solid {
             middles: vec![],
             lever: [0.0; 3],
         };
-        let rules = [3, 5, 8].map(gauss);
+        let along_edge = gauss(8);
         for f in &self.faces {
             sums.areas.push(-sums.value[1].sum);
             sums.middles.push(sums.lever);
@@ -379,17 +320,13 @@ impl Solid {
                 let mut known = None;
                 for w in self.spans_on(e, s)?.windows(2) {
                     let (mid, half) = (0.5 * (w[0] + w[1]), 0.5 * (w[1] - w[0]));
-                    for (stop, wx) in crossings(&rules, |x| {
+                    for &(x, wx) in &along_edge {
                         let at = self.sample_next(e, mid + half * x, &mut known)?;
-                        let near = side.and_then(|i| known.as_ref().map(|k: &[_; 2]| &k[i]));
+                        let near = side.and_then(|i| known.as_ref().map(|k| &k[i]));
                         let q = s.project_near(&at.p, near);
                         let m = sums.motion(f.surface, s, q.u, q.v);
-                        let along = at.speed * u_rate(&m.su, &m.sv, &at.tangent);
-                        Ok(Stop { at, q, m, along })
-                    })? {
-                        let Stop { at, q, m, along } = stop;
                         let ds = wx * half * at.speed;
-                        let du = way * wx * half * along;
+                        let du = way * ds * u_rate(&m.su, &m.sv, &at.tangent);
                         turns += du * f.sense;
                         // Green's theorem: the strip between `base` and `v`.
                         for part in strip(&breaks, base, q.v).windows(2) {

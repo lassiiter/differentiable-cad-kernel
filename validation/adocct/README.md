@@ -4,7 +4,7 @@ An optional Linux benchmark against adOCCT, the version of Open CASCADE with aut
 A Python driver builds slots, clipped circles and shallow cones in SolidGrad, and sends the same
 dimensions to a C++ program that uses adOCCT. SolidGrad itself never links to adOCCT.
 
-For a newer and broader comparison, see [Results](../../docs/results.md#derivatives).
+For a newer and broader comparison, see [Results](../../docs/results.md#volume-area-and-centroid-against-adocct).
 
 ## Check the saved results
 

@@ -25,8 +25,8 @@ reverse mode ([source](docs/figures/teaser.py)).
 > (B-rep) kernel that computes these derivatives as part of building the solid. Edges and vertices are
 > defined implicitly, as the places where surfaces meet, so geometry and derivatives follow from the
 > same equations. Discrete decisions use error bounds, and what cannot be decided is refused rather
-> than approximated. With a tolerance suited to rounded input, SolidGrad correctly rebuilds 99.4% of
-> 3,785 previously unseen designs with a verifiable answer, and none of them was found wrong. The
+> than approximated. With a tolerance suited to rounded input, SolidGrad correctly rebuilds 99.2% of
+> 4,352 previously unseen designs with a verifiable answer, and none of them was found wrong. The
 > kernel is written in Rust, works with PyTorch, reads STEP, and exports to STEP, OpenUSD, MJCF and URDF.
 
 ## Contributions
@@ -34,7 +34,7 @@ reverse mode ([source](docs/figures/teaser.py)).
 - **Derivatives for every modeling operation.** Sketches, extrusions, revolves, lofts, sweeps, Booleans, fillets, chamfers and shells.
 - **One intersection method for all surfaces.** Planes, cylinders, cones, spheres, tori and B-splines share the same method. Direct formulas are only a shortcut for simple pairs, such as two planes.
 - **Defined behavior where faces line up.** Where no gradient exists, the kernel says so and gives one-sided rates instead.
-- **An evaluation** against Open CASCADE, NVIDIA usd-brep and adOCCT, with refusals and known errors reported.
+- **An evaluation** against two other geometry kernels and four other differentiable CAD tools, with refusals and known errors reported.
 
 ## Method
 
@@ -78,35 +78,29 @@ Every modeling and measuring operation carries derivatives with respect to its d
 
 ## Results
 
-**Table 1.** Reconstruction of designs that the kernel had not been tested on before.
-*Correct* means a volume within 0.1% of the reference, and nearly always within $10^{-6}$. Each row is the
-latest version that was tested on new designs of that kind.
+**Table 1.** Public designs that each kernel builds correctly, which means a volume within 0.1% of the reference and no clearly
+wrong area. Rows marked † use designs that were seen during development. SolidGrad was tested at commit `4f5c165f`.
 
-| Dataset | Designs | Correct | Refused or timed out | Not verifiable | Commit |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Fusion 360 Gallery [1, 2] | 1,000 | **1,000** | 0 | 0 | `2e6531f7` |
-| Fusion 360 Gallery, complex | 205 | **205** | 0 | 0 | `d9d54416` |
-| DeepCAD [3] | 1,000 | **997** | 3 | 0 | `2e6531f7` |
-| DeepCAD, complex | 1,000 | **993** | 7 | 0 | `2e6531f7` |
-| WHUCAD [4], with fillets, chamfers and shells | 655 | **567** | 13 | 75 | `d9d54416` |
+| Dataset | Designs | SolidGrad | Open CASCADE 8.0.1 | NVIDIA [usd-brep](https://github.com/NVIDIA-Omniverse/usd-brep) 2.0.0 |
+| --- | ---: | ---: | ---: | ---: |
+| Fusion 360 Gallery [1, 2], lines and arcs | 1,000 | **1,000** | 996 | 968 |
+| Fusion 360 Gallery, complex † | 500 | **500** | 492 | 420 |
+| Fusion 360 Gallery, splines and ellipses | 456 | 437 | **454** | 349 |
+| DeepCAD [3] | 1,000 | **998** | 994 | 959 |
+| DeepCAD, complex | 1,000 | **990** | 975 | 776 |
+| WHUCAD [4], with fillets, chamfers and shells | 896 | **892** | 871 | 870 |
+| WHUCAD, drawn by hand † | 904 | **903** | 879 | 859 |
 
-These runs allow a [looser fit](docs/guide.md#parts-with-rounded-dimensions) of $5 \times 10^{-6}$ of
-the part's size, which is off by default. Without it, about a third of complex DeepCAD designs are refused.
+SolidGrad may use its [looser fit](docs/guide.md#parts-with-rounded-dimensions) here, which is off by default. Without it, 800 of
+the complex DeepCAD designs are correct. Open CASCADE is shown at the best of its tested settings for each row. No SolidGrad result was wrong without an
+error. Open CASCADE had 90 such results at its default and 39 with a fuzzy tolerance, and NVIDIA usd-brep had 19.
 
-**Table 2.** Comparison with other kernels, on a different sample from Table 1. The designs were new to
-SolidGrad when this was measured, at commit `67d70c28`. Designs without a verifiable answer are left out.
+- **Speed.** SolidGrad's median time is 2 to 5 times shorter than Open CASCADE's, except on designs with splines and ellipses, where it is
+  about twice as long.
+- **Derivatives.** On 600 designs, volume, area and all their derivatives are right for 577 with SolidGrad, 475 with Engineering Sketch Pad, 463
+  with evgunter/cad, and 377 with vcad at its finest tested mesh. SolidGrad had been developed with designs from the same datasets.
 
-| Correct results | Designs | SolidGrad, default | SolidGrad, looser fit | Open CASCADE 8.0.1 | NVIDIA [usd-brep](https://github.com/NVIDIA-Omniverse/usd-brep) 2.0.0 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Fusion 360 Gallery | 1,000 | 947 | 979 | **1,000** | 952 |
-| Fusion 360 Gallery, complex | 500 | 418 | 452 | **491** | 419 |
-| DeepCAD | 999 | 915 | **995** | 984 | 950 |
-| DeepCAD, complex | 1,000 | 664 | **975** | 928 | 794 |
-| WHUCAD, with fillets, chamfers and shells | 865 | 811 | 813 | **862** | 423 of 437 |
-| **Wrong without an error, all datasets** | | **4** | **4** | 70 | 14 |
-
-SolidGrad's four wrong results are right at commit `5d7e9408`. NVIDIA's kernel was run on the first 500 WHUCAD
-designs only. The other failures are refusals, timeouts or results that the kernel itself marks as invalid.
+[Results](docs/results.md) has the full tables, the protocol, and a comparison with adOCCT [5].
 
 <p align="center">
   <img src="docs/figures/kernels.png" width="880" alt="A knob, a ribbed mount and a hollow pipe fitting. SolidGrad builds all three. Open CASCADE and NVIDIA usd-brep each stop or give an invalid solid partway through.">
@@ -121,31 +115,8 @@ moves outward (red) or inward (blue) as one dimension grows, which the other two
 
 The drawn sizes are ones where both other kernels fail, and the counts cover 24 sizes of each part. A result is right if its volume and area are within 0.1% of a reference.
 The other kernels also got the [alternative settings](docs/figures/kernels.py) that were tried. These parts were
-chosen because the others fail on them, so they do not measure how often that happens, as Table 2 does.
+chosen because the others fail on them, so they do not measure how often that happens, as Table 1 does.
 Another route often works: Open CASCADE made the references itself, with other steps or a slightly smaller radius.
-
-**Table 3.** Median time in milliseconds to build and measure a design on one processor core, for designs
-that every kernel gets right.
-
-| Kernel | DeepCAD | DeepCAD, complex | Fusion 360 Gallery |
-| --- | ---: | ---: | ---: |
-| SolidGrad | **2.5** | **16** | **3.8** |
-| Open CASCADE | 8.3 | 47 | 7.9 |
-| NVIDIA usd-brep | 16 | 130 | 32 |
-
-SolidGrad was called from Rust and the others from Python, which favors SolidGrad.
-
-**Table 4.** Values and derivatives on 1,664 parts from Open CASCADE's own test suite.
-
-| | Correct or close | Wrong | Derivative missing | Refused |
-| --- | ---: | ---: | ---: | ---: |
-| adOCCT [5] | 1,071 | 589 | 1 | 2 |
-| SolidGrad, first run | 1,031 | 1 | 195 | 436 |
-| SolidGrad, after fixing refusals on these parts | 1,436 | **0** | 224 | 3 |
-
-One further part has no reference. The last row is not a held-out result, because these parts guided the fixes.
-
-[Results](docs/results.md) gives the protocol and further comparisons.
 
 ## Installation
 
@@ -193,21 +164,19 @@ The [user guide](docs/guide.md) covers sketch constraints, measuring, fitting, o
 
 ## Limitations
 
-- **Near misses.** Gaps between about $10^{-9}$ and $10^{-7}$ of the part's size are refused unless a looser fit is allowed.
-- **Blends.** Some corners are refused, such as those where more than three rounded edges meet.
-- **Freeform surfaces.** Surfaces with a side pinched to a point are refused.
-- **STEP input.** Open sheets and solids made only of flat facets are refused. Of 3,135 solids in 649 public files, 2,896 are read and 200 are open sheets ([details](docs/results.md#reading-step-files)).
+- **Near misses.** Faces that miss each other by a hair are built as drawn, with a thin slit and a warning, unless a looser fit is allowed.
+- **Blends.** Some corners are refused, such as those with fillets of three different radii.
+- **Splines.** Of 456 designs with splines or ellipses, 16 are refused and 3 take more than a minute.
+- **STEP input.** Open sheets are refused. Of 3,139 solids in 649 public files, 2,915 are read and 200 are open sheets ([details](docs/results.md#reading-step-files)).
 - **Scope.** Derivatives are first order.
 
 The [full list](docs/architecture/new-core.md#limitations) is in the method description.
 
 ## Reproducibility
 
-[Validation](validation/README.md) describes the comparison of 187 parts with Open CASCADE, which
-generates its own geometry. 170 are correct, 6 are close, 11 have no comparable Open CASCADE result and are checked
-by rebuilding, and none is refused or wrong. The designs in Table 1 are published in
-[CAD Histories](https://github.com/lassiiter/cad-histories), with reference values and each source's own
-license terms. [Contributing](CONTRIBUTING.md) explains how to run the test suite.
+[Validation](validation/README.md) describes the comparison of 204 parts with Open CASCADE, which generates its own geometry.
+[CAD Histories](https://github.com/lassiiter/cad-histories) holds 17,784 designs from the same sources, with reference values and each source's
+own license terms. The unseen designs in Table 1 are not included there. [Contributing](CONTRIBUTING.md) explains how to run the test suite.
 
 ```
 python/solidgrad          Python API

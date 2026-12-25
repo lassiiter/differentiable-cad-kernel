@@ -1,6 +1,6 @@
 //! Solids: surfaces, edges, vertices and faces, with no feature-specific data.
 
-use crate::curve::{Curve, Sample};
+use crate::curve::{Curve, Feet, Sample};
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::flush::History;
@@ -491,6 +491,35 @@ impl Solid {
         c.eval(a, b, t)
     }
 
+    /// `sample` for one of many places along an edge, where `known` keeps the closest
+    /// points on both surfaces from each to the next. That only saves time.
+    pub(crate) fn sample_next(&self, e: &Edge, t: f64, known: &mut Feet) -> Result<Sample> {
+        let (c, a, b) = self.bound(e);
+        c.eval_next(a, b, t, known)
+    }
+
+    /// Where a place on an edge lies on a surface, with `known` as in `sample_next`.
+    fn place_next(&self, e: &Edge, s: &Surface, t: f64, known: &mut Feet) -> Result<[f64; 2]> {
+        Ok(self.stop_next(e, s, t, known)?.1)
+    }
+
+    /// `place_next` with the sample.
+    fn stop_next(
+        &self,
+        e: &Edge,
+        s: &Surface,
+        t: f64,
+        known: &mut Feet,
+    ) -> Result<(Sample, [f64; 2])> {
+        let x = self.sample_next(e, t, known)?;
+        let own =
+            e.on.iter()
+                .position(|i| std::ptr::eq(&self.surfaces[*i].shape, s));
+        let near = own.and_then(|i| known.as_ref().map(|k| &k[i]));
+        let q = s.project_near(&x.p, near);
+        Ok((x, [q.u, q.v]))
+    }
+
     /// Parameters that divide an edge into its stored spans, ends included.
     pub fn spans(e: &Edge) -> Vec<f64> {
         let mut ts = vec![e.range.0];
@@ -581,10 +610,8 @@ impl Solid {
         spans: Vec<f64>,
     ) -> Result<Vec<f64>> {
         let lines = [0, 1].map(|k| grid.breaks(k));
-        let at = |t: f64| -> Result<[f64; 2]> {
-            let q = s.project(&self.sample(e, t)?.p);
-            Ok([q.u, q.v])
-        };
+        let known = RefCell::new(None);
+        let at = |t: f64| self.place_next(e, s, t, &mut known.borrow_mut());
         let mut out = vec![spans[0]];
         let mut last = at(spans[0])?;
         for w in spans.windows(2) {
@@ -615,13 +642,31 @@ impl Solid {
         if lines.iter().all(Vec::is_empty) {
             return Ok(spans);
         }
-        let at = |t: f64| -> Result<[f64; 2]> {
-            let q = s.project(&self.sample(e, t)?.p);
-            Ok([q.u, q.v])
+        let known = RefCell::new(None);
+        let at = |t: f64| self.place_next(e, s, t, &mut known.borrow_mut());
+        // The same, and how fast the edge moves over the surface in its coordinates.
+        let mark = |t: f64| -> Result<([f64; 2], [f64; 2])> {
+            let (x, [u, v]) = self.stop_next(e, s, t, &mut known.borrow_mut())?;
+            let (su, sv) = s.tangents(u, v);
+            let rates = [u_rate(&su, &sv, &x.tangent), u_rate(&sv, &su, &x.tangent)];
+            Ok(([u, v], rates.map(|r| (r * x.speed).abs())))
         };
         let mut out = spans.clone();
-        let mut last = at(spans[0])?;
+        let (mut last, mut before) = mark(spans[0])?;
         for w in spans.windows(2) {
+            // At twice the greater pace of both ends it does not come to a line.
+            let (next, after) = mark(w[1])?;
+            let clear = (0..2).all(|k| {
+                let (f, g) = (last[k], next[k]);
+                let most = 2.0 * before[k].max(after[k]) * (w[1] - w[0]);
+                let far = |x: &f64| (f - x).abs() > most && (g - x).abs() > most;
+                (f - g).abs() <= most && lines[k].iter().all(far)
+            });
+            before = after;
+            if clear {
+                last = next;
+                continue;
+            }
             // Spans are short enough that a few steps see every crossing.
             let steps: Vec<f64> = (0..=4)
                 .map(|k| w[0] + 0.25 * k as f64 * (w[1] - w[0]))
@@ -1324,8 +1369,11 @@ impl Solid {
     ) -> Result<Reach> {
         let f = &self.faces[i];
         let s = &self.surfaces[f.surface].shape;
+        if !f.bounds.touches_ball(c, r) {
+            return Ok(Reach::No);
+        }
         let q = s.project(c);
-        if q.distance.abs() > r || !f.bounds.touches_ball(c, r) {
+        if q.distance.abs() > r {
             return Ok(Reach::No);
         }
         for co in f.loops.iter().flatten() {

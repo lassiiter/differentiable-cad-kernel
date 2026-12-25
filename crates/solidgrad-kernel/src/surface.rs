@@ -553,6 +553,13 @@ impl Surface<f64> {
         Surface::from_frame(self.kind, std::array::from_fn(part))
     }
 
+    /// Whether a freeform surface is clearly farther than `least` from `p`. Quicker than
+    /// its closest point.
+    pub(crate) fn is_beyond(&self, p: &P, least: f64) -> bool {
+        let far = |tree: &Tree| tree.gap(p) > least + self.a.abs();
+        self.freeform().is_some_and(|(_, tree)| far(tree))
+    }
+
     /// The closest point of the surface. Far from a freeform surface the
     /// distance can be only a lower bound.
     pub fn project(&self, q: &P) -> Projection {
@@ -1474,6 +1481,9 @@ impl Surface<f64> {
         match self.kind {
             Kind::Sphere => 24,
             Kind::Torus | Kind::Helix => 24,
+            // Straight lines of one length, along which all is a cubic at most.
+            _ if self.run().is_some() => 2,
+            Kind::Plane => 2,
             Kind::Spline => 10,
             _ => 4,
         }
@@ -1533,6 +1543,19 @@ impl Surface<f64> {
             })
         };
         (col(0), col(1))
+    }
+
+    /// `motion` of a surface whose parameters stay as they are.
+    pub(crate) fn still(&self, u: f64, v: f64) -> Motion {
+        let (p, su, sv) = match self.freeform() {
+            Some((_, tree)) => tree.point(u, v),
+            None => {
+                let (su, sv) = self.tangents(u, v);
+                (self.point(u, v), su, sv)
+            }
+        };
+        let rates = Vec::new();
+        Motion { p, su, sv, rates }
     }
 
     pub fn motion(&self, u: f64, v: f64) -> Motion {

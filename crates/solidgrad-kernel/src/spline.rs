@@ -1740,6 +1740,11 @@ impl Tree {
         f
     }
 
+    /// How far a point is from the surface, at least.
+    pub(crate) fn gap(&self, q: &P) -> f64 {
+        self.pieces[self.root].gap(q)
+    }
+
     /// `foot` where the answer is likely close to these parameters.
     pub(crate) fn foot_near(&self, q: &P, start: [f64; 2]) -> Foot {
         // Not stored, because rounding depends on the start, and answers may not depend on
@@ -1752,29 +1757,33 @@ impl Tree {
         // Least distance that could not be settled.
         let mut open = f64::INFINITY;
         let mut near = f64::INFINITY;
+        let rounding = 1e-15 * (norm(q) + 1.0);
         let mut todo = vec![(0.0, self.root)];
         let mut closest = (f64::INFINITY, 0.5, 0.5);
         while let Some((gap, i)) = todo.pop() {
-            if gap > near.min(open) {
+            // A point found on the surface stays the closest, but for rounding.
+            if gap > near.min(open) || near <= rounding {
                 continue;
             }
             let piece = &self.pieces[i];
+            let within = |rect: &[(f64, f64); 2], at: &[f64; 2]| {
+                (0..2).all(|k| at[k] >= rect[k].0 && at[k] <= rect[k].1)
+            };
             if let Some(parts) = piece.parts {
                 let mut next = parts.map(|k| (self.pieces[k].gap(q), k));
-                if next[0].0 < next[1].0 {
+                // Look first where the start is, or else in the closer one.
+                let [a, b] = [0, 1].map(|i| {
+                    let rect = &self.pieces[next[i].1].rect;
+                    start.is_some_and(|at| within(rect, &at))
+                });
+                if a && !b || a == b && next[0].0 < next[1].0 {
                     next.swap(0, 1);
                 }
                 todo.extend(next);
                 continue;
             }
             let [mut u, mut v] = piece.rect.map(|(a, b)| 0.5 * (a + b));
-            let within = |at: &[f64; 2]| {
-                (0..2).all(|k| {
-                    let (a, b) = piece.rect[k];
-                    at[k] >= a && at[k] <= b
-                })
-            };
-            let start = start.filter(within);
+            let start = start.filter(|at| within(&piece.rect, at));
             if let Some(at) = start {
                 [u, v] = at;
             }
@@ -1802,7 +1811,11 @@ impl Tree {
             // compared with how sharply the piece bends.
             let mut found = match best.filter(inside) {
                 Some(f) => Some(f),
-                None => self.drop(q, u, v, first()),
+                None => self.drop(q, u, v, first()).or_else(|| {
+                    // A start that did not help says nothing about the piece.
+                    let [u, v] = piece.rect.map(|(a, b)| 0.5 * (a + b));
+                    start.and_then(|_| self.drop(q, u, v, None))
+                }),
             };
             if let Some(f) = found {
                 if f.2.abs() < near {
@@ -1971,8 +1984,14 @@ impl Tree {
 
     /// Tangents at a parameter.
     pub fn tangents(&self, u: f64, v: f64) -> (P, P) {
+        let (_, su, sv) = self.point(u, v);
+        (su, sv)
+    }
+
+    /// The point at a parameter, with its tangents.
+    pub(crate) fn point(&self, u: f64, v: f64) -> (P, P, P) {
         let s = self.local(u, v);
-        (s.su, s.sv)
+        (s.p, s.su, s.sv)
     }
 }
 

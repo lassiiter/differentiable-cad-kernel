@@ -1453,7 +1453,10 @@ pub(crate) fn starts(input: &[Solid; 2]) -> Vec<(Source, P, f64)> {
 
 /// Those of the edges that may start on a surface.
 pub(crate) fn starting_on(s: &Surface, starts: &[(Source, P, f64)], tol: Tolerance) -> Vec<Source> {
-    let on = |(_, p, slack): &&(Source, P, f64)| s.project(p).distance.abs() <= tol.on + slack;
+    let on = |(_, p, slack): &&(Source, P, f64)| {
+        let least = tol.on + slack;
+        !s.is_beyond(p, least) && s.project(p).distance.abs() <= least
+    };
     starts.iter().filter(on).map(|x| x.0).collect()
 }
 

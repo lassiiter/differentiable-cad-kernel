@@ -4,11 +4,12 @@
 //! gathers one adjoint per surface parameter and applies the construction
 //! derivatives once at the end.
 
+use crate::curve::Sample;
 use crate::error::{Error, Result};
 use crate::fit;
 use crate::scalar::Var;
-use crate::solid::Solid;
-use crate::surface::{u_rate, Motion, Surface};
+use crate::solid::{Solid, SurfaceRecord};
+use crate::surface::{u_rate, Motion, Projection, Surface};
 use crate::vec3::{add, along, cross, dot, norm, scale, sub, P};
 use std::f64::consts::TAU;
 
@@ -19,6 +20,10 @@ pub(crate) type Row = [f64; OUTPUTS];
 /// The largest gap between faces, as a share of their area, that can come from
 /// rounding and integration.
 const OPEN: f64 = 1e-7;
+/// How uneven an edge may be along a stretch for rules of three, five and eight points. If
+/// its parts change like `exp(hx)`, then this is about `h^2`, and three points are off by
+/// `h^6 / 2e6`, five by `h^10 / 7e12`.
+const UNEVEN: [f64; 3] = [1e-4, 1e-2, f64::INFINITY];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Quantity {
@@ -149,6 +154,60 @@ pub(crate) fn strip(breaks: &[f64], a: f64, b: f64) -> Vec<f64> {
     out
 }
 
+/// A place on an edge as one of its faces sees it.
+struct Stop {
+    at: Sample,
+    q: Projection,
+    m: Motion,
+    /// How fast `u` changes with the parameter of the edge.
+    along: f64,
+}
+
+impl Stop {
+    /// What an integral along the edge is made of, each part about one in size.
+    fn parts(&self) -> [f64; 7] {
+        let n = self.m.area_vector();
+        let (d, n) = (
+            scale(&self.at.tangent, &self.at.speed),
+            scale(&n, &(1.0 / norm(&n))),
+        );
+        let u = self.along * norm(&self.m.su);
+        [d[0], d[1], d[2], u, n[0], n[1], n[2]]
+    }
+}
+
+/// The stops of the smallest rule that is exact enough for a stretch of an edge, with their
+/// weights. Curves are stored in short stretches, and most of those are nearly straight.
+fn crossings(
+    rules: &[Vec<(f64, f64)>; 3],
+    mut look: impl FnMut(f64) -> Result<Stop>,
+) -> Result<Vec<(Stop, f64)>> {
+    let mut middle: Option<Stop> = None;
+    for (rule, most) in rules.iter().zip(UNEVEN) {
+        let mut out = Vec::with_capacity(rule.len());
+        for &(x, w) in rule {
+            // Rules of odd length share their middle.
+            let stop = match middle.take_if(|_| x.abs() < 1e-15) {
+                Some(stop) => stop,
+                None => look(x)?,
+            };
+            out.push((stop, w));
+        }
+        if most.is_infinite() {
+            return Ok(out);
+        }
+        let half = out.len() / 2;
+        let [a, b, c] = [0, half, 2 * half].map(|i| out[i].0.parts());
+        // The square of the step from end to end, and how far the middle is off the line.
+        let uneven = |i: usize| (c[i] - a[i]).powi(2) + (a[i] - 2.0 * b[i] + c[i]).abs();
+        if (0..a.len()).all(|i| uneven(i) <= most) {
+            return Ok(out);
+        }
+        middle = Some(out.swap_remove(half).0);
+    }
+    unreachable!("the last rule takes everything")
+}
+
 pub(crate) struct Sums {
     /// Moments are taken about this fixed point, near the solid, so that they
     /// lose no digits when the solid is far from the origin.
@@ -156,6 +215,8 @@ pub(crate) struct Sums {
     value: [Total; OUTPUTS],
     /// The sum of the outward area vectors, which is zero for closed faces.
     open: [Total; 3],
+    /// Which surfaces move with a design parameter. The others need no adjoint.
+    moves: Vec<bool>,
     /// Per surface, per surface parameter. Area gained as edges slide is apart.
     pub adjoint: Vec<Vec<Row>>,
     /// Area gained as each edge slides, per parameter of its two surfaces.
@@ -208,9 +269,17 @@ impl Sums {
         }
     }
 
+    /// `Surface::motion`, without rates where nobody asks for them.
+    fn motion(&self, face: usize, s: &Surface, u: f64, v: f64) -> Motion {
+        match self.moves[face] {
+            true => s.motion(u, v),
+            false => s.still(u, v),
+        }
+    }
+
     /// Add `weight` times the face integrand at `(u, v)`.
     fn add_point(&mut self, face: usize, s: &Surface, sense: f64, u: f64, v: f64, weight: f64) {
-        let m = s.motion(u, v);
+        let m = self.motion(face, s, u, v);
         let n = m.area_vector();
         let size = norm(&n);
         if size == 0.0 {
@@ -266,10 +335,17 @@ impl Solid {
 
     pub(crate) fn integrate(&self) -> Result<Sums> {
         let _fit = fit::from(&[self]);
+        // Faces that part can take others along, whose own numbers stay as they are.
+        let moves = |s: &SurfaceRecord| {
+            let mut rates = (0..s.source.size()).flat_map(|i| &s.source.param(i).d);
+            !self.kinks.is_empty() || rates.any(|d| *d != 0.0)
+        };
+        let moves = self.surfaces.iter().map(moves).collect();
         let mut sums = Sums {
             center: self.bounds.center(),
             value: [Total::default(); OUTPUTS],
             open: [Total::default(); 3],
+            moves,
             adjoint: self
                 .surfaces
                 .iter()
@@ -282,7 +358,7 @@ impl Solid {
             middles: vec![],
             lever: [0.0; 3],
         };
-        let along_edge = gauss(8);
+        let rules = [3, 5, 8].map(gauss);
         for f in &self.faces {
             sums.areas.push(-sums.value[1].sum);
             sums.middles.push(sums.lever);
@@ -299,14 +375,21 @@ impl Solid {
             for c in f.loops.iter().flatten() {
                 let e = &self.edges[c.edge];
                 let way = if c.forward { 1.0 } else { -1.0 };
+                let side = e.on.iter().position(|on| *on == f.surface);
+                let mut known = None;
                 for w in self.spans_on(e, s)?.windows(2) {
                     let (mid, half) = (0.5 * (w[0] + w[1]), 0.5 * (w[1] - w[0]));
-                    for &(x, wx) in &along_edge {
-                        let at = self.sample(e, mid + half * x)?;
-                        let q = s.project(&at.p);
-                        let m = s.motion(q.u, q.v);
+                    for (stop, wx) in crossings(&rules, |x| {
+                        let at = self.sample_next(e, mid + half * x, &mut known)?;
+                        let near = side.and_then(|i| known.as_ref().map(|k: &[_; 2]| &k[i]));
+                        let q = s.project_near(&at.p, near);
+                        let m = sums.motion(f.surface, s, q.u, q.v);
+                        let along = at.speed * u_rate(&m.su, &m.sv, &at.tangent);
+                        Ok(Stop { at, q, m, along })
+                    })? {
+                        let Stop { at, q, m, along } = stop;
                         let ds = wx * half * at.speed;
-                        let du = way * ds * u_rate(&m.su, &m.sv, &at.tangent);
+                        let du = way * wx * half * along;
                         turns += du * f.sense;
                         // Green's theorem: the strip between `base` and `v`.
                         for part in strip(&breaks, base, q.v).windows(2) {
@@ -392,6 +475,10 @@ impl Solid {
         ds: f64,
         sums: &mut Sums,
     ) {
+        let on = self.edges[edge].on;
+        if ![face, on[0], on[1]].iter().any(|s| sums.moves[*s]) {
+            return;
+        }
         let n = self.surfaces[face].shape.project(p).normal;
         // `way` combines the walking direction and the face's sense, so this
         // points out of the face whichever side of the surface is outside.
@@ -400,7 +487,6 @@ impl Solid {
             sums.adjoint[face][r.param][1] -= ds * dot(&out, &r.p);
         }
         // The edge moves so as to stay on both surfaces that define it.
-        let on = self.edges[edge].on;
         let feet = on.map(|s| self.surfaces[s].shape.project(p));
         let [a, b] = feet.map(|q| q.normal);
         let c = dot(&a, &b);
@@ -408,7 +494,7 @@ impl Solid {
         let (x, y) = (dot(&out, &a), dot(&out, &b));
         let share = [(x - c * y) / det, (y - c * x) / det];
         for i in 0..2 {
-            let motion = self.surfaces[on[i]].shape.motion(feet[i].u, feet[i].v);
+            let motion = sums.motion(on[i], &self.surfaces[on[i]].shape, feet[i].u, feet[i].v);
             for r in &motion.rates {
                 let swept = dot(&feet[i].normal, &r.p);
                 sums.slides[edge][i][r.param] += ds * share[i] * swept;

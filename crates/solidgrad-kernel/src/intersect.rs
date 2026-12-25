@@ -328,6 +328,9 @@ fn stretches(line: &[[P; 2]], bounds: &Bounds) -> Vec<P> {
     out
 }
 
+/// How many times to look closer along a line at what may be a known contact, or nothing.
+const CLOSER: usize = 50;
+
 /// Whether anything along the line through `c` matters within `r` of it.
 fn line_matters(
     c: &P,
@@ -344,6 +347,7 @@ fn line_matters(
         hi: margin.map(|m| m.1),
     };
     let mut open: Vec<(f64, f64)> = clip(&wide, c, way).into_iter().collect();
+    let mut closer = 0;
     while let Some((lo, hi)) = open.pop() {
         let (t, reach) = (0.5 * (lo + hi), 0.5 * (hi - lo));
         if matters(&far(t), reach.hypot(r), false)? != Near::More {
@@ -362,9 +366,12 @@ fn line_matters(
             if known {
                 continue;
             }
-            if reach <= r {
+            // Looking closer may show that nothing is there. Next to a long line that the
+            // faces just miss, there would be no end to it.
+            if reach <= r || closer == CLOSER {
                 return Ok(true);
             }
+            closer += 1;
         }
         open.extend([(lo, t), (t, hi)]);
     }
@@ -1064,4 +1071,28 @@ pub fn crossings(
     }
     hits.sort_by(|a, b| a.t.total_cmp(&b.t));
     Ok(hits)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    #[test]
+    fn a_long_line_beside_a_face_is_not_searched_without_end() {
+        // Something runs along the whole line, out of reach of the narrow search.
+        let looks = Cell::new(0);
+        let beside = |_: &P, r: f64, _: bool| {
+            looks.set(looks.get() + 1);
+            assert!(looks.get() < 10_000, "no end to it");
+            Ok(if r > 1e-7 { Near::More } else { Near::Nothing })
+        };
+        let bounds = Bounds {
+            lo: [-1.0; 3],
+            hi: [1.0; 3],
+        };
+        let along = [0.0, 0.0, 1.0];
+        let found = line_matters(&[0.0; 3], &along, 1e-9, &bounds, 1.0, &beside);
+        assert!(found.unwrap());
+    }
 }

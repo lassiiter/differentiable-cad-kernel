@@ -9,6 +9,7 @@ use crate::flat::{sides_meet, Bit, Flat};
 use crate::primitive::{face, record, CURVE_TOL};
 use crate::scalar::{Real, Var};
 use crate::solid::{Coedge, Edge, Solid, Vertex};
+use crate::spline::Grid;
 use crate::strand::{paced, ruled, weave, End, Strand};
 use crate::surface::{Kind, Surface, IDENTITY};
 use crate::vec3::{add, cross, dist, dot, norm, scale, Bounds, P, V3};
@@ -189,21 +190,94 @@ impl Side {
         Ok(Shape { a, b, arc, spline })
     }
 
+    /// Whether the knots and poles of a spline belong together.
+    fn fits(s: &Spline) -> bool {
+        let rising = s.knots.windows(2).all(|w| w[0].0 < w[1].0);
+        let n = s.knots.len();
+        let inner = || s.knots[1..n.max(2) - 1].iter().map(|x| x.1);
+        let finite = s.knots.iter().all(|x| x.0.is_finite());
+        s.degree > 0
+            && n > 1
+            && rising
+            && finite
+            && inner().all(|m| m > 0 && m <= s.degree)
+            && s.poles.len() + 1 == s.degree + inner().sum::<usize>()
+    }
+
+    /// A spline whose first or last poles lie on its end slows down to a stop there, though
+    /// it has no corner. This is the same course at an even speed, for a spline that does so.
+    fn flowing(&self, next: &Point2, size: f64) -> Option<Spline> {
+        let s = self.spline.as_ref().filter(|s| Self::fits(s))?;
+        let p = s.degree;
+        let poles: Vec<&Point2> = (std::iter::once(&self.start).chain(&s.poles))
+            .chain([next])
+            .collect();
+        let count = |all: &mut dyn Iterator<Item = &&Point2>, end: &Point2| {
+            all.take_while(|q| same(q, end, 1e-12 * size)).count()
+        };
+        // How many poles lie on each end. A corner of the course is left for others to find.
+        let still = [
+            count(&mut poles.iter(), &self.start),
+            count(&mut poles.iter().rev(), next),
+        ];
+        if still == [1, 1] || still.iter().any(|n| *n > p) {
+            return None;
+        }
+        let grid = Grid::between([p, 1], [&s.knots[..], &[(0.0, 1), (1.0, 1)]], [false; 2]);
+        let mut parts: Vec<(f64, Vec<Point2>)> = (s.knots.windows(2))
+            .map(|w| {
+                let mut part = vec![[Var::from(0.0), Var::from(0.0)]; p + 1];
+                for (i, q) in poles.iter().enumerate() {
+                    let own: Vec<[f64; 1]> =
+                        (0..poles.len()).map(|k| [(k == i) as u8 as f64]).collect();
+                    let shares = grid.controls(0, w[0].0, w[1].0, &own);
+                    for (to, [share]) in part.iter_mut().zip(shares).filter(|x| x.1 != [0.0]) {
+                        *to = std::array::from_fn(|k| {
+                            to[k].clone() + q[k].clone() * Var::from(share)
+                        });
+                    }
+                }
+                (w[1].0 - w[0].0, part)
+            })
+            .collect();
+        for (end, n) in still.into_iter().enumerate().filter(|x| x.1 > 1) {
+            let turned = |parts: &mut Vec<(f64, Vec<Point2>)>| {
+                parts.reverse();
+                parts.iter_mut().for_each(|p| p.1.reverse());
+            };
+            if end == 0 {
+                turned(&mut parts);
+            }
+            let (wide, last) = parts.pop().expect("a spline has a part");
+            parts.extend(even(wide, last, n, 5e-10 * size));
+            if end == 0 {
+                turned(&mut parts);
+            }
+        }
+        let mut at = s.knots[0].0;
+        let mut knots = vec![(at, 1)];
+        let mut inner = Vec::new();
+        for (wide, part) in &parts {
+            at += wide;
+            knots.push((at, p));
+            inner.extend(part[1..].iter().cloned());
+        }
+        inner.pop();
+        Some(Spline {
+            degree: p,
+            knots,
+            poles: inner,
+        })
+    }
+
     /// The freeform course of the side in plain numbers.
     pub(crate) fn flat(&self, end: [f64; 2]) -> Result<Option<Arc<Flat>>> {
         let Some(s) = &self.spline else {
             return Ok(None);
         };
-        let rising = s.knots.windows(2).all(|w| w[0].0 < w[1].0);
         let n = s.knots.len();
         let inner = || s.knots[1..n.max(2) - 1].iter().map(|x| x.1);
-        let finite = s.knots.iter().all(|x| x.0.is_finite());
-        if s.degree == 0
-            || n < 2
-            || !(rising && finite)
-            || inner().any(|m| m == 0 || m > s.degree)
-            || s.poles.len() + 1 != s.degree + inner().sum::<usize>()
-        {
+        if !Self::fits(s) {
             return Err(Error::InvalidInput(
                 "the poles of a spline do not fit its knots",
             ));
@@ -238,6 +312,51 @@ impl Side {
         let flat = flat.ok_or(Error::InvalidInput("a spline side has a cusp"))?;
         Ok(Some(Arc::new(flat)))
     }
+}
+
+/// Parts of a Bézier curve over a range this `wide` whose last `still` control points
+/// coincide, so that it stops at its end. There it is `end + a * s^still + b * s^(still + 1)`
+/// at a distance `s` before the end. Halving it again and again keeps every part at a fairly
+/// even speed. The rest, where `b` moves it by less than `off`, is replaced by a parabola.
+fn even(wide: f64, mut left: Vec<Point2>, still: usize, off: f64) -> Vec<(f64, Vec<Point2>)> {
+    let p = left.len() - 1;
+    let mix = |a: &Point2, b: &Point2, t: f64| -> Point2 {
+        std::array::from_fn(|k| a[k].clone() * Var::from(1.0 - t) + b[k].clone() * Var::from(t))
+    };
+    let mut out: Vec<(f64, Vec<Point2>)> = Vec::new();
+    let add = |out: &mut Vec<(f64, Vec<Point2>)>, part: Vec<Point2>| {
+        let step = |a: &Point2, b: &Point2| len2(&sub2(b, a)).v;
+        // Go on at the speed at which the last part ends.
+        let wide = out.last().map_or(0.5 * wide, |(wide, last)| {
+            wide * step(&part[0], &part[1]) / step(&last[p - 1], &last[p])
+        });
+        out.push((wide, part));
+    };
+    for _ in 0..40 {
+        let mut low = vec![left[0].clone()];
+        for n in (1..=p).rev() {
+            for i in 0..n {
+                left[i] = mix(&left[i], &left[i + 1], 0.5);
+            }
+            low.push(left[0].clone());
+        }
+        add(&mut out, low);
+        // Where it would arrive going on straight.
+        let ahead = mix(&left[0], &left[1], p as f64 / still as f64);
+        if len2(&sub2(&ahead, &left[p])).v <= off {
+            let mut rest = vec![left[0].clone(), mix(&left[0], &ahead, 0.5), left[p].clone()];
+            while rest.len() <= p {
+                let n = rest.len();
+                let raised = (1..n).map(|i| mix(&rest[i], &rest[i - 1], i as f64 / n as f64));
+                rest = (std::iter::once(rest[0].clone()).chain(raised))
+                    .chain([rest[n - 1].clone()])
+                    .collect();
+            }
+            add(&mut out, rest);
+            return out;
+        }
+    }
+    out
 }
 
 /// Parameters from 0 to 1 that grow with the distance between points, and all of it.
@@ -494,6 +613,96 @@ impl Shape {
         self.off(half).max(o.off(half))
     }
 
+    /// Where a side turns back into the next one, a tip can be too sharp for the drawing,
+    /// and the two cross again next to it. A disc in which that happens, and how far
+    /// they pass each other there. `None` if it is more than rounding.
+    fn tip(&self, next: &Shape, size: f64) -> Option<(([f64; 2], f64), f64)> {
+        const COUNT: usize = 200;
+        let c = self.b;
+        let (u, v) = (self.heading(true), next.heading(false));
+        if u[0] * v[0] + u[1] * v[1] > -1.0 + 1e-6 {
+            return None;
+        }
+        let way = |p: [f64; 2]| [p[0] - c[0], p[1] - c[1]];
+        // The point of a side this far from the corner.
+        let at = |s: &Shape, end: bool, far: f64| {
+            let share = |t: f64| if end { 1.0 - t } else { t };
+            let away = |t: f64| {
+                let d = way(s.along(share(t)).0);
+                (d[0].hypot(d[1]), d)
+            };
+            let (mut lo, mut hi) = (0.0, 0.5);
+            if away(hi).0 < far {
+                return None;
+            }
+            for _ in 0..60 {
+                let mid = 0.5 * (lo + hi);
+                if away(mid).0 < far {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            Some(away(hi).1)
+        };
+        // Which side the first one is on, and how far off, out to where they part.
+        let (mut widest, mut lens, mut reach) = (0.0_f64, 0.0, 0.0);
+        let mut side = 0.0;
+        for k in 1..=COUNT {
+            let far = 0.05 * size * 1e-6_f64.powf(1.0 - k as f64 / COUNT as f64);
+            let (Some(p), Some(q)) = (at(self, true, far), at(next, false, far)) else {
+                break;
+            };
+            let apart = (p[0] - q[0]).hypot(p[1] - q[1]);
+            if apart > ROUND * size {
+                break;
+            }
+            let now = (p[0] * q[1] - p[1] * q[0]).signum();
+            if side * now < 0.0 {
+                lens = widest;
+            }
+            (side, widest, reach) = (now, widest.max(apart), far);
+        }
+        (reach > 0.0).then_some(((c, reach), lens))
+    }
+
+    /// Around a point where this side comes to one of another ring: a disc in which they
+    /// lie side by side, and how far this one is on the wrong side of the other there.
+    /// `None` if it really crosses.
+    fn dip(
+        &self,
+        ring: &Ring,
+        other: &Shape,
+        p: [f64; 2],
+        size: f64,
+    ) -> Option<(([f64; 2], f64), f64)> {
+        const COUNT: usize = 400;
+        let gap = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+        let at = |k: usize| self.along(k as f64 / COUNT as f64).0;
+        let off = |p: [f64; 2]| other.off(p);
+        let close = |k: usize| off(at(k)) <= ROUND * size;
+        let near = (0..=COUNT).min_by(|a, b| gap(at(*a), p).total_cmp(&gap(at(*b), p)))?;
+        let (mut lo, mut hi) = (near.saturating_sub(1), (near + 1).min(COUNT));
+        while lo > 0 && close(lo) {
+            lo -= 1;
+        }
+        while hi < COUNT && close(hi) {
+            hi += 1;
+        }
+        // Where the ring as a whole lies is seen away from here.
+        let within = ring.contains(at((near + COUNT / 2) % COUNT));
+        let wrong = |p: [f64; 2]| ring.contains(p) != within;
+        if hi - lo > COUNT / 8 || wrong(at(lo)) || wrong(at(hi)) {
+            return None;
+        }
+        let part = |k: usize| lo as f64 + (hi - lo) as f64 * k as f64 / 64.0;
+        let points = (0..=64).map(|k| self.along(part(k) / COUNT as f64).0);
+        let past = points.filter(|p| wrong(*p)).map(off).fold(0.0, f64::max);
+        let mid = self.along(part(32) / COUNT as f64).0;
+        let reach = gap(at(lo), mid).max(gap(at(hi), mid));
+        (past <= ROUND * size).then_some(((mid, 1.01 * reach), past))
+    }
+
     /// Common points of the lines or circles that two sides lie on.
     fn crossings(&self, o: &Shape) -> Vec<[f64; 2]> {
         let on_line = |line: &Shape, c: [f64; 2], r: f64| -> Vec<[f64; 2]> {
@@ -607,6 +816,12 @@ impl Ring {
         for side in &sides {
             if side.numbers().any(|v| !v.v.is_finite()) {
                 return Err(Error::InvalidInput("a profile point is not finite"));
+            }
+        }
+        for i in 0..sides.len() {
+            let next = sides[(i + 1) % sides.len()].start.clone();
+            if let Some(s) = sides[i].flowing(&next, size) {
+                sides[i].spline = Some(s);
             }
         }
         if let [Side { start, .. }] = &sides[..] {
@@ -779,7 +994,14 @@ impl Ring {
             for k in 0..steps {
                 let (a, b) = (at(k), at(k + 1));
                 let (a, b) = ([a[0] - p[0], a[1] - p[1]], [b[0] - p[0], b[1] - p[1]]);
-                turn += (a[0] * b[1] - a[1] * b[0]).atan2(a[0] * b[0] + a[1] * b[1]);
+                let across = a[0] * b[1] - a[1] * b[0];
+                turn += across.atan2(a[0] * b[0] + a[1] * b[1]);
+                // Between an arc and its chord, the arc passes on the other side.
+                if let Some((c, r, _, sweep)) = s.arc {
+                    if (p[0] - c[0]).hypot(p[1] - c[1]) < r && across * sweep < 0.0 {
+                        turn += TAU * sweep.signum();
+                    }
+                }
             }
         }
         turn.abs() > 0.5 * TAU
@@ -832,8 +1054,34 @@ pub(crate) fn touches(rings: &[&Ring], size: f64) -> Result<Vec<Touch>> {
             if a.spline.is_some() || b.spline.is_some() {
                 // Whether one leads into the other.
                 let leads = [(i + 1) % n == j, (j + 1) % n == i].map(|x| x && r == q);
-                if sides_meet(&a.bits(), &b.bits(), leads, clear).is_some() {
-                    return Err(Error::InvalidInput("the sides of a profile cross or touch"));
+                let mut known: Vec<([f64; 2], f64)> = Vec::new();
+                while let Some(p) = sides_meet(&a.bits(), &b.bits(), leads, clear, &known) {
+                    let refused = Error::InvalidInput("the sides of a profile cross or touch");
+                    if known.len() > 20 {
+                        return Err(refused);
+                    }
+                    let tips = [(leads[0], a, b), (leads[1], b, a)].into_iter();
+                    let tip = tips.filter(|t| t.0).find_map(|(_, a, b)| {
+                        let (disc, lens) = a.tip(b, size)?;
+                        (gap(p, disc.0) <= disc.1).then_some((disc, lens))
+                    });
+                    let found = tip.or_else(|| (r != q).then(|| a.dip(rings[q], b, p, size))?);
+                    let (disc, lens) = found.ok_or(refused.clone())?;
+                    // A hole is cut out later just as it is drawn.
+                    let allowed = match tip {
+                        Some(_) => lens <= fit::now() * size || fit::loosen(lens / size),
+                        None => fit::allows(lens / size),
+                    };
+                    if !allowed {
+                        return Err(refused);
+                    }
+                    if tip.is_none() {
+                        out.push(Touch {
+                            at: [(r, i), (q, j)],
+                            p,
+                        });
+                    }
+                    known.push(disc);
                 }
                 continue;
             }

@@ -597,7 +597,7 @@ fn probes(input: &[&Solid], surface: usize) -> Result<Vec<P>> {
                     let mut reach = 0.05 * side * s.bounds.diagonal();
                     for _ in 0..10 {
                         let y = along(&x.p, reach, &cross(&n, &x.tangent));
-                        if !shape.runs_out(&y) {
+                        if shape.covers(&[y]) {
                             let q = shape.project(&y);
                             out.push(along(&y, -q.distance, &q.normal));
                             break;
@@ -1032,7 +1032,7 @@ fn between_contacts(
                 let q = path.curve.eval(path.a, path.b, u)?.p;
                 let left = s.project(&q).distance.abs() > tol.on;
                 // A path can lie in a freeform surface as far as that goes, and run on.
-                let ends = s.extent().is_some() && (!left || s.runs_out(&q));
+                let ends = s.extent().is_some() && (!left || !s.covers(&[q]));
                 if far > 0.05 * size && !ends {
                     return Err(Error::Tangent { at: *p });
                 }

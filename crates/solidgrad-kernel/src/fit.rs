@@ -135,6 +135,12 @@ pub(crate) fn loosen(fit: f64) -> bool {
     allowed
 }
 
+/// Whether parts may fit this loosely.
+pub(crate) fn allows(fit: f64) -> bool {
+    let Fit { now, limit, .. } = FIT.get();
+    fit <= limit.max(now)
+}
+
 /// The fits to try, from the one in force to the loosest one allowed.
 pub(crate) fn steps() -> impl Iterator<Item = f64> {
     let Fit { now, limit, .. } = FIT.get();

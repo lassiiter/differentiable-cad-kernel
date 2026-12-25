@@ -310,6 +310,24 @@ fn clip(bounds: &Bounds, p: &P, way: &P) -> Option<(f64, f64)> {
     (span.0 <= span.1).then_some(span)
 }
 
+/// A point on each stretch of a line, given as chords, that lies in a box.
+fn stretches(line: &[[P; 2]], bounds: &Bounds) -> Vec<P> {
+    let mut out = Vec::new();
+    // Where the last chord ended, if that was in the box.
+    let mut last = None;
+    for [from, to] in line {
+        let len = dist(from, to);
+        let way = unit(&sub(to, from));
+        let part = clip(bounds, from, &way).map(|(lo, hi)| (lo.max(0.0), hi.min(len)));
+        let part = part.filter(|(lo, hi)| lo <= hi);
+        if let Some((lo, hi)) = part.filter(|p| last != Some(*from) || p.0 > 0.0) {
+            out.push(along(from, 0.5 * (lo + hi), &way));
+        }
+        last = part.filter(|p| p.1 >= len).map(|_| *to);
+    }
+    out
+}
+
 /// Whether anything along the line through `c` matters within `r` of it.
 fn line_matters(
     c: &P,
@@ -332,13 +350,21 @@ fn line_matters(
             continue;
         }
         if reach <= r.max(1e-3 * size) {
-            // Unless a known contact line runs along the whole of it.
+            // Unless a known contact line runs along all of it that the faces reach.
+            let mut known = false;
             for t in [lo, t, hi] {
-                if matters(&far(t), r, false)? != Near::Known {
-                    return Ok(true);
+                match matters(&far(t), r, false)? {
+                    Near::More => return Ok(true),
+                    Near::Known => known = true,
+                    Near::Nothing => {}
                 }
             }
-            continue;
+            if known {
+                continue;
+            }
+            if reach <= r {
+                return Ok(true);
+            }
         }
         open.extend([(lo, t), (t, hi)]);
     }
@@ -609,12 +635,30 @@ pub fn intersect_where(
     } else if let Some(way) = &way {
         seeds = slice(a, b, way, bounds, size, &matters)?;
         stack.clear();
+    } else if let Some(line) = a
+        .cut_across(b, 1e-4 * size)
+        .or(b.cut_across(a, 1e-4 * size))
+    {
+        stack.clear();
+        for p in stretches(&line, bounds) {
+            let q = drop_onto(a, b, p, 1e-2 * size).ok_or(Error::Tangent { at: p })?;
+            if !a.runs_out(&q) && !b.runs_out(&q) {
+                seeds.push(q);
+            }
+        }
     }
     if let Some(way) = way.filter(|_| !seeds.is_empty()) {
         // Next to a known contact line there is nothing more to find.
         let r = 0.002 * size / 512.0;
         let mut kept = Vec::new();
-        for q in seeds {
+        // A freeform surface may go on past its end to where they cross.
+        let used = |q: &P| {
+            let (lo, hi) = clip(bounds, q, &way).unwrap_or((0.0, 0.0));
+            let on = (0..=8).map(|k| along(q, lo + (hi - lo) * k as f64 / 8.0, &way));
+            let mut on = std::iter::once(*q).chain(on);
+            on.find(|p| !a.runs_out(p) && !b.runs_out(p))
+        };
+        for q in seeds.iter().filter_map(used) {
             if line_matters(&q, &way, r, bounds, size, &matters)? {
                 // Two lines this close to each other are one contact.
                 if let Some(at) = touch::beside(a, b, &q, size) {
@@ -821,9 +865,21 @@ pub fn intersect_where(
                 s.project(p).distance.abs() <= fit::now() * size && !s.runs_out(p)
             };
             let past = |t: f64, side: f64| {
-                let mut ends =
-                    (0..40).map(|k| along(q, t + side * 0.1 * size * 0.5_f64.powi(k), &way));
-                ends.find(|p| holds(a, p) && holds(b, p))
+                let both = |t: f64| {
+                    let p = along(q, t, &way);
+                    (holds(a, &p) && holds(b, &p)).then_some(p)
+                };
+                let further = (0..40).find_map(|k| both(t + side * 0.1 * size * 0.5_f64.powi(k)));
+                // A low wall ends before the bounds do.
+                let (mut on, mut off) = (both(0.0)?, (0.0, t));
+                for _ in 0..if further.is_some() { 0 } else { 40 } {
+                    let mid = 0.5 * (off.0 + off.1);
+                    match both(mid) {
+                        Some(p) => (on, off.0) = (p, mid),
+                        None => off.1 = mid,
+                    }
+                }
+                Some(further.unwrap_or(on))
             };
             Some(Curve::line(a, b, past(lo, -1.0)?, past(hi, 1.0)?))
         });

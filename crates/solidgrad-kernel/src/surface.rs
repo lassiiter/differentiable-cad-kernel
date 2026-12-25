@@ -906,6 +906,66 @@ impl Surface<f64> {
         from.iter().zip(to).all(same).then(|| unit(&far))
     }
 
+    /// The line in which a plane cuts the straight lines that make up a freeform surface,
+    /// as chords no farther from it than `within`. `None` unless the plane clearly
+    /// crosses those lines.
+    pub(crate) fn cut_across(&self, plane: &Surface, within: f64) -> Option<Vec<[P; 2]>> {
+        let (n, _) = self.freeform()?;
+        let way = self.run()?;
+        let slope = dot(&way, &plane.z);
+        if plane.kind != Kind::Plane || slope.abs() < 0.1 {
+            return None;
+        }
+        // Up to where the surface counts as running out.
+        let ends = [0, 1].map(|k| {
+            let ([a, b], (lo, hi)) = (n.grid.domain(k), n.grid.reach(k));
+            [0.5 * (a + lo), 0.5 * (b + hi)]
+        });
+        let [low, high] = ends[1];
+        // The point beside `u`, and how far along the straight line it is, from 0 to 1.
+        let at = |u: f64| {
+            let p = self.point(u, low);
+            let far = -plane.project(&p).distance / slope;
+            (
+                along(&p, far, &way),
+                far / dot(&sub(&self.point(u, high), &p), &way),
+            )
+        };
+        let mut stops = n.grid.breaks(0);
+        stops.insert(0, ends[0][0]);
+        stops.push(ends[0][1]);
+        let mut out = Vec::new();
+        for w in stops.windows(2).filter(|w| w[0] < w[1]) {
+            let mut parts = 4;
+            let line = loop {
+                let step = 0.5 * (w[1] - w[0]) / parts as f64;
+                let p: Vec<(P, f64)> = (0..=2 * parts)
+                    .map(|k| at(w[0] + k as f64 * step))
+                    .collect();
+                let off = |w: &[(P, f64)]| dist(&w[1].0, &scale(&add(&w[0].0, &w[2].0), &0.5));
+                if parts >= 1 << 12 || p.windows(3).step_by(2).all(|w| off(w) <= within) {
+                    break p;
+                }
+                parts *= 2;
+            };
+            for w in line.windows(2) {
+                let ((p, s), (q, t)) = (w[0], w[1]);
+                // The part between the ends of the straight lines.
+                let share = |x: f64| ((x - s) / (t - s)).clamp(0.0, 1.0);
+                let (from, to) = match s == t {
+                    true => (0.0, (0.0..=1.0).contains(&s) as u8 as f64),
+                    false => (share(0.0).min(share(1.0)), share(0.0).max(share(1.0))),
+                };
+                if from < to {
+                    let way = sub(&q, &p);
+                    let end = if to == 1.0 { q } else { along(&p, to, &way) };
+                    out.push([along(&p, from, &way), end]);
+                }
+            }
+        }
+        Some(out)
+    }
+
     /// Largest change of the projected normal within distance `r` of `q`.
     pub fn normal_change(&self, q: &P, r: f64) -> f64 {
         if let Some((_, tree)) = self.freeform() {

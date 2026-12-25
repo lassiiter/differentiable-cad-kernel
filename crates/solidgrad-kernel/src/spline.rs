@@ -1601,7 +1601,10 @@ impl Tree {
         let mut sharp = false;
         // Where the last step started, how far that was from `q`, and the step.
         let mut before: Option<([f64; 2], f64, [f64; 2])> = None;
-        for _ in 0..40 {
+        // Shorter steps need more of them.
+        let (mut left, mut halved) = (20, 0);
+        while left > 0 {
+            left -= 1;
             let mut s = first.take().unwrap_or_else(|| self.local(u, v));
             let w = sub(q, &s.p);
             let end = self.from_end(v);
@@ -1610,6 +1613,8 @@ impl Tree {
             if let Some((at, far, by)) = before.as_mut().filter(|b| norm(&w) > (1.0 + 1e-6) * b.1) {
                 if norm(&w) - *far > 1e-9 * (norm(&s.p) + norm(q) + 1.0) {
                     *by = by.map(|x| 0.5 * x);
+                    halved += 1;
+                    left += (halved <= 20) as usize;
                     let to =
                         [0, 1].map(|k| self.wrap(k, at[k] + by[k]).clamp(reach[k].0, reach[k].1));
                     [u, v] = to;

@@ -39,7 +39,7 @@ radius $r$ around $x$. The general intersection method uses only these functions
 **Freeform surfaces.** A freeform surface is a B-spline net, divided into pieces. Bézier control points give
 each piece a box that contains it, a cone that contains its normals, and a bound on its curvature. The closest
 point is found by discarding pieces that are too far away, so it is the closest on the whole surface and
-not only locally. Where this cannot be guaranteed, the surface returns a lower bound on the distance and marks its
+not only locally. Along an edge, each search starts from the point before it. Where this cannot be guaranteed, the surface returns a lower bound on the distance and marks its
 normal as unknown, and the caller divides further. The surface continues up to 10% past its edges, so that
 its neighbors cross it cleanly. It continues less where a curve that starts slowly would turn back over itself.
 Control points can have weights $w$. The cone of normals is then bounded from the tangents times $w^2$, which are
@@ -125,15 +125,21 @@ where $w$ is the outward rate of the boundary within the surface.
 defines a surface. The derivatives from construction are then applied once. An additional design parameter therefore
 does not need another pass over the geometry.
 
+**Quadrature.** Integrals over a face become integrals along its edges. Each stretch of an edge takes three, five or eight
+Gauss points, depending on how unevenly the tangent, the normal and the speed change along it. In a sample of
+120 parts with freeform walls, volume and area stayed within about $10^{-10}$ of those with 41 points.
+
 ## Boolean operations
 
 A Boolean operation combines two solids in five steps.
 
 1. **Coincident surfaces.** Surfaces that coincide are given one shared identity, so that later steps never
-   compare two copies of the same plane or cylinder. Where they differ slightly, within the fit in use, the
+   compare two copies of the same plane or cylinder. Two freeform walls are recognized as one also where only their
+   continuations overlap, such as the same outline extruded at two heights. Where they differ slightly, within the fit in use, the
    one is kept for which the least has to move: distances are weighted by the area of the faces.
 2. **Vertices.** Each edge is intersected with the faces of the other solid. Each hit is one shared vertex.
-3. **Curves.** Each pair of surfaces is traced once. These curves, and all existing edges, are cut at
+3. **Curves.** Each pair of surfaces is traced once. Where straight lines of one direction make up a surface, the
+   search starts from the points at which a plane cuts them, so its cost does not depend on how low the wall is. These curves, and all existing edges, are cut at
    every vertex that lies on them.
 4. **Classification.** On each piece, the wedges of material that both solids have around it are listed and
    combined. If two faces remain, the piece is an edge. If one surface continues through, there is no edge.
@@ -234,6 +240,10 @@ edges between them. Their dimensions carry derivatives, so none of them has a de
 **Sketch curves.** The side of a sketch can be a B-spline of any degree. Extruding it gives an exact freeform wall.
 If it is revolved, swept or slanted, it is handled by the same code as other freeform faces. An ellipse is such a B-spline too, with one piece of degree seven
 for every 15 degrees. It follows the ellipse to about $2 \times 10^{-11}$ of its size and has exact end points.
+A curve that stands still at an end, because two poles agree there, is described again by a parameter that does not.
+
+Outlines may not cross. Under a looser fit, a hole that crosses the outline by no more than rounded coordinates
+explain is accepted and cut from the solid. Two sides may leave a corner at any angle, as long as they part.
 
 **Text.** The outlines of a glyph become sketches. An outline bounds the letter where the winding number is zero
 on one side only, so outlines may overlap.
@@ -477,7 +487,8 @@ The following are refused, or their derivatives withheld.
 
 - Rare exact contacts. In a random test of 8,000 small parts on a whole-number grid 2 were refused. Both have a
   ring that exactly fits another round face.
-- Freeform walls that lie within about $10^{-5}$ of each other but not on each other.
+- Freeform walls that lie within about $10^{-5}$ of each other but not on each other, and those that agree along
+  a part of their length only.
 - Fillets of three different radii at one corner, which have no single shape. Fillets of different sizes where
   more than three edges meet, and chamfers there that no flat facet fits.
 - A varying radius where more than three edges meet, or where a fillet has to roll onto the next wall. Chamfers

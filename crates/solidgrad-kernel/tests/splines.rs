@@ -383,3 +383,126 @@ fn curved_walls_can_almost_coincide() {
         }
     }
 }
+
+/// Something drawn at a height.
+fn raised(loops: &[Vec<Side>], from: f64, height: f64) -> Result<Solid> {
+    let mut frame = Frame::ground();
+    frame.origin[2] = c(from);
+    extrude("part", &frame, loops, &up(&c(height)))
+}
+
+/// An ellipse of area `36 PI`.
+fn oval() -> Vec<Side> {
+    let radii = [c(9.0), c(4.0)];
+    let (center, turn) = (at(0.0, 0.0), c(0.3));
+    vec![Ellipse {
+        center,
+        radii,
+        turn,
+    }
+    .whole()
+    .unwrap()]
+}
+
+fn rectangle(from: [f64; 2], to: [f64; 2]) -> Vec<Side> {
+    let corners = [from, [to[0], from[1]], to, [from[0], to[1]]];
+    polygon(&corners.map(|[x, y]| at(x, y)))
+}
+
+fn circle(x: f64, y: f64, r: f64) -> Vec<Side> {
+    vec![Side::arc(at(x + r, y), at(x, y), true)]
+}
+
+fn holds(s: Result<Solid>, want: f64) {
+    let got = s.unwrap().measure().unwrap().volume.value;
+    assert!((got - want).abs() < 1e-9 * want, "{got}, not {want}");
+}
+
+#[test]
+fn a_curved_wall_can_go_on_at_another_height() {
+    let area = 36.0 * PI;
+    for (low, high) in [(2.0, 3.0), (0.3, 7.0)] {
+        let first = raised(&[oval()], 0.0, low).unwrap();
+        let second = raised(&[oval(), circle(1.0, 0.0, 2.0)], low, high).unwrap();
+        let want = area * (low + high) - 4.0 * PI * high;
+        holds(boolean(&first, &second, Op::Union), want);
+        // One reaches into the other.
+        let second = raised(&[oval()], 0.5 * low, high).unwrap();
+        let want = area * (0.5 * low + high);
+        holds(boolean(&first, &second, Op::Union), want);
+        // The same as a hole.
+        let first = [rectangle([-12.0, -12.0], [12.0, 12.0]), oval()];
+        let second = [rectangle([-10.0, -11.0], [11.0, 13.0]), oval()];
+        let (first, second) = (raised(&first, 0.0, low), raised(&second, low, high));
+        let want = (576.0 - area) * low + (504.0 - area) * high;
+        holds(boolean(&first.unwrap(), &second.unwrap(), Op::Union), want);
+    }
+}
+
+#[test]
+fn a_low_curved_wall_can_be_cut() {
+    // The planes go on far past the ends of the wall. A search that followed them there
+    // would take minutes.
+    for height in [0.2, 40.0] {
+        let whole = raised(&[oval()], 0.0, height).unwrap();
+        let half = rectangle([0.0, -20.0], [20.0, 20.0]);
+        for (from, high) in [(-1.0, height + 2.0), (0.4 * height, height), (0.0, height)] {
+            let tool = raised(std::slice::from_ref(&half), from, high).unwrap();
+            let deep = height - from.max(0.0);
+            let want = 36.0 * PI * (height - 0.5 * deep);
+            holds(boolean(&whole, &tool, Op::Difference), want);
+        }
+    }
+}
+
+#[test]
+fn a_hole_can_touch_a_curved_outline_within_the_fit() {
+    // The arch comes down to -4, and so does the circle but for a little.
+    let make = |past: f64| {
+        let outline = vec![
+            Side::bezier(at(0.0, 0.0), vec![at(5.0, -8.0)]),
+            Side::line(at(10.0, 0.0)),
+            Side::line(at(10.0, 9.0)),
+            Side::line(at(0.0, 9.0)),
+        ];
+        raised(&[outline, circle(5.0, -2.0 - past, 2.0)], 0.0, 3.0)
+    };
+    let want = 3.0 * (90.0 + 80.0 / 3.0 - 4.0 * PI);
+    for past in [1e-7, 1e-6] {
+        assert!(make(past).is_err());
+        holds(with_fit(5e-6, || make(past)), want);
+    }
+    assert!(with_fit(5e-6, || make(1e-2)).is_err());
+}
+
+#[test]
+fn a_curve_can_leave_a_line_at_a_tiny_angle() {
+    // The cubic starts along the last side but for this slope, and then rises.
+    for slope in [1e-6, 1e-4, 1e-2] {
+        let outline = vec![
+            Side::bezier(at(0.0, 0.0), vec![at(5.0, 5.0 * slope), at(8.0, 6.0)]),
+            Side::line(at(10.0, 8.0)),
+            Side::line(at(12.0, 8.0)),
+            Side::line(at(12.0, 0.0)),
+        ];
+        holds(raised(&[outline], 0.0, 3.0), 132.9 + 40.5 * slope);
+    }
+}
+
+#[test]
+fn a_curve_can_stand_still_at_its_ends() {
+    // Its first two poles agree, and so do its last two.
+    let make = |p: &[Var]| {
+        let high = |x: &Var| [x.clone(), p[1].clone()];
+        let outline = vec![
+            Side::line(at(0.0, 0.0)),
+            Side::line([p[0].clone(), c(0.0)]),
+            Side::bezier(high(&p[0]), vec![high(&p[0]), at(4.0, 12.0), high(&c(0.0))]),
+            Side::line(high(&c(0.0))),
+        ];
+        let part = extrude("cap", &Frame::ground(), &[outline], &up(&p[2]))?;
+        let tool = raised(&[rectangle([4.0, 3.0], [20.0, 20.0])], 1.0, 9.0)?;
+        boolean(&part, &tool, Op::Difference)
+    };
+    rates_match(&make, &[10.0, 6.0, 3.0], 1e-7);
+}

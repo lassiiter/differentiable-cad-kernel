@@ -2,7 +2,7 @@
 
 use crate::error::{Error, Result};
 use crate::fit;
-use crate::surface::Surface;
+use crate::surface::{Projection, Surface};
 use crate::touch::Valley;
 use crate::vec3::{add, along, cross, dist, dot, norm, scale, solve3, sub, unit, Bounds, P};
 use std::collections::HashMap;
@@ -111,24 +111,39 @@ pub(crate) const LEAST_SINE: f64 = 1e-8;
 /// Move `x` onto both surfaces while keeping it in the plane through `through`
 /// with normal `dir`.
 pub fn settle(a: &Surface, b: &Surface, x: P, through: &P, dir: &P) -> Option<P> {
-    settle_with_normals(a, b, x, through, dir).map(|(x, _)| x)
+    settle_with_normals(a, b, x, through, dir, &mut None).map(|(x, _)| x)
 }
 
-/// `settle`, with the surfaces' normals at the point.
+/// `settle`, starting to look for the closest points at `known`.
+fn settle_near(
+    a: &Surface,
+    b: &Surface,
+    x: P,
+    through: &P,
+    dir: &P,
+    known: &mut Feet,
+) -> Option<P> {
+    settle_with_normals(a, b, x, through, dir, known).map(|(x, _)| x)
+}
+
+/// The closest points of two surfaces, if they are known.
+pub(crate) type Feet = Option<[Projection; 2]>;
+
+/// `settle`, with the surfaces' normals at the point. Starts looking for the closest
+/// points at `known` and leaves the last ones there.
 fn settle_with_normals(
     a: &Surface,
     b: &Surface,
     mut x: P,
     through: &P,
     dir: &P,
+    known: &mut Feet,
 ) -> Option<(P, [P; 2])> {
     let scale = 1.0 + norm(&sub(&x, &a.origin)) + norm(&sub(&x, &b.origin));
     let mut last = f64::INFINITY;
-    let mut known = None;
     for _ in 0..25 {
-        let before = known.as_ref();
-        let pa = a.project_near(&x, before.map(|(p, _)| p));
-        let pb = b.project_near(&x, before.map(|(_, p)| p));
+        let pa = a.project_near(&x, known.as_ref().map(|k| &k[0]));
+        let pb = b.project_near(&x, known.as_ref().map(|k| &k[1]));
         let rhs = [-pa.distance, -pb.distance, dot(dir, &sub(through, &x))];
         let step = solve3(&[pa.normal, pb.normal, *dir], rhs)?;
         x = add(&x, &step);
@@ -148,9 +163,9 @@ fn settle_with_normals(
             return Some((x, normals));
         }
         last = len;
-        known = Some((pa, pb));
+        *known = Some([pa, pb]);
     }
-    let (a, b) = known?;
+    let [a, b] = known.as_ref()?;
     (last <= 1e-12 * scale).then_some((x, [a.normal, b.normal]))
 }
 
@@ -282,7 +297,8 @@ impl Curve {
             boxes: Default::default(),
             smooth: Default::default(),
         };
-        let place = |curve: &Curve, t: f64| -> Result<(Node, f64)> {
+        let mut known = None;
+        let mut place = |curve: &Curve, t: f64| -> Result<(Node, f64)> {
             let (p, way) = at(t)?;
             if pinned[0] && t == spans[0] || pinned[1] && t == last {
                 let node = Node {
@@ -292,8 +308,8 @@ impl Curve {
                 };
                 return Ok((node, f64::INFINITY));
             }
-            let p = settle(a, b, p, &p, &way).ok_or(Error::Tangent { at: p })?;
-            Ok(curve.node(a, b, p, 0.0))
+            let p = settle_near(a, b, p, &p, &way, &mut known).ok_or(Error::Tangent { at: p })?;
+            Ok(curve.node(a, b, p, 0.0, &known))
         };
         let (start, sine) = place(&curve, spans[0])?;
         curve.nodes.push(start);
@@ -327,8 +343,12 @@ impl Curve {
         Ok(curve)
     }
 
-    fn node(&self, a: &Surface, b: &Surface, p: P, t: f64) -> (Node, f64) {
-        let n = cross(&a.project(&p).normal, &b.project(&p).normal);
+    fn node(&self, a: &Surface, b: &Surface, p: P, t: f64, known: &Feet) -> (Node, f64) {
+        let [near_a, near_b] = [0, 1].map(|i| known.as_ref().map(|k| &k[i]));
+        let n = cross(
+            &a.project_near(&p, near_a).normal,
+            &b.project_near(&p, near_b).normal,
+        );
         let sine = norm(&n);
         let tangent = scale(&n, &(self.sign / sine));
         (Node { t, p, tangent }, sine)
@@ -362,7 +382,7 @@ impl Curve {
         valleys: &[Valley],
     ) -> Result<Curve> {
         let mut curve = Curve::start(1.0);
-        let (first, sine) = curve.node(a, b, seed, 0.0);
+        let (first, sine) = curve.node(a, b, seed, 0.0, &None);
         curve.nodes.push(first);
         curve.min_sine = sine;
         curve.advance(a, b, 1.0, &seed, bounds, tol, stops, valleys)?;
@@ -424,11 +444,11 @@ impl Curve {
         if let Some(start) = ahead {
             // Follow it back to the junction first.
             let mut curve = Curve::start(1.0);
-            let (first, _) = curve.node(a, b, start, 0.0);
+            let (first, _) = curve.node(a, b, start, 0.0, &None);
             if dot(&first.tangent, &sub(&from.p, &start)) < 0.0 {
                 curve.sign = -1.0;
             }
-            let (first, sine) = curve.node(a, b, start, 0.0);
+            let (first, sine) = curve.node(a, b, start, 0.0, &None);
             curve.nodes.push(first);
             curve.min_sine = sine;
             let mut room = *bounds;
@@ -465,7 +485,7 @@ impl Curve {
         loop {
             let guess = along(&from.p, step, &dir);
             if let Some(p) = settle(a, b, guess, &guess, &dir) {
-                let (next, sine) = curve.node(a, b, p, dist(&p, &from.p));
+                let (next, sine) = curve.node(a, b, p, dist(&p, &from.p), &None);
                 let near = dist(&p, &guess) <= 0.2 * step;
                 let gap = curve.gap(a, b, &first, &next);
                 let loose = gap > tol && follows(a, b, &first, &next, bounds);
@@ -491,9 +511,12 @@ impl Curve {
     fn gap(&self, a: &Surface, b: &Surface, p: &Node, q: &Node) -> f64 {
         let dir = unit(&sub(&q.p, &p.p));
         let mut gap: f64 = 0.0;
+        let mut known = None;
         for s in [0.25, 0.5, 0.75] {
             let (x, _) = hermite(p, q, s);
-            gap = gap.max(settle(a, b, x, &x, &dir).map_or(f64::INFINITY, |y| dist(&x, &y)));
+            gap = gap.max(
+                settle_near(a, b, x, &x, &dir, &mut known).map_or(f64::INFINITY, |y| dist(&x, &y)),
+            );
         }
         gap
     }
@@ -515,6 +538,7 @@ impl Curve {
         let size = bounds.diagonal();
         let pinned = self.pinned[0];
         let mut h = 0.25 * size;
+        let mut known = None;
         // Past the margin of a freeform surface there is nothing to follow.
         let on = |p: &P| !a.runs_out(p) && !b.runs_out(p);
         // Rounding can leave a seed beside the bounds. The curve still passes it.
@@ -581,7 +605,7 @@ impl Curve {
             let to = if closing {
                 Some(*end)
             } else {
-                settle(a, b, guess, &guess, &dir)
+                settle_near(a, b, guess, &guess, &dir, &mut known)
             };
             let to = to.filter(|p| dist(p, &middle) <= 0.7 * step);
             let Some(to) = to.filter(|p| side.is_none() || beside(p) == side) else {
@@ -589,7 +613,7 @@ impl Curve {
                 continue;
             };
             let chord = dist(&from.p, &to);
-            let (next, sine) = self.node(a, b, to, from.t + way * chord);
+            let (next, sine) = self.node(a, b, to, from.t + way * chord, &known);
             let (p, q) = if way > 0.0 {
                 (from, next)
             } else {
@@ -752,6 +776,17 @@ impl Curve {
 
     /// The point of the true curve at `t`.
     pub fn eval(&self, a: &Surface, b: &Surface, t: f64) -> Result<Sample> {
+        self.eval_next(a, b, t, &mut None)
+    }
+
+    /// `eval`, with closest points as in `settle_with_normals`.
+    pub(crate) fn eval_next(
+        &self,
+        a: &Surface,
+        b: &Surface,
+        t: f64,
+        known: &mut Feet,
+    ) -> Result<Sample> {
         let (i, t) = self.span(t);
         let (m, n) = (&self.nodes[i], &self.nodes[i + 1]);
         let s = (t - m.t) / (n.t - m.t);
@@ -770,7 +805,7 @@ impl Curve {
             return stored(x);
         }
         let dir = unit(&sub(&n.p, &m.p));
-        let Some((p, [na, nb])) = settle_with_normals(a, b, x, &x, &dir) else {
+        let Some((p, [na, nb])) = settle_with_normals(a, b, x, &x, &dir, known) else {
             if i == 0 && self.pinned[0] || last && self.pinned[1] {
                 return stored(x);
             }
